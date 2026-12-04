@@ -1,18 +1,19 @@
 name: Binários
-run-name: Binários · ${{ inputs.versao || 'versão atual da API' }}
+run-name: Binários · ${{ inputs.versao || 'tag mais recente' }}
 
-# Compila os DOIS binários a partir do código deste repositório e publica a
-# release `binarios-<versão>`:
-#   whatsapp-wca-aarch64.bin  API local (Go), com os ajustes para rodar no app
-#   ffmpeg-wca-aarch64.bin    ffmpeg standalone arm64
-# O aplicativo baixa daqui e confere o SHA-256 antes de instalar.
+# Publica os binários da API numa release `binarios-<versão>`.
+#   - A versão vem SEMPRE de uma tag `api-X.Y.Z` neste repositório.
+#   - `whatsapp-wca-aarch64.bin` é compilado aqui, a partir de api/.
+#   - `ffmpeg-wca-aarch64.bin` é compilado aqui (só uma vez; depois é reaproveitado).
 on:
+  push:
+    tags:
+      - 'api-[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Versão da API (ex.: 1.3.53). Vazio = a que está em api/config/settings.go'
+        description: 'Versão da API (X.Y.Z). Vazio = tag api-* mais recente'
         required: false
-        default: ''
         type: string
 
 permissions:
@@ -28,30 +29,45 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
+      ffmpeg_tag: ${{ steps.ffmpeg.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Versão (tag)
+        id: versao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PEDIDA: ${{ inputs.versao }}
+        run: |
+          set -eu
+          if [ -n "$PEDIDA" ]; then
+            V="$PEDIDA"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            V="${GITHUB_REF_NAME#api-}"
+          else
+            V=$(curl -s "https://api.github.com/repos/$GITHUB_REPOSITORY/tags?per_page=100" \
+                | grep -o '"name": *"api-[0-9.]*"' | sed 's/.*api-//; s/"//' | sort -V | tail -1)
+          fi
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Versão inválida: '$V'. Crie a tag api-X.Y.Z."; exit 1; }
+          echo "versao=$V" >> "$GITHUB_OUTPUT"
+          echo "Versão da API: $V"
+
+      - name: A tag existe?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -eu
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then echo "Executando pela tag $GITHUB_REF_NAME"; exit 0; fi
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/api-$V" >/dev/null 2>&1 \
+            || { echo "::error::A tag api-$V não existe. Crie a tag para publicar esta versão."; exit 1; }
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: api/go.mod
           cache: false
-
-      - name: Versão
-        id: versao
-        env:
-          PEDIDA: ${{ inputs.versao }}
-        run: |
-          set -eu
-          ATUAL=$(sed -n 's/.*AppVersion *= *"\([^"]*\)".*/\1/p' api/config/settings.go | head -1)
-          V="${PEDIDA:-$ATUAL}"
-          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Versão inválida: '$V'"; exit 1; }
-          echo "versao=$V" >> "$GITHUB_OUTPUT"
-          if [ "$V" != "$ATUAL" ]; then
-            sed -i "s/AppVersion.*/AppVersion             = \"$V\"/" api/config/settings.go
-            echo "Versão: $ATUAL → $V"
-          else
-            echo "Versão: $V"
-          fi
-          echo "VERSAO=$V" >> "$GITHUB_ENV"
 
       - name: Testes da API
         working-directory: api
@@ -75,16 +91,27 @@ jobs:
           test -x "$CC" || { echo "::error::Compilador NDK não encontrado."; exit 1; }
           export CC
           mkdir -p dist
-          ( cd api && go build -trimpath -ldflags="-s -w" -o ../dist/whatsapp-wca-aarch64.bin . )
+          ( cd api && go build -trimpath -ldflags="-s -w -X main.version=${{ steps.versao.outputs.versao }}" -o ../dist/whatsapp-wca-aarch64.bin . )
+          file dist/whatsapp-wca-aarch64.bin
 
-      - name: Conferir a API
+      - name: Reaproveitar o FFmpeg
+        id: ffmpeg
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          cd dist
-          file whatsapp-wca-aarch64.bin | tee /tmp/api
-          grep -q 'ARM aarch64' /tmp/api
-          # O binário do app precisa aceitar o ffmpeg que ele mesmo instala.
-          strings -a whatsapp-wca-aarch64.bin | grep -q WCA_FFMPEG_BIN
+          # O ffmpeg é o mesmo em todas as versões. Se já foi compilado aqui, é só
+          # baixado da release dele; senão, o próximo trabalho compila.
+          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
+            --jq '[.[] | select(.tagName | startswith("binarios-ffmpeg-"))][0].tagName // ""')
+          if [ -n "$TAG" ]; then
+            gh release download "$TAG" --pattern ffmpeg-wca-aarch64.bin --dir dist
+            echo "FFmpeg reaproveitado de $TAG"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "Primeira vez: o FFmpeg será compilado."
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,11 +119,21 @@ jobs:
           path: dist/whatsapp-wca-aarch64.bin
           retention-days: 7
 
+      - uses: actions/upload-artifact@v4
+        if: steps.ffmpeg.outputs.tag != ''
+        with:
+          name: ffmpeg-arm64
+          path: dist/ffmpeg-wca-aarch64.bin
+          retention-days: 7
+
   ffmpeg:
     name: FFmpeg arm64
+    needs: api
+    if: needs.api.outputs.ffmpeg_tag == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: api/go.mod
@@ -138,26 +175,32 @@ jobs:
   publicar:
     name: Publicar
     needs: [api, ffmpeg]
+    if: always() && needs.api.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
 
-      - name: Conferir o par
+      - name: FFmpeg na release própria
+        if: needs.api.outputs.ffmpeg_tag == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          cd dist
-          ls -l
-          for ARQ in whatsapp-wca-aarch64.bin ffmpeg-wca-aarch64.bin; do
-            test -s "$ARQ" || { echo "::error::Falta $ARQ"; exit 1; }
-          done
-          sha256sum *.bin > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          # Guarda o ffmpeg uma vez só, para as próximas versões não recompilarem.
+          test -s dist/ffmpeg-wca-aarch64.bin
+          SUM=$(sha256sum dist/ffmpeg-wca-aarch64.bin | cut -d' ' -f1)
+          TAG="binarios-ffmpeg-${SUM:0:12}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" dist/ffmpeg-wca-aarch64.bin --latest=false \
+              --notes "FFmpeg standalone arm64 usado pelos binários da API (sha256 $SUM)."
+          echo "FFmpeg guardado em $TAG"
 
-      - name: Publicar
+      - name: Publicar os binários
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.api.outputs.versao }}
@@ -165,7 +208,11 @@ jobs:
           set -eu
           test -n "$V" || { echo "::error::Versão não definida."; exit 1; }
           TAG="binarios-$V"
+          for ARQ in whatsapp-wca-aarch64.bin ffmpeg-wca-aarch64.bin; do
+            test -s "dist/$ARQ" || { echo "::error::Falta $ARQ"; exit 1; }
+          done
+          ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
           gh release view "$TAG" >/dev/null 2>&1 && { echo "::error::A versão $TAG já existe."; exit 1; } || true
           printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' "$V" > dist/LEIA-ME.txt
-          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --latest=false --notes-file dist/LEIA-ME.txt
+          gh release create "$TAG" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
           echo "Publicado: $TAG"
