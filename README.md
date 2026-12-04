@@ -47,26 +47,17 @@ Cada push em `main` roda os testes automaticamente (workflow **Testes**).
 ## Binários (API e ffmpeg)
 
 O aplicativo não carrega os binários dentro do APK: ele os baixa, confere o SHA-256 e só
-então usa.
+então usa. **O download vem sempre deste repositório**, na release `binarios-<versão>`:
 
-| Binário | Para que serve | De onde vem |
-|---|---|---|
-| `whatsapp-wca-aarch64.bin` | API local (servidor Go do WCA) | **compilado aqui** pelo workflow “Binário da API” |
-| `ffmpeg-wca-aarch64.bin` | ffmpeg standalone usado pela API | copiado da release de origem (embute as bibliotecas do Termux) |
+- `whatsapp-wca-aarch64.bin` — compilado no repositório da API
+  ([WCA-API](https://github.com/multihubandredye-prog/WCA-API), release `api-<versão>`);
+- `ffmpeg-wca-aarch64.bin` — o mesmo em todas as versões, com as bibliotecas do Termux.
 
-1. O workflow **Binário da API** clona o código da API, compila para arm64 e publica na
-   release `binarios-<versão>` deste repositório. O nome diz a versão da **API**, não a do
-   aplicativo.
-2. O FFmpeg standalone usa o mesmo nome na release `binarios-*`, e o app procura **os
-   dois juntos** — por isso cada release de binários traz o par completo e conferido.
-3. O workflow **Sincronizar binários** (semanal ou manual) traz o par publicado no
-   repositório de origem, quando a versão de lá for publicada sem passar por aqui.
-4. O aplicativo consulta as releases deste repositório, exige uma release `binarios-*` com
-   os dois arquivos e SHA-256 válido, e verifica no download.
+O workflow **Binários** copia o par para cá com `SHA256SUMS.txt`. Também pode ser rodado
+à mão em *Actions → “Binários” → Run workflow* (com ou sem versão).
 
-O binário compilado aqui lê o caminho do ffmpeg da variável `WCA_FFMPEG_BIN`, definida
-pelo aplicativo a cada início — o mesmo binário funciona no Tasker (ffmpeg no PATH) e
-dentro do app (ffmpeg instalado pelo próprio app).
+O aplicativo exige uma release `binarios-*` com **os dois** arquivos e SHA-256 válido, e
+verifica cada arquivo baixado. Uma release sem o par é ignorada.
 
 ## Estrutura
 
