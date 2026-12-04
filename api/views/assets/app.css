@@ -1,0 +1,1132 @@
+/* ============================================================
+   WHATS CONNECT API — app.css
+   Design Futurista / Dark Cyber
+   ============================================================ */
+
+/* ---- FONTES (importar aqui caso o <head> não tenha o link) ---- */
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Exo+2:wght@300;400;600;700;900&display=swap');
+
+/* ---- VARIÁVEIS ---- */
+:root {
+    --cyan:        #00D4FF;
+    --cyan-dim:    #00ADD8;
+    --cyan-dark:   #007d9c;
+    --cyan-glow:   rgba(0, 212, 255, 0.35);
+    --cyan-faint:  rgba(0, 212, 255, 0.06);
+    --bg:          #060C12;
+    --bg-card:     #0B1520;
+    --bg-card2:    #0D1D2E;
+    --border:      rgba(0, 212, 255, 0.18);
+    --border-hot:  rgba(0, 212, 255, 0.55);
+    --text:        #C8E8F0;
+    --text-muted:  #5B8A9A;
+    --text-bright: #E8F8FF;
+    --accent:      #00FF88;
+    --accent-glow: rgba(0, 255, 136, 0.25);
+    --warn:        #FFB800;
+    --red:         #FF3860;
+    --footer-h:    48px;
+}
+
+/* ---- BASE ---- */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--bg) !important;
+    color: var(--text) !important;
+    font-family: 'Exo 2', sans-serif !important;
+    min-height: 100vh;
+    overflow-x: hidden;
+    /* espaço generoso para o footer fixo */
+    padding-bottom: calc(var(--footer-h) + 32px) !important;
+}
+
+/* Overlay scanlines CRT */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 212, 255, 0.012) 2px,
+        rgba(0, 212, 255, 0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+}
+
+/* Grid de pontos de fundo */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(0,212,255,0.08) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ---- CONTAINER ---- */
+.container {
+    padding: 2em 1.5em !important;
+    max-width: 1440px !important;
+    margin: 0 auto !important;
+    position: relative;
+    z-index: 1;
+}
+
+.main-content-wrap {
+    padding-bottom: calc(var(--footer-h) + 1em) !important;
+}
+
+/* ============================================================
+   SPLASH SCREEN
+   ============================================================ */
+#splash-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    transition: opacity 0.6s ease-in-out;
+    overflow: hidden;
+}
+
+/* Anel pulsante de fundo */
+#splash-screen::before {
+    content: '';
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%);
+    animation: splash-pulse 3s ease-in-out infinite;
+}
+
+/* Anel expansivo */
+#splash-screen::after {
+    content: '';
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,212,255,0.3);
+    animation: splash-expand 2.5s ease-out infinite;
+}
+
+@keyframes splash-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.6; }
+    50%       { transform: scale(1.15); opacity: 1; }
+}
+
+@keyframes splash-expand {
+    0%   { transform: scale(0.5); opacity: 1; }
+    100% { transform: scale(2.2); opacity: 0; }
+}
+
+#splash-screen.fade-out {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.splash-icon {
+    width: 150px;
+    height: 150px;
+    background: var(--bg-card);
+    border: 2px solid var(--cyan);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow:
+        0 0 30px var(--cyan-glow),
+        0 0 60px rgba(0,212,255,0.15),
+        inset 0 0 20px rgba(0,212,255,0.05);
+    animation: logo-float 3s ease-in-out infinite;
+    position: relative;
+    z-index: 2;
+}
+
+.splash-title {
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 900;
+    font-size: 2.2em;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--text-bright);
+    margin: 24px 0 6px;
+    text-shadow: 0 0 20px var(--cyan-glow);
+    position: relative;
+    z-index: 2;
+}
+
+.splash-subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75em;
+    color: var(--cyan-dim);
+    letter-spacing: 2px;
+    margin-bottom: 32px;
+    position: relative;
+    z-index: 2;
+}
+
+.splash-spinner {
+    position: relative;
+    z-index: 2;
+}
+
+/* Loader color override */
+.ui.loader::before { border-color: rgba(0,212,255,0.15) !important; }
+.ui.loader::after  { border-top-color: var(--cyan) !important; }
+
+/* ============================================================
+   MAIN HEADER
+   ============================================================ */
+.main-header {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-hot) !important;
+    border-radius: 16px !important;
+    margin-bottom: 2.5em !important;
+    padding: 0 !important;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+        0 0 40px rgba(0,212,255,0.1),
+        0 0 80px rgba(0,212,255,0.05),
+        inset 0 1px 0 rgba(0,212,255,0.2) !important;
+}
+
+/* Brackets decorativos nos cantos */
+.main-header::before,
+.main-header::after {
+    content: '';
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: var(--cyan);
+    border-style: solid;
+    border-radius: 2px;
+    z-index: 3;
+}
+.main-header::before { top: 8px;    left: 8px;   border-width: 2px 0 0 2px; }
+.main-header::after  { bottom: 8px; right: 8px;  border-width: 0 2px 2px 0; }
+
+.header-inner {
+    padding: 1.8em 2.5em;
+    position: relative;
+    z-index: 2;
+}
+
+/* Scanline animada no header */
+.header-scanline {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0,212,255,0.04) 50%,
+        transparent 100%
+    );
+    height: 60%;
+    animation: scanline-move 4s linear infinite;
+    z-index: 1;
+    pointer-events: none;
+}
+
+@keyframes scanline-move {
+    0%   { transform: translateY(-100%); }
+    100% { transform: translateY(250%); }
+}
+
+/* Barra colorida no topo do header */
+.header-top-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--cyan) 30%,
+        var(--accent) 50%,
+        var(--cyan) 70%,
+        transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: bar-flow 3s linear infinite;
+    z-index: 4;
+}
+
+@keyframes bar-flow {
+    0%   { background-position: 200% center; }
+    100% { background-position: -200% center; }
+}
+
+.main-header .ui.header {
+    margin: 0 !important;
+    color: var(--text-bright) !important;
+}
+
+.title-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    width: 100%;
+}
+
+.title-logo-wrap {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    background: rgba(0,212,255,0.08);
+    border: 1px solid var(--border-hot);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    box-shadow: 0 0 16px var(--cyan-glow);
+    animation: logo-float 4s ease-in-out infinite;
+}
+
+@keyframes logo-float {
+    0%, 100% { transform: translateY(0);    box-shadow: 0 0 16px var(--cyan-glow); }
+    50%       { transform: translateY(-5px); box-shadow: 0 0 28px var(--cyan-glow), 0 12px 20px rgba(0,212,255,0.1); }
+}
+
+.title-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.title-text-group {
+    flex: 1;
+    text-align: center;
+}
+
+.title-main {
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 900;
+    font-size: clamp(1.3em, 3vw, 1.9em);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-bright);
+    text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    display: block;
+    line-height: 1.1;
+}
+
+.version-label {
+    flex-shrink: 0;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55em;
+    color: var(--cyan);
+    background: rgba(0,212,255,0.08);
+    border: 1px solid var(--border-hot);
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Shimmer na versão */
+.version-label::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(0,212,255,0.15), transparent);
+    animation: shimmer 2.5s linear infinite;
+}
+
+@keyframes shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+/* ============================================================
+   DIVIDERS
+   ============================================================ */
+.ui.horizontal.divider {
+    font-family: 'Space Mono', monospace !important;
+    font-size: 0.85em !important;
+    color: var(--cyan) !important;
+    letter-spacing: 3px !important;
+    text-transform: uppercase !important;
+    margin: 3em 0 1.5em !important;
+    font-weight: 700 !important;
+}
+
+/* Primeiro divider após o device-manager precisa de espaço extra no topo */
+.ui.horizontal.divider.section-divider {
+    margin-top: 2.5em !important;
+}
+
+.ui.horizontal.divider::before,
+.ui.horizontal.divider::after {
+    background-color: var(--border) !important;
+}
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.ui.cards > .card {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    margin: 0.6em !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3) !important;
+    transition: all 0.35s cubic-bezier(0.23, 1, 0.32, 1) !important;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Borda gradiente animada sempre visível */
+.ui.cards > .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--cyan), transparent 40%, var(--accent), transparent);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 1; /* Sempre visível */
+    pointer-events: none;
+    background-size: 200% 200%; /* Para a animação da borda */
+    animation: border-flow 4s linear infinite;
+}
+
+@keyframes border-flow {
+    0%   { background-position: 0% 0%; }
+    100% { background-position: 200% 200%; }
+}
+
+.ui.cards > .card:hover {
+    transform: translateY(-6px) !important;
+    border-color: var(--border-hot) !important;
+    background: var(--bg-card2) !important;
+    box-shadow:
+        0 12px 30px rgba(0,0,0,0.4),
+        0 0 20px rgba(0,212,255,0.12) !important;
+}
+
+.ui.cards > .card > .content > .header {
+    color: var(--text-bright) !important;
+    font-family: 'Exo 2', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.5px;
+}
+
+.ui.cards > .card > .content > .description,
+.ui.cards > .card > .content {
+    color: var(--text) !important;
+}
+
+/* ============================================================
+   MENSAGENS / ALERTAS
+   ============================================================ */
+.ui.message {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    color: var(--text) !important;
+    box-shadow: none !important;
+}
+
+.ui.info.message {
+    border-color: rgba(0,212,255,0.35) !important;
+    background: rgba(0,212,255,0.05) !important;
+}
+
+.ui.info.message .header {
+    color: var(--cyan) !important;
+    font-family: 'Exo 2', sans-serif !important;
+    font-weight: 700 !important;
+}
+
+.ui.warning.message {
+    border-color: rgba(255,184,0,0.35) !important;
+    background: rgba(255,184,0,0.05) !important;
+}
+
+.ui.warning.message .header { color: var(--warn) !important; }
+
+.ui.success.message {
+    border-color: rgba(0,255,136,0.35) !important;
+    background: rgba(0,255,136,0.05) !important;
+    color: var(--accent) !important;
+    border-radius: 12px !important;
+    animation: slideIn 0.5s ease;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ============================================================
+   BOTÕES
+   ============================================================ */
+.ui.button {
+    font-family: 'Exo 2', sans-serif !important;
+    font-weight: 600 !important;
+    letter-spacing: 1px !important;
+    text-transform: uppercase !important;
+    border-radius: 8px !important;
+    transition: all 0.25s ease !important;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Efeito de luz deslizante */
+.ui.button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, transparent, rgba(255,255,255,0.07), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.4s ease;
+}
+
+.ui.button:hover::after { transform: translateX(100%); }
+
+.ui.button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3) !important;
+    filter: brightness(1.1);
+}
+
+.ui.primary.button {
+    background: var(--cyan-dim) !important;
+    box-shadow: 0 0 16px rgba(0,173,216,0.3) !important;
+}
+
+.ui.teal.button,
+.ui.blue.button {
+    box-shadow: 0 0 16px rgba(0,173,216,0.2) !important;
+}
+
+.ui.green.button {
+    box-shadow: 0 0 16px rgba(0,255,136,0.2) !important;
+}
+
+/* ============================================================
+   FORMULÁRIOS
+   ============================================================ */
+.ui.form input,
+.ui.form textarea,
+.ui.form select {
+    background: rgba(0,212,255,0.03) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    color: var(--text-bright) !important;
+    font-family: 'Exo 2', sans-serif !important;
+    transition: all 0.2s ease !important;
+}
+
+.ui.form input:focus,
+.ui.form textarea:focus {
+    border-color: var(--cyan) !important;
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.15), 0 0 12px rgba(0,212,255,0.1) !important;
+    background: rgba(0,212,255,0.06) !important;
+    outline: none !important;
+}
+
+.ui.form .field > label {
+    color: var(--text-muted) !important;
+    font-family: 'Space Mono', monospace !important;
+    font-size: 0.75em !important;
+    letter-spacing: 1px !important;
+    text-transform: uppercase !important;
+}
+
+.ui.toggle.checkbox label {
+    color: var(--text-bright) !important;
+}
+
+/* Estilo para o label do toggle checkbox quando ativo */
+.ui.toggle.checkbox input:checked ~ label {
+    color: var(--cyan) !important;
+}
+
+/* Estilo para toggle checkbox inativo */
+.ui.toggle.checkbox input:not(:checked) ~ .box:before,
+.ui.toggle.checkbox input:not(:checked) ~ label:before {
+    background-color: var(--bg-card2) !important; /* Fundo sutil */
+    border-color: var(--border) !important; /* Borda visível */
+    box-shadow: none !important; /* Remover sombras indesejadas */
+}
+
+/* Estilo para o handle (a "bolinha" do toggle) inativo */
+.ui.toggle.checkbox input:not(:checked) ~ .box:after,
+.ui.toggle.checkbox input:not(:checked) ~ label:after {
+    background-color: var(--text-muted) !important; /* Cor do handle inativo */
+    border-color: var(--border) !important; /* Borda do handle */
+}
+
+
+/* Placeholder */
+.ui.form input::placeholder,
+.ui.form textarea::placeholder {
+    color: var(--text-muted) !important;
+    opacity: 0.6;
+}
+
+/* ============================================================
+   DROPDOWN
+   ============================================================ */
+.ui.dropdown {
+    background: rgba(0,212,255,0.03) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 8px !important;
+    color: var(--text-bright) !important;
+}
+
+.ui.dropdown .menu {
+    background: var(--bg-card2) !important;
+    border: 1px solid var(--border-hot) !important;
+    border-radius: 8px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4) !important;
+}
+
+.ui.dropdown .menu > .item {
+    color: var(--text) !important;
+    border-color: var(--border) !important;
+    font-family: 'Exo 2', sans-serif !important;
+}
+
+.ui.dropdown .menu > .item:hover {
+    background: rgba(0,212,255,0.08) !important;
+    color: var(--cyan) !important;
+}
+
+.ui.dropdown .menu > .item.selected {
+    background: rgba(0,212,255,0.12) !important;
+    color: var(--cyan) !important;
+}
+
+/* ============================================================
+   MODAIS
+   ============================================================ */
+.ui.modal {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-hot) !important;
+    border-radius: 16px !important;
+    box-shadow:
+        0 0 60px rgba(0,212,255,0.15),
+        0 30px 60px rgba(0,0,0,0.5) !important;
+    overflow: hidden;
+}
+
+/* Fix for modals on mobile and viewport issues */
+.ui.dimmer.modals.page {
+    overflow-y: auto !important;
+    padding: 1.5rem 1rem !important;
+}
+
+@media (max-width: 768px) {
+    .ui.modal {
+        margin-top: 40px !important; /* Ensure it starts below the browser chrome */
+        margin-bottom: 40px !important;
+        position: relative !important;
+        top: 0 !important;
+        width: 95% !important; /* Slightly wider on mobile for better fit */
+    }
+}
+
+.ui.modal > .header {
+    background: linear-gradient(135deg, var(--bg-card2), rgba(0,212,255,0.08)) !important;
+    color: var(--text-bright) !important;
+    font-family: 'Exo 2', sans-serif !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+    border-bottom: 1px solid var(--border) !important;
+    border-radius: 16px 16px 0 0 !important;
+}
+
+.ui.modal > .content {
+    background: var(--bg-card) !important;
+    color: var(--text) !important;
+}
+
+.ui.modal > .actions {
+    background: var(--bg-card2) !important;
+    border-top: 1px solid var(--border) !important;
+    border-radius: 0 0 16px 16px !important;
+}
+
+.ui.modal > .actions > .ui.button {
+    background: var(--cyan-dim) !important;
+    color: white !important;
+}
+
+/* ============================================================
+   TOASTS
+   ============================================================ */
+.ui.toast-container .toast-box > .ui.toast {
+    background: var(--bg-card2) !important;
+    border: 1px solid var(--border-hot) !important;
+    border-radius: 12px !important;
+    color: var(--text-bright) !important;
+    box-shadow:
+        0 0 20px rgba(0,212,255,0.1),
+        0 8px 24px rgba(0,0,0,0.4) !important;
+}
+
+/* ============================================================
+   TABELAS (Geral em Modais)
+   ============================================================ */
+.ui.modal table.ui.table {
+    background: var(--bg-card);
+    border: none;
+}
+
+.ui.modal table.ui.table thead th {
+    background: var(--bg-card2) !important;
+    color: var(--cyan) !important;
+    font-family: 'Space Mono', monospace !important;
+    font-size: 0.75em !important;
+    letter-spacing: 1px !important;
+    text-transform: uppercase !important;
+    border-bottom: 1px solid var(--border-hot) !important;
+}
+
+.ui.modal table.ui.table tbody tr {
+    background: var(--bg-card) !important;
+    color: var(--text) !important;
+    border-bottom: 1px solid var(--border) !important;
+    transition: background 0.2s ease;
+}
+
+.ui.modal table.ui.table tbody tr:hover {
+    background: rgba(0,212,255,0.05) !important;
+}
+
+.ui.modal table.ui.table td {
+    color: var(--text);
+    border-top: 1px solid var(--border);
+}
+
+
+/* ============================================================
+   TABELAS (DataTables)
+   ============================================================ */
+table.dataTable {
+    border-collapse: collapse !important;
+}
+
+table.dataTable thead th {
+    background: var(--bg-card2) !important;
+    color: var(--cyan) !important;
+    font-family: 'Space Mono', monospace !important;
+    font-size: 0.75em !important;
+    letter-spacing: 1px !important;
+    text-transform: uppercase !important;
+    border-bottom: 1px solid var(--border-hot) !important;
+}
+
+table.dataTable tbody tr {
+    background: var(--bg-card) !important;
+    color: var(--text) !important;
+    border-bottom: 1px solid var(--border) !important;
+    transition: background 0.2s ease;
+}
+
+table.dataTable tbody tr:hover {
+    background: rgba(0,212,255,0.05) !important;
+}
+
+/* ============================================================
+   SEGMENT / ACCORDION / OUTROS
+   ============================================================ */
+.ui.segment {
+    background: linear-gradient(135deg, var(--bg-card), var(--bg-card2)) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 12px !important;
+    color: var(--text) !important;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle inner glow for segments */
+.ui.segment::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan-glow), transparent);
+    opacity: 0.5;
+}
+
+.ui.label {
+    background: rgba(0,212,255,0.1) !important;
+    color: var(--cyan) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    font-family: 'Space Mono', monospace !important;
+    font-size: 0.7em !important;
+}
+
+.ui.dimmer {
+    background: rgba(6,12,18,0.85) !important;
+    backdrop-filter: blur(4px);
+}
+
+.ui.header:not(.main-header .ui.header) {
+    color: var(--text-bright) !important;
+    font-family: 'Exo 2', sans-serif !important;
+}
+
+/* ============================================================
+   GRID
+   ============================================================ */
+.ui.grid {
+    margin: -0.6em !important;
+}
+.ui.grid > .column {
+    padding: 0.6em !important;
+}
+
+/* ============================================================
+   DEVICE MANAGER LIST STYLES
+   ============================================================ */
+.ui.relaxed.list .item {
+    background: rgba(0, 212, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8em 1em !important;
+    margin-bottom: 0.6em !important;
+    transition: all 0.3s ease;
+}
+
+.ui.relaxed.list .item:hover {
+    background: rgba(0, 212, 255, 0.08);
+    border-color: var(--border-hot);
+    transform: translateX(4px);
+}
+
+/* Selected state for device items */
+.ui.relaxed.list .item.selected-device {
+    background: rgba(0, 212, 255, 0.12) !important;
+    border-color: var(--cyan) !important;
+    box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+}
+
+.ui.relaxed.list .item .header {
+    color: var(--text-bright) !important;
+    font-size: 1.1em !important;
+    margin-bottom: 2px !important;
+}
+
+.ui.relaxed.list .item .description {
+    color: var(--text-muted) !important;
+    font-size: 0.9em !important;
+    margin-top: 4px;
+}
+
+.ui.relaxed.list .item .description span {
+    color: var(--cyan);
+    font-weight: 600;
+}
+
+.ui.relaxed.list .item i.mobile.alternate.icon {
+    color: var(--cyan) !important;
+    font-size: 1.5em !important;
+    margin-top: 2px !important;
+}
+
+/* Scrollbar para a lista se ficar muito longa */
+.device-list-container {
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 8px;
+}
+
+/* ============================================================
+   CODE / PRÉ
+   ============================================================ */
+code, pre {
+    font-family: 'Space Mono', monospace !important;
+    background: rgba(0,212,255,0.08) !important;
+    color: var(--cyan) !important;
+    border: 1px solid rgba(0,212,255,0.2) !important;
+    border-radius: 4px !important;
+}
+
+code {
+    padding: 2px 6px !important;
+    font-size: 0.85em !important;
+}
+
+/* ============================================================
+   SCROLLBAR PERSONALIZADA
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border-hot); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+/* ============================================================
+   FOOTER FIXO
+   ============================================================ */
+.app-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--footer-h);
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-hot);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    /* linha de luz no topo do footer */
+    box-shadow: 0 -1px 20px rgba(0,212,255,0.08);
+}
+
+/* Linha animada no topo do footer */
+.app-footer::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--cyan) 30%,
+        var(--accent) 50%,
+        var(--cyan) 70%,
+        transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: bar-flow 4s linear infinite;
+    opacity: 0.7;
+}
+
+.footer-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.footer-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan-glow);
+    animation: dot-blink 2s ease-in-out infinite;
+}
+
+.footer-dot:last-child {
+    animation-delay: 1s;
+}
+
+@keyframes dot-blink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.4; transform: scale(0.7); }
+}
+
+.footer-text {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72em;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    user-select: none;
+}
+
+.footer-dev {
+    color: var(--cyan);
+    font-weight: 700;
+    text-shadow: 0 0 10px var(--cyan-glow);
+    letter-spacing: 2px;
+}
+
+/* ============================================================
+   DATATABLES ADJUSTMENTS
+   ============================================================ */
+.dataTables_wrapper .dataTables_paginate {
+    margin-top: 1em !important;
+    display: flex !important;
+    justify-content: center !important;
+    gap: 5px !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    background: var(--bg-card2) !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 4px !important;
+    padding: 5px 12px !important;
+    cursor: pointer !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+    background: var(--cyan-dim) !important;
+    color: white !important;
+    border-color: var(--cyan) !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button:hover:not(.current) {
+    background: var(--cyan-glow) !important;
+}
+
+.dataTables_wrapper .dataTables_info {
+    color: var(--text-muted) !important;
+    font-size: 0.85em !important;
+    text-align: center !important;
+    margin-bottom: 0.5em !important;
+}
+
+.dataTables_filter input {
+    margin-left: 0.5em !important;
+    background: rgba(0,212,255,0.03) !important;
+    border: 1px solid var(--border) !important;
+    color: var(--text-bright) !important;
+    padding: 6px !important;
+    border-radius: 6px !important;
+}
+
+@media (max-width: 480px) {
+    .dataTables_wrapper .dataTables_filter {
+        text-align: center !important;
+        float: none !important;
+        margin-bottom: 1em !important;
+    }
+    
+    .ui.stackable.buttons .button, 
+    .ui.stackable.buttons .or {
+        margin-bottom: 5px !important;
+    }
+}
+
+/* ============================================================
+   ANIMAÇÕES DE ENTRADA
+   ============================================================ */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.ui.cards {
+    animation: fadeUp 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ============================================================
+   RESPONSIVO
+   ============================================================ */
+@media (max-width: 768px) {
+    .title-container {
+        flex-direction: column;
+        text-align: center;
+        gap: 0.8em;
+    }
+
+    .version-label {
+        align-self: center;
+    }
+
+    .header-inner {
+        padding: 1.4em 1.2em;
+    }
+
+    .footer-text {
+        font-size: 0.65em;
+    }
+}
+
+@media (max-width: 480px) {
+    .splash-icon {
+        width: 70px;
+        height: 70px;
+    }
+
+    .splash-title {
+        font-size: 1.6em;
+        letter-spacing: 2px;
+    }
+}
+
+/* ============================================================
+   FORMULÁRIOS (Correções em Modais)
+   ============================================================ */
+/* Estilo para labels de formulário em modais */
+.ui.modal .ui.form .field > label {
+    color: var(--text-muted) !important;
+}
+
+/* Estilo para labels de checkbox em modais */
+.ui.modal .ui.form .ui.checkbox label {
+    color: var(--text) !important;
+}
+
+.ui.modal .ui.form .ui.checkbox input:checked ~ label {
+    color: var(--cyan) !important;
+}
+
+/* Estilo para accordion (Filtros Avançados) em modais */
+.ui.modal .ui.accordion .title {
+    color: var(--text-bright) !important;
+}
+.ui.modal .ui.accordion .title:hover {
+    color: var(--cyan) !important;
+}
+.ui.modal .ui.accordion .content {
+    background: rgba(0,212,255,0.02);
+    padding: 1em !important;
+}
+
+/* ============================================================
+   MENSAGENS DE CHAT (ChatMessages.js)
+   ============================================================ */
+/* Container da lista de mensagens */
+.messages-container-custom {
+    max-height: 55vh !important; /* Altura responsiva */
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 1em;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+}
+
+/* Estilo para cada item de mensagem */
+.messages-container-custom .item .description p {
+    color: var(--text) !important; /* Garante que o texto da mensagem seja legível */
+    margin: 0;
+}
+
+/* Container de mídia dentro da mensagem */
+.messages-container-custom .item .media-container {
+    margin-top: 1em;
+    padding: 0.5em;
+    background: rgba(0,212,255,0.04);
+    border-radius: 4px;
+}
+
+/* Garante que o texto meta nas mensagens do chat seja visível */
+.messages-container-custom .item .meta span {
+    color: var(--text-muted) !important;
+}
+
+/* Garante que os subtítulos dos cabeçalhos não fiquem pretos */
+.ui.header .sub.header {
+    color: var(--cyan) !important;
+    font-weight: 500 !important;
+}

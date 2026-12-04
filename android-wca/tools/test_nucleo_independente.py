@@ -38,5 +38,29 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertNotIn("WCA-API", p)
 
 
+class CodigoDaApiTest(unittest.TestCase):
+    """A API é compilada neste repositório, não copiada pronta."""
+
+    RAIZ = BASE.parents[3]
+
+    def test_fonte_da_api_presente(self):
+        api = self.RAIZ / "api"
+        for item in ("go.mod", "main.go", "config/settings.go", "usecase/send.go"):
+            self.assertTrue((api / item).is_file(), item)
+
+    def test_api_usa_o_ffmpeg_do_aplicativo(self):
+        send = (self.RAIZ / "api/usecase/send.go").read_text()
+        self.assertNotIn('exec.Command("ffmpeg"', send)
+        self.assertIn("wcaFFmpegCmd", send)
+        wrapper = (self.RAIZ / "api/usecase/wca_ffmpeg_exec.go").read_text()
+        self.assertIn("WCA_FFMPEG_BIN", wrapper)
+        self.assertIn("/system/bin/linker64", wrapper)
+
+    def test_api_nao_depende_do_repositorio_antigo(self):
+        mod = (self.RAIZ / "api/go.mod").read_text()
+        self.assertIn("module github.com/multihubandredye-prog/WCA-APK/api", mod)
+        self.assertNotIn("W-C-A_GO", mod)
+
+
 if __name__ == "__main__":
     unittest.main()

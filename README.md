@@ -44,20 +44,45 @@ O workflow cuida do resto: roda os testes, compila, assina com a chave do WCA, p
 
 Cada push em `main` roda os testes automaticamente (workflow **Testes**).
 
-## Binários (API e ffmpeg)
+## API e binários
 
-O aplicativo não carrega os binários dentro do APK: ele os baixa, confere o SHA-256 e só
-então usa. **O download vem sempre deste repositório**, na release `binarios-<versão>`:
+Este repositório tem duas partes:
 
-- `whatsapp-wca-aarch64.bin` — compilado no repositório da API
-  ([WCA-API](https://github.com/multihubandredye-prog/WCA-API), release `api-<versão>`);
-- `ffmpeg-wca-aarch64.bin` — o mesmo em todas as versões, com as bibliotecas do Termux.
+| Pasta | O que é | Vai no APK? |
+|---|---|---|
+| `android-wca/` | aplicativo Android | sim (`android-wca/app/`) |
+| `api/` | código da API local (Go), **independente do projeto do Tasker** | não — vira binário |
+| `ffmpeg/` | script que empacota o ffmpeg do Termux | não |
 
-O workflow **Binários** copia o par para cá com `SHA256SUMS.txt`. Também pode ser rodado
-à mão em *Actions → “Binários” → Run workflow* (com ou sem versão).
+O workflow **Binários** compila, a partir daqui, os **dois** binários e publica na
+release `binarios-<versão>`:
 
-O aplicativo exige uma release `binarios-*` com **os dois** arquivos e SHA-256 válido, e
-verifica cada arquivo baixado. Uma release sem o par é ignorada.
+- `whatsapp-wca-aarch64.bin` — API local (arm64), 39 MB;
+- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64), 37 MB;
+- `SHA256SUMS.txt` — checksum dos dois.
+
+O aplicativo não carrega nada disso dentro do APK: o **Build e release** empacota só o
+código Android, e o app baixa os binários da release na primeira preparação, conferindo o
+SHA-256 de cada um.
+
+### O que é exclusivo daqui
+
+O código de `api/` é uma cópia do projeto original com os ajustes para rodar dentro do
+aplicativo, sem tocar no original:
+
+- o **ffmpeg** vem de `WCA_FFMPEG_BIN` (o que o app instala) e, sem essa variável, usa o
+  `ffmpeg` do PATH — é o que permite o mesmo código servir aos dois;
+- o **diretório de dados** (`WCA_AUTO_CALL_DIR`) fica na pasta privada do app, não na
+  pasta do Tasker;
+- módulo Go renomeado para `github.com/multihubandredye-prog/WCA-APK/api`.
+
+Alterações na API para o APK são feitas **aqui**. O repositório original
+([W-C-A_GO](https://github.com/multihubandredye-prog/W-C-A_GO)) segue intocado.
+
+### Publicar uma versão de binários
+
+*Actions → “Binários” → Run workflow* (versão vazia usa a de `api/config/settings.go`).
+Os testes da API (`go test ./...`) rodam antes de compilar; se falharem, nada é publicado.
 
 ## Estrutura
 
@@ -66,6 +91,8 @@ android-wca/            aplicativo Android (Gradle + Kotlin/Java)
   app/                  código-fonte, telas HTML e idiomas → É o que vai no APK
   tools/                testes (Python, Java e DOM) e geradores das telas → não vai no APK
   receiver/ tarefas/    notas de especificação → não vai no APK
+api/                    código da API (Go) → vira o binário da release
+ffmpeg/                 empacotamento do ffmpeg do Termux → vira o binário da release
 avisos.txt              aviso exibido pelo app (consultado em tempo de execução)
 .github/workflows/      build, testes e cópia dos binários
 ```

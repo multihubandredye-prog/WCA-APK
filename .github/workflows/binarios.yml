@@ -1,15 +1,18 @@
 name: Binários
-run-name: ${{ inputs.versao || 'última versão da API' }}
+run-name: Binários · ${{ inputs.versao || 'versão atual da API' }}
 
-# Copia para cá o binário publicado no repositório da API (WCA-API) junto com o
-# FFmpeg, numa release `binarios-<versão>` com SHA-256 dos dois arquivos.
-# O aplicativo baixa sempre daqui: um endereço só, conferido no download.
+# Compila os DOIS binários a partir do código deste repositório e publica a
+# release `binarios-<versão>`:
+#   whatsapp-wca-aarch64.bin  API local (Go), com os ajustes para rodar no app
+#   ffmpeg-wca-aarch64.bin    ffmpeg standalone arm64
+# O aplicativo baixa daqui e confere o SHA-256 antes de instalar.
 on:
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Versão da API (ex.: 1.3.53). Vazio = última publicada.'
+        description: 'Versão da API (ex.: 1.3.53). Vazio = a que está em api/config/settings.go'
         required: false
+        default: ''
         type: string
 
 permissions:
@@ -19,83 +22,147 @@ concurrency:
   group: binarios
   cancel-in-progress: false
 
-env:
-  REPO_API: multihubandredye-prog/WCA-API
-  REPO_FFMPEG: multihubandredye-prog/W-C-A_GO
-
 jobs:
-  copiar:
-    name: Binários da API + FFmpeg
+  api:
+    name: API arm64
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
         with:
-          sparse-checkout: .github
+          go-version-file: api/go.mod
+          cache: false
 
-      - name: Versão da API
+      - name: Versão
         id: versao
         env:
-          GH_TOKEN: ${{ github.token }}
           PEDIDA: ${{ inputs.versao }}
         run: |
           set -eu
-          if [ -n "$PEDIDA" ]; then
-            V="$PEDIDA"
-            TAG_API="api-$V"
-          else
-            TAG_API=$(gh release list --repo "$REPO_API" --limit 30 --json tagName \
-              --jq '[.[] | select(.tagName | startswith("api-"))][0].tagName')
-            V="${TAG_API#api-}"
-          fi
-          test -n "$V" || { echo '::error::Nenhuma release api-* no repositório da API.'; exit 1; }
+          ATUAL=$(sed -n 's/.*AppVersion *= *"\([^"]*\)".*/\1/p' api/config/settings.go | head -1)
+          V="${PEDIDA:-$ATUAL}"
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Versão inválida: '$V'"; exit 1; }
           echo "versao=$V" >> "$GITHUB_OUTPUT"
-          echo "API $V ($TAG_API)"
-
-      - name: Já existe?
-        id: existe
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          if gh release view "binarios-${{ steps.versao.outputs.versao }}" >/dev/null 2>&1; then
-            echo "existe=true" >> "$GITHUB_OUTPUT"
-            echo "A versão já está publicada aqui."
+          if [ "$V" != "$ATUAL" ]; then
+            sed -i "s/AppVersion.*/AppVersion             = \"$V\"/" api/config/settings.go
+            echo "Versão: $ATUAL → $V"
           else
-            echo "existe=false" >> "$GITHUB_OUTPUT"
+            echo "Versão: $V"
           fi
+          echo "VERSAO=$V" >> "$GITHUB_ENV"
 
-      - name: Baixar
-        if: steps.existe.outputs.existe == 'false'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSAO: ${{ steps.versao.outputs.versao }}
+      - name: Testes da API
+        working-directory: api
+        run: go test ./...
+
+      - name: NDK
         run: |
           set -eu
+          wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip -q android-ndk-r26d-linux.zip
+          echo "NDK=$(pwd)/android-ndk-r26d" >> "$GITHUB_ENV"
+
+      - name: Compilar a API
+        env:
+          CGO_ENABLED: '1'
+          GOOS: android
+          GOARCH: arm64
+        run: |
+          set -eu
+          CC="$(find "$NDK" -name aarch64-linux-android21-clang | head -n 1)"
+          test -x "$CC" || { echo "::error::Compilador NDK não encontrado."; exit 1; }
+          export CC
           mkdir -p dist
-          gh release download "api-$VERSAO" --repo "$REPO_API" \
-            --pattern whatsapp-wca-aarch64.bin --dir dist
-          # FFmpeg: o mesmo em todas as versões; vem da release mais recente que o tenha.
-          for TAG in $(gh release list --repo "$REPO_FFMPEG" --limit 40 --json tagName --jq '.[].tagName'); do
-            if gh release view "$TAG" --repo "$REPO_FFMPEG" --json assets \
-                 --jq '.assets[].name' | grep -qx ffmpeg-wca-aarch64.bin; then
-              gh release download "$TAG" --repo "$REPO_FFMPEG" \
-                --pattern ffmpeg-wca-aarch64.bin --dir dist
-              echo "FFmpeg da versão $TAG"
-              break
-            fi
+          ( cd api && go build -trimpath -ldflags="-s -w" -o ../dist/whatsapp-wca-aarch64.bin . )
+
+      - name: Conferir a API
+        run: |
+          set -eu
+          cd dist
+          file whatsapp-wca-aarch64.bin | tee /tmp/api
+          grep -q 'ARM aarch64' /tmp/api
+          # O binário do app precisa aceitar o ffmpeg que ele mesmo instala.
+          strings -a whatsapp-wca-aarch64.bin | grep -q WCA_FFMPEG_BIN
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: api-arm64
+          path: dist/whatsapp-wca-aarch64.bin
+          retention-days: 7
+
+  ffmpeg:
+    name: FFmpeg arm64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/go.mod
+          cache: false
+
+      - name: NDK
+        run: |
+          set -eu
+          wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip -q android-ndk-r26d-linux.zip
+          echo "NDK=$(pwd)/android-ndk-r26d" >> "$GITHUB_ENV"
+
+      - name: Empacotar o ffmpeg do Termux
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils dpkg zstd
+          python3 ffmpeg/build_ffmpeg_bundle.py
+
+      - name: Compilar o executável
+        run: |
+          set -eu
+          CC="$(find "$NDK" -name aarch64-linux-android21-clang | head -n 1)"
+          test -x "$CC" || { echo "::error::Compilador NDK não encontrado."; exit 1; }
+          git clone --depth 1 https://github.com/HunterXProgrammer/run-android-executable ffmpeg-builder
+          cp res.tar.zst available_commands.txt ffmpeg-builder/
+          mkdir -p dist
+          ( cd ffmpeg-builder &&
+            GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC" \
+              go build -buildvcs=false -trimpath -ldflags="-s -w -buildid=" -o ../dist/ffmpeg-wca-aarch64.bin . )
+          file dist/ffmpeg-wca-aarch64.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-arm64
+          path: dist/ffmpeg-wca-aarch64.bin
+          retention-days: 7
+
+  publicar:
+    name: Publicar
+    needs: [api, ffmpeg]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Conferir o par
+        run: |
+          set -eu
+          cd dist
+          ls -l
+          for ARQ in whatsapp-wca-aarch64.bin ffmpeg-wca-aarch64.bin; do
+            test -s "$ARQ" || { echo "::error::Falta $ARQ"; exit 1; }
           done
-          test -f dist/ffmpeg-wca-aarch64.bin || { echo '::error::FFmpeg não encontrado.'; exit 1; }
-          ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          sha256sum *.bin > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Publicar
-        if: steps.existe.outputs.existe == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSAO: ${{ steps.versao.outputs.versao }}
         run: |
           set -eu
-          TAG="binarios-$VERSAO"
-          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada no repositório da API\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' \
-            "$VERSAO" > dist/LEIA-ME.txt
-          gh release create "$TAG" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
+          V=$(sed -n 's/.*AppVersion *= *"\([^"]*\)".*/\1/p' api/config/settings.go | head -1)
+          TAG="binarios-$V"
+          gh release view "$TAG" >/dev/null 2>&1 && { echo "::error::A versão $TAG já existe."; exit 1; } || true
+          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' "$V" > dist/LEIA-ME.txt
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --latest=false --notes-file dist/LEIA-ME.txt
           echo "Publicado: $TAG"
