@@ -38,6 +38,22 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertNotIn("WCA-API", p)
 
 
+class BuildDosBinariosTest(unittest.TestCase):
+    """Um workflow só compila os dois binários, a partir deste repositório."""
+
+    RAIZ = BASE.parents[3]
+
+    def test_workflow_compila_api_e_ffmpeg(self):
+        wf = (self.RAIZ / ".github/workflows/binarios.yml").read_text()
+        self.assertIn("api:", wf)
+        self.assertIn("ffmpeg:", wf)
+        self.assertIn("go build", wf)
+        self.assertIn("ffmpeg/build_ffmpeg_bundle.py", wf)
+        self.assertIn("SHA256SUMS.txt", wf)
+        # não depende mais do repositório do Tasker para compilar
+        self.assertNotIn("W-C-A_GO", wf)
+
+
 class CodigoDaApiTest(unittest.TestCase):
     """A API é compilada neste repositório, não copiada pronta."""
 
