@@ -165,10 +165,6 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         worker.execute { runCatching { com.wca.independente.tarefas.AgendaAndroid.replanejar(applicationContext) } }
         restaurarRecebimentos = savedInstanceState?.getBoolean("recebimentos_abertos") == true
-        // Toque na notificação de vencimento: abre a renovação assim que a tela monta.
-        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_ABRIR_RENOVACAO, false) == true) {
-            root.post { runCatching { solicitarPremium() } }
-        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.TOP
@@ -182,6 +178,10 @@ class MainActivity : Activity() {
             view.setPadding((20*d).toInt(), (64*d).toInt() + insets.systemWindowInsetTop,
                 (20*d).toInt(), ((32 + if (avisoPublicoVisivel) 120 else 0)*d).toInt() + insets.systemWindowInsetBottom)
             insets
+        }
+        // Toque na notificação de vencimento: abre a renovação assim que a tela monta.
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_ABRIR_RENOVACAO, false) == true) {
+            root.post { runCatching { solicitarPremium() } }
         }
         infoAparelho = InfoAparelho(this)
         root.addView(infoAparelho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
