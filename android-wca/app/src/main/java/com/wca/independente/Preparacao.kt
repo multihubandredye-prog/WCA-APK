@@ -13,7 +13,7 @@ import java.util.Locale
 
 /** Prepara cópias verificadas sem tocar nos arquivos do Tasker. */
 object Preparacao {
-    // Os binários ficam numa release PRÓPRIA deste repositório (tag "binarios-<versão>"),
+    // Os binários ficam na release da versão da API (tag "1.3.50"), logo abaixo;
     // copiados pelo workflow "Binários" a partir do repositório onde são compilados.
     // O app baixa sempre daqui: um endereço só, com o SHA-256 conferido a cada download.
     private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=30"
@@ -69,8 +69,8 @@ object Preparacao {
             if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
             val title = r.optString("name")
             val tag = r.optString("tag_name")
-            // Release de binários deste repositório (binarios-<versão>).
-            if (!tag.startsWith("binarios-")) continue
+            // Release da API (tag = versão, ex.: 1.3.50), com os dois binários dentro.
+            if (!Regex("^[0-9]+\.[0-9]+\.[0-9]+$").matches(tag)) continue
             val assets = r.optJSONArray("assets") ?: continue
             val found = mutableMapOf<String, Asset>()
             for (j in 0 until assets.length()) {

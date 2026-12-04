@@ -1,10 +1,11 @@
 name: Binários
 run-name: Binários · ${{ inputs.versao || 'tag mais recente' }}
 
-# Publica os binários da API numa release `binarios-<versão>`.
-#   - A versão vem SEMPRE de uma tag `api-X.Y.Z` neste repositório.
-#   - `whatsapp-wca-aarch64.bin` é compilado aqui, a partir de api/.
-#   - `ffmpeg-wca-aarch64.bin` é compilado aqui (só uma vez; depois é reaproveitado).
+# Publica a API 3 numa release com a versão como tag (1.3.50), igual ao W-C-A_GO:
+# os dois binários, o .zip dos projetos do Tasker e o SHA256SUMS.txt, tudo no mesmo lugar.
+#   - A versão vem de uma tag `api-X.Y.Z` (o disparo por tag é o caminho normal).
+#   - A release final é `X.Y.Z`, com os binários.
+#   - O APK usa outra faixa de tags (release 1.0.x), então não há colisão.
 on:
   push:
     tags:
@@ -29,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
-      ffmpeg_tag: ${{ steps.ffmpeg.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -90,28 +90,11 @@ jobs:
           CC="$(find "$NDK" -name aarch64-linux-android21-clang | head -n 1)"
           test -x "$CC" || { echo "::error::Compilador NDK não encontrado."; exit 1; }
           export CC
+          # Mesmas flags da compilação do W-C-A_GO: -trimpath -ldflags="-s -w".
           mkdir -p dist
-          ( cd api && go build -trimpath -ldflags="-s -w -X main.version=${{ steps.versao.outputs.versao }}" -o ../dist/whatsapp-wca-aarch64.bin . )
+          ( cd api && go build -trimpath -ldflags="-s -w" -o ../dist/whatsapp-wca-aarch64.bin . )
           file dist/whatsapp-wca-aarch64.bin
-
-      - name: Reaproveitar o FFmpeg
-        id: ffmpeg
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          # O ffmpeg é o mesmo em todas as versões. Se já foi compilado aqui, é só
-          # baixado da release dele; senão, o próximo trabalho compila.
-          TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName \
-            --jq '[.[] | select(.tagName | startswith("binarios-ffmpeg-"))][0].tagName // ""')
-          if [ -n "$TAG" ]; then
-            gh release download "$TAG" --pattern ffmpeg-wca-aarch64.bin --dir dist
-            echo "FFmpeg reaproveitado de $TAG"
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          else
-            echo "Primeira vez: o FFmpeg será compilado."
-            echo "tag=" >> "$GITHUB_OUTPUT"
-          fi
+          ls -l dist/whatsapp-wca-aarch64.bin
 
       - uses: actions/upload-artifact@v6
         with:
@@ -119,17 +102,8 @@ jobs:
           path: dist/whatsapp-wca-aarch64.bin
           retention-days: 7
 
-      - uses: actions/upload-artifact@v6
-        if: steps.ffmpeg.outputs.tag != ''
-        with:
-          name: ffmpeg-arm64
-          path: dist/ffmpeg-wca-aarch64.bin
-          retention-days: 7
-
   ffmpeg:
     name: FFmpeg arm64
-    needs: api
-    if: needs.api.outputs.ffmpeg_tag == ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -161,10 +135,12 @@ jobs:
           git clone --depth 1 https://github.com/HunterXProgrammer/run-android-executable ffmpeg-builder
           cp res.tar.zst available_commands.txt ffmpeg-builder/
           mkdir -p dist
+          # Mesmas flags do W-C-A_GO (sem o -buildid= a mais, que muda o resultado).
           ( cd ffmpeg-builder &&
             GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC="$CC" \
-              go build -buildvcs=false -trimpath -ldflags="-s -w -buildid=" -o ../dist/ffmpeg-wca-aarch64.bin . )
+              go build -buildvcs=false -trimpath -ldflags="-s -w" -o ../dist/ffmpeg-wca-aarch64.bin . )
           file dist/ffmpeg-wca-aarch64.bin
+          ls -l dist/ffmpeg-wca-aarch64.bin
 
       - uses: actions/upload-artifact@v6
         with:
@@ -172,10 +148,43 @@ jobs:
           path: dist/ffmpeg-wca-aarch64.bin
           retention-days: 7
 
+  projetos:
+    name: Projetos do Tasker
+    needs: api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Empacotar os projetos
+        env:
+          V: ${{ needs.api.outputs.versao }}
+        run: |
+          set -eu
+          # Os .prj.xml e o zip vêm do projeto original, na tag desta versão: são os
+          # mesmos arquivos que os usuários do Tasker já recebem.
+          ORIGEM="${{ github.repository_owner }}/W-C-A_GO.git"
+          git clone -q --depth 1 --branch "$V" "https://github.com/$ORIGEM" original 2>/dev/null \
+            || git clone -q --depth 1 "https://github.com/$ORIGEM" original
+          python3 -c "import rjsmin, rcssmin" 2>/dev/null || pip install --quiet rjsmin rcssmin
+          mkdir -p dist
+          cp original/task-project/*.xml dist/
+          # O script monta o zip a partir de task-scenes/ e wca-resources/ na raiz.
+          ( cd original && RELEASE_TAG="$V" python3 .github/scripts/build_tasker_bundle.py )
+          cp original/WCA-Tasker-Projetos-*.zip dist/
+          ls -l dist
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: projetos-tasker
+          path: dist/*
+          retention-days: 7
+
   publicar:
     name: Publicar
-    needs: [api, ffmpeg]
-    if: always() && needs.api.result == 'success'
+    needs: [api, ffmpeg, projetos]
+    if: always() && needs.api.result == 'success' && needs.ffmpeg.result == 'success' && needs.projetos.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -185,39 +194,21 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: FFmpeg na release própria
-        if: needs.api.outputs.ffmpeg_tag == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          # Guarda o ffmpeg uma vez só, para as próximas versões não recompilarem.
-          test -s dist/ffmpeg-wca-aarch64.bin
-          SUM=$(sha256sum dist/ffmpeg-wca-aarch64.bin | cut -d' ' -f1)
-          TAG="binarios-ffmpeg-${SUM:0:12}"
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" dist/ffmpeg-wca-aarch64.bin --latest=false \
-              --notes "FFmpeg standalone arm64 usado pelos binários da API (sha256 $SUM)."
-          echo "FFmpeg guardado em $TAG"
-
-      - name: Publicar os binários
+      - name: Publicar a versão
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.api.outputs.versao }}
         run: |
           set -eu
           test -n "$V" || { echo "::error::Versão não definida."; exit 1; }
-          TAG="binarios-$V"
-          for ARQ in whatsapp-wca-aarch64.bin ffmpeg-wca-aarch64.bin; do
-            test -s "dist/$ARQ" || { echo "::error::Falta $ARQ"; exit 1; }
-          done
+          test -s dist/whatsapp-wca-aarch64.bin || { echo "::error::Falta o binário da API."; exit 1; }
+          test -s dist/ffmpeg-wca-aarch64.bin   || { echo "::error::Falta o ffmpeg."; exit 1; }
           ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
-          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' "$V" > dist/LEIA-ME.txt
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            # A tag já existe: atualiza os arquivos dela (o checksum é recalculado).
-            echo "A release $TAG já existe; atualizando os arquivos."
-            gh release upload "$TAG" dist/* --clobber
+          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `WCA-Tasker-Projetos-%s.zip` e os `.prj.xml` — projetos do Tasker\n- `SHA256SUMS.txt` — conferência dos binários\n' "$V" "$V" > dist/LEIA-ME.txt
+          if gh release view "$V" >/dev/null 2>&1; then
+            echo "A release $V já existe; atualizando os arquivos."
+            gh release upload "$V" dist/* --clobber
           else
-            gh release create "$TAG" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
+            gh release create "$V" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
           fi
-          echo "Publicado: $TAG"
+          echo "Publicado: $V"

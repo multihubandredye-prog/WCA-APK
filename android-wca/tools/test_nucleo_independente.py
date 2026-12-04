@@ -1,6 +1,6 @@
 """Núcleo da API separado do pacote e sempre verificado antes de rodar.
 
-O binário vem da release de binários do WCA-APK (tag ``binarios-<versão>``), com o
+O binário vem da release da versão da API (tag ``<versão>``), com o
 SHA-256 do ``manifest.json`` — nada de arquivo fixo dentro do APK.
 """
 from pathlib import Path
@@ -18,7 +18,7 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertNotIn('context.assets.open("core/', api)
         # O download usa a release de binários do próprio repositório.
         self.assertIn("releases?per_page=30", p)
-        self.assertIn('tag.startsWith("binarios-")', p)
+        self.assertIn('Regex("^[0-9]+', p)
         self.assertIn("whatsapp-wca-aarch64.bin", p)
         self.assertIn("ffmpeg-wca-aarch64.bin", p)
         # Integridade conferida em três pontos: origem, cópia e instalado.
@@ -50,8 +50,9 @@ class BuildDosBinariosTest(unittest.TestCase):
         self.assertIn("go build", wf)
         self.assertIn("ffmpeg/build_ffmpeg_bundle.py", wf)
         self.assertIn("SHA256SUMS.txt", wf)
-        # não depende mais do repositório do Tasker para compilar
-        self.assertNotIn("W-C-A_GO", wf)
+        # a release tem o formato do projeto original: binários + projetos + checksum
+        self.assertIn("WCA-Tasker-Projetos", wf)
+        self.assertIn("api-[0-9]+.[0-9]+.[0-9]+", wf)
 
 
 class CodigoDaApiTest(unittest.TestCase):

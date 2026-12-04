@@ -24,7 +24,7 @@ acompanhado de `SHA256SUMS.txt` para conferir o download.
    API** no menu (⋮) — troca só os binários, com verificação, e mantém configuração,
    sessões e licença. Desinstalar só é necessário se o Android recusar a atualização.
 3. Instale o APK e abra **INSTALAÇÃO** → *Preparar arquivos*. O app baixa a release
-   `binarios-<versão>` mais recente e confere o SHA-256 dos dois binários.
+   `1.3.50` (a mais recente) e confere o SHA-256 dos dois binários.
 
 Desinstalar não apaga nada fora do app; sessões do WhatsApp continuam na conta, mas
 precisam de nova conexão no aparelho.
@@ -56,11 +56,12 @@ Este repositório tem duas partes:
 | `ffmpeg/` | script que empacota o ffmpeg do Termux | não |
 
 O workflow **Binários** compila, a partir daqui, os **dois** binários e publica na
-release `binarios-<versão>`:
+release da versão (tag `1.3.50`), no mesmo formato do W-C-A_GO:
 
 - `whatsapp-wca-aarch64.bin` — API local (arm64), 39 MB;
 - `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64), 37 MB;
-- `SHA256SUMS.txt` — checksum dos dois.
+- `WCA-Tasker-Projetos-<versão>.zip` e os `.prj.xml` — projetos do Tasker;
+- `SHA256SUMS.txt` — checksum dos binários.
 
 O aplicativo não carrega nada disso dentro do APK: o **Build e release** empacota só o
 código Android, e o app baixa os binários da release na primeira preparação, conferindo o
@@ -90,14 +91,16 @@ git push origin api-1.3.51
 ```
 
 A tag dispara o workflow **Binários**, que roda `go test ./...`, compila a API e publica a
-release `binarios-<versão>` com o par completo e `SHA256SUMS.txt`. Se os testes falharem,
-nada é publicado.
+release `1.3.51` com o par completo e `SHA256SUMS.txt`. Se os testes falharem, nada é
+publicado.
 
 Pelo site: *Actions → “Binários” → Run workflow* também funciona, mas a tag `api-X.Y.Z`
 precisa existir — sem ela o workflow recusa publicar.
 
-O FFmpeg é compilado uma única vez e guardado numa release própria
-(`binarios-ffmpeg-<hash>`); as versões seguintes apenas o reutilizam.
+O FFmpeg é recompilado a cada versão, como no W-C-A_GO, com as mesmas flags — é o que
+mantém o resultado idêntico ao do projeto original. O pacote de projetos do Tasker é
+montado a partir do W-C-A_GO na tag correspondente; os binários finais ficam iguais aos
+de lá (a API difere só nas adaptações do app independente, documentadas em `api/`).
 
 ## Estrutura
 
