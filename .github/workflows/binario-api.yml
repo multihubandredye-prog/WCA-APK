@@ -136,7 +136,7 @@ jobs:
           cd dist
           file whatsapp-wca-aarch64.bin | tee /tmp/f
           grep -q 'ARM aarch64' /tmp/f
-          sha256sum whatsapp-wca-aarch64.bin > SHA256SUMS-API.txt
+          sha256sum whatsapp-wca-aarch64.bin > SHA256SUMS.txt
           cat SHA256SUMS-API.txt
 
       - name: Publicar
@@ -149,7 +149,7 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --target main --latest=false \
               --notes "Binários da API — versão $VERSAO. Compilados neste repositório a partir do código da API (arm64)."
-          gh release upload "$TAG" dist/whatsapp-wca-aarch64.bin dist/SHA256SUMS-API.txt --clobber
+          gh release upload "$TAG" dist/whatsapp-wca-aarch64.bin dist/SHA256SUMS.txt --clobber
           echo "Publicado em $TAG"
 
       - name: Anexar o FFmpeg da release de origem
@@ -167,6 +167,6 @@ jobs:
           fi
           gh release download "$TAG_ORIGEM" --repo "$ORIGEM" \
             --pattern ffmpeg-wca-aarch64.bin --dir dist
-          ( cd dist && sha256sum ffmpeg-wca-aarch64.bin >> SHA256SUMS-API.txt )
-          gh release upload "$TAG" dist/ffmpeg-wca-aarch64.bin dist/SHA256SUMS-API.txt --clobber
+          ( cd dist && sha256sum ffmpeg-wca-aarch64.bin >> SHA256SUMS.txt )
+          gh release upload "$TAG" dist/ffmpeg-wca-aarch64.bin dist/SHA256SUMS.txt --clobber
           echo "FFmpeg anexado (copiado da versão $TAG_ORIGEM)."
