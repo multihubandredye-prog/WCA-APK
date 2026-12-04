@@ -352,7 +352,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             val linha = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
             linha.addView(TextView(activity).apply {
                 text = n; textSize = 12f; gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
-                typeface = android.graphics.Typeface.BOLD
+                setTypeface(null, android.graphics.Typeface.BOLD)
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()) }
             }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10); gravity = android.view.Gravity.TOP })
             linha.addView(TextView(activity).apply {
