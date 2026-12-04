@@ -59,8 +59,9 @@ class BuildDosBinariosTest(unittest.TestCase):
         self.assertIn("go build", wf)
         self.assertIn("ffmpeg/build_ffmpeg_bundle.py", wf)
         self.assertIn("SHA256SUMS.txt", wf)
-        # a release tem o formato do projeto original: binários + projetos + checksum
-        self.assertIn("WCA-Tasker-Projetos", wf)
+        # a release da API tem só os dois binários e o checksum — nada de Tasker
+        self.assertNotIn("WCA-Tasker-Projetos", wf)
+        self.assertNotIn(".prj.xml", wf)
         self.assertIn("api-[0-9]+.[0-9]+.[0-9]+", wf)
 
 

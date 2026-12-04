@@ -1,10 +1,9 @@
 name: Binários
 run-name: Binários · ${{ inputs.versao || 'tag mais recente' }}
 
-# Publica a API 3 numa release com a versão como tag (1.3.50), igual ao W-C-A_GO:
-# os dois binários, o .zip dos projetos do Tasker e o SHA256SUMS.txt, tudo no mesmo lugar.
+# Publica os dois binários que o aplicativo baixa, numa release com a versão como tag:
 #   - A versão vem de uma tag `api-X.Y.Z` (o disparo por tag é o caminho normal).
-#   - A release final é `X.Y.Z`, com os binários.
+#   - A release final é `X.Y.Z`, com o binário da API e o do ffmpeg.
 #   - O APK usa outra faixa de tags (release 1.0.x), então não há colisão.
 on:
   push:
@@ -152,43 +151,10 @@ jobs:
           path: dist/ffmpeg-wca-aarch64.bin
           retention-days: 7
 
-  projetos:
-    name: Projetos do Tasker
-    needs: api
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Empacotar os projetos
-        env:
-          V: ${{ needs.api.outputs.versao }}
-        run: |
-          set -eu
-          # Os .prj.xml e o zip vêm do projeto original, na tag desta versão: são os
-          # mesmos arquivos que os usuários do Tasker já recebem.
-          ORIGEM="${{ github.repository_owner }}/W-C-A_GO.git"
-          git clone -q --depth 1 --branch "$V" "https://github.com/$ORIGEM" original 2>/dev/null \
-            || git clone -q --depth 1 "https://github.com/$ORIGEM" original
-          python3 -c "import rjsmin, rcssmin" 2>/dev/null || pip install --quiet rjsmin rcssmin
-          mkdir -p dist
-          cp original/task-project/*.xml dist/
-          # O script monta o zip a partir de task-scenes/ e wca-resources/ na raiz.
-          ( cd original && RELEASE_TAG="$V" python3 .github/scripts/build_tasker_bundle.py )
-          cp original/WCA-Tasker-Projetos-*.zip dist/
-          ls -l dist
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: projetos-tasker
-          path: dist/*
-          retention-days: 7
-
   publicar:
     name: Publicar
-    needs: [api, ffmpeg, projetos]
-    if: always() && needs.api.result == 'success' && needs.ffmpeg.result == 'success' && needs.projetos.result == 'success'
+    needs: [api, ffmpeg]
+    if: always() && needs.api.result == 'success' && needs.ffmpeg.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -208,9 +174,13 @@ jobs:
           test -s dist/whatsapp-wca-aarch64.bin || { echo "::error::Falta o binário da API."; exit 1; }
           test -s dist/ffmpeg-wca-aarch64.bin   || { echo "::error::Falta o ffmpeg."; exit 1; }
           ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
-          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `WCA-Tasker-Projetos-%s.zip` e os `.prj.xml` — projetos do Tasker\n- `SHA256SUMS.txt` — conferência dos binários\n' "$V" "$V" > dist/LEIA-ME.txt
+          printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos binários\n' "$V" > dist/LEIA-ME.txt
           if gh release view "$V" >/dev/null 2>&1; then
             echo "A release $V já existe; atualizando os arquivos."
+            # Remove o que não faz parte desta versão (ex.: arquivos de um formato antigo).
+            for ANTIGO in $(gh release view "$V" --json assets --jq '.assets[].name'); do
+              [ -e "dist/$ANTIGO" ] || gh release delete-asset "$V" "$ANTIGO" --yes
+            done
             gh release upload "$V" dist/* --clobber
           else
             gh release create "$V" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt

@@ -60,7 +60,6 @@ release da versão (tag `1.3.50`), no mesmo formato do W-C-A_GO:
 
 - `whatsapp-wca-aarch64.bin` — API local (arm64), 39 MB;
 - `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64), 37 MB;
-- `WCA-Tasker-Projetos-<versão>.zip` e os `.prj.xml` — projetos do Tasker;
 - `SHA256SUMS.txt` — checksum dos binários.
 
 O aplicativo não carrega nada disso dentro do APK: o **Build e release** empacota só o
@@ -97,10 +96,13 @@ publicado.
 Pelo site: *Actions → “Binários” → Run workflow* também funciona, mas a tag `api-X.Y.Z`
 precisa existir — sem ela o workflow recusa publicar.
 
-O FFmpeg é recompilado a cada versão, como no W-C-A_GO, com as mesmas flags — é o que
-mantém o resultado idêntico ao do projeto original. O pacote de projetos do Tasker é
-montado a partir do W-C-A_GO na tag correspondente; os binários finais ficam iguais aos
-de lá (a API difere só nas adaptações do app independente, documentadas em `api/`).
+Os dois binários são compilados aqui, **a partir deste repositório**, com as mesmas
+flags e a mesma versão do Go do W-C-A_GO (`1.26.x`) — é isso que mantém tamanho e
+conteúdo próximos dos do projeto original. A API difere só nas adaptações do aplicativo
+independente, documentadas em `api/`.
+
+Esta release **não** leva os projetos do Tasker: eles não são usados pelo aplicativo e
+continuam sendo publicados no repositório do Tasker.
 
 ## Estrutura
 
