@@ -9,7 +9,7 @@ celular.
 
 - **Aplicativo:** `com.wca.automations`
 - **Android:** 8.0 (API 26) ou superior · arm64
-- **Versão atual:** 1.0.1
+- **Versão atual:** 1.0.2
 
 ## Baixar
 
