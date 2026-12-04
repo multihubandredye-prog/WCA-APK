@@ -30,6 +30,13 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertIn('manifest.getJSONObject("assets").getJSONObject(nome)', p)
         self.assertIn("Preparacao.nucleoIndependente(context, binDir, report)", api)
 
+    def test_origem_unica_de_download(self):
+        """O app baixa sempre deste repositório; nunca do projeto original."""
+        p = (BASE / "java/com/wca/independente/Preparacao.kt").read_text()
+        self.assertIn("repos/multihubandredye-prog/WCA-APK/releases", p)
+        self.assertNotIn("W-C-A_GO", p)
+        self.assertNotIn("WCA-API", p)
+
 
 if __name__ == "__main__":
     unittest.main()
