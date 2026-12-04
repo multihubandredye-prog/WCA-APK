@@ -1,0 +1,95 @@
+name: Binários
+run-name: Binários · ${{ github.event_name == 'schedule' && 'verificação semanal' || 'sincronizar' }}
+
+# Os binários (whatsapp-wca-aarch64.bin e ffmpeg-wca-aarch64.bin) continuam sendo
+# COMPILADOS no repositório de origem, junto com o código Go e o ffmpeg. Este workflow
+# só os copia para cá, numa release própria (tag `binarios-<versão>`), com SHA-256.
+#
+# Assim o aplicativo tem um único endereço para baixar (este repositório) e o histórico
+# de cada binário entregue fica registrado aqui, com o checksum calculado na cópia.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'   # toda segunda-feira, 06:17 UTC
+
+permissions:
+  contents: write
+
+jobs:
+  sincronizar:
+    name: Copiar binários mais recentes
+    runs-on: ubuntu-latest
+    env:
+      REPO_ORIGEM: multihubandredye-prog/W-C-A_GO
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - name: Descobrir a versão mais recente
+        id: origem
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # A release do binário é a mais recente do repositório de origem que tenha
+          # os DOIS arquivos. O nome/título pode mudar; o que vale são os assets.
+          TAG=$(gh release list --repo "$REPO_ORIGEM" --limit 40 --json tagName,isDraft \
+                --jq '.[] | select(.isDraft|not) | .tagName' | head -40 | while read -r t; do
+                  nomes=$(gh release view "$t" --repo "$REPO_ORIGEM" --json assets --jq '.assets[].name')
+                  echo "$nomes" | grep -qx 'whatsapp-wca-aarch64.bin' || continue
+                  echo "$nomes" | grep -qx 'ffmpeg-wca-aarch64.bin' || continue
+                  echo "$t"; break
+                done)
+          test -n "$TAG" || { echo '::error::Nenhuma release com os dois binários.'; exit 1; }
+          echo "origem=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Binários encontrados na versão $TAG"
+
+      - name: Já existe aqui?
+        id: existe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view "binarios-${{ steps.origem.outputs.origem }}" >/dev/null 2>&1; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+            echo "A versão ${{ steps.origem.outputs.origem }} já foi copiada."
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Baixar e conferir
+        if: steps.existe.outputs.existe == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGEM: ${{ steps.origem.outputs.origem }}
+        run: |
+          set -eu
+          mkdir -p dist
+          for ARQ in whatsapp-wca-aarch64.bin ffmpeg-wca-aarch64.bin; do
+            gh release download "$ORIGEM" --repo "$REPO_ORIGEM" --pattern "$ARQ" --dir dist
+          done
+          ( cd dist && sha256sum *.bin > SHA256SUMS.txt )
+          cat dist/SHA256SUMS.txt
+
+      - name: Publicar a cópia
+        if: steps.existe.outputs.existe == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="binarios-${{ steps.origem.outputs.origem }}"
+          cat > dist/LEIA-ME.txt <<NOTAS
+          Binários do WCA — versão ${{ steps.origem.outputs.origem }}
+
+          whatsapp-wca-aarch64.bin  API local (arm64)
+          ffmpeg-wca-aarch64.bin    ffmpeg standalone (arm64)
+
+          Compilados no repositório de origem e copiados para cá pelo workflow "Binários".
+          O aplicativo baixa desta release e confere o SHA-256 antes de instalar.
+          NOTAS
+          # --latest=false: a "última release" do repositório tem de ser a do APK.
+          gh release create "$TAG" dist/* \
+            --target main --latest=false \
+            --title "Binários ${{ steps.origem.outputs.origem }}" \
+            --notes-file dist/LEIA-ME.txt
+          echo "Release publicada: $TAG"

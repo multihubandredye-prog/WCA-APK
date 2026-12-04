@@ -13,11 +13,12 @@ import java.util.Locale
 
 /** Prepara cópias verificadas sem tocar nos arquivos do Tasker. */
 object Preparacao {
+    // Os binários ficam numa release PRÓPRIA deste repositório (tag "binarios-<versão>"),
+    // copiados pelo workflow "Binários" a partir do repositório onde são compilados.
+    // O app baixa sempre daqui: um endereço só, com o SHA-256 conferido a cada download.
     private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=30"
     private const val LIMIT = 200L * 1024 * 1024
     private val filenames = listOf("whatsapp-wca-aarch64.bin", "ffmpeg-wca-aarch64.bin")
-    // O executável independente é um artefato separado; a release 1.3.50 do Tasker permanece intocada.
-    private val coreIndependente = Asset("whatsapp-wca-aarch64.bin", "https://github.com/multihubandredye-prog/WCA-APK/releases/download/apk-wca-1.0-dev28-46552419186-1/whatsapp-wca-independente-arm64.bin", 39555256L, "f04ac375c5f411dbddf9462aa683018874ecd83cc36bd59ac6d64930521804cf")
     private val lock = Any()
     private data class Asset(val name: String, val url: String, val size: Long, val sha: String)
     private data class Release(val tag: String, val id: Long, val assets: List<Asset>)
@@ -67,7 +68,9 @@ object Preparacao {
             val r = json.getJSONObject(i)
             if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
             val title = r.optString("name")
-            if (!Regex("\\[\\s*(core|full)\\s*]", RegexOption.IGNORE_CASE).containsMatchIn(title)) continue
+            val tag = r.optString("tag_name")
+            // Release de binários deste repositório (binarios-<versão>).
+            if (!tag.startsWith("binarios-")) continue
             val assets = r.optJSONArray("assets") ?: continue
             val found = mutableMapOf<String, Asset>()
             for (j in 0 until assets.length()) {
@@ -81,14 +84,13 @@ object Preparacao {
                 if (size in 1..LIMIT && digest.matches(Regex("[0-9a-f]{64}")) && runCatching { approved(URL(url)) }.getOrDefault(false))
                     found[name] = Asset(name, url, size, digest)
             }
-            if (found.containsKey("ffmpeg-wca-aarch64.bin")) {
-                // A API de Tasker não é baixada para novas instalações do APK.
-                found["whatsapp-wca-aarch64.bin"] = coreIndependente
-                val id = r.optLong("id"); val tag = r.optString("tag_name")
+            // Precisa dos DOIS binários na mesma release, com tamanho e SHA-256 válidos.
+            if (found.keys.containsAll(filenames)) {
+                val id = r.optLong("id")
                 if (id > 0 && tag.isNotBlank()) return Release(tag, id, filenames.map { found.getValue(it) })
             }
         }
-        throw IllegalStateException("Nenhuma release estável CORE/FULL com os dois arquivos e SHA-256 foi encontrada.")
+        throw IllegalStateException("Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada.")
     }
     private fun hex(md: MessageDigest): String = md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     private fun download(a: Asset, dir: File, progress: (String) -> Unit) {
@@ -125,32 +127,52 @@ object Preparacao {
             }
         }
     }.getOrDefault(false)
-    private fun binarioIndependenteValido(file: File): Boolean = runCatching {
-        if (!file.isFile || file.length() != coreIndependente.size) false else {
+    /**
+     * O binário da API na pasta preparada está integro? O tamanho e o SHA-256 saem do
+     * manifest.json gravado no download (antes vinham de uma constante fixa no codigo,
+     * que precisava ser trocada a mao a cada versao do binario).
+     */
+    private fun binarioIndependenteValido(file: File, esperado: Asset? = null): Boolean = runCatching {
+        val alvo = esperado ?: run {
+            val manifest = JSONObject(File(file.parentFile, "manifest.json").readText())
+            val asset = manifest.getJSONObject("assets").getJSONObject(file.name)
+            Asset(file.name, "", asset.getLong("size"), asset.getString("sha256"))
+        }
+        if (!file.isFile || file.length() != alvo.size) false else {
             val md = MessageDigest.getInstance("SHA-256")
             file.inputStream().use { input -> val b = ByteArray(65536); while (true) { val n = input.read(b); if (n < 0) break; md.update(b, 0, n) } }
-            hex(md) == coreIndependente.sha
+            hex(md) == alvo.sha
         }
     }.getOrDefault(false)
     /** Usa o núcleo adaptado preparado ou baixa uma cópia separada, sem substituir o pacote anterior. */
     fun nucleoIndependente(context: Context, prepared: File, progress: (String) -> Unit): File = synchronized(lock) {
-        val preparedBin = File(prepared, coreIndependente.name)
+        val nome = "whatsapp-wca-aarch64.bin"
+        val preparedBin = File(prepared, nome)
         if (binarioIndependenteValido(preparedBin)) return@synchronized preparedBin
+        // Fora da pasta preparada: usa o binario da MESMA release do pacote (com o
+        // SHA-256 do manifest), para nao misturar versoes de API.
+        val esperado = runCatching {
+            val manifest = JSONObject(File(prepared, "manifest.json").readText())
+            val asset = manifest.getJSONObject("assets").getJSONObject(nome)
+            Asset(nome, asset.optString("url"), asset.getLong("size"), asset.getString("sha256"))
+        }.getOrNull()
         val parent = File(context.filesDir, "wca-core-independente")
         check(parent.isDirectory || parent.mkdirs()) { "Não foi possível preparar a pasta do núcleo." }
-        val installed = File(parent, coreIndependente.name)
-        if (binarioIndependenteValido(installed)) return@synchronized installed
+        val installed = File(parent, nome)
+        if (binarioIndependenteValido(installed, esperado)) return@synchronized installed
         progress("Baixando núcleo da API…")
         val dir = File(parent, ".download-${System.nanoTime()}")
         check(dir.mkdir()) { "Não foi possível criar pasta temporária." }
         try {
-            download(coreIndependente, dir, progress)
-            val source = File(dir, coreIndependente.name)
-            check(binarioIndependenteValido(source)) { "Integridade do núcleo não confirmada." }
+            val fonte = esperado?.takeIf { it.url.startsWith("http") }
+                ?: error("O pacote preparado não trouxe o binário da API. Reinstale a API.")
+            download(fonte, dir, progress)
+            val source = File(dir, fonte.name)
+            check(binarioIndependenteValido(source, esperado)) { "Integridade do núcleo não confirmada." }
             val atomic = android.util.AtomicFile(installed); val stream = atomic.startWrite()
             try { source.inputStream().use { it.copyTo(stream) }; atomic.finishWrite(stream) }
             catch (e: Exception) { atomic.failWrite(stream); throw e }
-            check(binarioIndependenteValido(installed)) { "Integridade do núcleo instalado não confirmada." }
+            check(binarioIndependenteValido(installed, esperado)) { "Integridade do núcleo instalado não confirmada." }
             installed
         } finally { dir.deleteRecursively() }
     }

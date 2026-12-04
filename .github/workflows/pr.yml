@@ -1,0 +1,25 @@
+name: Testes
+run-name: Testes · ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  testes:
+    name: Python + telas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Testes do aplicativo
+        run: python3 -m unittest discover -s android-wca/tools -p 'test_*.py'
+      - name: Telas geradas em dia
+        working-directory: android-wca
+        run: |
+          python3 tools/gerar_avulsas.py
+          git diff --exit-code app/src/main/assets/tarefas-avulsas.html

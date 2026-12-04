@@ -1,15 +1,35 @@
+"""Núcleo da API separado do pacote e sempre verificado antes de rodar.
+
+O binário vem da release de binários do WCA-APK (tag ``binarios-<versão>``), com o
+SHA-256 do ``manifest.json`` — nada de arquivo fixo dentro do APK.
+"""
 from pathlib import Path
 import unittest
-BASE=Path(__file__).resolve().parents[1]/'app/src/main'
+
+BASE = Path(__file__).resolve().parents[1] / "app/src/main"
+
+
 class NucleoIndependenteTest(unittest.TestCase):
     def test_nucleo_separado_e_verificado(self):
-        p=(BASE/'java/com/wca/independente/Preparacao.kt').read_text()
-        api=(BASE/'java/com/wca/independente/ApiLocal.kt').read_text()
-        self.assertFalse((BASE/'assets/core/whatsapp-wca-independente.bin').exists())
-        self.assertIn('whatsapp-wca-independente-arm64.bin',p)
-        self.assertIn('f04ac375c5f411dbddf9462aa683018874ecd83cc36bd59ac6d64930521804cf',p)
-        self.assertIn('binarioIndependenteValido(preparedBin)',p)
-        self.assertIn('binarioIndependenteValido(installed)',p)
-        self.assertIn('android.util.AtomicFile(installed)',p)
-        self.assertIn('Preparacao.nucleoIndependente(context, binDir, report)',api)
-        self.assertNotIn('context.assets.open("core/',api)
+        p = (BASE / "java/com/wca/independente/Preparacao.kt").read_text()
+        api = (BASE / "java/com/wca/independente/ApiLocal.kt").read_text()
+        # Nada de binário dentro do APK.
+        self.assertFalse((BASE / "assets/core/whatsapp-wca-independente.bin").exists())
+        self.assertNotIn('context.assets.open("core/', api)
+        # O download usa a release de binários do próprio repositório.
+        self.assertIn("releases?per_page=30", p)
+        self.assertIn('tag.startsWith("binarios-")', p)
+        self.assertIn("whatsapp-wca-aarch64.bin", p)
+        self.assertIn("ffmpeg-wca-aarch64.bin", p)
+        # Integridade conferida em três pontos: origem, cópia e instalado.
+        self.assertIn("binarioIndependenteValido(preparedBin)", p)
+        self.assertIn("binarioIndependenteValido(installed, esperado)", p)
+        self.assertIn("binarioIndependenteValido(source, esperado)", p)
+        self.assertIn("android.util.AtomicFile(installed)", p)
+        # O SHA-256 vem do manifest, não de uma constante que envelhece.
+        self.assertIn('manifest.getJSONObject("assets").getJSONObject(nome)', p)
+        self.assertIn("Preparacao.nucleoIndependente(context, binDir, report)", api)
+
+
+if __name__ == "__main__":
+    unittest.main()

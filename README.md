@@ -9,7 +9,7 @@ celular.
 
 - **Aplicativo:** `com.wca.automations`
 - **Android:** 8.0 (API 26) ou superior · arm64
-- **Versão atual:** 1.0.0
+- **Versão atual:** 1.0.1
 
 ## Baixar
 
@@ -18,30 +18,39 @@ acompanhado de `SHA256SUMS.txt` para conferir o download.
 
 ## Criar uma versão
 
-Há três caminhos — todos geram o APK assinado, a tag e a release:
+**Actions → “Build e release” → Run workflow** e digite a versão (ex.: `1.0.2`).
+Também funciona com push de tag `1.0.2` (ou `v1.0.2`).
 
-| Como | O que acontece |
-|---|---|
-| **Actions → “WCA APK — build e release” → Run workflow** | Você digita a versão (ex.: `1.0.1`). É o caminho recomendado. |
-| **Push de tag** `1.0.1` (ou `v1.0.1`) | A tag vira a versão publicada. |
-| **Push em `release` ou `release/1.0.1`** | Publica a versão do `build.gradle.kts`, ou a do nome do branch se ele tiver versão. |
+O workflow cuida do resto: roda os testes, compila, assina com a chave do WCA, publica
+`WCA-<versão>.apk` + `SHA256SUMS.txt` e cria a tag exata da versão.
 
-Regras aplicadas pelo workflow:
-
-- a versão precisa ser `X.Y.Z` (pode ter sufixo: `1.1.0-beta.1`, que sai como pré-release);
+- a versão precisa ser `X.Y.Z` (sufixo vira pré-release: `1.1.0-beta.1`);
 - o **versionCode** é o número da execução + 1000, então nunca repete;
-- a **tag** é exatamente a versão (`1.0.1`), e o título da release é `WCA APK 1.0.1`;
-- se a versão já existir, a execução falha avisando, em vez de sobrescrever;
-- o APK é assinado com a chave persistente do WCA (mesmo `applicationId` das versões
-  anteriores, então atualiza por cima);
-- a versão aparece **dentro do app** (cabeçalho da tela inicial e menu).
+- se a versão já existir, a execução falha em vez de sobrescrever;
+- o APK atualiza por cima do anterior (mesmo `applicationId` e mesma chave);
+- a versão aparece **dentro do app**: cabeçalho da tela inicial e menu (⋮).
 
-## Onde a versão aparece no aplicativo
+Cada push em `main` roda os testes automaticamente (workflow **Testes**).
 
-- Cabeçalho da tela inicial: `WHATS CONNECT API · v1.0.0`
-- Menu (⋮) → topo: `v1.0.0`
+## Binários (API e ffmpeg)
 
-As duas leem a versão do próprio pacote instalado, então não há texto fixo a manter.
+O aplicativo não carrega os binários dentro do APK: ele os baixa, confere o SHA-256 e só
+então usa.
+
+| Binário | Para que serve | Onde fica |
+|---|---|---|
+| `whatsapp-wca-aarch64.bin` | API local (servidor Go do WCA) | release `binarios-<versão>` deste repositório |
+| `ffmpeg-wca-aarch64.bin` | ffmpeg standalone usado pela API | release `binarios-<versão>` deste repositório |
+
+1. Os binários são **compilados** no repositório de origem do código Go.
+2. O workflow **Binários** copia os dois para cá, numa release própria
+   (`binarios-1.3.50`, `binarios-1.3.51`, …), com `SHA256SUMS.txt`.
+3. O aplicativo consulta as releases deste repositório, exige uma release com **os dois**
+   arquivos e um SHA-256 válido, baixa e verifica antes de instalar.
+
+Por isso o app tem **um único endereço de download** e cada binário entregue fica
+registrado aqui. O workflow roda toda segunda-feira (se houver versão nova) ou sob
+demanda: **Actions → “Binários” → Run workflow**.
 
 ## Estrutura
 
@@ -51,7 +60,7 @@ android-wca/            aplicativo Android (Gradle + Kotlin/Java)
   tools/                testes (python) e geradores das telas
   receiver/ tarefas/    especificações do receiver e dos perfis
 wca-resources/          avisos e arquivos que o app consulta em tempo de execução
-.github/workflows/      build e publicação
+.github/workflows/      build, testes e cópia dos binários
 ```
 
 ## Desenvolvimento

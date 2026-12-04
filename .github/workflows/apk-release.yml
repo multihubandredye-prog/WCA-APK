@@ -1,20 +1,19 @@
-name: WCA APK — build e release
-run-name: WCA APK · ${{ inputs.version || '(próxima versão)' }} · execução ${{ github.run_number }}
+name: Build e release
+run-name: ${{ inputs.version || github.ref_name }} · execução ${{ github.run_number }}
 
-# Três formas de publicar:
-#   1. Actions > Run workflow, escolhendo a versão (campo `version`);
-#   2. Push de uma tag no formato 1.0.0 (ou v1.0.0) — a tag é a versão;
-#   3. Push em `release`/`release/X.Y.Z` — publica a versão do build.gradle.kts.
+# Publicar uma versão:
+#   Actions > "Build e release" > Run workflow > digite a versão (ex.: 1.0.1)
+# Também funciona com push de tag 1.0.1 (ou v1.0.1).
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versão (ex.: 1.0.0). Deixe vazio para publicar a próxima revisão da versão atual.'
+        description: 'Versão (X.Y.Z)'
         required: false
-        default: ''
+        default: '1.0.1'
         type: string
       prerelease:
-        description: 'Marcar como pré-release (não é a versão final)'
+        description: 'Pré-release'
         required: false
         default: false
         type: boolean
@@ -22,9 +21,6 @@ on:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
       - 'v[0-9]+.[0-9]+.[0-9]+'
-    branches:
-      - 'release'
-      - 'release/**'
 
 permissions:
   contents: write
@@ -35,94 +31,66 @@ concurrency:
 
 jobs:
   build:
-    name: Compilar APK assinado e publicar
+    name: APK
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar o código
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Definir a versão
+      - name: Versão
         id: versao
         env:
           ENTRADA: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          ATUAL=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' android-wca/app/build.gradle.kts | head -1)
-          echo "Versão no build.gradle.kts: $ATUAL"
-
-          caso="${GITHUB_EVENT_NAME}"
-          VERSAO=""
-
-          if [ "$caso" = "push" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            # Tag manda: tira o "v" e usa os três números.
-            VERSAO="${GITHUB_REF_NAME#v}"
-          elif [ -n "${ENTRADA:-}" ]; then
-            VERSAO="${ENTRADA#v}"
-          elif [ "$caso" = "push" ]; then
-            # Push em release/: usa a versão do arquivo; com sufixo no branch, ele manda.
-            BASE="${GITHUB_REF_NAME#release/}"
-            if echo "$BASE" | grep -Eq '^v?[0-9]+\.[0-9]+\.[0-9]+$'; then
-              VERSAO="${BASE#v}"
-            else
-              VERSAO="$ATUAL"
-            fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            V="${GITHUB_REF_NAME#v}"
           else
-            # Sem escolha: publica a MESMA versão (a Action recusa tag repetida e a
-            # execução falha avisando; escolha outra versão no campo).
-            VERSAO="$ATUAL"
+            V="${ENTRADA#v}"
           fi
-
-          # Aceita 1.0.0 e 1.0.0-beta.1; o principal precisa ser X.Y.Z.
-          if ! echo "$VERSAO" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$'; then
-            echo "::error::Versão inválida: '$VERSAO'. Use o formato 1.0.0"
-            exit 1
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$' || {
+            echo "::error::Versão inválida: '$V'. Use 1.0.0"; exit 1; }
+          if gh release view "$V" >/dev/null 2>&1; then
+            echo "::error::A versão $V já existe. Escolha a próxima (ex.: 1.0.1)."; exit 1
           fi
-          echo "versao=$VERSAO" >> "$GITHUB_OUTPUT"
-          echo "Versão escolhida: $VERSAO"
+          echo "versao=$V" >> "$GITHUB_OUTPUT"
+          echo "Versão: $V"
 
-      - name: Aplicar a versão no build
+      - name: Aplicar versão
         env:
           VERSION: ${{ steps.versao.outputs.versao }}
         run: |
-          set -eu
-          GRADLE=android-wca/app/build.gradle.kts
-          # versionCode crescente nunca volta: parte do banco guardado entre execuções?
-          # Não: usa o próprio número da execução + 1000, sempre maior que o anterior.
-          CODIGO=$(( GITHUB_RUN_NUMBER + 1000 ))
-          sed -i "s/versionName = \"[^\"]*\"/versionName = \"$VERSION\"/" "$GRADLE"
-          sed -i "s/versionCode = [0-9]*/versionCode = $CODIGO/" "$GRADLE"
-          grep -E 'versionCode|versionName' "$GRADLE" | head -2
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$CODIGO" >> "$GITHUB_ENV"
+          GRADLE=android-wca/app/build.gradle.kts
+          sed -i "s/versionName = \"[^\"]*\"/versionName = \"$VERSION\"/" "$GRADLE"
+          sed -i "s/versionCode = [0-9]*/versionCode = $(( GITHUB_RUN_NUMBER + 1000 ))/" "$GRADLE"
+          grep -E 'versionCode|versionName' "$GRADLE"
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;34.0.0"
-
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Testes do aplicativo
+      - name: Testes
         run: python3 -m unittest discover -s android-wca/tools -p 'test_*.py'
 
-      - name: Preparar a assinatura
+      - name: Assinatura
         env:
-          WCA_APK_KEYSTORE_B64: ${{ secrets.WCA_APK_KEYSTORE_B64 }}
+          KEYSTORE: ${{ secrets.WCA_APK_KEYSTORE_B64 }}
         run: |
           set -eu
-          test -n "$WCA_APK_KEYSTORE_B64" || { echo '::error::Secret WCA_APK_KEYSTORE_B64 ausente.'; exit 1; }
+          test -n "$KEYSTORE" || { echo '::error::Secret WCA_APK_KEYSTORE_B64 ausente.'; exit 1; }
           umask 077
-          printf '%s' "$WCA_APK_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/wca-release.jks"
-          test -s "$RUNNER_TEMP/wca-release.jks"
-          echo "WCA_APK_KEYSTORE_PATH=$RUNNER_TEMP/wca-release.jks" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/wca.jks"
+          echo "WCA_APK_KEYSTORE_PATH=$RUNNER_TEMP/wca.jks" >> "$GITHUB_ENV"
 
-      - name: Compilar o APK assinado
+      - name: Compilar
         working-directory: android-wca
         env:
           WCA_APK_STORE_PASSWORD: ${{ secrets.WCA_APK_STORE_PASSWORD }}
@@ -130,52 +98,32 @@ jobs:
           WCA_APK_KEY_PASSWORD: ${{ secrets.WCA_APK_KEY_PASSWORD }}
         run: |
           set -eu
-          test -n "$WCA_APK_STORE_PASSWORD" && test -n "$WCA_APK_KEY_ALIAS" && test -n "$WCA_APK_KEY_PASSWORD" || { echo '::error::Credenciais de assinatura ausentes.'; exit 1; }
           ./gradlew --no-daemon --max-workers=2 assembleRelease
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
 
-      - name: Preparar os arquivos da release
+      - name: Empacotar
         run: |
           set -eu
           mkdir -p dist
-          APK="dist/WCA-${VERSION}.apk"
-          cp android-wca/app/build/outputs/apk/release/app-release.apk "$APK"
-          ( cd dist && sha256sum "$(basename "$APK")" > SHA256SUMS.txt )
-          echo "SHA=$(cut -d' ' -f1 dist/SHA256SUMS.txt)" >> "$GITHUB_ENV"
-          echo "APK_NAME=$(basename "$APK")" >> "$GITHUB_ENV"
-          cat dist/SHA256SUMS.txt
+          cp android-wca/app/build/outputs/apk/release/app-release.apk "dist/WCA-${VERSION}.apk"
+          cd dist && sha256sum "WCA-${VERSION}.apk" > SHA256SUMS.txt && cat SHA256SUMS.txt
+          echo "SHA=$(cut -d' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_ENV"
 
-      - name: Guardar o APK da execução
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: WCA-${{ env.VERSION }}
           path: dist/*
-          if-no-files-found: error
           retention-days: 30
 
-      - name: Publicar a release
+      - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           set -eu
-          # A tag é exatamente a versão publicada (1.0.0), como o usuário escolheu.
-          TAG="$VERSION"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::error::A versão $TAG já foi publicada. Escolha outra (ex.: 1.0.1)."
-            exit 1
-          fi
-          MARCA=""
-          if [ "${PRERELEASE:-false}" = "true" ] || echo "$VERSION" | grep -q '-'; then MARCA="--prerelease"; fi
-          cat > dist/NOTAS.md <<NOTAS
-          ## WCA APK $VERSION
-
-          - Aplicativo: \`com.wca.automations\` (Android 8.0 ou superior, arm64)
-          - Arquivo: \`$APK_NAME\`
-          - SHA-256: \`$SHA\`
-          - Versão exibida dentro do app: cabeçalho da tela inicial e menu.
-          NOTAS
-          gh release create "$TAG" dist/* \
-            --target "$GITHUB_SHA" $MARCA \
+          FLAG=""
+          [ "${PRERELEASE:-false}" = "true" ] && FLAG="--prerelease"
+          echo "$VERSION" | grep -q '-' && FLAG="--prerelease"
+          printf 'APK do WCA %s\n\n- Arquivo: `WCA-%s.apk`\n- SHA-256: `%s`\n' "$VERSION" "$VERSION" "$SHA" > dist/NOTAS.md
+          gh release create "$VERSION" dist/* --target "$GITHUB_SHA" $FLAG \
             --title "WCA APK $VERSION" --notes-file dist/NOTAS.md
-          echo "Release publicada: $TAG"
