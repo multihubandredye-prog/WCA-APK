@@ -80,10 +80,24 @@ aplicativo, sem tocar no original:
 Alterações na API para o APK são feitas **aqui**. O repositório original
 ([W-C-A_GO](https://github.com/multihubandredye-prog/W-C-A_GO)) segue intocado.
 
-### Publicar uma versão de binários
+### Publicar uma versão de binários (pela tag)
 
-*Actions → “Binários” → Run workflow* (versão vazia usa a de `api/config/settings.go`).
-Os testes da API (`go test ./...`) rodam antes de compilar; se falharem, nada é publicado.
+A versão **sempre vem de uma tag** `api-X.Y.Z`:
+
+```bash
+git tag -a api-1.3.51 -m "API 1.3.51"
+git push origin api-1.3.51
+```
+
+A tag dispara o workflow **Binários**, que roda `go test ./...`, compila a API e publica a
+release `binarios-<versão>` com o par completo e `SHA256SUMS.txt`. Se os testes falharem,
+nada é publicado.
+
+Pelo site: *Actions → “Binários” → Run workflow* também funciona, mas a tag `api-X.Y.Z`
+precisa existir — sem ela o workflow recusa publicar.
+
+O FFmpeg é compilado uma única vez e guardado numa release própria
+(`binarios-ffmpeg-<hash>`); as versões seguintes apenas o reutilizam.
 
 ## Estrutura
 
