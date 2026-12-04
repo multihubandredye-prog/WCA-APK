@@ -121,13 +121,32 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v, o)
         for v in ('if (dest.exists() && !reinstalar)', 'dest.renameTo(backup)', 'backup.renameTo(dest)', 'check(isValid(tmp))'):
             self.assertIn(v, p)
+    def test_codigo_copiado_automaticamente_com_guia(self):
+        c=(BASE/'java/com/wca/independente/Conexoes.kt').read_text()
+        for v in ('copiarCodigo(code, silencioso = true)', 'COPIADO AUTOMATICAMENTE',
+                  'Dispositivos conectados', 'Conectar com número de telefone'):
+            self.assertIn(v, c)
+        # dois (ou mais) WhatsApps instalados aparecem pelo nome, não por texto fixo
+        # nomes vêm de whatsappsInstalados() e sobem em Maiúsculas na hora de montar o HTML
+        for v in ('com.whatsapp.w4b', 'nome.uppercase()', 'options.mapIndexed'):
+            self.assertIn(v, c)
+
+    def test_download_usa_cartao_de_progresso(self):
+        m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
+        p=(BASE/'java/com/wca/independente/Preparacao.kt').read_text()
+        self.assertIn('CartaoProgresso(this)', m)
+        self.assertIn('prepararLinha(applicationContext', m)
+        self.assertIn('ProgressoBaixado(', p)
+        for e in ('ETAPA_CONSULTA', 'ETAPA_BINARIO', 'ETAPA_VERIFICACAO', 'ETAPA_PRONTO'):
+            self.assertIn(e, p)
     def test_first_connection_checks_permissions_and_existing_devices(self):
         m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         c=(BASE/'java/com/wca/independente/Conexoes.kt').read_text()
         r=(BASE/'java/com/wca/independente/RegistroDispositivos.kt').read_text()
         for v in ('todasPermissoes()', 'primeiraListaVazia', 'INSTALAR AGORA', 'phone.length in 12..13'):
             self.assertIn(v, m)
-        for v in ('check(arr.length() == 0)', 'RegistroDispositivos.temRegistros', 'mostrarCodigo(id, code, true)', 'if (automatico) escolherWhatsapp(code)', 'wca-select://choice/0'):
+        # O seletor agora monta os botões a partir dos WhatsApps instalados (mais de dois).
+        for v in ('check(arr.length() == 0)', 'RegistroDispositivos.temRegistros', 'mostrarCodigo(id, code, true)', 'if (automatico) escolherWhatsapp(code)', 'wca-select://choice/$i', 'whatsappsInstalados()'):
             self.assertIn(v, c)
         self.assertIn('getOrDefault(true)', r)
     def test_first_install_accepts_only_confirmed_null_list(self):

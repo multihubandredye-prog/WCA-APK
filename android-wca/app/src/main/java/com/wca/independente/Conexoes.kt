@@ -300,20 +300,81 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "CANCELAR"); setOnClickListener { dialog.dismiss() } })
         dialog.show()
     }
+    /** Lista os aplicativos de WhatsApp instalados, na ordem em que aparecem no aparelho. */
+    private fun whatsappsInstalados(): List<Pair<String, String>> {
+        val nomes = linkedMapOf(
+            "com.whatsapp" to "WhatsApp",
+            "com.whatsapp.w4b" to "WhatsApp Business",
+            "com.whatsapp.w4b.enterprise" to "WhatsApp Business (empresa)"
+        )
+        return nomes.filter { (pkg, _) ->
+            runCatching { activity.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
+        }.map { (pkg, nome) -> nome to pkg }
+    }
+
     private fun mostrarCodigo(id: String, code: String, automatico: Boolean = false) {
-        status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Código recebido. A conclusão depende da confirmação no WhatsApp.")
+        status.visibility = View.VISIBLE
+        status.text = IdiomaWca.t(activity, "Código recebido. A conclusão depende da confirmação no WhatsApp.")
+        // O código vai para a área de transferência assim que aparece: ao abrir o WhatsApp,
+        // basta colar. Ele continua visível e selecionável para copiar de novo se preciso.
+        copiarCodigo(code, silencioso = true)
         val (dialog, card) = modal("CÓDIGO DE CONEXÃO")
-        val message = text(code, 28f, 0xffb5fb2a.toInt()).apply { gravity = android.view.Gravity.CENTER; setTextIsSelectable(true) }
+
+        val chip = TextView(activity).apply {
+            text = IdiomaWca.t(activity, "COPIADO AUTOMATICAMENTE")
+            textSize = 10.5f; letterSpacing = .08f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xffb5fb2a.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()); setStroke(dp(1).coerceAtLeast(1), 0xff3e7a4f.toInt())
+            }
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+        }
+        card.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = dp(10)
+        })
+
+        val message = text(code, 30f, 0xffb5fb2a.toInt()).apply {
+            gravity = android.view.Gravity.CENTER; setTextIsSelectable(true)
+            typeface = android.graphics.Typeface.MONOSPACE
+            letterSpacing = .18f
+            setPadding(0, dp(6), 0, dp(6))
+        }
         card.addView(message)
-        card.addView(text("O código é temporário. Confirme a conexão no WhatsApp.", 14f))
-        val copy = Button(activity).apply { text = IdiomaWca.t(activity, "COPIAR"); setOnClickListener { copiarCodigo(code) } }
+
+        val legenda = text("O código é temporário e vale por 30 segundos. Confirme a conexão no WhatsApp.", 13f).apply {
+            gravity = android.view.Gravity.CENTER; setPadding(0, 0, 0, dp(14))
+        }
+        card.addView(legenda)
+
+        // Guia curto: o usuário termina a conexão sozinho dentro do WhatsApp.
+        val guia = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        fun passo(n: String, texto: String) {
+            val linha = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
+            linha.addView(TextView(activity).apply {
+                text = n; textSize = 12f; gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
+                typeface = android.graphics.Typeface.BOLD
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()) }
+            }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10); gravity = android.view.Gravity.TOP })
+            linha.addView(TextView(activity).apply {
+                text = texto; textSize = 13f; setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            guia.addView(linha)
+        }
+        passo("1", "Abra o WhatsApp e vá em Configurações › Dispositivos conectados.")
+        passo("2", "Toque em “Conectar um dispositivo” e escolha “Conectar com número de telefone”.")
+        passo("3", "Cole o código — ele já está copiado — e confirme.")
+        card.addView(guia)
+
+        val copy = Button(activity).apply { text = IdiomaWca.t(activity, "COPIAR NOVAMENTE"); setOnClickListener { copiarCodigo(code) } }
         val open = Button(activity).apply { text = IdiomaWca.t(activity, "ABRIR WHATSAPP"); setOnClickListener { escolherWhatsapp(code) } }
         card.addView(copy); card.addView(open)
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "FECHAR"); setOnClickListener { dialog.dismiss() } })
+
         val expiration = android.os.Handler(android.os.Looper.getMainLooper())
         val expired = Runnable {
             if (dialog.isShowing) {
                 message.text = IdiomaWca.t(activity, "Código expirado. Feche e solicite outro.")
+                chip.text = IdiomaWca.t(activity, "CÓDIGO EXPIRADO"); chip.setTextColor(0xffffb66e.toInt())
                 copy.isEnabled = false; open.isEnabled = false
             }
         }
@@ -353,21 +414,19 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         }
         monitor.postDelayed(tick, 1200)
     }
-    private fun copiarCodigo(code: String) {
+    private fun copiarCodigo(code: String, silencioso: Boolean = false) {
         val clipboard = activity.getSystemService(ClipboardManager::class.java)
         val clip = ClipData.newPlainText("Código de conexão", code)
         if (Build.VERSION.SDK_INT >= 33) clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
         clipboard.setPrimaryClip(clip)
-        status.text = IdiomaWca.t(activity, "Código copiado. Confirme a conexão no WhatsApp.")
+        if (!silencioso) status.text = IdiomaWca.t(activity, "Código copiado. Confirme a conexão no WhatsApp.")
         // Apaga apenas se ainda for o mesmo código, para não apagar outra cópia do usuário.
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             if (Build.VERSION.SDK_INT >= 28 && clipboard.primaryClip?.getItemAt(0)?.text?.toString() == code) clipboard.clearPrimaryClip()
         }, 60_000)
     }
     private fun escolherWhatsapp(code: String) {
-        val options = listOf("WhatsApp" to "com.whatsapp", "WhatsApp Business" to "com.whatsapp.w4b").filter {
-            try { activity.packageManager.getPackageInfo(it.second, 0); true } catch (_: Exception) { false }
-        }
+        val options = whatsappsInstalados()
         if (options.isEmpty()) { status.text = IdiomaWca.t(activity, "WhatsApp não encontrado neste aparelho."); return }
         val abrir: (Int) -> Unit = { i ->
             val selected = options[i].second
@@ -379,6 +438,8 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 status.text = "WhatsApp aberto. Peça \"Conectar com número de telefone\" e cole o código copiado."
             }
         }
+        // Garante que o código está na área de transferência no momento de abrir.
+        copiarCodigo(code, silencioso = true)
         if (options.size == 1) abrir(0)
         else {
             val selector = DialogoAnimado(activity)
@@ -397,6 +458,9 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     }
                 }
             }
+            val botoes = options.mapIndexed { i, (nome, _) ->
+                "<a href=\"wca-select://choice/$i\">" + nome.uppercase() + "</a>"
+            }.joinToString("")
             val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{font-size:2.222222rem}
                 *{box-sizing:border-box}body{margin:0;padding:0.416667rem;background:transparent;font-family:system-ui,sans-serif;color:#d6e6e8}
@@ -407,7 +471,7 @@ body{font-size:2.222222rem}
 
 html{font-size:2vw!important}
 </style></head><body><div class="card"><h2>ESCOLHA O WHATSAPP</h2><p>Selecione o aplicativo que será conectado.</p>
-            <a href="wca-select://choice/0">WHATSAPP</a><a href="wca-select://choice/1">WHATSAPP BUSINESS</a><a class="cancel" href="wca-select://cancel">CANCELAR</a></div></body></html>"""
+            $botoes<a class="cancel" href="wca-select://cancel">CANCELAR</a></div></body></html>"""
             selector.setContentView(web)
             selector.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             selector.setOnShowListener { selector.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(440)), dp(330)) }

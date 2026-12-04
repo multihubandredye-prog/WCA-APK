@@ -37,6 +37,7 @@ class MainActivity : Activity() {
     private val avatarWorker = Executors.newSingleThreadExecutor()
     private val imageWorker = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
+    private lateinit var cartaoProgresso: CartaoProgresso
     private lateinit var install: Button
     private lateinit var apiStatus: TextView
     private lateinit var startApi: Button
@@ -285,6 +286,11 @@ class MainActivity : Activity() {
             Button(this).apply { text = IdiomaWca.t(this@MainActivity, "VOLTAR À PASTA INTERNA"); setOnClickListener { voltarPastaInterna() }; panel.addView(this) }
         }
         status = line("Verificando arquivos locais…", 14f, 0xffd3eeee.toInt())
+        cartaoProgresso = CartaoProgresso(this)
+        panel.addView(cartaoProgresso, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            bottomMargin = (12 * resources.displayMetrics.density).toInt()
+        })
         install = Button(this).apply {
             text = IdiomaWca.t(this@MainActivity, "INSTALAR API")
             setOnClickListener { startPreparation() }
@@ -631,15 +637,19 @@ class MainActivity : Activity() {
         DialogoWca.Builder(this).setTitle("Reinstalar API?")
             .setMessage("Só a API é reinstalada: os binários são baixados e verificados de novo. A configuração, as sessões do WhatsApp e a licença continuam neste aparelho — não é preciso desinstalar o WCA. A API é reiniciada ao final.")
             .setNegativeButton("NÃO", null).setPositiveButton("SIM") { _, _ ->
-                install.isEnabled = false; startApi.isEnabled = false; status.visibility = View.VISIBLE; status.text = IdiomaWca.t(this@MainActivity, "Reinstalando API…")
+                install.isEnabled = false; startApi.isEnabled = false
+                status.visibility = View.GONE
+                cartaoProgresso.reiniciar(); cartaoProgresso.iniciar(Preparacao.ETAPA_CONSULTA, "Reinstalando a API…")
                 worker.execute {
                     try {
-                        Preparacao.preparar(applicationContext, reinstalar = true) { update -> ui { status.text = update } }
+                        Preparacao.prepararLinha(applicationContext, reinstalar = true) { p ->
+                            ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
+                        }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
                         ui { runCatching { ServicoApi.iniciar(this) } }
                         val result = ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } }
                         ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result").setPositiveButton("OK", null).show() }
-                    } catch (e: Exception) { ui { status.visibility = View.VISIBLE; status.text = "Não foi possível reinstalar: ${e.message.orEmpty()}" } }
+                    } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível reinstalar: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
                 }
             }.show()
@@ -671,17 +681,21 @@ class MainActivity : Activity() {
     }
     private fun startPreparation() {
         install.isEnabled = false; startApi.isEnabled = false
-        status.visibility = View.VISIBLE; status.text = IdiomaWca.t(this@MainActivity, "Instalando API…")
+        status.visibility = View.GONE
+        cartaoProgresso.reiniciar()
+        cartaoProgresso.iniciar(Preparacao.ETAPA_CONSULTA, "Consultando a versão mais recente…")
         worker.execute {
             try {
-                val message = Preparacao.preparar(applicationContext) { update -> ui { status.text = update } }
-                ui { atualizarInstalacao(true) }
+                val message = Preparacao.prepararLinha(applicationContext) { p ->
+                    ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
+                }
+                ui { cartaoProgresso.concluido(message.take(90)); atualizarInstalacao(true) }
                 ui { runCatching { ServicoApi.iniciar(this) } }
                 val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
                 catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
                 ui { setApiStatus(api) }
             } catch (e: Exception) {
-                ui { status.visibility = View.VISIBLE; status.text = "Não foi possível instalar: ${e.message ?: "erro inesperado"}." }
+                ui { cartaoProgresso.falhou("Não foi possível instalar: ${e.message ?: "erro inesperado"}.") }
             } finally { ui { install.isEnabled = true; startApi.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) } }
         }
     }

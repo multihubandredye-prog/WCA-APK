@@ -11,8 +11,15 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
 
+/** Progresso da preparação: texto, etapa (0..3) e percentual do arquivo atual. */
+data class ProgressoBaixado(val etapa: Int, val texto: String, val percentual: Int = -1)
+
 /** Prepara cópias verificadas sem tocar nos arquivos do Tasker. */
 object Preparacao {
+    const val ETAPA_CONSULTA = 0
+    const val ETAPA_BINARIO = 1
+    const val ETAPA_VERIFICACAO = 2
+    const val ETAPA_PRONTO = 3
     // Os binários ficam na release da versão da API (tag "1.3.50"), logo abaixo;
     // copiados pelo workflow "Binários" a partir do repositório onde são compilados.
     // O app baixa sempre daqui: um endereço só, com o SHA-256 conferido a cada download.
@@ -93,7 +100,7 @@ object Preparacao {
         throw IllegalStateException("Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada.")
     }
     private fun hex(md: MessageDigest): String = md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    private fun download(a: Asset, dir: File, progress: (String) -> Unit) {
+    private fun download(a: Asset, dir: File, etapa: Int, progress: (ProgressoBaixado) -> Unit) {
         val out = File(dir, a.name)
         val md = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -107,7 +114,8 @@ object Preparacao {
                     require(total <= a.size && total <= LIMIT) { "Tamanho inválido: ${a.name}" }
                     output.write(buffer, 0, n); md.update(buffer, 0, n)
                     val pct = (total * 100 / a.size).toInt()
-                    if (pct / 5 != last) { last = pct / 5; progress("Baixando ${a.name}: $pct%") }
+                    // atualiza a cada 2% para a barra andar suave, sem inundar a interface
+                    if (pct / 2 != last) { last = pct / 2; progress(ProgressoBaixado(etapa, "Baixando ${a.name}", pct)) }
                 }
                 output.fd.sync()
             } }
@@ -166,7 +174,7 @@ object Preparacao {
         try {
             val fonte = esperado?.takeIf { it.url.startsWith("http") }
                 ?: error("O pacote preparado não trouxe o binário da API. Reinstale a API.")
-            download(fonte, dir, progress)
+            download(fonte, dir, ETAPA_VERIFICACAO) { p -> progress(p.texto) }
             val source = File(dir, fonte.name)
             check(binarioIndependenteValido(source, esperado)) { "Integridade do núcleo não confirmada." }
             val atomic = android.util.AtomicFile(installed); val stream = atomic.startWrite()
@@ -194,25 +202,33 @@ object Preparacao {
         if (valid == null) "Nenhum pacote verificado neste aplicativo."
         else "Arquivos preparados: ${JSONObject(File(valid, "manifest.json").readText()).optString("tag", "versão desconhecida")}."
     }
-    fun preparar(context: Context, reinstalar: Boolean = false, progress: (String) -> Unit): String = synchronized(lock) {
+    fun preparar(context: Context, reinstalar: Boolean = false, progress: (String) -> Unit): String =
+        prepararLinha(context, reinstalar) { p -> progress(p.texto) }
+
+    /** Igual a [preparar], mas entrega etapa e percentual para a interface desenhar a barra. */
+    fun prepararLinha(context: Context, reinstalar: Boolean = false, progress: (ProgressoBaixado) -> Unit): String = synchronized(lock) {
         require(Build.SUPPORTED_ABIS.contains("arm64-v8a")) { "Este pacote de API exige Android arm64-v8a." }
-        progress("Consultando releases estáveis da API…")
+        progress(ProgressoBaixado(ETAPA_CONSULTA, "Consultando a versão mais recente…"))
         val r = latestRelease()
         val parent = File(raiz(context), "wca-core"); check(parent.isDirectory || parent.mkdirs())
         val dest = File(parent, "release-${r.id}")
         if (dest.exists() && !reinstalar) {
             check(isValid(dest)) { "Pacote existente não passou na verificação; nenhum arquivo foi substituído." }
-            nucleoIndependente(context, dest, progress)
+            nucleoIndependente(context, dest) { t -> progress(ProgressoBaixado(ETAPA_VERIFICACAO, t)) }
             check(context.getSharedPreferences("api_local", Context.MODE_PRIVATE).edit().putLong("prepared_release_id", r.id).commit())
             return@synchronized "Arquivos preparados e núcleo da API verificado (${r.tag})."
         }
         val tmp = File(parent, ".download-${r.id}-${System.nanoTime()}")
         check(tmp.mkdir()) { "Não foi possível criar a pasta temporária." }
         try {
-            r.assets.forEach { download(it, tmp, progress) }
+            r.assets.forEachIndexed { i, asset -> download(asset, tmp, ETAPA_BINARIO) { p ->
+                val base = p.percentual.coerceAtLeast(0)
+                progress(p.copy(percentual = ((i * 100 + base) / r.assets.size)))
+            } }
             val assets = JSONObject()
             r.assets.forEach { assets.put(it.name, JSONObject().put("size", it.size).put("sha256", it.sha)) }
             File(tmp, "manifest.json").writeText(JSONObject().put("tag", r.tag).put("assets", assets).toString())
+            progress(ProgressoBaixado(ETAPA_VERIFICACAO, "Conferindo a integridade dos arquivos…"))
             check(isValid(tmp)) { "Falha na verificação final." }
             val backup = File(parent, ".anterior-${r.id}-${System.nanoTime()}")
             val existed = dest.exists()
@@ -222,6 +238,7 @@ object Preparacao {
                 error("Não foi possível concluir a preparação.")
             }
             check(context.getSharedPreferences("api_local", Context.MODE_PRIVATE).edit().putLong("prepared_release_id", r.id).commit())
+            progress(ProgressoBaixado(ETAPA_PRONTO, "Pronto", 100))
             "Arquivos preparados e verificados (${r.tag})."
         } finally { if (tmp.exists()) tmp.deleteRecursively() }
     }
