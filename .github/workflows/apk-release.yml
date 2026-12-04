@@ -34,7 +34,7 @@ jobs:
     name: APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -109,7 +109,7 @@ jobs:
           cd dist && sha256sum "WCA-${VERSION}.apk" > SHA256SUMS.txt && cat SHA256SUMS.txt
           echo "SHA=$(cut -d' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: WCA-${{ env.VERSION }}
           path: dist/*
