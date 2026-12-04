@@ -1,0 +1,11 @@
+{
+  "name": "wca-apk-testes",
+  "private": true,
+  "description": "Testes DOM das telas do aplicativo (jsdom)",
+  "scripts": {
+    "test": "python3 testes.py"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

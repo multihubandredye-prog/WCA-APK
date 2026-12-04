@@ -72,9 +72,9 @@ dentro do app (ffmpeg instalado pelo próprio app).
 
 ```
 android-wca/            aplicativo Android (Gradle + Kotlin/Java)
-  app/                  código, telas HTML e idiomas
-  tools/                testes (python) e geradores das telas
-  receiver/ tarefas/    especificações do receiver e dos perfis
+  app/                  código-fonte, telas HTML e idiomas → É o que vai no APK
+  tools/                testes (Python, Java e DOM) e geradores das telas → não vai no APK
+  receiver/ tarefas/    notas de especificação → não vai no APK
 avisos.txt              aviso exibido pelo app (consultado em tempo de execução)
 .github/workflows/      build, testes e cópia dos binários
 ```
@@ -83,9 +83,14 @@ avisos.txt              aviso exibido pelo app (consultado em tempo de execuçã
 
 ```bash
 cd android-wca
-python3 -m unittest discover -s tools -p 'test_*.py'   # testes
-./gradlew assembleDebug                                # APK de teste
+python3 tools/testes.py              # todos os testes (Python, Java e DOM)
+python3 tools/testes.py --listar     # o que existe
+./gradlew assembleDebug              # APK de teste
 ```
+
+Os 41 testes Python rodam sempre. Os de DOM precisam de `jsdom`
+(`cd android-wca/tools && npm install`); os de Java, de um JDK. Sem essas ferramentas o
+grupo é pulado, não falha.
 
 As telas da aba ENVIOS são **geradas**: edite `tools/assets/avulso-extra.js` (ou
 `app/src/main/assets/tarefas-editor.html`) e rode `python3 tools/gerar_avulsas.py`.

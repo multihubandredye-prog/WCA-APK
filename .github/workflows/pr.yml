@@ -17,7 +17,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Testes do aplicativo
-        run: python3 -m unittest discover -s android-wca/tools -p 'test_*.py'
+        run: |
+          python3 android-wca/tools/testes.py --listar
+          python3 android-wca/tools/testes.py
       - name: Telas geradas em dia
         working-directory: android-wca
         run: |
