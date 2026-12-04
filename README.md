@@ -16,6 +16,18 @@ celular.
 Todas as versões ficam em [Releases](../../releases). O arquivo é `WCA-<versão>.apk`,
 acompanhado de `SHA256SUMS.txt` para conferir o download.
 
+## Instalar
+
+1. Baixe `WCA-<versão>.apk` em [Releases](../../releases) e confira o `SHA256SUMS.txt`.
+2. Desinstale a versão anterior **antes** de atualizar quando a release de binários
+   mudou (o app guarda os arquivos preparados por release): Configurações → Apps → WCA →
+   Desinstalar.
+3. Instale o APK e abra **INSTALAÇÃO** → *Preparar arquivos*. O app baixa a release
+   `binarios-<versão>` mais recente e confere o SHA-256 dos dois binários.
+
+Desinstalar não apaga nada fora do app; sessões do WhatsApp continuam na conta, mas
+precisam de nova conexão no aparelho.
+
 ## Criar uma versão
 
 **Actions → “Build e release” → Run workflow** e digite a versão (ex.: `1.0.2`).
