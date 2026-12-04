@@ -182,6 +182,7 @@ jobs:
               [ -e "dist/$ANTIGO" ] || gh release delete-asset "$V" "$ANTIGO" --yes
             done
             gh release upload "$V" dist/* --clobber
+            gh release edit "$V" --notes-file dist/LEIA-ME.txt
           else
             gh release create "$V" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
           fi
