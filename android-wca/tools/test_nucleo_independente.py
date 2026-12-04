@@ -30,6 +30,15 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertIn('manifest.getJSONObject("assets").getJSONObject(nome)', p)
         self.assertIn("Preparacao.nucleoIndependente(context, binDir, report)", api)
 
+    def test_regex_do_caminho_escrito_corretamente_em_kotlin(self):
+        """Em Kotlin a barra invertida do regex precisa ser duplicada na fonte."""
+        p = (BASE / "java/com/wca/independente/Preparacao.kt").read_text()
+        bs = chr(92)
+        esperado = 'Regex("^[0-9]+' + bs * 2 + '.[0-9]+' + bs * 2 + '.[0-9]+$")'
+        self.assertIn(esperado, p)
+        # se aparecer barra simples antes do ponto, o Kotlin nao compila
+        self.assertNotIn('+' + bs + '.', p)
+
     def test_origem_unica_de_download(self):
         """O app baixa sempre deste repositório; nunca do projeto original."""
         p = (BASE / "java/com/wca/independente/Preparacao.kt").read_text()

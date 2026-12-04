@@ -70,7 +70,7 @@ object Preparacao {
             val title = r.optString("name")
             val tag = r.optString("tag_name")
             // Release da API (tag = versão, ex.: 1.3.50), com os dois binários dentro.
-            if (!Regex("^[0-9]+\.[0-9]+\.[0-9]+$").matches(tag)) continue
+            if (!Regex("^[0-9]+\\.[0-9]+\\.[0-9]+$").matches(tag)) continue
             val assets = r.optJSONArray("assets") ?: continue
             val found = mutableMapOf<String, Asset>()
             for (j in 0 until assets.length()) {
