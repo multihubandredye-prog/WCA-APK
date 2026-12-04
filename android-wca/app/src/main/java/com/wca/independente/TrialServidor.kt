@@ -108,8 +108,8 @@ object TrialServidor {
     fun sincronizar(context: Context, phone: String = "", aoMudar: () -> Unit = {}): Boolean {
         val licenca = runCatching { LicencaLocal.atual(context) }.getOrNull() ?: return false
         if (licenca.tipo != "teste") return false
-        val servidor = if (licenca.origem == "Teste servidor") consultar(context, phone) else iniciar(context, phone)
-            ?: return false
+        val resposta = if (licenca.origem == "Teste servidor") consultar(context, phone) else iniciar(context, phone)
+        val servidor = resposta ?: return false
         if (servidor.premium) return false
         val data = servidor.expiracao ?: return false
         if (licenca.origem == "Teste servidor" && licenca.expiracao == data) return false
