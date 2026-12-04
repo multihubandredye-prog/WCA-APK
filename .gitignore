@@ -38,3 +38,6 @@ node_modules/
 # Arquivos locais de teste
 .tests/
 *.log
+
+# material do repositório de origem (Tasker); não pertence ao repositório do APK
+wca-resources/
