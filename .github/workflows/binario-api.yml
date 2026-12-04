@@ -59,33 +59,57 @@ jobs:
       - name: FFmpeg no ambiente da API
         run: |
           set -eu
-          # A API procura o ffmpeg no PATH; este arquivo só indica o caminho do
-          # ffmpeg que o aplicativo já instala ao lado do binário.
           cd origem/src
+          # O ffmpeg é um executável aarch64 que só roda via /system/bin/linker64 e
+          # espera "ffmpeg" como primeiro argumento (o mesmo que o app faz). No
+          # Tasker, sem WCA_FFMPEG_BIN, vale o "ffmpeg" do PATH, como antes.
           cat > usecase/wca_ffmpeg_exec.go <<'GO'
           package usecase
 
-          import "os"
+          import (
+          	"context"
+          	"os"
+          	"os/exec"
+          )
 
-          // wcaFFmpegBin: executável usado como "ffmpeg".
-          // O aplicativo define WCA_FFMPEG_BIN antes de iniciar a API; sem ela,
-          // vale o ffmpeg do PATH (uso no Tasker).
-          func wcaFFmpegBin() string {
+          const wcaLinker64 = "/system/bin/linker64"
+
+          // wcaFFmpegAlvo devolve o executável do ffmpeg: o que o aplicativo
+          // instala (WCA_FFMPEG_BIN) ou o "ffmpeg" do PATH, no Tasker.
+          func wcaFFmpegAlvo() string {
           	if v := os.Getenv("WCA_FFMPEG_BIN"); v != "" {
           		return v
           	}
           	return "ffmpeg"
           }
+
+          func wcaFFmpegCmd(args ...string) *exec.Cmd {
+          	alvo := wcaFFmpegAlvo()
+          	if alvo == "ffmpeg" {
+          		return exec.Command("ffmpeg", args...)
+          	}
+          	return exec.Command(wcaLinker64, append([]string{alvo, "ffmpeg"}, args...)...)
+          }
+
+          func wcaFFmpegCmdCtx(ctx context.Context, args ...string) *exec.Cmd {
+          	alvo := wcaFFmpegAlvo()
+          	if alvo == "ffmpeg" {
+          		return exec.CommandContext(ctx, "ffmpeg", args...)
+          	}
+          	return exec.CommandContext(ctx, wcaLinker64, append([]string{alvo, "ffmpeg"}, args...)...)
+          }
           GO
           python3 - <<'PY'
-          import pathlib, re
+          import pathlib
           alvo = pathlib.Path('usecase/send.go')
           s = alvo.read_text()
-          s = s.replace('exec.LookPath("ffmpeg")', 'exec.LookPath(wcaFFmpegBin())')
-          s = s.replace('exec.Command("ffmpeg"', 'exec.Command(wcaFFmpegBin()')
-          s = s.replace('exec.CommandContext(convCtx, "ffmpeg"', 'exec.CommandContext(convCtx, wcaFFmpegBin()')
+          antes = s.count('"ffmpeg"')
+          s = s.replace('exec.LookPath("ffmpeg")',
+                        'func() (string, error) { return wcaFFmpegAlvo(), nil }()')
+          s = s.replace('exec.Command("ffmpeg"', 'wcaFFmpegCmd(')
+          s = s.replace('exec.CommandContext(convCtx, "ffmpeg"', 'wcaFFmpegCmdCtx(convCtx')
           alvo.write_text(s)
-          print('chamadas ajustadas:', s.count('wcaFFmpegBin()'))
+          print('chamadas de ffmpeg ajustadas:', antes, '->', s.count('wcaFFmpegCmd'))
           PY
 
       - name: Compilar
