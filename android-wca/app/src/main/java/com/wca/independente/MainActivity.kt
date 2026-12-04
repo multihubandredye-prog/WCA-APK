@@ -26,6 +26,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
+    companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao" }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
@@ -164,6 +165,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         worker.execute { runCatching { com.wca.independente.tarefas.AgendaAndroid.replanejar(applicationContext) } }
         restaurarRecebimentos = savedInstanceState?.getBoolean("recebimentos_abertos") == true
+        // Toque na notificação de vencimento: abre a renovação assim que a tela monta.
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_ABRIR_RENOVACAO, false) == true) {
+            root.post { runCatching { solicitarPremium() } }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.TOP
@@ -186,6 +191,8 @@ class MainActivity : Activity() {
         premium = Premium(this, premiumPanel, avatarWorker, imageWorker, { solicitarPremium() }) { id, jid, photo, force, done ->
             if (::conexoes.isInitialized) conexoes.carregarAvatar(id, jid, photo, force, done) else done(false)
         }
+        // Lembrete de vencimento: recalcula o aviso a partir da licença em vigor.
+        worker.execute { runCatching { LembreteLicenca.reagendar(applicationContext) } }
         // Teste de 7 dias: o prazo vem do servidor e é conferido em segundo plano,
         // fora da thread da interface. Se a data mudar, a tela é atualizada.
         worker.execute {
