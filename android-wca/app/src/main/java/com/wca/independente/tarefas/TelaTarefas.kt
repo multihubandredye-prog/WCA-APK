@@ -1,0 +1,210 @@
+package com.wca.independente.tarefas
+
+import android.app.Activity
+import android.graphics.Color
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.JsResult
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import com.wca.independente.ApiLocal
+import com.wca.independente.RegistroDispositivos
+import com.wca.independente.AvatarCache
+import com.wca.independente.DialogoWca
+import com.wca.independente.IdiomaWca
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.ExecutorService
+
+/** Editor local. A WebView não tem acesso direto à rede, arquivos ou URIs. */
+class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val worker: ExecutorService,
+                  private val escolher: (String, (List<Uri>) -> Unit) -> Unit,
+                  private val localizacao: (String, (Boolean) -> Unit) -> Unit = { _, cb -> cb(false) },
+                  private val editorId: String? = null,
+                  private val abrirPerfil: (String) -> Unit = {},
+                  private val fecharEditor: (Boolean) -> Unit = {}) {
+    private val main=Handler(Looper.getMainLooper())
+    private val web=WebView(activity)
+    private val consultas=java.util.concurrent.Executors.newFixedThreadPool(2)
+    @Volatile private var encerrada=false
+    private var confirmacao: android.app.Dialog?=null
+    private var resultadoConfirmacao: JsResult?=null
+    private fun js(code: String) { main.post { if (!encerrada && !activity.isDestroyed && !activity.isFinishing) web.evaluateJavascript(code,null) } }
+    private fun erro(t: Throwable) = IdiomaWca.t(activity, t.message?.take(240) ?: "Não foi possível concluir a operação.")
+    private val bridge = object {
+        @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
+        @JavascriptInterface fun carregar() {
+            worker.execute {
+                runCatching { ArmazenamentoFluxos.listar(activity.applicationContext) }
+                    .onSuccess { js("carregar(${JSONObject.quote(it)})") }
+                    .onFailure { js("erroEditor(${JSONObject.quote(erro(it))})") }
+            }
+            atualizarContas()
+        }
+        @JavascriptInterface fun atualizarContas() {
+            consultas.execute {
+                runCatching {
+                    val result=ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext,"GET","/devices"))
+                    val items=CatalogoTarefas.contas(result)
+                    val principal=RegistroDispositivos.principalNaApi(activity.applicationContext,result)?.optString("id").orEmpty()
+                    for (i in 0 until items.length()) {
+                        val item=items.getJSONObject(i);item.put("principal",item.optString("dispositivo")==principal && principal.isNotEmpty())
+                        val bitmap=AvatarCache.ler(activity.applicationContext,item.optString("conta"))
+                        if (bitmap!=null) {
+                            val out=java.io.ByteArrayOutputStream();bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,65,out)
+                            if(out.size()<=300_000)item.put("avatar","data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP))
+                        }
+                    }
+                    items.toString()
+                }.onSuccess { js("carregarContas(${JSONObject.quote(it)})") }
+                    .onFailure { js("erroContas()") }
+            }
+        }
+        @JavascriptInterface fun abrirPerfil(id: String) {
+            if (editorId != null || id.length>80) return
+            main.post { if (!encerrada && !activity.isFinishing && !activity.isDestroyed) this@TelaTarefas.abrirPerfil(id) }
+        }
+        @JavascriptInterface fun fecharEditor(salvo: Boolean) {
+            if (editorId == null) return
+            main.post { if (!encerrada && !activity.isFinishing && !activity.isDestroyed) this@TelaTarefas.fecharEditor(salvo) }
+        }
+        @JavascriptInterface fun permissaoLocalizacao(): Boolean = LocalizacaoDispositivo.permitida(activity.applicationContext)
+        @JavascriptInterface fun localizacaoLigada(): Boolean = LocalizacaoDispositivo.ligada(activity.applicationContext)
+        @JavascriptInterface fun pedirPermissaoLocalizacao() {
+            main.post { if (!encerrada && !activity.isDestroyed) localizacao("pedir") { ok -> js("permissaoLocalizacaoResposta($ok)") } }
+        }
+        @JavascriptInterface fun abrirConfiguracaoLocalizacao() {
+            main.post { if (!encerrada && !activity.isDestroyed) localizacao("configurar") { ok -> js("permissaoLocalizacaoResposta($ok)") } }
+        }
+        @JavascriptInterface fun permissaoAlarme(): Boolean = AgendaAndroid.permitido(activity.applicationContext)
+        @JavascriptInterface fun abrirPermissaoAlarme() {
+            main.post { if (android.os.Build.VERSION.SDK_INT>=31) runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+activity.packageName))) } }
+        }
+        @JavascriptInterface fun salvar(json: String) {
+            if (json.length > 2_000_000) { js("salvo(false,${JSONObject.quote("Rascunhos muito grandes.")})"); return }
+            worker.execute {
+                runCatching {
+                    val arr=JSONObject(json).getJSONArray("fluxos")
+                    if((0 until arr.length()).any { arr.getJSONObject(it).optBoolean("ativo") && arr.getJSONObject(it).optString("tipoGatilho")=="HORARIO" })
+                        check(AgendaAndroid.permitido(activity.applicationContext)) { "Permita alarmes e lembretes exatos nas configurações do Android." }
+                    val anterior=JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext)).getJSONArray("fluxos")
+                    val antigos=(0 until anterior.length()).map { anterior.getJSONObject(it) }.associateBy { it.getString("id") }
+                    for (i in 0 until arr.length()) {
+                        val f=arr.getJSONObject(i);if(!f.optBoolean("ativo") || f.optString("tipoGatilho")!="HORARIO" || f.optString("modoAgendamento","SEMANAL")!="UNICA")continue
+                        val antigo=antigos[f.getString("id")]
+                        val alterado=antigo==null || !antigo.optBoolean("ativo") || antigo.optString("tipoGatilho")!="HORARIO" || antigo.optString("modoAgendamento","SEMANAL")!="UNICA" || antigo.optString("dataAgendada")!=f.optString("dataAgendada") || antigo.optString("horaAgendada")!=f.optString("horaAgendada")
+                        if(alterado) check(AgendaAndroid.proxima(f,java.time.Instant.now(),java.time.ZoneId.systemDefault())!=null) { "Escolha data e horário futuros." }
+                    }
+                    ArmazenamentoFluxos.salvar(activity.applicationContext,json)
+                    AgendaAndroid.replanejar(activity.applicationContext)
+                }
+                    .onSuccess { js("salvo(true,${JSONObject.quote(IdiomaWca.t(activity,"Perfil salvo."))})") }
+                    .onFailure { js("salvo(false,${JSONObject.quote(erro(it))})") }
+            }
+        }
+        @JavascriptInterface fun contarAtendimentos() {
+            GerenciadorFluxos.contarBloqueadas(activity.applicationContext) { n -> js("mostrarBloqueados($n)") }
+        }
+        @JavascriptInterface fun limparAtendimentos() {
+            GerenciadorFluxos.limparSessoes(activity.applicationContext) { ok -> js("atendimentosLimpos($ok)") }
+        }
+        @JavascriptInterface fun buscarCatalogo(dispositivo: String, tipo: String, requisicao: Int) {
+            // WebView entrega todo argumento como texto: "7" em vez de 7. Sem normalizar,
+            // o eco do id nao casa com o pedido no JS e a lista fica carregando para sempre.
+            // O WebView pode entregar "7" ou "7.0"; as duas formas viram 7.
+            val req=requisicao.toString().trim().toDoubleOrNull()?.toInt() ?: 0
+            if (dispositivo.isBlank() || dispositivo.length>150 || tipo !in setOf("contatos","grupos") || encerrada) return
+            consultas.execute {
+                val resultado=runCatching {
+                    val rota=if(tipo=="contatos") "/user/my/contacts?filter=chatted" else "/user/my/groups"
+                    CatalogoTarefas.interpretar(ApiLocal.requisicao(activity.applicationContext,"GET",rota,dispositivo),tipo).toString()
+                }
+                resultado.onSuccess { js("catalogoRecebido($req,${JSONObject.quote(tipo)},${JSONObject.quote(it)},'')") }
+                    .onFailure { js("catalogoRecebido($req,${JSONObject.quote(tipo)},'[]',${JSONObject.quote(erro(it))})") }
+            }
+        }
+        @JavascriptInterface fun miniatura(token: String) {
+            if (!token.matches(Regex("[a-f0-9]{32}")) || encerrada) return
+            consultas.execute {
+                runCatching {
+                    val file=ArmazenamentoFluxos.arquivoMidia(activity.applicationContext,token)
+                    val quadro=runCatching {
+                        val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                        android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
+                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        var sample=1;while(bounds.outWidth/sample>240 || bounds.outHeight/sample>240) sample*=2
+                        android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
+                    }.getOrElse {
+                        val retriever=android.media.MediaMetadataRetriever()
+                        try { retriever.setDataSource(file.absolutePath);retriever.getFrameAtTime(0) ?: error("Vídeo inválido") } finally { runCatching { retriever.release() } }
+                    }
+                    val escala=if(quadro.width>240 || quadro.height>240) { val f=240f/Math.max(quadro.width,quadro.height);android.graphics.Bitmap.createScaledBitmap(quadro,(quadro.width*f).toInt().coerceAtLeast(1),(quadro.height*f).toInt().coerceAtLeast(1),true).also { if(it!==quadro) quadro.recycle() } } else quadro
+                    val output=java.io.ByteArrayOutputStream();escala.compress(android.graphics.Bitmap.CompressFormat.JPEG,65,output);escala.recycle()
+                    android.util.Base64.encodeToString(output.toByteArray(),android.util.Base64.NO_WRAP)
+                }.onSuccess { js("miniaturaRecebida(${JSONObject.quote(token)},${JSONObject.quote(it)})") }
+            }
+        }
+        @JavascriptInterface fun escolherMidia(tipo: String) {
+            val mime=when(tipo){"IMAGEM"->"image";"AUDIO"->"audio";"VIDEO"->"video";"DOCUMENTO"->"document";else->return}
+            main.post {
+                if (!encerrada && !activity.isDestroyed) escolher(mime) { uris ->
+                    if (uris.isEmpty()) js("midiasRecebidas('[]',${JSONObject.quote("Nenhuma mídia selecionada.")})")
+                    else worker.execute {
+                        val resultado=JSONArray();var erros=if(uris.size>30) 1 else 0
+                        for(uri in uris.take(30)) runCatching { ArmazenamentoFluxos.importar(activity.applicationContext,uri,mime) }
+                            .onSuccess { resultado.put(it) }.onFailure { erros++ }
+                        val msg=if(erros>0) when(mime) { "video" -> "Não foi possível importar o vídeo. Escolha MP4 ou 3GP de até 50 MB."; "audio" -> "Não foi possível importar o áudio. Escolha MP3, OGG, M4A, WAV, AAC ou AMR de até 25 MB."; "document" -> "Não foi possível importar o arquivo. Escolha PDF de até 50 MB."; else -> "Algumas imagens não foram importadas. Escolha PNG ou JPEG de até 25 MB." } else ""
+                        js("midiasRecebidas(${JSONObject.quote(resultado.toString())},${JSONObject.quote(msg)})")
+                    }
+                }
+            }
+        }
+    }
+    init {
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.setOnTouchListener { v,event ->
+            if (event.actionMasked==android.view.MotionEvent.ACTION_DOWN || event.actionMasked==android.view.MotionEvent.ACTION_MOVE)
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+            else if (event.actionMasked==android.view.MotionEvent.ACTION_UP || event.actionMasked==android.view.MotionEvent.ACTION_CANCEL)
+                v.parent?.requestDisallowInterceptTouchEvent(false)
+            false
+        }
+        web.settings.javaScriptEnabled=true; web.settings.allowFileAccess=false; web.settings.allowContentAccess=false
+        web.settings.blockNetworkLoads=true; web.settings.domStorageEnabled=false
+        web.webChromeClient=object: WebChromeClient() {
+            override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
+                if (encerrada || confirmacao != null || activity.isFinishing || activity.isDestroyed) { result.cancel(); return true }
+                resultadoConfirmacao=result
+                val d=android.app.AlertDialog.Builder(activity)
+                    .setTitle(IdiomaWca.t(activity,"Confirmação"))
+                    .setMessage(message.orEmpty())
+                    .setNegativeButton(IdiomaWca.t(activity,"CANCELAR")) { _, _ -> resultadoConfirmacao=null; result.cancel() }
+                    .setPositiveButton(IdiomaWca.t(activity,"CONFIRMAR")) { _, _ -> resultadoConfirmacao=null; result.confirm() }
+                    .create()
+                d.setOnCancelListener { if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
+                d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
+                confirmacao=d; d.show(); return true
+            }
+        }
+        web.webViewClient=object: WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?)=true
+        }
+        web.addJavascriptInterface(bridge,"FluxosBridge")
+        parent.addView(web,ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT))
+        val original=activity.assets.open("tarefas-editor.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val prefix=if(editorId==null) "null" else JSONObject.quote(editorId)
+        val html=original.replace("<script>","<script>window.editorInicial=$prefix;window.wcaAnimacoes=${IdiomaWca.animacoes(activity)};</script><script>")
+        web.loadDataWithBaseURL("https://tarefas.wca.invalid/",IdiomaWca.html(activity,html),"text/html","UTF-8",null)
+    }
+    fun atualizar() { js("if(window.FluxosBridge)window.FluxosBridge.carregar()") }
+    fun voltar(fechar: () -> Unit) {
+        if (encerrada) return
+        web.evaluateJavascript("voltarEditor()") { resultado -> if (!encerrada && resultado == "false") fechar() }
+    }
+    fun encerrar() { encerrada=true; consultas.shutdownNow(); resultadoConfirmacao?.cancel();resultadoConfirmacao=null;confirmacao?.dismiss();confirmacao=null; web.removeJavascriptInterface("FluxosBridge"); (web.parent as? ViewGroup)?.removeView(web); web.destroy() }
+}

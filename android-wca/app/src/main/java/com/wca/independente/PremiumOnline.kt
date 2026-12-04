@@ -1,0 +1,91 @@
+package com.wca.independente
+
+import android.content.Context
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.LocalDate
+
+/** Consulta automática ou manual; respostas inconclusivas não rebaixam licença. */
+object PremiumOnline {
+    data class Resultado(val mensagem: String, val estado: LicencaLocal.State? = null, val confirmado: Boolean = false, val cancelado: Boolean = false)
+    private const val BASE = "https://wca-api-three-alpha.vercel.app"
+    private fun call(path: String, body: JSONObject? = null): JSONObject {
+        val connection = URL(BASE + path).openConnection() as HttpURLConnection
+        connection.connectTimeout = 10000; connection.readTimeout = 20000; connection.instanceFollowRedirects = false
+        connection.setRequestProperty("Accept", "application/json")
+        if (body == null) { connection.useCaches = false; connection.setRequestProperty("Cache-Control", "no-cache") }
+        if (body != null) {
+            connection.requestMethod = "POST"; connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+        }
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            check(text.length <= 200_000) { "Resposta inválida." }
+            val data = JSONObject(text)
+            check(code in 200..299 && data.optBoolean("success", true)) { data.optString("error", "Não foi possível concluir a solicitação.").take(200) }
+            return data
+        } finally { connection.disconnect() }
+    }
+    @Synchronized fun verificar(context: Context, progresso: (String) -> Unit = {}): Resultado {
+        val phone = RegistroDispositivos.telefonePrincipal(context)
+        require(phone.length in 10..15) { "Conecte primeiro um número principal." }
+        progresso("Preparando consulta ao servidor…")
+        runCatching { call("/?phone=$phone") }
+        progresso("Aguardando resposta do servidor…")
+        Thread.sleep(2000)
+        progresso("Consultando assinatura do número principal…")
+        val data = call("/?phone=$phone")
+        check(RegistroDispositivos.telefonePrincipal(context) == phone) { "O número principal mudou durante a consulta. Verifique novamente." }
+        val status = data.optString("status").lowercase()
+        if (status == "premium" || status == "expired") {
+            val expiration = LocalDate.parse(data.getString("expiracao"))
+            check(status != "expired" || expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
+            check(status != "premium" || !expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
+            progresso("Atualizando estado da assinatura…")
+            val state = LicencaLocal.salvarVerificada(context, data.optString("nome"), expiration)
+            if (status == "premium") ControleLicenca.limparCancelamento(context, phone)
+            val date = state.expiracao.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu"))
+            return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.nome}\nVálido até $date", state, confirmado = true)
+        }
+        if (status == "cancelled") {
+            ControleLicenca.cancelarConfirmado(context, phone)
+            return Resultado("Assinatura cancelada. Renove para voltar a utilizar o WCA.", confirmado = true, cancelado = true)
+        }
+        return Resultado("O servidor retornou: ${status.ifBlank { "indisponível" }}. A licença anterior foi preservada; confira novamente ou fale com o suporte.")
+    }
+    /** Consulta somente leitura. Versões do servidor podem não informar registered. */
+    fun consultarRenovacao(context: Context, telefone: String): JSONObject {
+        require(telefone.length in 10..15 && telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
+        val resposta = call("/api?phone=$telefone&_=${System.currentTimeMillis()}")
+        check(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
+        val status = resposta.optString("status").lowercase()
+        check(status in listOf("premium", "expired", "cancelled", "pending_activation", "teste")) { "Resposta do servidor não reconhecida." }
+        if (resposta.has("registered")) check(resposta.opt("registered") is Boolean) { "Resposta do servidor inválida." }
+        if (resposta.has("pendingRequests")) check(resposta.optJSONArray("pendingRequests") != null) { "Lista de pedidos inválida." }
+        if (resposta.has("pendingRequest") && !resposta.isNull("pendingRequest")) check(resposta.optJSONObject("pendingRequest") != null) { "Pedido inválido." }
+        return resposta
+    }
+    /** Normalização do pedido mais recente, conforme normalizePremiumPendingData da Central. */
+    fun pedidoPendente(data: JSONObject): JSONObject? {
+        val lista = data.optJSONArray("pendingRequests")
+        if (lista != null && lista.length() > 0) return lista.optJSONObject(lista.length() - 1)
+        val item = data.optJSONObject("pendingRequest")
+        if (item != null && item.optString("status") == "pending_activation") return item
+        return if (data.optString("status") == "pending_activation") data else null
+    }
+    fun cancelarPedido(context: Context, telefone: String, requestId: String): JSONObject {
+        require(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
+        return call("/api/premium/cancel-request", JSONObject().put("phone", telefone).put("requestId", requestId))
+    }
+    fun solicitar(context: Context, name: String, plan: String, amount: String, telefoneEsperado: String, editar: Boolean = false, requestId: String = ""): JSONObject {
+        val phone = RegistroDispositivos.telefonePrincipal(context)
+        require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou. Abra a renovação novamente." }
+        require(name.trim().length >= 2) { "Informe seu nome." }
+        val body = JSONObject().put("name", name.trim()).put("phone", phone).put("plan", plan).put("amount", amount).put("updatePending", editar).put("requestId", requestId)
+        return call("/api/premium/request", body)
+    }
+}

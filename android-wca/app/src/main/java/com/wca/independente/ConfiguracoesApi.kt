@@ -1,0 +1,175 @@
+package com.wca.independente
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Handler
+import android.os.Looper
+import android.util.AtomicFile
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ExecutorService
+
+/** Formulário restrito: conserva campos e comentários não apresentados no arquivo. */
+class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
+    private data class Campo(val key: String, val titulo: String, val grupo: String, val tipo: String, val ajuda: String, val opcoes: String = "")
+    private val fields = listOf(
+        Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "texto", "Nome exibido pelo WhatsApp para o aparelho conectado."),
+        Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
+        Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
+        Campo("WHATSAPP_AUTO_MARK_READ", "Marcar mensagens como lidas", "Mensagens", "booleano", "Marca mensagens recebidas como lidas."),
+        Campo("WHATSAPP_AUTO_REJECT_CALL", "Recusar chamadas automaticamente", "Mensagens", "booleano", "Não deve ser ativado junto com atendimento automático."),
+        Campo("WHATSAPP_AUTO_DOWNLOAD_MEDIA", "Baixar mídias automaticamente", "Recebimento de mídias", "booleano", "Controla o download e a limpeza das cópias baixadas."),
+        Campo("AUTO_DELETE_MEDIA_DURATION", "Tempo para excluir mídias (segundos)", "Recebimento de mídias", "segundos", "Tempo em segundos para exclusão das cópias baixadas."),
+        Campo("WHATSAPP_MAX_DOWNLOAD_SIZE", "Tamanho máximo de download (MB)", "Limite geral de download", "mb", "Limite geral ao baixar uma mídia."),
+        Campo("WHATSAPP_MAX_IMAGE_SIZE", "Tamanho máximo de imagem (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para imagens."),
+        Campo("WHATSAPP_MAX_FILE_SIZE", "Tamanho máximo de arquivo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para documentos."),
+        Campo("WHATSAPP_MAX_VIDEO_SIZE", "Tamanho máximo de vídeo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para vídeos."),
+        Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do envio; pode ficar vazio."),
+        Campo("WHATSAPP_WEBHOOK_MAX_ATTEMPTS", "Tentativas de envio do webhook", "Webhook", "inteiro", "Quantidade de tentativas, no mínimo 1."),
+        Campo("WHATSAPP_WEBHOOK_INCLUDE_OUTGOING", "Incluir mensagens enviadas", "Webhook", "booleano", "Inclui mensagens enviadas por você."),
+        Campo("WHATSAPP_WEBHOOK_EVENTS", "Eventos enviados ao webhook", "Webhook", "eventos", "Escolha os tipos de evento. As opções desconhecidas que já existem serão preservadas.", "message:Mensagens|message.edited:Mensagens editadas|message.poll_vote:Votos em enquetes|message.reaction:Reações às mensagens|message.revoked:Mensagens apagadas para todos|message.deleted:Mensagens excluídas|message.ack:Confirmações de entrega e leitura|status.response:Respostas de status|chat_presence:Digitando ou gravando áudio|call.offer:Chamadas recebidas|call.terminate:Chamadas encerradas|group.joined:Entrada em grupos|group.participants:Alterações de participantes|label.association:Aplicação de etiquetas|label.edit:Alterações de etiquetas|newsletter.joined:Entrada em canais|newsletter.left:Saída de canais|newsletter.message:Publicações de canais|newsletter.mute:Silenciamento de canais"),
+        Campo("WHATSAPP_WEBHOOK_ACK_READ", "Leitura pelo destinatário", "Confirmações de entrega e leitura", "booleano", "Envia confirmações de leitura pelo destinatário."),
+        Campo("WHATSAPP_WEBHOOK_ACK_READ_SELF", "Leitura por mim", "Confirmações de entrega e leitura", "booleano", "Envia confirmações de leitura feitas por você."),
+        Campo("WHATSAPP_ACCOUNT_VALIDATION", "Validar conta do WhatsApp", "Conta e presença", "booleano", "Valida a conta antes das operações."),
+        Campo("WHATSAPP_PRESENCE_ON_CONNECT", "Presença ao conectar", "Conta e presença", "opcoes", "Presença enviada ao conectar.", "available:ONLINE|unavailable:OFFLINE|none:NÃO ENVIAR"),
+        Campo("WHATSAPP_PRESENCE_PULSE_ENABLED", "Manter presença atualizada", "Conta e presença", "booleano", "Atualiza a presença periodicamente."),
+        Campo("WHATSAPP_PRESENCE_PULSE_INTERVAL", "Intervalo de atualização", "Conta e presença", "opcoes", "Intervalo entre atualizações de presença.", "30m:30m|1h:1h|6h:6h|12h:12h|24h:24h|48h:48h"),
+        Campo("WHATSAPP_PRESENCE_PULSE_DURATION", "Duração da presença", "Conta e presença", "opcoes", "Tempo de duração da presença.", "1m:1m|5m:5m|15m:15m|30m:30m|1h:1h")
+    )
+    private val handler = Handler(Looper.getMainLooper())
+    private fun ui(block: () -> Unit) = handler.post { if (!activity.isFinishing && !activity.isDestroyed) block() }
+    private fun values(text: String): Map<String, String> {
+        val out = mutableMapOf<String, String>()
+        text.lineSequence().forEach { line ->
+            val m = Regex("^\\s*([A-Z][A-Z0-9_]*)\\s*=\\s*(.*)$").find(line) ?: return@forEach
+            out[m.groupValues[1]] = m.groupValues[2].trim().removeSurrounding("\"")
+        }
+        return out
+    }
+    fun abrir() {
+        worker.execute {
+            val file = File(Preparacao.raiz(activity.applicationContext), "wca-runtime/.env")
+            val original = runCatching { check(file.isFile && file.length() in 1..262144); file.readText() }.getOrNull()
+            ui {
+                if (original == null) {
+                    DialogoWca.Builder(activity).setTitle("Configurações da API").setMessage("Não foi possível ler a configuração. Instale e inicie a API primeiro.").setPositiveButton("FECHAR", null).show()
+                    return@ui
+                }
+                mostrar(file, original)
+            }
+        }
+    }
+    private fun mostrar(file: File, original: String) {
+        val state = values(original)
+        val definition = JSONArray()
+        fields.forEach { f ->
+            val raw = state[f.key].orEmpty()
+            val display = if (f.tipo == "mb" && raw.toLongOrNull() != null) java.math.BigDecimal(raw).divide(java.math.BigDecimal(1000000)).stripTrailingZeros().toPlainString() else raw
+            definition.put(JSONObject().put("key", f.key).put("title", f.titulo).put("group", f.grupo).put("type", f.tipo).put("help", f.ajuda).put("options", f.opcoes).put("value", display))
+        }
+        val config = JSONObject().put("fields", definition)
+        val encoded = Base64.encodeToString(config.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val html = activity.assets.open("configuracoes-api.html").bufferedReader().use { it.readText() }.replace("__DADOS_INICIAIS__", encoded)
+        val web = WebView(activity)
+        val salvando = java.util.concurrent.atomic.AtomicBoolean(false)
+        var progresso: ProgressoReinicio? = null
+        val dialog = object : DialogoAnimado(activity) { override fun aoFechar() { web.removeJavascriptInterface("ConfigBridge"); web.destroy() } }
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
+        web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = true }
+        web.addJavascriptInterface(object {
+            @JavascriptInterface fun fechar() { if (!salvando.get()) ui { if (!salvando.get()) dialog.dismiss() } }
+            @JavascriptInterface fun caixaPostal() { ui {
+                if (dialog.isShowing && !salvando.get()) CaixaPostal(activity, worker, restart).abrir()
+            } }
+            @JavascriptInterface fun salvar(json: String, restartNow: Boolean) {
+                if (json.length > 32768 || !salvando.compareAndSet(false, true)) return
+                worker.execute {
+                    val result = runCatching {
+                        val changes = JSONObject(json); val allowed = fields.associateBy { it.key }; val edits = linkedMapOf<String, String>()
+                        val keys = changes.keys()
+                        while (keys.hasNext()) {
+                            val key = keys.next(); val f = allowed[key] ?: error("Campo não permitido."); val value = changes.getString(key).trim()
+                            require(!value.contains('\n') && !value.contains('\r') && value.length <= 4096) { "Valor inválido: ${f.titulo}." }
+                            val normalized = when (f.tipo) {
+                                "booleano" -> { require(value in listOf("true", "false")); value }
+                                "opcoes" -> { require(f.opcoes.split('|').any { it.substringBefore(':') == value }); value }
+                                "eventos" -> {
+                                    val old = values(original)[key].orEmpty().split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
+                                    val known = f.opcoes.split('|').map { it.substringBefore(':') }.toSet()
+                                    val selected = value.split(',').map { it.trim() }.filter { it.isNotBlank() }
+                                    require(selected.distinct().size == selected.size && selected.all { it in known || it in old }) { "Lista de eventos inválida." }
+                                    selected.joinToString(",")
+                                }
+                                "mb" -> {
+                                    val num = value.toBigDecimalOrNull() ?: error("Informe um valor válido para ${f.titulo}.")
+                                    require(num > java.math.BigDecimal.ZERO && num <= java.math.BigDecimal("2147483")) { "Valor fora do limite: ${f.titulo}." }
+                                    num.multiply(java.math.BigDecimal(1000000)).toBigIntegerExact().toString()
+                                }
+                                "inteiro", "segundos" -> { val n = value.toLongOrNull() ?: error("Informe um número válido para ${f.titulo}."); require(n in 1..2147483647); n.toString() }
+                                "delay" -> { require(value.isEmpty() || (value.toLongOrNull() ?: -1) in 0..2147483647); value }
+                                else -> { require(!value.contains('"') && !value.contains('\\')); "\"$value\"" }
+                            }
+                            edits[key] = normalized
+                            if (key == "WHATSAPP_AUTO_DOWNLOAD_MEDIA") edits["AUTO_DELETE_MEDIA"] = normalized
+                        }
+                        if (edits["WHATSAPP_AUTO_REJECT_CALL"] == "true" && values(original)["WHATSAPP_AUTO_ANSWER_CALL"] == "true") error("Desative o atendimento automático antes de ativar a recusa.")
+                        val prior = values(original)
+                        fun current(key: String) = edits[key] ?: prior[key].orEmpty()
+                        val ackChanged = edits["WHATSAPP_WEBHOOK_ACK_READ"] == "true" || edits["WHATSAPP_WEBHOOK_ACK_READ_SELF"] == "true"
+                        val events = current("WHATSAPP_WEBHOOK_EVENTS").split(',').map { it.trim() }.filter { it.isNotBlank() }.toMutableList()
+                        if (ackChanged && "message.ack" !in events) { events.add("message.ack"); edits["WHATSAPP_WEBHOOK_EVENTS"] = events.joinToString(","); edits["WHATSAPP_WEBHOOK_ACK_DELIVERED"] = "true" }
+                        if (edits.containsKey("WHATSAPP_WEBHOOK_EVENTS") && "message.ack" in events) edits["WHATSAPP_WEBHOOK_ACK_DELIVERED"] = "true"
+                        if (edits.containsKey("WHATSAPP_WEBHOOK_EVENTS") && "message.ack" !in events) {
+                            edits["WHATSAPP_WEBHOOK_ACK_DELIVERED"] = "false"; edits["WHATSAPP_WEBHOOK_ACK_READ"] = "false"; edits["WHATSAPP_WEBHOOK_ACK_READ_SELF"] = "false"
+                        }
+                        if ("chat_presence" in events && (current("WHATSAPP_PRESENCE_ON_CONNECT") != "available" || current("WHATSAPP_PRESENCE_PULSE_ENABLED") == "true"))
+                            error("Para receber digitação e gravação, use presença ONLINE e desative manter presença atualizada.")
+                        check(file.isFile && file.readText() == original) { "A configuração mudou enquanto estava aberta. Reabra e tente novamente." }
+                        var text = original
+                        edits.forEach { (key, value) ->
+                            val pattern = Regex("(?m)^[ \\t]*" + Regex.escape(key) + "[ \\t]*=.*$")
+                            val matches = pattern.findAll(text).count()
+                            require(matches <= 1) { "Chave duplicada: $key. Nenhuma alteração foi gravada." }
+                            text = if (matches == 1) pattern.replace(text) { "$key=$value" } else text.trimEnd() + "\n$key=$value\n"
+                        }
+                        val atomic = AtomicFile(file); val out = atomic.startWrite()
+                        try { out.write(text.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) } catch (e: Exception) { atomic.failWrite(out); throw e }
+                        check(file.readText() == text) { "Não foi possível confirmar a gravação." }
+                        if (restartNow) {
+                            ui { if (dialog.isShowing) { progresso = ProgressoReinicio(activity); progresso?.mostrar() } }
+                            "Configurações salvas. ${restart { update -> ui { progresso?.etapa(update) } }}"
+                        } else "Configurações salvas. Reinicie a API para aplicá-las."
+                    }
+                    salvando.set(false)
+                    ui {
+                        progresso?.fechar(); progresso = null
+                        if (!dialog.isShowing) return@ui
+                        dialog.setCancelable(true)
+                        if (result.isSuccess) { dialog.dismiss(); DialogoWca.Builder(activity).setTitle("Configurações da API").setMessage(result.getOrThrow()).setPositiveButton("FECHAR", null).show() }
+                        else {
+                            val msg = JSONObject.quote(result.exceptionOrNull()?.message ?: "Não foi possível salvar.")
+                            web.evaluateJavascript("window.erroSalvar($msg)", null)
+                        }
+                    }
+                }
+            }
+        }, "ConfigBridge")
+        dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialog.setOnShowListener {
+            val dm = activity.resources.displayMetrics
+            dialog.window?.setLayout((dm.widthPixels - (20 * dm.density).toInt()).coerceAtMost((600 * dm.density).toInt()), (dm.heightPixels * .88f).toInt())
+        }
+        web.loadDataWithBaseURL("https://configuracao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
+    }
+}

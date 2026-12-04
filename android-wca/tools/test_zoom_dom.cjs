@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const kt=fs.readFileSync('android-wca/app/src/main/java/com/wca/independente/MolduraDialogo.kt','utf8');
+const script=kt.match(/private val entrada = [\s\S]*?\+ """([\s\S]*?)""" \+ "<\/scr"/)[1];
+let queue=[];const dom=new JSDOM('<!doctype html><html><head></head><body><div class="frame"></div></body></html>',{runScripts:'outside-only',beforeParse(w){w.wcaAnimacoes=true;w.requestAnimationFrame=cb=>{queue.push(cb);return queue.length}}});const w=dom.window;w.eval(script);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));let frame=w.document.querySelector('.frame');assert.equal(frame.style.transform,'scale(.55)');
+function advance(t){let q=queue;queue=[];q.forEach(f=>f(t))}advance(0);advance(16);advance(32);advance(272);let mid=parseFloat(frame.style.transform.match(/[\d.]+/)[0]);assert(mid>.55&&mid<1);advance(520);assert.equal(frame.style.transform,'none');assert.equal(frame.style.opacity,'1');console.log('Zoom HTML: quadro inicial, intermediário e final verificados.');dom.window.close();

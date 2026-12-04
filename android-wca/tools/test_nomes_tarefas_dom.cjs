@@ -1,0 +1,4 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}}}}),w=d.window;
+w.iniciar();w.eval("atual.etapas[0].acoes.push({tipo:'TEXTO',conteudo:'Primeira',opcoes:[]},{tipo:'TEXTO',conteudo:'Segunda',opcoes:[]});render()");
+let p=w.document.querySelectorAll('.task-panel');assert.equal(p.length,2);assert.equal(p[0].querySelector('summary strong').textContent,'Tarefa 1');assert.equal(p[1].querySelector('summary strong').textContent,'Tarefa 2');assert.equal([...p[0].querySelectorAll('button')].some(x=>x.textContent==='REMOVER TAREFA'),true);assert.equal(w.eval('atual.etapas[0].acoes[0].conteudo'),'Primeira');d.window.close();console.log('Tarefas numeradas sem mudar dados OK');

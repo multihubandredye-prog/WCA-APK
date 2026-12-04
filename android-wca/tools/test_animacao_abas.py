@@ -1,0 +1,74 @@
+"""Efeito dominó nas abas do topo (INSTALAÇÃO, CONEXÕES, PERFIS, ENVIOS, RECEBIMENTOS).
+
+O pedido: uma animação "de dominó" nas abas, sem mudar o visual parado e podendo ser
+desligada junto com as outras animações do app.
+"""
+import pathlib
+import re
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+BASE = RAIZ / "app/src/main/java/com/wca/independente"
+ANIMACAO = (BASE / "AnimacaoAbas.kt").read_text(encoding="utf-8")
+PRINCIPAL = (BASE / "MainActivity.kt").read_text(encoding="utf-8")
+IDIOMA = (BASE / "IdiomaWca.kt").read_text(encoding="utf-8")
+
+
+class AnimacaoAbasTest(unittest.TestCase):
+    def test_aba_animada_desenha_o_brilho(self):
+        # Button com uma faixa clara por cima: o resto do desenho continua o do tema.
+        self.assertIn("class AbaAnimada", ANIMACAO)
+        self.assertIn("override fun onDraw(canvas: Canvas)", ANIMACAO)
+        self.assertIn("LinearGradient", ANIMACAO)
+        self.assertIn("stateListAnimator = null", ANIMACAO)
+        self.assertIn("var brilho: Float", ANIMACAO)
+
+    def test_efeito_tem_onda_toque_e_repouso(self):
+        self.assertIn("class AnimacaoAbas(", ANIMACAO)
+        for pedaco in ("fun onda(", "fun toque(", "fun definirAtiva(", "fun repousar(", "fun parar("):
+            self.assertIn(pedaco, ANIMACAO)
+        # A onda sai em sequencia (dominó), nao tudo de uma vez.
+        self.assertIn("posicao * 55L", ANIMACAO)
+        self.assertIn("posicao * 45L", ANIMACAO)
+        # Ordem do toque: da aba escolhida para as pontas.
+        self.assertIn("sortedBy { abs(it - indice) }", ANIMACAO)
+
+    def test_desligada_nas_configuracoes(self):
+        # Mesmo interruptor de "Animação ao abrir e fechar janelas".
+        self.assertIn("IdiomaWca.animacoes(activity)", ANIMACAO)
+        self.assertIn("if (!ligada()) return", ANIMACAO)
+        # Sem animacao, o texto assume a cor final na hora (visual de antes).
+        self.assertIn("if (!ligada()) b.setTextColor", ANIMACAO)
+
+    def test_cinco_abas_usam_a_classe_nova(self):
+        self.assertEqual(PRINCIPAL.count("AbaAnimada(this)"), 5)
+        self.assertIn("AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab)", PRINCIPAL)
+        # O toque anima antes de abrir/fechar a tela de cada aba.
+        for i in range(5):
+            self.assertIn(f"toqueDaAba({i})", PRINCIPAL)
+        self.assertIn("abas.toque(index)", PRINCIPAL)
+        # Volta do segundo plano passa o dominó de novo.
+        self.assertIn("animacaoAbas?.onda(daDireita = true)", PRINCIPAL)
+        self.assertIn("animacaoAbas?.repousar()", PRINCIPAL)
+
+    def test_servico_de_animacao_existe_no_catalogo(self):
+        # A opcao de desligar ja existia; o dominó usa a mesma chave.
+        self.assertIn('getBoolean("animacoes_janelas", true)', IDIOMA)
+
+    def test_brilho_some_sozinho(self):
+        """O brilho precisa terminar: sem isso a aba ficaria clara para sempre."""
+        self.assertIn("private fun desvanecerBrilho(", ANIMACAO)
+        trecho = ANIMACAO[ANIMACAO.index("private fun desvanecerBrilho("):]
+        self.assertIn("b.brilho = 0f", trecho[:300])
+
+    def test_sem_camada_extra_na_fileira(self):
+        """O brilho vive dentro do proprio Button: nada de ViewGroup por cima das abas.
+
+        Uma camada transparente por cima interceptava o toque das abas.
+        """
+        self.assertNotIn("addView(camada", ANIMACAO)
+        self.assertIn("private val botoes: List<AbaAnimada>", ANIMACAO)
+
+
+if __name__ == "__main__":
+    unittest.main()

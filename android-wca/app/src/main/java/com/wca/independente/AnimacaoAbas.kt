@@ -1,0 +1,237 @@
+package com.wca.independente
+
+import android.animation.ArgbEvaluator
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.drawable.GradientDrawable
+import android.util.AttributeSet
+import android.view.Choreographer
+import android.widget.Button
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Aba do topo com o brilho do efeito dominó.
+ *
+ * O desenho normal continua sendo o do Button (fundo, borda e texto do tema); por cima
+ * entra uma faixa diagonal clara quando `brilho > 0`. O resto do efeito (escala, giro e
+ * cor do texto) e aplicado por [AnimacaoAbas], que anima todas as abas em sequencia.
+ */
+class AbaAnimada @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : Button(context, attrs) {
+    private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val retangulo = RectF()
+    var brilho: Float = 0f
+        set(valor) {
+            val novo = valor.coerceIn(0f, 1f)
+            if (novo == field) return
+            field = novo
+            invalidate()
+        }
+
+    init {
+        // Vazio de proposito: nenhuma animacao nativa compete com a nossa.
+        stateListAnimator = null
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (brilho <= .01f) return
+        val r = 9 * resources.displayMetrics.density
+        retangulo.set(0f, 0f, width.toFloat(), height.toFloat())
+        tinta.style = Paint.Style.FILL
+        // Faixa que atravessa a peca na diagonal, como a luz passando por ela.
+        tinta.shader = LinearGradient(
+            retangulo.left, retangulo.top, retangulo.right, retangulo.bottom,
+            intArrayOf(0x00ffffff, 0x00ffffff, alfa(brilho), 0x00ffffff, 0x00ffffff),
+            floatArrayOf(0f, .25f, .5f, .75f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRoundRect(retangulo, r, r, tinta)
+        tinta.shader = null
+    }
+
+    /** Verde-limao translucido: 0x00 (nada) ate 0x66 (bem visivel). */
+    private fun alfa(b: Float): Int = ((0x66 * b).toInt() shl 24) or 0xb5fb2a
+}
+
+/**
+ * Efeito dominó nas abas do topo (INSTALAÇÃO, CONEXÕES, PERFIS, ENVIOS, RECEBIMENTOS).
+ *
+ * Tres camadas, todas desligadas quando a pessoa desmarca "Animação ao abrir e fechar
+ * janelas" nas configurações:
+ *
+ *  1. **Onda de abertura**: as pecas "acordam" em sequencia (esquerda -> direita ao abrir
+ *     o app, direita -> esquerda ao voltar de outra tela).
+ *  2. **Toque em dominó**: a aba tocada cai primeiro e o empurrao corre para os lados;
+ *     cada vizinha reage alguns milissegundos depois.
+ *  3. **Brilho correndo**: uma faixa clara atravessa cada peca conforme a onda passa.
+ *
+ * Sem animacao ligada, o resultado final e exatamente o visual de antes: fundo e borda
+ * da aba ativa e cor do texto.
+ */
+class AnimacaoAbas(
+    private val activity: android.app.Activity,
+    private val botoes: List<AbaAnimada>,
+    private val fundoAba: (Boolean) -> GradientDrawable,
+    private val corAtiva: Int,
+    private val corInativa: Int
+) {
+    private val density = activity.resources.displayMetrics.density
+    private val avaliador = ArgbEvaluator()
+
+    private var escala = FloatArray(botoes.size) { 1f }
+    private var deslocamentoY = FloatArray(botoes.size)
+    private var angulo = FloatArray(botoes.size)
+    private val corTexto = IntArray(botoes.size) { corInativa }
+    private var ativo = 0
+    private var rodando = false
+    private var ultimoQuadro = 0L
+
+    // ---------------------------------------------------------------- motor
+    private val quadros = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!rodando) return
+            if (ultimoQuadro != 0L) {
+                val dt = ((frameTimeNanos - ultimoQuadro) / 1_000_000_000.0).coerceAtMost(.05)
+                passo(dt.toFloat())
+            }
+            ultimoQuadro = frameTimeNanos
+            Choreographer.getInstance().postFrameCallback(this)
+        }
+    }
+
+    private fun ligada(): Boolean = IdiomaWca.animacoes(activity)
+
+    private fun iniciarMotor() {
+        if (rodando || !ligada()) return
+        rodando = true
+        ultimoQuadro = 0L
+        Choreographer.getInstance().postFrameCallback(quadros)
+    }
+
+    fun parar() {
+        rodando = false
+        Choreographer.getInstance().removeFrameCallback(quadros)
+    }
+
+    /** Uma mola simples: cada peca volta ao repouso levando ~1/5 de segundo. */
+    private fun passo(dt: Float) {
+        var mexeu = false
+        for (i in botoes.indices) {
+            val alvoEscala = if (i == ativo) 1.045f else 1f
+            val d = alvoEscala - escala[i]
+            if (abs(d) > .001f) { escala[i] += d * min(1f, dt * 12f); mexeu = true }
+            if (abs(deslocamentoY[i]) > .5f) {
+                deslocamentoY[i] *= max(0f, 1f - dt * 10f)
+                if (abs(deslocamentoY[i]) <= .5f) deslocamentoY[i] = 0f
+                mexeu = true
+            }
+            if (abs(angulo[i]) > .3f) {
+                angulo[i] *= max(0f, 1f - dt * 7f)
+                if (abs(angulo[i]) <= .3f) angulo[i] = 0f
+                mexeu = true
+            }
+            val alvoCor = if (i == ativo) corAtiva else corInativa
+            if (corTexto[i] != alvoCor) {
+                val fracao = min(1f, dt * 7f)
+                corTexto[i] = avaliador.evaluate(fracao, corTexto[i], alvoCor) as Int
+                if (abs((corTexto[i] shr 16 and 0xff) - (alvoCor shr 16 and 0xff)) <= 1) corTexto[i] = alvoCor
+                botoes[i].setTextColor(corTexto[i])
+                mexeu = true
+            }
+        }
+        if (mexeu) aplicar()
+        if (!mexeu) parar()
+    }
+
+    private fun aplicar() {
+        botoes.forEachIndexed { i, b ->
+            b.scaleX = escala[i]; b.scaleY = escala[i]
+            b.rotation = angulo[i]
+            b.translationY = deslocamentoY[i]
+            b.pivotX = b.width / 2f
+            b.pivotY = b.height / 2f
+        }
+    }
+
+    // ---------------------------------------------------------------- API
+    /** Onda de abertura: cada peca "acorda" 55 ms depois da anterior. */
+    fun onda(daDireita: Boolean = false) {
+        if (!ligada()) return
+        val ordem = if (daDireita) botoes.indices.reversed() else botoes.indices
+        ordem.forEachIndexed { posicao, i ->
+            botoes[i].postDelayed({
+                deslocamentoY[i] = 6f * density
+                angulo[i] = if (daDireita) -1.2f else 1.2f
+                botoes[i].brilho = .9f
+                iniciarMotor()
+                desvanecerBrilho(i, 520L)
+            }, posicao * 55L)
+        }
+    }
+
+    /**
+     * Toque: a peca escolhida cai primeiro e o empurrao corre para os lados. A ordem e
+     * por distancia da escolhida, entao a onda sai do dedo para as pontas.
+     */
+    fun toque(indice: Int) {
+        definirAtiva(indice)
+        if (!ligada() || indice !in botoes.indices) return
+        val ordem = botoes.indices.sortedBy { abs(it - indice) }
+        ordem.forEachIndexed { posicao, i ->
+            botoes[i].postDelayed({
+                if (i == indice) {
+                    deslocamentoY[i] = 7f * density
+                    angulo[i] = 2.4f
+                    botoes[i].brilho = 1f
+                } else {
+                    // Recebe o empurrao da que caiu, com menos forca e para o lado oposto.
+                    deslocamentoY[i] = 3.5f * density
+                    angulo[i] = if (i < indice) -1.5f else 1.5f
+                    botoes[i].brilho = .55f
+                }
+                iniciarMotor()
+                desvanecerBrilho(i, 460L)
+            }, posicao * 45L)
+        }
+    }
+
+    /** O brilho some sozinho; sem isso a peca ficaria clara para sempre. */
+    private fun desvanecerBrilho(indice: Int, duracao: Long) {
+        val b = botoes[indice]
+        b.postDelayed({ if (b.brilho > 0f) b.brilho = 0f }, duracao)
+    }
+
+    /**
+     * Marca a aba ativa (fundo/borda como antes) e leva o texto para a cor certa.
+     *
+     * `repetir` = false quando quem chamou ja animou a fileira (o toque). Sem isso a
+     * aba tocada tombaria duas vezes, uma pelo toque e outra pela troca da tela.
+     */
+    fun definirAtiva(indice: Int, repetir: Boolean = true) {
+        ativo = indice
+        botoes.forEachIndexed { i, b ->
+            b.background = fundoAba(i == indice)
+            if (!ligada()) b.setTextColor(if (i == indice) corAtiva else corInativa)
+        }
+        if (ligada() && repetir) iniciarMotor()
+    }
+
+    /** Reposiciona tudo no lugar antes de uma onda (troca de tela, volta do app). */
+    fun repousar() {
+        for (i in botoes.indices) {
+            escala[i] = if (i == ativo) 1.045f else 1f
+            deslocamentoY[i] = 0f
+            angulo[i] = 0f
+            botoes[i].brilho = 0f
+        }
+        aplicar()
+    }
+}

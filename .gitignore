@@ -1,0 +1,40 @@
+# .gitignore — WCA APK
+
+# Android / Gradle
+android-wca/.gradle/
+android-wca/build/
+android-wca/app/build/
+android-wca/local.properties
+android-wca/.idea/
+android-wca/*.iml
+android-wca/.cxx/
+android-wca/captures/
+
+# Saídas de build
+dist/
+apk-*/
+*.apk
+*.aab
+!android-wca/app/libs/*.apk
+
+# Assinatura — NUNCA no repositório
+*.jks
+*.keystore
+wca-chave-apk/
+credenciais.txt
+*.pem
+*.p12
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+*.swp
+*~
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+
+# Arquivos locais de teste
+.tests/
+*.log

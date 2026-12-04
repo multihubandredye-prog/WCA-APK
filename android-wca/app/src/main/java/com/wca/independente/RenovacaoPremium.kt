@@ -1,0 +1,179 @@
+package com.wca.independente
+
+import android.app.Activity
+import android.app.Dialog
+import android.content.Intent
+import android.net.Uri
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+/** Solicitação explícita e confirmada; consulta não cria pedido nem modifica a licença. */
+class RenovacaoPremium(private val activity: Activity, private val phone: String, private val aoAtualizar: (JSONObject?, Boolean) -> Unit) {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val consultando = AtomicBoolean(false)
+    private val enviando = AtomicBoolean(false)
+    @Volatile private var podeEnviar = false
+    private val planos = arrayOf("1 mês", "3 meses", "6 meses", "1 ano")
+    private val precos = arrayOf("R$ 35,00", "R$ 100,00", "R$ 200,00", "R$ 400,00")
+    @Volatile private var pedidoAtual: JSONObject? = null
+    private fun mesmoPedido(a: JSONObject, b: JSONObject): Boolean {
+        val id = a.optString("requestId"); val other = b.optString("requestId")
+        if (id.isNotBlank() || other.isNotBlank()) return id.isNotBlank() && id == other
+        return a.optString("lastRequestAt") == b.optString("lastRequestAt") && a.optString("requestedPlan") == b.optString("requestedPlan") && a.optString("requestedAmount") == b.optString("requestedAmount")
+    }
+    fun abrir() {
+        val local = runCatching { LicencaLocal.atual(activity.applicationContext) }.getOrNull()
+        val nome = local?.takeIf { it.tipo == "premium" }?.nome?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
+        val initial = JSONObject().put("name", nome).put("renew", local?.tipo == "premium" || local?.expired == true)
+        val encoded = Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val web = WebView(activity)
+        var pageReady = false
+        var resultadoConsulta: JSONObject? = null
+        val dialog = object : DialogoAnimado(activity) {
+            override fun aoFechar() { web.removeJavascriptInterface("PremiumForm"); web.destroy(); worker.shutdown() }
+        }
+        fun atualizarConsulta() {
+            val result = resultadoConsulta ?: return
+            if (pageReady && dialog.isShowing) web.evaluateJavascript("consulta(${result})", null)
+        }
+        fun consultarStatus() {
+            if (!consultando.compareAndSet(false, true)) return
+            podeEnviar = false
+            worker.execute {
+                val result = runCatching {
+                    val data = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
+                    val pending = PremiumOnline.pedidoPendente(data)
+                    val inconclusivo = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
+                    if (inconclusivo && pedidoAtual != null) error("Resposta inconclusiva; pedido anterior preservado.")
+                    pedidoAtual = pending
+                    val serverName = data.optString("nome").ifBlank { data.optString("name") }.trim().take(100)
+                        .takeUnless { it.equals("Teste", true) || it.equals("Premium", true) || it == "null" }.orEmpty()
+                    // A Central não exige registered. Seu servidor só inclui pendingRequests
+                    // quando há pendências; o status teste isolado também pode ser fallback de erro.
+                    val uncertain = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
+                    val message = if (pending != null) {
+                        val plan = pending.optString("requestedPlan").ifBlank { pending.optString("plan") }.take(50)
+                        val amount = pending.optString("requestedAmount").ifBlank { pending.optString("amount") }.take(40)
+                        val whenSent = pending.optString("lastRequestAtBR").take(50)
+                        "Já existe um pedido para este número." + (if (plan.isNotBlank()) "\nPlano: $plan" else "") + (if (amount.isNotBlank()) " · $amount" else "") + (if (whenSent.isNotBlank()) "\nEnviado em: $whenSent" else "") + "\nAguarde o retorno do desenvolvedor."
+                    } else if (uncertain) "Não foi possível confirmar os pedidos pendentes. Confira seus pedidos anteriores antes de enviar."
+                    else ""
+                    JSONObject().put("name", serverName).put("pending", pending != null).put("uncertain", uncertain).put("error", false).put("message", message).put("plan", pending?.optString("requestedPlan").orEmpty().ifBlank { pending?.optString("plan").orEmpty() })
+                }.getOrElse { JSONObject().put("name", "").put("pending", false).put("error", true).put("message", "Não foi possível consultar os pedidos. Tente novamente antes de enviar.") }
+                consultando.set(false)
+                podeEnviar = !result.optBoolean("error") && !result.optBoolean("pending")
+                main.post { if (!activity.isFinishing && !activity.isDestroyed) { resultadoConsulta = result; atualizarConsulta() } }
+            }
+        }
+        web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true
+        web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
+            override fun onPageFinished(view: WebView?, url: String?) { pageReady = true; atualizarConsulta() }
+        }
+        web.addJavascriptInterface(object {
+            @JavascriptInterface fun fechar() { main.post { if (dialog.isShowing) dialog.dismiss() } }
+            @JavascriptInterface fun consultar() { if (dialog.isShowing && !worker.isShutdown) consultarStatus() }
+            @JavascriptInterface fun acelerar(canal: String, nomeDigitado: String) {
+                val pedido = pedidoAtual ?: return
+                if (canal != "whatsapp" && canal != "telegram") return
+                val nome = nomeDigitado.trim().take(100).ifBlank { pedido.optString("name").take(100) }.ifBlank { "Não informado" }
+                val plano = pedido.optString("requestedPlan").ifBlank { pedido.optString("plan") }.ifBlank { "Não informado" }.take(60)
+                val valor = pedido.optString("requestedAmount").ifBlank { pedido.optString("amount") }.ifBlank { "Não informado" }.take(40)
+                val data = pedido.optString("lastRequestAtBR").ifBlank { "Não informado" }.take(60)
+                val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $nome\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
+                val destino = if (canal == "whatsapp") "https://wa.me/5581997573129?text=" else "https://t.me/Andredye?text="
+                main.post {
+                    if (dialog.isShowing && !activity.isDestroyed) {
+                        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(destino + Uri.encode(mensagem))) ) }
+                            .onFailure { DialogoWca.Builder(activity).setMessage("Não foi possível abrir o aplicativo de contato.").setPositiveButton("FECHAR", null).show() }
+                    }
+                }
+            }
+            @JavascriptInterface fun cancelarPedido() {
+                val anterior = pedidoAtual ?: return
+                main.post {
+                    if (!dialog.isShowing || activity.isDestroyed) return@post
+                    DialogoWca.Builder(activity).setTitle("Cancelar pedido Premium?")
+                        .setMessage("Deseja cancelar o pedido pendente mostrado? Essa ação será enviada ao servidor.")
+                        .setNegativeButton("NÃO", null).setPositiveButton("CANCELAR PEDIDO") { _, _ ->
+                            if (!dialog.isShowing || worker.isShutdown || !enviando.compareAndSet(false, true)) return@setPositiveButton
+                            worker.execute {
+                                val result = runCatching {
+                                    val atual = PremiumOnline.pedidoPendente(PremiumOnline.consultarRenovacao(activity.applicationContext, phone))
+                                    check(atual != null && mesmoPedido(anterior, atual)) { "O pedido mudou. Consulte novamente." }
+                                    PremiumOnline.cancelarPedido(activity.applicationContext, phone, anterior.optString("requestId"))
+                                }
+                                enviando.set(false)
+                                main.post {
+                                    if (!activity.isDestroyed && !activity.isFinishing) {
+                                        val cancelado = result.getOrNull()?.optBoolean("cancelled") == true
+                                        if (cancelado) pedidoAtual = null
+                                        aoAtualizar(null, cancelado)
+                                        if (dialog.isShowing) { web.evaluateJavascript("verificando()", null); consultarStatus() }
+                                        val msg = result.getOrNull()?.optString("message")?.ifBlank { "Pedido cancelado." }
+                                            ?: "Não foi possível confirmar o cancelamento. Consulte novamente antes de tentar outra vez."
+                                        DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(msg).setPositiveButton("FECHAR", null).show()
+                                    }
+                                }
+                            }
+                        }.show()
+                }
+            }
+            @JavascriptInterface fun enviar(nome: String, index: Int, editar: Boolean) {
+                val name = nome.trim()
+                val anterior = pedidoAtual
+                if (name.length !in 2..100 || index !in planos.indices || name.any { it.code < 32 } || (!editar && !podeEnviar) || (editar && anterior == null) || !enviando.compareAndSet(false, true)) return
+                worker.execute {
+                    val result = runCatching {
+                        val latest = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
+                        val atual = PremiumOnline.pedidoPendente(latest)
+                        if (editar) check(atual != null && anterior != null && mesmoPedido(anterior, atual)) { "O pedido mudou. Consulte novamente." }
+                        else check(atual == null) { "Já existe um pedido pendente para esse número." }
+                        PremiumOnline.solicitar(activity.applicationContext, name, planos[index], precos[index], phone, editar, anterior?.optString("requestId").orEmpty())
+                    }
+                    enviando.set(false)
+                    main.post {
+                        if (activity.isFinishing || activity.isDestroyed) return@post
+                        if (result.isSuccess) {
+                            val data = result.getOrThrow()
+                            val registro = JSONObject(data.toString()).put("status", "pending_activation")
+                            pedidoAtual = registro
+                            aoAtualizar(registro, false)
+                            if (dialog.isShowing) {
+                                web.evaluateJavascript("enviado()", null)
+                                consultarStatus()
+                            }
+                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(data.optString("message").ifBlank { "Pedido registrado. Aguarde a confirmação do desenvolvedor." }).setPositiveButton("FECHAR", null).show()
+                        } else if (dialog.isShowing) {
+                            podeEnviar = false
+                            val message = "Não foi possível confirmar o envio. Verifique os pedidos pendentes antes de tentar novamente."
+                            web.evaluateJavascript("falha(${JSONObject.quote(message)})", null)
+                        } else {
+                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage("Não foi possível confirmar o envio. Verifique os pedidos pendentes antes de tentar novamente.").setPositiveButton("FECHAR", null).show()
+                        }
+                    }
+                }
+            }
+        }, "PremiumForm")
+        val html = activity.assets.open("renovacao-premium.html").bufferedReader().use { it.readText() }.replace("__INITIAL__", encoded)
+        dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); dialog.setCanceledOnTouchOutside(true)
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((470*d.density).toInt()), (d.heightPixels*.84f).toInt()) }
+        web.loadDataWithBaseURL("https://renovacao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
+        dialog.show(); consultarStatus()
+    }
+}

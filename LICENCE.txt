@@ -1,0 +1,9 @@
+Copyright (c) 2026 multihubandredye-prog
+Todos os direitos reservados.
+
+Este software, denominado "Whats Connect Api", é mantido por multihubandredye-prog
+na modalidade Premium.
+
+Todos os direitos de propriedade intelectual, autorais e comerciais são
+reservados a multihubandredye-prog. O uso e integração deste software
+devem seguir os termos do serviço Premium.

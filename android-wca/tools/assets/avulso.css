@@ -1,0 +1,163 @@
+.destino-linha.marcado{background:#1b3521}
+.destino-linha input{width:2.5rem;height:2.5rem;margin:0;flex:none}
+.destino-barra{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.4rem 0}
+.destino-marcar-tudo{display:flex;align-items:center;gap:.6rem;margin:0;flex:1 1 12rem;min-width:0}
+.destino-marcar-tudo input{width:2.2rem;height:2.2rem;margin:0;flex:none}
+.destino-barra button{flex:0 0 auto;width:auto;margin:0;min-height:4.4rem}
+.destino-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.destino-info strong{display:block}
+.destino-info small{display:block;color:#a8bdc1}
+.chosen-row{display:flex;align-items:center;gap:1rem}.chosen-row span{flex:1;overflow-wrap:anywhere}.picker-row{display:flex;align-items:center;gap:1rem}.picker-row input{width:2.5rem;height:2.5rem;margin:0}.picker-row span{min-width:0;flex:1;overflow-wrap:anywhere}.picker-row small{display:block;color:#a8bdc1}.profile-row{display:flex;align-items:center;gap:1.2rem;padding:1.3rem 0;border-bottom:.14rem solid #285464}.profile-row:last-child{border-bottom:0}.profile-info{flex:1;min-width:0}.profile-info strong{display:block;color:#c4ed59;overflow-wrap:anywhere}.profile-info small{display:block;color:#a8bdc1}.profile-info small.profile-preview{color:#8fd6dd;overflow-wrap:anywhere}.profile-actions{display:flex;gap:.4rem;flex-wrap:wrap}.profile-actions button{font-size:1.5rem;padding:.9rem 1.1rem;margin:.2rem}.toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:0;min-width:7.2rem;min-height:6.5rem}.toggle input{position:absolute;opacity:0;width:.1rem;height:.1rem}.slider{width:5rem;height:2.8rem;border-radius:2rem;background:#52636a;position:relative}.slider:after{content:'';position:absolute;width:2.2rem;height:2.2rem;top:.3rem;left:.3rem;background:white;border-radius:50%;transition:transform .15s}.toggle input:checked+.slider{background:#78a31d}.toggle input:checked+.slider:after{transform:translateX(2.2rem)}.toggle input:focus-visible+.slider{outline:.3rem solid white}.busy{pointer-events:none;opacity:.6}@media(max-width:52rem){.choice{grid-template-columns:1fr 1fr}.choice button{align-self:end}}
+   O brilho percorrendo a borda a cada 6 s e a animacao de entrada repetida
+   davam a impressao de que a tela recarregava sozinha. */
+body.aba-avulsa .card{--wca-fundo:#0b202a}
+body.aba-avulsa .account-row{animation:none!important}
+/* A entrada dos cartoes roda uma vez ao abrir a aba; o que era desligado antes era
+   a repeticao a cada redesenho, e isso o proprio desenharAvulso ja controla. */
+body.aba-avulsa .card{animation:perfil-borda 6s linear infinite,wca-cartao-entrada .26s ease-out}
+/* Cartao recem-criado entra crescendo: e a abertura animada da aba. */
+body.aba-avulsa .avulso-entra{animation:wca-cartao-entrada .3s ease-out both}
+body.aba-avulsa .card.avulso-entra{animation:perfil-borda 6s linear infinite,wca-cartao-entrada .3s ease-out both}
+body.aba-avulsa .view-enter{animation:none!important}
+/* Seletor de contatos/grupos: entrada e saida animadas. A tela nao e overlay (troca o
+   #app), entao a saida e uma classe posta antes do redesenho e o fechamento espera o
+   keyframe terminar (ver fecharSeletor). O keyframe de entrada e o mesmo dos cartoes. */
+body.aba-avulsa .picker-card{animation:perfil-borda 6s linear infinite,wca-seletor-entrada .26s ease-out}
+body.aba-avulsa .picker-card.saindo{animation:perfil-borda 6s linear infinite,wca-seletor-saida .22s ease-in both}
+@keyframes wca-seletor-entrada{from{opacity:0;transform:translateY(1.8rem) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes wca-seletor-saida{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-1.2rem) scale(.98)}}
+body.sem-animacao .picker-card{animation:none!important}
+body.sem-animacao .picker-card.saindo{animation:none!important}
+/* O #status do editor (faixa amarela fixa) nao serve aqui: as mensagens vao em toast. */
+body.aba-avulsa #status{display:none!important}
+/* Toast: mensagens passageiras (carregou, salvou, falhou) sem empurrar a tela. */
+/* Foto da consulta: circulo, como no WhatsApp. Antes a imagem era grande e vinha
+   dentro de um cartao quadrado de 8,4rem: a foto nao acompanhava o recorte redondo
+   e o resultado ficava desproporcional. */
+.consulta-avatar{display:block;width:6.4rem;height:6.4rem;max-width:6.4rem;max-height:6.4rem;border-radius:50%;margin:0 auto;border:0;object-fit:cover;background:#12303c}
+.consulta-link{display:inline-block;margin:.2rem 0 .6rem;color:#b5fb2a;font-size:1.5rem}
+.toast{position:fixed;left:1.7rem;right:1.7rem;top:8rem;z-index:90;margin:0 auto;max-width:46rem;padding:1.1rem 1.4rem;border:.14rem solid #2b6376;border-radius:1rem;background:#0d2b36;color:#e6f6fb;font-size:1.7rem;line-height:1.35;box-shadow:0 .8rem 2rem #00000099;animation:wca-cartao-entrada .18s ease-out}
+.toast[data-tipo=erro]{border-color:#a84b55;background:#331b1f;color:#ffd9d9}
+.toast[data-tipo=ok]{border-color:#477b3a;background:#16281a;color:#dff7d0}
+/* Envio: dois botoes lado a lado (ENVIAR AGORA e TAREFAS SALVAS). */
+.envio-acoes{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.envio-acoes button{margin:0;flex:1 1 auto;min-width:0}
+/* Tarefas salvas: mesma linguagem da galeria. */
+.salvos-overlay{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa;animation:wca-janela-entrada .2s ease-out}
+.salvos-dialog{width:min(100%,46rem);max-height:82vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
+.salvos-dialog h2{margin:.5rem 0;flex:1}
+/* Borda animada nos modais da aba avulsa: TAREFAS SALVAS e progresso. */
+.mesclar-repetidas{flex:1}
+.salvos-dialog,.progresso-dialog{--wca-fundo:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-fundo),var(--wca-fundo)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}
+@media(prefers-reduced-motion:no-preference){.salvos-dialog,.progresso-dialog{animation:perfil-borda 6s linear infinite}@keyframes perfil-borda{to{background-position:0 0,250% 250%}}}
+.salvos-lista{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0}
+.salvo-item{display:flex;align-items:center;gap:.8rem;padding:1rem;border:.14rem solid #285464;border-radius:1rem;background:#07151e}
+.salvo-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2rem}
+.salvo-info strong{display:block;color:#eaffda;overflow-wrap:anywhere}
+.salvo-info small{display:block;color:#a8bdc1}
+.salvo-item button{margin:0;flex:none;padding:.9rem 1.1rem}
+/* Cabecalho da tarefa: numero, tipo em destaque e um resumo do conteudo,
+   para achar a tarefa certa sem abrir todas. */
+.task-type{margin:0 .8rem 0 .2rem;padding:.2rem .8rem;border:.14rem solid #5f8f2e;border-radius:2rem;background:#1b3521;color:#b5fb2a;font-size:1.4rem;font-weight:700;white-space:nowrap}
+.task-summary>span.muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+/* Painel de envio: lista por item (tarefa) e operacoes dentro, como o
+   multi-envios-disparos-wca. Medidas na escala do app (html{font-size:1.7vw}):
+   aqui 1rem vale ~7 unidades de tela, entao fracao de rem fica ilegivel. */
+.progresso-overlay{position:fixed;inset:0;z-index:60;background:#000000aa;display:flex;align-items:center;justify-content:center;padding:1.7rem;animation:wca-janela-entrada .2s ease-out}
+.progresso-dialog{width:min(100%,46rem);max-height:84vh;display:flex;flex-direction:column;gap:1.2rem;padding:1.5rem;background:#0b202a;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;animation:wca-cartao-entrada .24s ease-out}
+.progresso-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.progresso-head h2{margin:.4rem 0;font-size:2.25rem;color:#b5fb2a}
+.progresso-pct{color:#11a5c0;font-weight:700;font-size:1.8rem;flex:none}
+.progresso-trilha{height:.6rem;background:#16394a;border-radius:.3rem;overflow:hidden}
+.progresso-barra{height:100%;width:0;background:linear-gradient(90deg,#0f9dcb,#b5fb2a);transition:width .25s ease}
+.progresso-lista{display:flex;flex-direction:column;gap:1rem;overflow-y:auto;max-height:56vh;overscroll-behavior:contain}
+.progresso-item{padding:1.1rem;background:#041a21;border:.14rem solid #205064;border-radius:1rem;font-size:1.8rem}
+.progresso-item.done{border-color:#477b3a}
+.progresso-item.failed{border-color:#a84b55}
+/* `overflow-wrap:anywhere` quebrava "Tarefa 1" no meio do numero quando o tipo tinha
+   nome comprido. Agora o numero fica inteiro e a etiqueta do tipo pode ir para a
+   linha de baixo, sem empurrar o resultado ("Consultando...") para fora do cartao. */
+.progresso-titulo{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-weight:700;color:#eaffda;font-size:1.9rem;line-height:1.3;min-width:0;flex-wrap:wrap}
+.progresso-titulo>span:first-child{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;min-width:0}
+.progresso-titulo>span:first-child>span{white-space:nowrap}
+.progresso-titulo .progresso-estado{white-space:nowrap;margin-left:auto}
+.progresso-estado{flex:none;color:#96acb8;font-size:1.6rem;font-weight:400}
+.progresso-item.done .progresso-estado{color:#b5fb2a}
+.progresso-item.failed .progresso-estado{color:#ffaaaa}
+.progresso-ops{display:flex;flex-direction:column;gap:.6rem;margin-top:.8rem}
+.progresso-op{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .8rem;background:#07151e;border:.14rem solid #285464;border-radius:.7rem}
+.progresso-op.done{border-color:#477b3a}
+.progresso-op.failed{border-color:#a84b55}
+.progresso-alvo{flex:1;min-width:0;color:#a8bdc1;font-size:1.6rem;overflow-wrap:anywhere}
+.progresso-res{flex:none;color:#cdeff4;font-size:1.6rem;font-weight:700}
+.progresso-op.done .progresso-res{color:#b5fb2a}
+.progresso-op.failed .progresso-res{color:#ffaaaa}
+.progresso-rodape{display:flex;justify-content:flex-end}
+.progresso-rodape button{min-height:5rem;margin:0}
+
+/* Consulta de avatar: a foto aparece na tela (linha de miniaturas) e abre grande.
+   Antes a unica saida era o checkbox "Salvar em Download" na tarefa. */
+.avatar-linha{display:flex;flex-wrap:wrap;gap:.8rem;margin:.6rem 0}
+.avatar-item{display:flex;flex-direction:column;align-items:center;gap:.3rem;width:8.4rem;padding:.5rem;border:0;border-radius:1rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.avatar-item:active{transform:scale(.97)}
+/* Uma linha com reticencias: numero de grupo tem 20 digitos e quebrava em 3 linhas. */
+.avatar-item small{font-size:1.1rem;opacity:.8;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar-vazio{display:flex;flex-direction:column;align-items:center;justify-content:center;width:6.4rem;height:6.4rem;border-radius:50%;background:#12303c;font-size:2.4rem}
+.avatar-overlay{position:fixed;inset:0;z-index:1260;display:flex;align-items:center;justify-content:center;padding:1.4rem;background:#000000cc;animation:wca-janela-entrada .2s ease-out}
+.avatar-dialog{display:flex;flex-direction:column;gap:.8rem;width:min(100%,34rem);max-height:92vh;padding:1.2rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
+.avatar-dialog .galeria-head{display:flex;align-items:center;gap:.6rem}
+.avatar-dialog h2{margin:0;flex:1;font-size:1.6rem}
+/* A foto grande tambem e redonda: sem a moldura quadrada o visualizador nao
+   parece um cartao vazio em volta da imagem. */
+.avatar-grande{width:min(100%,30rem);max-height:52vh;margin:0 auto;object-fit:cover;border-radius:50%;background:transparent}
+.avatar-dialog .catalog-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+
+/* Visualizador da foto do avatar: circulo, legenda e acoes sem moldura quadrada.
+   O .image-view-overlay do editor e reaproveitado pela aba; aqui a foto do perfil
+   ganha o recorte redondo e o fundo deixa de parecer um cartao em volta dela. */
+body.aba-avulsa .image-view-overlay{background:#000000e6}
+body.aba-avulsa .image-view-overlay img{border-radius:50%;width:min(86vw,34rem);height:min(86vw,34rem);max-height:60vh;object-fit:cover;background:#12303c}
+body.aba-avulsa .image-view-overlay p{margin:.4rem 0;text-align:center;overflow-wrap:anywhere}
+body.aba-avulsa .image-view-overlay button{min-width:16rem;margin-top:.6rem}
+
+/* ---- Caixa do envio recolhida (resumo + "Mais configurações") ----
+   Antes os dois intervalos ocupavam meia tela o tempo todo e escondiam o resultado. */
+.envio-cabecalho{display:flex;align-items:center;gap:1rem;width:100%;background:none;border:0;padding:0;text-align:left;color:inherit;cursor:pointer}
+.envio-cabecalho .envio-info{flex:1;min-width:0}
+.envio-cabecalho h2{margin:0 0 .3rem}
+.envio-cabecalho .muted{margin:0}
+.envio-cabecalho .stage-chevron{flex:0 0 auto}
+.envio-ajustes{margin-top:1.2rem}
+
+/* Criar grupo: cada participante tem o botao ADM / NAO ADM e o de remover.
+   O estado precisa ser lido de relance: ADM em verde cheio, NAO ADM apagado.
+   Medidas na escala do app (html{font-size:1.7vw}): px aqui fica minusculo. */
+.participantes-lista{display:flex;flex-direction:column;gap:.5rem;margin:.6rem 0}
+.participante-linha{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;
+  border:.14rem solid #285464;border-radius:1rem;background:#07151e}
+.participante-info{display:flex;flex-direction:column;min-width:0;flex:1}
+.participante-info strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eaffda}
+.participante-info small{color:#a8bdc1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.adm{flex:0 0 auto;font-size:1.3rem;letter-spacing:.04em;padding:.7rem .9rem;margin:0;
+  border-radius:2rem;border:.14rem solid #36545d;background:#0b202a;color:#9fb3bf}
+button.adm.ativo{background:#b5fb2a;border-color:#b5fb2a;color:#102516;font-weight:800}
+.participante-remover{flex:0 0 auto;min-width:3.2rem;padding:.6rem .7rem;margin:0;font-size:1.6rem;line-height:1}
+/* Foto ATUAL do grupo na tarefa "Alterar avatar": o usuario ve o que esta la
+   antes de trocar (ou confirma que o grupo esta sem foto). */
+.grupo-foto-linha{display:flex;gap:1.2rem;align-items:center;margin:.4rem 0 1rem;padding:1rem;border:.14rem solid #25505e;border-radius:1rem;background:#0b2731}
+.grupo-foto-atual{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:6.4rem;height:6.4rem;border-radius:50%;overflow:hidden;background:#12303c}
+.grupo-foto-img{display:block;width:100%;height:100%;object-fit:cover}
+.grupo-foto-texto{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.grupo-foto-texto small{color:#8fb3c1;font-size:1.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Imagem ESCOLHIDA na tarefa "Alterar avatar": sem ela a tela dizia so "1 / 1". */
+.grupo-foto-escolha{gap:1rem;background:#0d2a1c;border-color:#3f7a2a}
+.grupo-foto-escolha .grupo-foto-img{width:5.2rem;height:5.2rem;border-radius:.8rem;flex:none;background:#12303c}
+.grupo-foto-escolha strong{font-size:1.5rem;color:#d9ffbe}
+
+/* ANTES -> DEPOIS da foto do grupo: a foto de hoje e a que vai entrar, lado a lado. */
+.grupo-foto-troca{display:flex;align-items:center;justify-content:center;gap:1.4rem;margin:.4rem 0 1rem;padding:1rem;border:.14rem solid #25505e;border-radius:1rem;background:#0b2731}
+.grupo-foto-coluna{display:flex;flex-direction:column;align-items:center;gap:.5rem;min-width:0}
+.grupo-foto-rotulo{color:#8fb3c1;font-size:1.3rem;letter-spacing:.03em;text-transform:uppercase}
+.grupo-foto-seta{color:#b5fb2a;font-size:2.2rem;line-height:1;flex:none}
+.grupo-foto-pendente{font-size:2rem;color:#8fb3c1}

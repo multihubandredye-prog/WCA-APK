@@ -1,0 +1,113 @@
+package com.wca.independente
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.TextView
+import android.widget.CompoundButton
+import android.content.res.ColorStateList
+import java.util.WeakHashMap
+import java.util.Locale
+
+/** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
+object TemaWca {
+    data class Paleta(val id:String, val nome:String, val bg:Int, val superficie:Int, val interno:Int, val texto:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
+    private fun cor(s:String)=Color.parseColor(s)
+    val paletas = listOf(
+        Paleta("padrao","Padrão",cor("#030508"),cor("#0a1822"),cor("#102831"),cor("#e3f1ef"),cor("#a8bdc1"),cor("#285464"),cor("#b5fb2a"),cor("#102516")),
+        Paleta("eclipse","Eclipse",cor("#000000"),cor("#0a0a0a"),cor("#151515"),cor("#f2f2f2"),cor("#a8a8a8"),cor("#424242"),cor("#ffffff"),cor("#000000")),
+        Paleta("claro","Claro",cor("#f5f6fa"),cor("#ffffff"),cor("#eceef5"),cor("#1b1f2a"),cor("#5d6577"),cor("#adb7c9"),cor("#4f46e5"),cor("#ffffff"),true),
+        Paleta("oceano","Oceano",cor("#071a2b"),cor("#0d2a44"),cor("#123656"),cor("#e6f2ff"),cor("#aac7dd"),cor("#397294"),cor("#38bdf8"),cor("#04263d")),
+        Paleta("floresta","Floresta",cor("#0e1a14"),cor("#15291f"),cor("#1b3629"),cor("#e8f5ec"),cor("#a9c7b6"),cor("#46735a"),cor("#4ade80"),cor("#06210f")),
+        Paleta("poente","Pôr do sol",cor("#1f1018"),cor("#321826"),cor("#402032"),cor("#ffeee6"),cor("#dfb9b1"),cor("#905068"),cor("#fb923c"),cor("#2b1004"))
+    )
+    private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
+    fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }
+    fun definir(c: Context, tema: String) { require(paletas.any { it.id==tema }); prefs(c).edit().putString("tema", tema).apply() }
+    fun paleta(c: Context) = paletas.first { it.id==selecionado(c) }
+    fun eclipse(c: Context) = selecionado(c)=="eclipse"
+    fun fundo(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).bg
+    fun superficie(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).superficie
+    fun acento(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).acento
+    private fun rgb(x:Int) = x and 0xffffff
+    /** Não remapeia vermelho/laranja de erros ou conteúdo de mensagens; mantém alfa. */
+    fun adaptar(c: Context, original:Int, texto:Boolean=false):Int {
+        if (selecionado(c)=="padrao" || Color.alpha(original)==0) return original
+        val p=paleta(c); val a=Color.alpha(original); val hsv=FloatArray(3);Color.colorToHSV(original,hsv)
+        val h=hsv[0];val sat=hsv[1];val v=hsv[2]
+        // Avisos e operações destrutivas são semânticos, não apenas decoração.
+        if (sat>.45f && (h<25f || h>340f) && v>.45f) return original
+        val m = when {
+            v>.55f && sat>.42f && h in 65f..190f -> p.acento
+            texto && v<.28f -> p.textoAcento
+            texto && v>.70f -> p.texto
+            texto -> p.secundario
+            v<.055f -> p.bg
+            v<.18f -> p.superficie
+            v<.32f -> p.interno
+            v<.55f -> p.borda
+            sat<.25f -> if (p.claro) p.texto else p.texto
+            else -> p.acento
+        }
+        return Color.argb(a,Color.red(m),Color.green(m),Color.blue(m))
+    }
+    private fun cssColor(c:Context, v:String, texto:Boolean):String {
+        val x=v.substring(1);if(x.length !in listOf(3,6,8))return v
+        val expanded=if(x.length==3)x.map { "$it$it" }.joinToString("") else x
+        val hex=if(expanded.length==8) expanded.substring(0,6) else expanded
+        val a=if(expanded.length==8)expanded.substring(6) else ""
+        val n=runCatching { Color.parseColor("#$hex") }.getOrNull() ?: return v
+        return String.format(Locale.ROOT,"#%06x%s",rgb(adaptar(c,n,texto)),a)
+    }
+    /** Remapeia exclusivamente declarações CSS; não altera scripts, valores nem conteúdo. */
+    fun aplicarHtml(c: Context, html: String): String {
+        if (selecionado(c)=="padrao") return html
+        val p=paleta(c)
+        val blocks=Regex("(?is)(<style[^>]*>)(.*?)(</style>)")
+        val decl=Regex("([a-zA-Z-]+)(\\s*:\\s*)([^;{}]+)")
+        val cores=Regex("#[a-fA-F0-9]{3,8}\\b")
+        return blocks.replace(html) { block ->
+            val css=decl.replace(block.groupValues[2]) { d ->
+                val prop=d.groupValues[1].lowercase(Locale.ROOT);val isText=prop=="color" || prop=="fill" || prop=="caret-color"
+                val value=if(prop=="color-scheme") { if(p.claro) "light" else "dark" } else cores.replace(d.groupValues[3]) { cssColor(c,it.value,isText) }
+                d.groupValues[1]+d.groupValues[2]+value
+            }
+            block.groupValues[1]+css+block.groupValues[3]
+        }
+    }
+    /** Atualiza somente cores visuais das views nativas; WebViews e imagens ficam isoladas. */
+    fun instalarEm(root:View) {
+        val context=root.context;if(selecionado(context)=="padrao")return
+        val texts=WeakHashMap<TextView,Int>(); val draws=WeakHashMap<android.graphics.drawable.Drawable,Boolean>(); val checks=WeakHashMap<CompoundButton,Boolean>()
+        fun aplicar(v:View) {
+            if(v is WebView)return
+            if(v is TextView) {
+                val atual=v.currentTextColor
+                if(texts[v]!=atual) { val novo=adaptar(context,atual,true);texts[v]=novo;if(novo!=atual)v.setTextColor(novo) }
+            }
+            if(v is CompoundButton && checks[v]!=true) {
+                checks[v]=true;val p=paleta(context)
+                v.buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario))
+            }
+            val bg=v.background
+            if(bg!=null && draws[bg]!=true) {
+                draws[bg]=true
+                when(bg) {
+                    is ColorDrawable -> { val x=bg.color; bg.color=adaptar(context,x) }
+                    is GradientDrawable -> {
+                        if(Build.VERSION.SDK_INT>=29 && bg.colors!=null) bg.colors=bg.colors!!.map { adaptar(context,it) }.toIntArray()
+                        else bg.color?.defaultColor?.let { bg.setColor(adaptar(context,it)) }
+                    }
+                }
+            }
+            if(v is ViewGroup) for(i in 0 until v.childCount) aplicar(v.getChildAt(i))
+        }
+        root.viewTreeObserver.addOnGlobalLayoutListener { aplicar(root) }
+        aplicar(root)
+    }
+}

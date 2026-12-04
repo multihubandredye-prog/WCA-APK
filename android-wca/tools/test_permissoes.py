@@ -1,0 +1,86 @@
+import pathlib
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+BASE = ROOT / 'android-wca/app/src/main'
+A = '{http://schemas.android.com/apk/res/android}'
+
+class PermissoesTest(unittest.TestCase):
+    def test_only_current_required_permissions_declared(self):
+        root = ET.parse(BASE / 'AndroidManifest.xml').getroot()
+        names = {x.get(A+'name') for x in root.findall('uses-permission')}
+        self.assertEqual(names, {'android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.RECEIVE_BOOT_COMPLETED', 'android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_SPECIAL_USE', 'android.permission.MANAGE_EXTERNAL_STORAGE', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.READ_CONTACTS', 'android.permission.WRITE_CONTACTS'})
+        read = next(x for x in root.findall('uses-permission') if x.get(A+'name') == 'android.permission.READ_EXTERNAL_STORAGE')
+        self.assertEqual(read.get(A+'maxSdkVersion'), '29')
+        ui = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        self.assertIn('if (storageMissing) shortcut', ui)
+        self.assertIn('não modificará o arquivo da Central', ui)
+        # Localização: pedido em runtime, aviso para ligar o aparelho e ponte para o editor.
+        self.assertIn('Manifest.permission.ACCESS_FINE_LOCATION', ui)
+        self.assertIn('ACTION_LOCATION_SOURCE_SETTINGS', ui)
+        self.assertIn('LocalizacaoDispositivo', ui)
+        # Contatos (029/030): pedido em runtime e aviso só quando alguma tarefa usa a agenda.
+        self.assertIn('AgendaContatos.usadaEmAlgumPerfil(this)', ui)
+        self.assertIn('AgendaContatos.PERMISSAO_LER', ui)
+    def test_buttons_are_conditioned_and_resume_rechecks(self):
+        src = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        for value in ['if (missingInternet) shortcut', 'if (notificationsMissing) shortcut', 'if (batteryRestricted) shortcut', 'isIgnoringBatteryOptimizations(packageName)', 'Notificacoes.ativadas(this)', 'onResume()', 'requestPermissions(', 'ACTION_APP_NOTIFICATION_SETTINGS', 'ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:
+            self.assertIn(value, src)
+        # Acessibilidade saiu do app: nao pede, nao verifica e nao libera tela por ela.
+        for proibido in ('AssistenteAcessibilidade', 'ACTION_ACCESSIBILITY_SETTINGS', 'accessibilityMissing'):
+            self.assertNotIn(proibido, src)
+        self.assertNotIn('ABRIR CONFIGURAÇÕES DO APP', src)
+        self.assertNotIn('API LOCAL • EXPERIMENTAL', src)
+    def test_foreground_service_is_private_and_declared(self):
+        root = ET.parse(BASE / 'AndroidManifest.xml').getroot()
+        service = next(x for x in root.find('application').findall('service') if x.get(A+'name') == '.ServicoApi')
+        self.assertEqual(service.get(A+'exported'), 'false')
+        self.assertEqual(service.get(A+'foregroundServiceType'), 'specialUse')
+        s = (BASE / 'java/com/wca/independente/ServicoApi.kt').read_text()
+        self.assertIn('startForeground(', s)
+        self.assertIn('setOngoing(true)', s)
+        self.assertIn('START_STICKY', s)
+
+    def test_accessibility_service_is_gone(self):
+        root = ET.parse(BASE / 'AndroidManifest.xml').getroot()
+        nomes = {x.get(A+'name') for x in root.find('application').findall('service')}
+        self.assertNotIn('.AssistenteAcessibilidade', nomes)
+        self.assertFalse((BASE / 'java/com/wca/independente/AssistenteAcessibilidade.kt').exists())
+        self.assertFalse((BASE / 'res/xml/wca_acessibilidade.xml').exists())
+        # Nenhum componente pode ficar exposto a outros aplicativos alem da tela principal.
+        for no in list(root.find('application').findall('service')) + list(root.find('application').findall('receiver')):
+            self.assertEqual(no.get(A+'exported'), 'false', no.get(A+'name'))
+    def test_connection_opens_whatsapp_without_assistant(self):
+        s = (BASE / 'java/com/wca/independente/Conexoes.kt').read_text()
+        self.assertIn('whatsapp://settings/linked_devices', s)
+        self.assertIn('cole o código copiado', s)
+        self.assertNotIn('AssistenteAcessibilidade', s)
+    def test_launcher_has_png_fallbacks(self):
+        root = ET.parse(BASE / 'AndroidManifest.xml').getroot()
+        self.assertEqual(root.find('application').get(A+'icon'), '@mipmap/ic_launcher')
+        self.assertEqual(root.find('application').get(A+'roundIcon'), '@mipmap/ic_launcher_round')
+        activity = root.find('application/activity')
+        self.assertIsNone(activity.get(A+'icon'))
+        for d in ('mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'):
+            for name in ('ic_launcher', 'ic_launcher_round', 'ic_launcher_foreground'):
+                self.assertTrue((BASE / f'res/mipmap-{d}/{name}.png').is_file())
+        for name in ('ic_launcher', 'ic_launcher_round'):
+            adaptive = (BASE / f'res/mipmap-anydpi-v26/{name}.xml').read_text()
+            self.assertIn('@mipmap/ic_launcher_foreground', adaptive)
+            self.assertIn('@color/ic_launcher_background', adaptive)
+    def test_dialogs_use_local_html_without_remote_access(self):
+        files = ('MainActivity.kt', 'Conexoes.kt', 'Premium.kt')
+        for name in files:
+            source = (BASE / 'java/com/wca/independente' / name).read_text()
+            self.assertNotIn('AlertDialog.Builder(', source)
+        source = (BASE / 'java/com/wca/independente/DialogoWca.kt').read_text()
+        for item in ('settings.blockNetworkLoads = true', 'settings.allowFileAccess = false', 'shouldOverrideUrlLoading', "class='plans'", 'esc(view.text.toString())', 'display.heightPixels * 0.80f', 'overflow-y:auto', 'SOFT_INPUT_ADJUST_RESIZE'):
+            self.assertIn(item, source)
+    def test_notification_does_not_promise_running_service(self):
+        src = (BASE / 'java/com/wca/independente/Notificacoes.kt').read_text()
+        self.assertIn('wca_api_foreground', src)
+        self.assertNotIn('apiRespondeu', src)
+        self.assertNotIn('setOngoing(true)', src)
+
+if __name__ == '__main__': unittest.main()

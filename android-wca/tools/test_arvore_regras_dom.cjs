@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');let sent;const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){},salvar(s){sent=JSON.parse(s)}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
+w.iniciar();w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();w.eval("atual.etapas[0].opcoes[0].resposta='B';caminhoResposta(atual,atual.etapas[0].opcoes[0],'REGRA')");assert.equal(w.eval('atual.etapas.length'),2);assert.equal(w.document.querySelectorAll('section .stage-toggle').length,1);let buttons=w.document.querySelectorAll('[aria-label="Adicionar resposta 1"]');assert.equal(buttons.length,2);// Ao escolher "Mostrar mais respostas" a primeira regra ja nasce pronta e aberta.
+assert.equal(w.eval('atual.etapas[1].regras.length'),1);
+assert.equal(w.eval('atual.etapas[1].opcoes.length'),1);
+w.eval("atual.etapas[1].opcoes[0].resposta='3';caminhoResposta(atual,atual.etapas[1].opcoes[0],'TAREFAS');seletorTarefa=atual.etapas[2];adicionarTarefa('TEXTO');atual.etapas[2].acoes[0].conteudo='Oi';render();salvar()");
+assert.equal(sent.fluxos[0].etapas.length,3);assert.equal(sent.fluxos[0].etapas[0].opcoes[0].destino,sent.fluxos[0].etapas[1].id);assert.equal(sent.fluxos[0].etapas[1].opcoes[0].destino,sent.fluxos[0].etapas[2].id);assert.equal(sent.fluxos[0].etapas[2].acoes[0].conteudo,'Oi');assert(w.document.querySelector('.branch-wrap.n1'),'primeiro caminho = nivel 1');assert(!w.document.querySelector('.branch-wrap.n0'),'n0 nao e usado em caminho interno');for(const cor of ['n0{--guia:#80d3d8','n1{--guia:#b5fb2a','n5{--guia:#ff8a65','n9{--guia:#ef5350'])assert(html.includes('.branch-wrap.'+cor),cor);// Guia unica: sem arco nas pontas e com o mesmo recuo em qualquer nivel.
+for(const guia of ['.branch-wrap::before','border-left:.3rem solid var(--guia)','.branch-wrap .branch-wrap{margin:.4rem 0;padding:0 0 .3rem 3.6rem'])assert(html.includes(guia),guia)
+// Nivel nunca depende so da cor: o cabecalho escreve 'Nível N'.
+assert(html.includes("tr('Nível ')")||html.includes('Nível '))
+assert.equal(w.document.querySelectorAll('.branch-wrap.n1').length,1,'primeiro nivel usa a cor n1')
+assert(!html.includes('.branch-wrap::after'),'sem arco no fim do caminho')
+assert(html.includes('.branch-path'),'etiqueta do caminho');
+w.salvo(false,'falha');w.eval("caminhoResposta(atual,atual.etapas[0].opcoes[0],'BLOCO')");assert.equal(w.eval('atual.etapas.length'),1);assert.equal(w.eval('atual.etapas[0].opcoes[0].destino'),w.eval('atual.etapas[0].id'));[...w.document.querySelectorAll('button')].find(x=>x.textContent==='+ REGRA').click();assert.equal(w.eval('atual.etapas[0].regras.length'),2);assert.equal(w.eval('atual.etapas[0].opcoes.length'),2);assert.equal(w.eval('atual.etapas[0].opcoes[1].regra'),w.eval('atual.etapas[0].regras[1].id'));w.eval("atual.etapas[0].opcoes[1].resposta='C'");w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();w.eval("atual.etapas[0].opcoes[1].resposta='A'");assert.deepEqual([...w.eval('atual.etapas[0].opcoes.map(o=>o.resposta)')],['B','A','C']);const del=w.document.querySelectorAll('[aria-label="Remover regra"]')[1];del.click();assert(w.document.querySelector('.remove-overlay').textContent.includes('regra 2'));assert.equal(w.eval('atual.etapas[0].regras.length'),2);w.document.querySelector('.remove-overlay button.danger').click();assert.equal(w.eval('atual.etapas[0].regras.length'),1);assert.equal(w.eval('atual.etapas[0].opcoes.length'),2);d.window.close();const d2=require('jsdom'),fs2=require('fs');
+const h2=fs2.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
+const j=new d2.JSDOM(h2,{runScripts:'dangerously',beforeParse(x){x.FluxosBridge={carregar(){},salvar(){}};x.confirm=()=>true}}),v=j.window;
+v.iniciar();v.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
+v.document.querySelector('[aria-label="Adicionar resposta 1"]').click();
+v.eval("atual.etapas[0].opcoes[0].resposta='B';caminhoResposta(atual,atual.etapas[0].opcoes[0],'REGRA')");
+// primeira regra pronta, com uma resposta, sem precisar clicar em +
+if(v.eval('atual.etapas[1].regras.length')!==1||v.eval('atual.etapas[1].opcoes.length')!==1)throw new Error('a regra deveria nascer pronta');
+// e a cor do trilho segue a profundidade
+if(v.document.querySelector('.branch-wrap.n1')===null)throw new Error('primeiro caminho deveria usar n1');
+j.window.close();
+console.log('Árvore: regra, submenu, tarefa e limpeza do caminho OK');

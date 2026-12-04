@@ -1,0 +1,386 @@
+package com.wca.independente.tarefas
+
+import android.content.Context
+import android.net.Uri
+import android.util.AtomicFile
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+
+/** Rascunhos e mídias privados. Nunca modifica Tasker, configurações da API ou histórico. */
+object ArmazenamentoFluxos {
+    private val lock = Any()
+    private const val MAX_JSON = 2_000_000
+    private const val MAX_MEDIA = 25L * 1024L * 1024L
+    private fun pasta(c: Context) = File(c.filesDir, "tarefas")
+    private fun arquivo(c: Context) = File(pasta(c), "fluxos.json")
+    private fun midias(c: Context) = File(pasta(c), "midias")
+    private val token = Regex("[a-f0-9]{32}")
+
+    fun listar(c: Context): String = synchronized(lock) {
+        val f = arquivo(c)
+        if (!f.exists()) return@synchronized JSONObject().put("versao", 1).put("fluxos", JSONArray()).toString()
+        check(f.isFile && f.length() in 1..MAX_JSON.toLong()) { "Arquivo de fluxos inválido; dados preservados." }
+        f.readText(Charsets.UTF_8).also { validar(c, it) }
+    }
+
+    /** Valida todo o documento antes de substituir o anterior. */
+    fun salvar(c: Context, json: String) = synchronized(lock) {
+        validar(c, json)
+        // Perfis já existentes com nomes iguais continuam carregáveis; não introduzir novos pares duplicados.
+        val antigos=if(arquivo(c).exists()) paresNomesRepetidos(arquivo(c).readText(Charsets.UTF_8)) else emptySet()
+        require(paresNomesRepetidos(json).all { it in antigos }) { "Já existe um perfil com este nome." }
+        val dir = pasta(c); check(dir.isDirectory || dir.mkdirs()) { "Pasta de tarefas indisponível." }
+        val a = AtomicFile(arquivo(c)); val out = a.startWrite()
+        try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out) }
+        catch (e: Exception) { a.failWrite(out); throw e }
+    }
+
+    /** Evita flags de regex que não são suportadas pelo ICU de alguns aparelhos Android. */
+    private fun normalizarNome(texto:String):String {
+        val origem=java.text.Normalizer.normalize(texto,java.text.Normalizer.Form.NFKC)
+        val out=StringBuilder();var espaco=false;var i=0
+        while(i<origem.length) {
+            val cp=Character.codePointAt(origem,i);i+=Character.charCount(cp)
+            if(Character.isWhitespace(cp) || Character.isSpaceChar(cp) || cp==0xFEFF) { if(out.isNotEmpty())espaco=true }
+            else { if(espaco)out.append(' ');out.appendCodePoint(cp);espaco=false }
+        }
+        return out.toString().lowercase(java.util.Locale.ROOT)
+    }
+    private fun paresNomesRepetidos(json:String): Set<Pair<String,String>> {
+        val arr=JSONObject(json).getJSONArray("fluxos");val nomes=HashMap<String,MutableList<String>>()
+        for(i in 0 until arr.length()) {
+            val f=arr.getJSONObject(i);val nome=normalizarNome(f.getString("nome"))
+            nomes.getOrPut(nome) { mutableListOf() }.add(f.getString("id"))
+        }
+        val pares=mutableSetOf<Pair<String,String>>()
+        for(ids in nomes.values) { ids.sort();for(a in ids.indices)for(b in a+1 until ids.size)pares.add(ids[a] to ids[b]) }
+        return pares
+    }
+    private fun texto(o: JSONObject, key: String, max: Int, obrigatorio: Boolean = true): String {
+        require(o.has(key) && o.opt(key) is String) { "Campo inválido: $key" }
+        val value = o.getString(key)
+        require(value.length <= max && (!obrigatorio || value.isNotBlank())) { "Campo inválido: $key" }
+        return value
+    }
+    private fun array(o: JSONObject, key: String, max: Int): JSONArray {
+        val a = o.optJSONArray(key) ?: throw IllegalArgumentException("Lista inválida: $key")
+        require(a.length() <= max) { "Lista excede o limite: $key" }
+        return a
+    }
+    fun validar(c: Context, json: String) {
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_JSON) { "Fluxos excedem o limite." }
+        val root = JSONObject(json); require(root.optInt("versao", -1) == 1) { "Versão de fluxos não suportada." }
+        val fluxos = array(root, "fluxos", 100); val ids = HashSet<String>()
+        for (i in 0 until fluxos.length()) {
+            val f = fluxos.getJSONObject(i)
+            val id = texto(f, "id", 80); require(ids.add(id)) { "Identificador repetido." }
+            texto(f, "nome", 120); val conta = texto(f, "conta", 150); texto(f, "dispositivo", 150)
+            require(f.opt("ativo") is Boolean) { "Estado inválido." }
+            require(!f.has("horarioAtivo") || f.opt("horarioAtivo") is Boolean)
+            if (f.optBoolean("horarioAtivo",false)) {
+                val ini=texto(f,"horarioInicio",5);val fim=texto(f,"horarioFim",5)
+                require(ini.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && fim.matches(Regex("[0-2][0-9]:[0-5][0-9]")))
+                java.time.LocalTime.parse(ini);java.time.LocalTime.parse(fim)
+                val dias=array(f,"diasAtivos",7);val vistos=HashSet<Int>()
+                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) }
+                val rep=f.opt("intervaloFaixaMin");require(rep==null || rep is Int && rep in 1..1440) { "Informe a repetição de 1 a 1440 minutos." }
+            }
+            if(f.has("origensPermitidas")) {
+                val lista=array(f,"origensPermitidas",500); val vistos=HashSet<String>()
+                for(n in 0 until lista.length()) { require(lista.opt(n) is String); val valor=lista.getString(n);require(valor.length <= 100);require(vistos.add(FiltroOrigens.normalizar(valor))) }
+            }
+            if(f.has("modoOrigem")) {
+                val modo=texto(f,"modoOrigem",20);require(modo in setOf("TODAS","SELECIONADAS"))
+                val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
+                require((modo=="TODAS" && origens.length()==0) || (modo=="SELECIONADAS" && origens.length()>0)) { "Escolha pelo menos uma conversa ou permita todas." }
+            }
+            require(!f.has("incluirProprias") || f.opt("incluirProprias") is Boolean)
+            require(!f.has("repetirGatilho") || f.opt("repetirGatilho") is Boolean)
+            val origem = MotorFluxo.Origem.valueOf(texto(f, "origem", 20))
+            val tipo = MotorFluxo.TipoEvento.valueOf(texto(f, "tipoGatilho", 30))
+            val multi=f.has("gatilhos")
+            require(!multi || tipo!=MotorFluxo.TipoEvento.HORARIO) { "Horário marcado não combina com outros gatilhos." }
+            val gatilhos=if(!multi) emptyList() else {
+                val arr=array(f,"gatilhos",8);require(arr.length() in 0..8) { "Escolha ao menos um gatilho." }
+                if(arr.length()==0) require(f.optBoolean("horarioAtivo",false) && f.optInt("intervaloFaixaMin",0) in 1..1440) { "Escolha ao menos um gatilho." }
+                val op=texto(f,"operadorGatilhos",2);require(op in setOf("E","OU")) { "Operador de gatilhos inválido." }
+                (0 until arr.length()).map { k ->
+                    val g=arr.getJSONObject(k)
+                    val fg=g.optJSONArray("formatos") ?: JSONArray();require(fg.length()<=10)
+                    val lista=(0 until fg.length()).map { n -> require(fg.opt(n) is String); fg.getString(n) }
+                    require(!g.has("comparacao") || g.opt("comparacao") is String);require(!g.has("texto") || g.opt("texto") is String)
+                    MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista)
+                }.also { gs ->
+                    if(op=="E") {
+                        val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }
+                        val conteudo=gs.mapNotNull { when(it.tipo) { MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS -> null; else -> grupo(it.tipo) } }.toSet()
+                        require(conteudo.size<=1) { "Esta combinação com E nunca dispara: uma mensagem não pode ser de dois tipos ao mesmo tempo." }
+                        for(kind in conteudo) {
+                            val listas=gs.filter { grupo(it.tipo)==kind }.map { it.formatos.toSet() }.filter { it.isNotEmpty() }
+                            if(listas.size>1) require(listas.reduce { acc,s -> acc.intersect(s) }.isNotEmpty()) { "Os formatos escolhidos não combinam com E." }
+                        }
+                    }
+                    if(gs.any { it.tipo==MotorFluxo.TipoEvento.BOAS_VINDAS }) { val h=f.opt("horasInatividade"); require(h is Int && h in 1..720) { "Informe inatividade de 1 a 720 horas." } }
+                }
+            }
+            if(!multi && tipo==MotorFluxo.TipoEvento.BOAS_VINDAS) { val h=f.opt("horasInatividade"); require(h is Int && h in 1..720) { "Informe inatividade de 1 a 720 horas." } }
+            if(tipo==MotorFluxo.TipoEvento.HORARIO) {
+                val modo=f.optString("modoAgendamento","SEMANAL");require(modo in setOf("SEMANAL","UNICA"))
+                if(modo=="UNICA") { val data=java.time.LocalDate.parse(texto(f,"dataAgendada",10));val hora=java.time.LocalTime.parse(texto(f,"horaAgendada",5));val offsets=java.time.ZoneId.systemDefault().rules.getValidOffsets(data.atTime(hora));require(offsets.isNotEmpty()) { "Horário inexistente neste fuso." } }
+                val hora=texto(f,"horaAgendada",5);require(hora.matches(Regex("[0-2][0-9]:[0-5][0-9]")));java.time.LocalTime.parse(hora)
+                val dias=array(f,"diasAgendamento",7);val vistos=HashSet<Int>()
+                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) }
+                val intervalo=f.opt("intervaloAgendamento");require(intervalo==null || intervalo is Int && intervalo in 1..720) { "Informe repetição de 1 a 720 minutos." }
+                if(intervalo is Int) { val fim=f.optString("horaFimAgendamento","");require(fim.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && fim.length<=5) { "Informe o término da repetição." };require(java.time.LocalTime.parse(fim).isAfter(java.time.LocalTime.parse(hora))) { "O término precisa ser depois do início." } }
+            }
+            val comp = MotorFluxo.Comparacao.valueOf(texto(f, "comparacao", 20))
+            val gatilho = texto(f, "gatilho", 1000, false); val inicio = texto(f, "inicio", 80)
+            if(multi) require(tipo==MotorFluxo.TipoEvento.QUALQUER && gatilho.isEmpty()) { "Gatilhos inválidos." }
+            val etapasJson = array(f, "etapas", 200); val etapas = ArrayList<MotorFluxo.Etapa>()
+            for (j in 0 until etapasJson.length()) {
+                val e = etapasJson.getJSONObject(j); val acoesJson = array(e, "acoes", 30)
+                val opcoesJson = array(e, "opcoes", 50)
+                if(e.has("posicaoMenu")) require(e.opt("posicaoMenu") is Int && e.getInt("posicaoMenu") in 0..acoesJson.length()) { "Ordem inválida." }
+                val acoes = ArrayList<MotorFluxo.Acao>(); val opcoes = ArrayList<MotorFluxo.Opcao>()
+                for (k in 0 until acoesJson.length()) {
+                    val a = acoesJson.getJSONObject(k); val tipoAcao = MotorFluxo.TipoAcao.valueOf(texto(a, "tipo", 20))
+                    val conteudo = texto(a, "conteudo", 5000)
+                    val escolhas = array(a, "opcoes", 20); val lista = ArrayList<String>()
+                    for (n in 0 until escolhas.length()) {
+                        require(escolhas.opt(n) is String); val valor = escolhas.getString(n)
+                        require(valor.isNotBlank() && valor.length <= 200); lista.add(valor)
+                    }
+                    if (tipoAcao in setOf(MotorFluxo.TipoAcao.IMAGEM, MotorFluxo.TipoAcao.AUDIO, MotorFluxo.TipoAcao.VIDEO, MotorFluxo.TipoAcao.DOCUMENTO,
+                            MotorFluxo.TipoAcao.STATUS_IMAGEM, MotorFluxo.TipoAcao.STATUS_VIDEO)) {
+                        require(token.matches(conteudo) && File(midias(c), conteudo).isFile) { "Mídia privada não encontrada." }
+                    }
+                    if (a.has("tarefaImagem") && a.getJSONObject("tarefaImagem").has("imagens")) {
+                        val imagens=a.getJSONObject("tarefaImagem").getJSONArray("imagens");require(imagens.length() in 1..30)
+                        for (z in 0 until imagens.length()) {
+                            val item=imagens.getJSONObject(z);val idImagem=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
+                            val im=a.getJSONObject("tarefaImagem");val efetiva=if(im.optBoolean("usarLegendaComum",false)) texto(im,"legendaComum",5000,false) else legenda
+                            if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada imagem." }
+                            require(token.matches(idImagem) && File(midias(c),idImagem).isFile)
+                        }
+                        require(imagens.getJSONObject(0).getString("token")==conteudo)
+                    }
+                    if (a.has("tarefaVideo") && a.getJSONObject("tarefaVideo").has("videos")) {
+                        val videos=a.getJSONObject("tarefaVideo").getJSONArray("videos");require(videos.length() in 1..30)
+                        for (z in 0 until videos.length()) {
+                            val item=videos.getJSONObject(z);val idVideo=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
+                            val vd=a.getJSONObject("tarefaVideo");val efetiva=if(vd.optBoolean("usarLegendaComum",false)) texto(vd,"legendaComum",5000,false) else legenda
+                            if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada vídeo." }
+                            require(token.matches(idVideo) && File(midias(c),idVideo).isFile)
+                        }
+                        require(videos.getJSONObject(0).getString("token")==conteudo)
+                    }
+                    if (a.has("tarefaAudio") && a.getJSONObject("tarefaAudio").has("audios")) {
+                        val audios=a.getJSONObject("tarefaAudio").getJSONArray("audios");require(audios.length() in 1..30)
+                        for (z in 0 until audios.length()) {
+                            val item=audios.getJSONObject(z);val idAudio=texto(item,"token",32);texto(item,"legenda",5000,false)
+                            require(token.matches(idAudio) && File(midias(c),idAudio).isFile)
+                        }
+                        require(audios.getJSONObject(0).getString("token")==conteudo)
+                    }
+                    if (a.has("tarefaDocumento") && a.getJSONObject("tarefaDocumento").has("documentos")) {
+                        val documentos=a.getJSONObject("tarefaDocumento").getJSONArray("documentos");require(documentos.length() in 1..30)
+                        for (z in 0 until documentos.length()) {
+                            val item=documentos.getJSONObject(z);val idArquivo=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
+                            val dc=a.getJSONObject("tarefaDocumento");val efetiva=if(dc.optBoolean("usarLegendaComum",false)) texto(dc,"legendaComum",5000,false) else legenda
+                            if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada arquivo." }
+                            require(token.matches(idArquivo) && File(midias(c),idArquivo).isFile)
+                        }
+                        require(documentos.getJSONObject(0).getString("token")==conteudo)
+                    }
+                    val chaveComum=if(a.optJSONObject("tarefaVideo")?.optBoolean("usarLegendaComum",false)==true) "tarefaVideo" else if(a.optJSONObject("tarefaDocumento")?.optBoolean("usarLegendaComum",false)==true) "tarefaDocumento" else if(a.optJSONObject("tarefaImagem")?.optBoolean("usarLegendaComum",false)==true) "tarefaImagem" else null
+                    val paraValidar=if(chaveComum!=null) JSONObject(a.toString()).also { copia -> copia.getJSONObject(chaveComum).put("legenda",a.getJSONObject(chaveComum).getString("legendaComum")) } else a
+                    val encerramento = if (a.has("encerramentoMinutos")) a.opt("encerramentoMinutos") else 0
+                    require(encerramento is Int && (encerramento as Int) in 0..MotorFluxo.MAX_ENCERRAMENTO_MINUTOS) { "Prazo da enquete inválido." }
+                    require(encerramento == 0 || tipoAcao == MotorFluxo.TipoAcao.ENQUETE) { "Prazo só existe em enquete." }
+                    val localizacao = if (tipoAcao == MotorFluxo.TipoAcao.LOCALIZACAO) {
+                        require(a.opt("localizacao") is JSONObject) { "Localização ausente." }
+                        val l = a.getJSONObject("localizacao")
+                        require(l.opt("atual") is Boolean) { "Modo de localização inválido." }
+                        if (l.getBoolean("atual")) MotorFluxo.TarefaLocalizacao.atual()
+                        else MotorFluxo.TarefaLocalizacao.fixa(texto(l, "latitude", 20), texto(l, "longitude", 20))
+                    } else null
+                    require(tipoAcao != MotorFluxo.TipoAcao.LOCALIZACAO || conteudo.isEmpty()) { "Localização sem texto." }
+                    if (tipoAcao == MotorFluxo.TipoAcao.APAGAR) {
+                        require(conteudo in setOf("", "EVENTO", "PROPRIA", "ID")) { "Alvo de exclusão inválido." }
+                        // O editor grava a tarefa como {mensagem:""}; aceitar ausência evita perder perfis antigos.
+                        val textoApagar = paraValidar.optJSONObject("tarefaTexto") ?: JSONObject().put("mensagem", "")
+                        val tarefaApagar = TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(),
+                            textoApagar.optString("mensagem", ""),
+                            false, 0, 0, true)
+                        require(!tarefaApagar.citarMensagem) { "Exclusão sem parâmetros." }
+                        if (conteudo == "ID") require(tarefaApagar.mensagem.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe o identificador da mensagem." }
+                        else require(tarefaApagar.mensagem.isEmpty()) { "Alvo sem identificador." }
+                    }
+                    if (tipoAcao == MotorFluxo.TipoAcao.RESPONDER_STATUS) {
+                        // Responder status: texto normal, sem citar mensagem; o identificador do
+                        // status respondido e obrigatorio e vai no campo statusId do rascunho.
+                        require(conteudo.isNotBlank()) { "Resposta vazia." }
+                        // O identificador do status respondido vem do evento em tempo de execucao;
+                        // se o rascunho trouxer um, ele precisa ser valido.
+                        val itemStatus = paraValidar.optJSONObject("statusId")
+                        val idStatus = TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(),
+                            itemStatus?.optString("mensagem", "") ?: "", false, 0, 0, true)
+                        require(idStatus.mensagem.isEmpty() || idStatus.mensagem.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Identificador do status inválido." }
+                        val tarefaResposta = LeitorFluxos.lerTarefaTexto(paraValidar)
+                            ?: TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), conteudo, false, 0, 0)
+                        require(!tarefaResposta.citarMensagem) { "Responder status não cita mensagem." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, tarefaResposta, "", null, 0, null, idStatus))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.APAGAR_STATUS || tipoAcao == MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
+                        // Seguem o ramo da 003: nenhum texto de envio, so o identificador opcional.
+                        require(conteudo.isEmpty()) { "Status não usa texto." }
+                        require(!paraValidar.has("tarefaTexto")) { "Status não usa tarefa de envio." }
+                        val itemStatus = paraValidar.optJSONObject("statusId") ?: JSONObject().put("mensagem", "")
+                        val idStatus = TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(),
+                            itemStatus.optString("mensagem", ""), false, 0, 0, true)
+                        if (tipoAcao == MotorFluxo.TipoAcao.APAGAR_STATUS_ID)
+                            require(idStatus.mensagem.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe o identificador do status." }
+                        else require(idStatus.mensagem.isEmpty()) { "Status completo sem identificador." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, idStatus))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.CRIAR_GRUPO || tipoAcao == MotorFluxo.TipoAcao.GERENCIAR_ADMIN) {
+                        // Grupo: nome em "conteudo" e participantes em "alvos". Criar aceita
+                        // a opcao ADMIN; gerenciar exige o grupo em alvos[0].
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Grupo não usa tarefa de envio." }
+                        val alvos=alvosDoAvatar(paraValidar)
+                        if (tipoAcao == MotorFluxo.TipoAcao.CRIAR_GRUPO) {
+                            require(conteudo.isNotBlank() && conteudo.length <= 100) { "Informe o nome do grupo." }
+                            require(alvos.isNotEmpty()) { "Escolha ao menos um participante." }
+                            require(alvos.size <= MotorFluxo.MAX_PARTICIPANTES_GRUPO) { "Participantes demais para o grupo." }
+                            alvos.forEach { MotorFluxo.requireParticipante(it) }
+                            // ADMIN:<jid> — quem entra promovido; padrao: o primeiro.
+                            lista.forEach { item ->
+                                require(item.startsWith("ADMIN:")) { "Opção do grupo inválida." }
+                                val quem = item.removePrefix("ADMIN:")
+                                MotorFluxo.requireParticipante(quem)
+                                require(alvos.contains(quem)) { "Administrador fora da lista de participantes." }
+                            }
+                        } else {
+                            require(conteudo.isEmpty()) { "Promover administradores não usa texto." }
+                            require(alvos.size >= 2) { "Escolha o grupo e ao menos um participante." }
+                            require(alvos.size <= MotorFluxo.MAX_ADMINS_GRUPO + 1) { "Administradores demais." }
+                            MotorFluxo.requireGrupo(alvos[0])
+                            alvos.drop(1).forEach { MotorFluxo.requireParticipante(it) }
+                            require(lista.isEmpty()) { "Opção de administrador inválida." }
+                        }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.GRUPO_IMAGEM || tipoAcao == MotorFluxo.TipoAcao.GRUPO_NOME
+                        || tipoAcao == MotorFluxo.TipoAcao.GRUPO_ANUNCIO || tipoAcao == MotorFluxo.TipoAcao.GRUPO_SAIR) {
+                        // Grupo existente: sem tarefa de envio e sem destinatarios comuns.
+                        require(!paraValidar.has("tarefaTexto")) { "Grupo não usa tarefa de envio." }
+                        val alvos=alvosDoAvatar(paraValidar)
+                        require(alvos.all { it.matches(Regex("[0-9]{5,20}(-[0-9]{1,20})?@g\\.us")) }) { "Grupo inválido." }
+                        when (tipoAcao) {
+                            MotorFluxo.TipoAcao.GRUPO_IMAGEM -> {
+                                require(alvos.size == 1) { "Escolha um grupo." }
+                                require(conteudo.isEmpty() || conteudo.matches(Regex("[a-f0-9]{32}"))) { "Imagem do grupo inválida." }
+                            }
+                            MotorFluxo.TipoAcao.GRUPO_NOME -> {
+                                require(alvos.size == 1) { "Escolha um grupo." }
+                                require(conteudo.isNotBlank() && conteudo.length <= 100) { "Informe o novo nome do grupo." }
+                            }
+                            MotorFluxo.TipoAcao.GRUPO_ANUNCIO -> {
+                                require(alvos.size == 1) { "Escolha um grupo." }
+                                require(conteudo == "1" || conteudo == "0") { "Escolha ativar ou desativar o modo anúncio." }
+                            }
+                            else -> {
+                                require(alvos.isNotEmpty()) { "Escolha ao menos um grupo." }
+                                require(conteudo.isEmpty()) { "Eliminar grupos não usa texto." }
+                                require(lista.all { it == "APAGAR_HISTORICO" }) { "Opção de eliminar grupo inválida." }
+                            }
+                        }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR || tipoAcao == MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || tipoAcao == MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA) {
+                        // 029/030/031: sem texto de envio, sem midia, sem destinatario.
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Consulta não usa tarefa de envio." }
+                        if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR) {
+                            // 031: numero digitado ou contatos/grupos escolhidos na tela.
+                            val alvos = alvosDoAvatar(paraValidar)
+                            require(alvos.size <= ExecucaoTarefas.MAX_ALVOS_AVATAR) { "Contatos demais para o avatar." }
+                            require(alvos.all { it.matches(Regex("[0-9]{5,20}(@s\\.whatsapp\\.net|@lid)?")) || it.matches(Regex("[0-9]{5,20}(-[0-9]{1,20})?@g\\.us")) }) { "Contato do avatar inválido." }
+                            require((conteudo.isEmpty() || conteudo.matches(Regex("[0-9]{5,20}"))) && (conteudo.isNotEmpty() || alvos.isNotEmpty())) { "Informe o número ou escolha contatos e grupos do avatar." }
+                        }
+                        else if (tipoAcao == MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA) require(conteudo.isEmpty() || conteudo == "SO_SEM_FOTO") { "Modo da agenda inválido." }
+                        else require(conteudo.isEmpty()) { "Remover fotos não usa texto." }
+                        require(tipoAcao != MotorFluxo.TipoAcao.OBTER_AVATAR || paraValidar.optJSONArray("opcoes")?.let { o -> (0 until o.length()).all { o.optString(it) in setOf("SALVAR", "LID") } } != false) { "Opção do avatar inválida." }
+                        // O ultimo argumento nomeado evita a ambiguidade entre as duas
+                        // sobrecargas do construtor (localizacao x idStatus).
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null,
+                            if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR) alvosDoAvatar(paraValidar) else emptyList()))
+                    } else {
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "", LeitorFluxos.lerImagem(paraValidar), encerramento as Int, localizacao))
+                    }
+                }
+                for (k in 0 until opcoesJson.length()) {
+                    val o=opcoesJson.getJSONObject(k); opcoes.add(MotorFluxo.Opcao(texto(o,"resposta",200), texto(o,"destino",80), if (o.has("descricao")) texto(o,"descricao",200,false) else ""))
+                }
+                require(acoes.count { it.tipo == MotorFluxo.TipoAcao.ENQUETE } <= 1) { "Cada etapa aceita no máximo uma enquete." }
+                // Um status sobe para o proprio numero: publicar dois na mesma etapa
+                // mandaria o segundo por cima do primeiro sem o usuario perceber.
+                require(acoes.count { it.publicaStatus() } <= 1) { "Cada etapa aceita no máximo um status." }
+                require(acoes.count { it.tipo == MotorFluxo.TipoAcao.RESPONDER_STATUS } <= 1) { "Cada etapa aceita no máximo uma resposta a status." }
+                require(acoes.filter { it.tipo == MotorFluxo.TipoAcao.ENQUETE }.all { it.opcoes.size in 2..12 }) { "A enquete precisa de 2 a 12 opções." }
+                require(acoes.filter { it.tipo == MotorFluxo.TipoAcao.LINK }.all { it.conteudo.matches(Regex("(?i)^(https?://|www\\.)\\S{3,}$")) }) { "Link inválido." }
+                val enquete=acoes.firstOrNull { it.tipo == MotorFluxo.TipoAcao.ENQUETE }
+                if (enquete != null && opcoes.isNotEmpty()) require(opcoes.all { o -> enquete.opcoes.any { it.trim().equals(o.resposta.trim(),true) } }) { "As respostas da etapa devem corresponder às opções da enquete." }
+                require(!e.has("mostrarMenu") || e.opt("mostrarMenu") is Boolean) { "Opção de menu inválida." }
+                etapas.add(MotorFluxo.Etapa(texto(e,"id",80),acoes,opcoes,e.optBoolean("mostrarMenu",false)))
+            }
+            require(!f.has("atendimento") || f.opt("atendimento") is Boolean)
+            if(f.has("atendimento") && !f.getBoolean("atendimento")) require(etapas.size==1 && etapas[0].opcoes.isEmpty()) { "Atendimento desativado não pode conter opções ou etapas adicionais." }
+            val fluxo=if(multi) MotorFluxo.Fluxo(id,conta,f.getBoolean("ativo"),origem,inicio,etapas,gatilhos,MotorFluxo.Operador.valueOf(f.getString("operadorGatilhos")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
+            else MotorFluxo.Fluxo(id,conta,f.getBoolean("ativo"),origem,tipo,comp,gatilho,inicio,etapas)
+            if(tipo==MotorFluxo.TipoEvento.HORARIO) {
+                val inicial=fluxo.etapas[inicio]!!
+                require(etapas.size==1 && inicial.opcoes.isEmpty() && inicial.acoes.isNotEmpty()) { "Agendamento requer tarefas sem atendimento." }
+                require(inicial.acoes.all { (it.tipo==MotorFluxo.TipoAcao.TEXTO || (it.tipo==MotorFluxo.TipoAcao.IMAGEM && it.imagem!=null) || (it.tipo==MotorFluxo.TipoAcao.VIDEO && it.imagem!=null) || (it.tipo==MotorFluxo.TipoAcao.AUDIO && it.imagem!=null) || (it.tipo==MotorFluxo.TipoAcao.DOCUMENTO && it.imagem!=null) || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO) && it.tarefaTexto!=null && it.tarefaTexto.destino!=TarefaTexto.Destino.CONVERSA_DO_EVENTO }) { "Agendamento requer tarefas de envio com destinatários definidos." }
+            }
+        }
+    }
+
+    /** Copia URI escolhida pelo usuário; o token não revela nome nem caminho de origem. */
+    fun importar(c: Context, uri: Uri, mimeEsperado: String): String {
+        require(uri.scheme == "content" && mimeEsperado in setOf("image", "audio", "video", "document"))
+        val mime = c.contentResolver.getType(uri).orEmpty().lowercase(java.util.Locale.ROOT)
+        // "document" nao e uma familia de MIME: o PDF chega como application/pdf,
+        // entao o startsWith("document/") recusava 100% dos arquivos.
+        if (mimeEsperado=="document") require(mime=="application/pdf" || mime.isEmpty() || mime=="application/octet-stream") { "Selecione um documento PDF." }
+        else require(mime.startsWith("$mimeEsperado/")) { "Tipo de arquivo não corresponde à ação." }
+        if (mimeEsperado=="image") require(mime in setOf("image/jpeg", "image/png")) { "Selecione uma imagem PNG ou JPEG." }
+        if (mimeEsperado=="video") require(mime in setOf("video/mp4", "video/3gpp", "video/3gp")) { "Selecione um vídeo MP4 ou 3GP." }
+        if (mimeEsperado=="audio") require(mime in setOf("audio/mpeg", "audio/mp3", "audio/ogg", "audio/opus", "audio/m4a", "audio/x-m4a", "audio/mp4", "audio/aac", "audio/wav", "audio/x-wav", "audio/amr", "audio/3gpp")) { "Selecione um áudio MP3, OGG, M4A, WAV, AAC ou AMR." }
+        val dir=midias(c); check(dir.isDirectory || dir.mkdirs())
+        val id=UUID.randomUUID().toString().replace("-", ""); val destino=File(dir,id); val temporario=File(dir,".$id.tmp")
+        try {
+            val input=c.contentResolver.openInputStream(uri) ?: error("Arquivo indisponível.")
+            input.use { source -> FileOutputStream(temporario).use { out ->
+                val buffer=ByteArray(32 * 1024); var total=0L; val limiteMidia=if(mimeEsperado=="video" || mimeEsperado=="document") 50L*1024L*1024L else MAX_MEDIA
+                while (true) { val n=source.read(buffer); if(n<0) break; if(n==0) continue; total+=n
+                    require(total <= limiteMidia) { if(mimeEsperado=="video" || mimeEsperado=="document") "Arquivo excede 50 MB." else "Arquivo excede 25 MB." }; out.write(buffer,0,n)
+                }
+                require(total>0) { "Arquivo vazio." }; out.fd.sync()
+            } }
+            // Alguns gerenciadores mandam MIME generico para PDF. Vale o conteudo: "%PDF".
+            if (mimeEsperado=="document") {
+                val cabecalho=ByteArray(4)
+                val lidos=java.io.FileInputStream(temporario).use { it.read(cabecalho) }
+                require(lidos==4 && String(cabecalho,Charsets.US_ASCII)=="%PDF") { "Selecione um documento PDF." }
+            }
+            check(temporario.renameTo(destino)) { "Não foi possível guardar a mídia." }
+            return id
+        } finally { if (temporario.exists()) temporario.delete() }
+    }
+    fun arquivoMidia(c: Context, id: String): File {
+        require(token.matches(id)); val f=File(midias(c),id); require(f.isFile) { "Mídia não encontrada." }; return f
+    }
+
+    /** 031: contatos/grupos escolhidos na tela (JIDs), vazio quando so ha numero. */
+    private fun alvosDoAvatar(acao: JSONObject): List<String> =
+        acao.optJSONArray("alvos")?.let { arr -> (0 until arr.length()).map { arr.optString(it) } } ?: emptyList()
+}

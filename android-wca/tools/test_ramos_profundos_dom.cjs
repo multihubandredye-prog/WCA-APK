@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
+const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
+for(const regra of ['.branch-wrap .branch-wrap{margin:.4rem 0','.branch-wrap .branch-wrap .branch-node{','.branch-wrap .branch-wrap .rule-card{','.branch-wrap .branch-wrap .choice{'])assert(html.includes(regra),regra);
+const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){},salvar(){}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
+w.iniciar();
+w.eval("atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='x';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
+w.eval("(()=>{let pai=atual.etapas[0];for(let n=0;n<20;n++){prepararRegras(pai);const o={resposta:'R'+n,descricao:'',destino:'',regra:pai.regras[0].id};pai.opcoes.push(o);caminhoResposta(atual,o,'REGRA');pai=atual.etapas.find(x=>x.id===o.destino)}render()})()");
+assert.equal(w.document.querySelectorAll('.branch-wrap').length,20);
+assert.equal(w.eval('atual.etapas.length'),21);
+assert(w.document.querySelector('.branch-path'),'caminho identificado no no profundo');
+const fundo=[...w.document.querySelectorAll('.choice input')].find(x=>x.value==='R19');
+assert(fundo);assert(fundo.closest('.branch-wrap .branch-wrap'));
+d.window.close();console.log('Ramos: 20 níveis aninhados com trilhos finos OK');

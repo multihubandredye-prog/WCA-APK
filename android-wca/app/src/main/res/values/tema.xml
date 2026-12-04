@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WcaTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#B5FB2A</item>
+        <item name="android:windowBackground">#071018</item>
+        <item name="android:statusBarColor">#071018</item>
+        <item name="android:navigationBarColor">#071018</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorPrimary">#E8F6F5</item>
+        <item name="android:alertDialogTheme">@style/WcaDialog</item>
+        <item name="android:dialogTheme">@style/WcaDialogNormal</item>
+        <item name="android:buttonStyle">@style/WcaButton</item>
+    </style>
+    <style name="WcaDialogAnimation">
+        <item name="android:windowEnterAnimation">@anim/dialogo_entrar</item>
+        <item name="android:windowExitAnimation">@anim/dialogo_sair</item>
+    </style>
+    <style name="WcaDialogNormal" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/WcaDialogAnimation</item>
+    </style>
+    <style name="WcaDialog" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowAnimationStyle">@style/WcaDialogAnimation</item>
+        <item name="android:colorAccent">#B5FB2A</item>
+        <item name="android:windowBackground">#101F27</item>
+        <item name="android:textColorPrimary">#E8F6F5</item>
+    </style>
+    <style name="WcaButton" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/botao_wca</item>
+        <item name="android:textColor">#D6FF91</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+</resources>

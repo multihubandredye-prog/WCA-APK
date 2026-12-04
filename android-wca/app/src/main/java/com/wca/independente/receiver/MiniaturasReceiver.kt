@@ -1,0 +1,49 @@
+package com.wca.independente.receiver
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import com.wca.independente.Preparacao
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+
+/** Pequena cópia privada, apenas a partir de mídias locais da API do WCA. */
+object MiniaturasReceiver {
+    private fun dir(context: Context) = File(context.filesDir, "receiver/miniaturas")
+    fun criar(context: Context, event: JSONObject): String? = runCatching {
+        val payload = event.optJSONObject("dados")?.optJSONObject("body")?.optJSONObject("Payload") ?: return null
+        val keys = listOf("Image", "Video", "VideoNote", "Sticker")
+        val key = keys.firstOrNull { payload.has(it) } ?: return null
+        val raw = payload.opt(key)
+        val path = if (raw is JSONObject) raw.optString("Path") else raw as? String ?: return null
+        if (path.isBlank() || path.length > 4096) return null
+        val root = File(Preparacao.raiz(context), "wca-runtime/statics/media").canonicalFile
+        val source = (if (File(path).isAbsolute) File(path) else File(Preparacao.raiz(context), "wca-runtime/$path")).canonicalFile
+        if (!source.path.startsWith(root.path + File.separator) || !source.isFile || source.length() !in 1..100_000_000L) return null
+        val bitmap = if (key == "Video" || key == "VideoNote") {
+            val retriever = MediaMetadataRetriever()
+            try { retriever.setDataSource(source.absolutePath); retriever.getFrameAtTime(0) } finally { retriever.release() }
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(source.absolutePath,bounds)
+            if (bounds.outWidth !in 1..12000 || bounds.outHeight !in 1..12000) return null
+            var sample=1; while (bounds.outWidth/sample > 256 || bounds.outHeight/sample > 256) sample *= 2
+            BitmapFactory.decodeFile(source.absolutePath, BitmapFactory.Options().apply { inSampleSize=sample })
+        } ?: return null
+        try {
+            val scale = minOf(1f, 192f / maxOf(bitmap.width, bitmap.height)); val scaled = Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)
+            try {
+                val folder=dir(context); check(folder.isDirectory || folder.mkdirs()); val id=UUID.randomUUID().toString()+".jpg"; val f=File(folder,id)
+                f.outputStream().use { check(scaled.compress(Bitmap.CompressFormat.JPEG,75,it)) }; id
+            } finally { if (scaled !== bitmap) scaled.recycle() }
+        } finally { bitmap.recycle() }
+    }.getOrNull()
+    fun ler(context: Context, id: String): String? = runCatching {
+        require(id.matches(Regex("[0-9a-f-]{36}\\.jpg")))
+        val f=File(dir(context),id); require(f.isFile && f.length() in 1..200_000)
+        "data:image/jpeg;base64,"+android.util.Base64.encodeToString(f.readBytes(),android.util.Base64.NO_WRAP)
+    }.getOrNull()
+    fun limpar(context: Context, ids: Set<String>) { dir(context).listFiles()?.filter { it.isFile && it.name.matches(Regex("[0-9a-f-]{36}\\.jpg")) && it.name !in ids }?.forEach { it.delete() } }
+}

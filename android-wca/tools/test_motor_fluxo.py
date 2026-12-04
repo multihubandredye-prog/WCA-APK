@@ -1,0 +1,68 @@
+import pathlib, shutil, subprocess, tempfile, unittest
+ROOT=pathlib.Path(__file__).resolve().parents[2]
+class MotorFluxoTest(unittest.TestCase):
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_motor_puro(self):
+  with tempfile.TemporaryDirectory() as out:
+   source=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteMotorFluxo.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(source),str(source.parent/"TarefaTexto.java"),str(source.parent/"FiltroOrigens.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteMotorFluxo"],check=True,capture_output=True)
+
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java") and pathlib.Path("/home/user/.cache/wca-java/json.jar").exists(), "JDK e org.json necessários")
+ def test_webhook_enquete(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   jar="/home/user/.cache/wca-java/json.jar"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteInterpretadorEvento.java"
+   subprocess.run(["javac","-encoding","UTF-8","-cp",jar,"-d",out,str(base/"MotorFluxo.java"),str(base/"TarefaTexto.java"),str(base/"FiltroOrigens.java"),str(base/"InterpretadorEvento.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out+":"+jar,"TesteInterpretadorEvento"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_janela_de_horario(self):
+  with tempfile.TemporaryDirectory() as out:
+   source=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas/JanelaHorario.java"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteJanelaHorario.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(source),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteJanelaHorario"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_filtro_origens(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteFiltroOrigens.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"FiltroOrigens.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteFiltroOrigens"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_parametros_tarefa_texto(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteTarefaTexto.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"FiltroOrigens.java"),str(base/"TarefaTexto.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteTarefaTexto"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_agenda_semanal(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteAgendaSemanal.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"AgendaSemanal.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteAgendaSemanal"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_agenda_repeticao(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteAgendaRepeticao.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"AgendaSemanal.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteAgendaRepeticao"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_agenda_faixa(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteAgendaFaixa.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"AgendaSemanal.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteAgendaFaixa"],check=True,capture_output=True)
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_agenda_pontual(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteAgendaPontual.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"AgendaPontual.java"),str(test)],check=True,capture_output=True)
+   subprocess.run(["java","-cp",out,"TesteAgendaPontual"],check=True,capture_output=True)

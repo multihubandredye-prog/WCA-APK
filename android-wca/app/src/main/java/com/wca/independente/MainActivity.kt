@@ -1,0 +1,1089 @@
+package com.wca.independente
+
+import android.Manifest
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.os.Bundle
+import android.os.Build
+import android.os.PowerManager
+import android.os.Handler
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.view.MotionEvent
+import android.widget.FrameLayout
+import android.graphics.drawable.GradientDrawable
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import com.wca.independente.tarefas.AgendaContatos
+import com.wca.independente.tarefas.LocalizacaoDispositivo
+import java.util.concurrent.Executors
+
+class MainActivity : Activity() {
+    var audioPostalCallback: ((Uri?) -> Unit)? = null
+    private val AUDIO_POSTAL_REQUEST = 27051
+    private val MIDIA_TAREFA_REQUEST = 27052
+    private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
+    private var dialogoEditorPerfil: android.app.Dialog? = null
+    private var dialogoListaPerfis: android.app.Dialog? = null
+    private var telaTarefas: com.wca.independente.tarefas.TelaTarefas? = null
+    private var telaEnvios: com.wca.independente.tarefas.TelaEnvioAvulso? = null
+    private val worker = Executors.newSingleThreadExecutor()
+    private val avatarWorker = Executors.newSingleThreadExecutor()
+    private val imageWorker = Executors.newSingleThreadExecutor()
+    private lateinit var status: TextView
+    private lateinit var install: Button
+    private lateinit var apiStatus: TextView
+    private lateinit var startApi: Button
+    private lateinit var permissionSection: LinearLayout
+    private lateinit var conexoes: Conexoes
+    private lateinit var premium: Premium
+    private lateinit var pedidoPremiumHome: PedidoPremiumHome
+    private lateinit var infoAparelho: InfoAparelho
+    private lateinit var avisos: Avisos
+    private var avisoPublicoVisivel = false
+    private var progressoReinicio: ProgressoReinicio? = null
+    private var apiOnlineReported = false
+    private var telaVisivel = false
+    private var avisoAtivo: View? = null
+    private val avisoTimer = Handler(Looper.getMainLooper())
+    private var verificacaoConexaoEmAndamento = false
+    private var geracaoAviso = 0
+    private var ultimoAviso = 0L
+    private val cicloAviso = object : Runnable {
+        override fun run() {
+            if (!apiOnlineReported || !telaVisivel || isDestroyed || verificacaoConexaoEmAndamento) return
+            verificacaoConexaoEmAndamento = true
+            val geracao = geracaoAviso
+            if (::resumoInstalacao.isInitialized && situacaoResumo != "CONECTADO") resumoInstalacao.verificando(true)
+            worker.execute {
+                val result = runCatching {
+                    val data = ApiLocal.requisicao(applicationContext, "GET", "/devices")
+                    val arr = ApiLocal.listaDispositivos(data)
+                    arr to RegistroDispositivos.situacaoPrincipal(applicationContext, arr)
+                }
+                ui {
+                    verificacaoConexaoEmAndamento = false
+                    if (geracao != geracaoAviso || !apiOnlineReported || !telaVisivel) {
+                        if (apiOnlineReported && telaVisivel) iniciarAviso()
+                        return@ui
+                    }
+                    if (::resumoInstalacao.isInitialized) resumoInstalacao.verificando(false)
+                    val estadoAnterior = situacaoResumo
+                    result.onSuccess { (devices, _) -> atualizarResumoDispositivos(devices) }
+                        .onFailure { listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarResumo() }
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - ultimoAviso >= 8000 || estadoAnterior != situacaoResumo) {
+                        mostrarAvisoOnline(situacaoResumo); ultimoAviso = now
+                    }
+                    if (tabConexoes && ::conexoes.isInitialized && !conexoes.ocupado() && situacaoResumo != "CONECTADO") conexoes.atualizar(true)
+                    avisoTimer.postDelayed(this, if (situacaoResumo == "CONECTADO") 8000L else 1000L)
+                }
+            }
+        }
+    }
+    private var tabConexoes = false
+    private var abaAtual = 0
+    /** Ultima aba de painel (0..2) realmente aberta; e ela que fica destacada. */
+    private var abaPrincipal = 0
+    /** Efeito dominó das abas (criado no onCreate; nulo se a tela falhar antes). */
+    private var animacaoAbas: AnimacaoAbas? = null
+    private var selecionarAba: ((Int) -> Unit)? = null
+    private var dialogoReceiver: android.app.Dialog? = null
+    private var dialogoEnvios: android.app.Dialog? = null
+    private var telaRecebimentos: com.wca.independente.receiver.TelaReceiver? = null
+    private var restaurarRecebimentos = false
+    private var trocarAba: ((Boolean) -> Unit)? = null
+    private var swipeX = 0f
+    private var swipeY = 0f
+    private var swipeAtivo = false
+    private lateinit var overlay: FrameLayout
+    private lateinit var primeiroNumero: android.widget.EditText
+    private lateinit var primeiroNome: android.widget.EditText
+    private lateinit var primeiroNomeGrupo: LinearLayout
+    private lateinit var primeiroCampo: LinearLayout
+    private lateinit var primeiroBotao: Button
+    private lateinit var primeiroStatus: TextView
+    private lateinit var resumoInstalacao: CartaoEstadoInstalacao
+    private var situacaoResumo = "NÃO VERIFICADO"
+    private var dispositivosNaApi = false
+    private var listaVerificada = false
+    @Volatile private var primeiraListaVazia = false
+    private var primeiraListaFalhou = false
+    private val notificationPermissionRequest = 100
+    private val LOCALIZACAO_REQUEST = 10138
+    /** A janela de ENVIOS estava aberta quando o Android pediu a permissao de contatos. */
+    private var enviosEstavamAbertos = false
+    private var localizacaoCallback: ((Boolean) -> Unit)? = null
+    private val timer = Handler(Looper.getMainLooper())
+    private var pollEmAndamento = false
+    private val poll = object : Runnable {
+        override fun run() {
+            if (!isFinishing && !isDestroyed) {
+                if (telaVisivel && !pollEmAndamento && install.isEnabled && startApi.isEnabled && (!::conexoes.isInitialized || !conexoes.ocupado())) {
+                  pollEmAndamento = true
+                  worker.execute {
+                    val message = runCatching { ApiLocal.status(applicationContext) }.getOrElse { "API OFFLINE — não foi possível verificar o estado." }
+                    val lista = if (message.startsWith("API ONLINE") && !RegistroDispositivos.temRegistros(applicationContext)) runCatching {
+                        val json = ApiLocal.requisicao(applicationContext, "GET", "/devices")
+                        ApiLocal.listaDispositivos(json).length() == 0
+                    } else null
+                    ui {
+                        pollEmAndamento = false
+                        if (progressoReinicio == null && telaVisivel) {
+                            primeiraListaVazia = lista?.getOrDefault(false) ?: false
+                            primeiraListaFalhou = lista?.isFailure == true
+                            setApiStatus(message); atualizarPrimeiraTela()
+                            if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized && !conexoes.ocupado()) conexoes.atualizar(true)
+                        }
+                    }
+                  }
+                }
+                if (telaVisivel && ::premium.isInitialized) premium.atualizarAutomatico()
+                if (telaVisivel && ::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+                timer.postDelayed(this, if (!telaVisivel || apiOnlineReported) 5000L else 1000L)
+            }
+        }
+    }
+    private fun ui(block: () -> Unit) = runOnUiThread { if (!isFinishing && !isDestroyed) block() }
+    /** Versao instalada (versionName do build), sem depender de texto fixo no codigo. */
+    private fun versaoDoApp(): String = runCatching {
+        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+    }.getOrDefault("")
+
+    private fun installed(packageName: String): Boolean = try {
+        packageManager.getPackageInfo(packageName, 0); true
+    } catch (_: PackageManager.NameNotFoundException) { false }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        worker.execute { runCatching { com.wca.independente.tarefas.AgendaAndroid.replanejar(applicationContext) } }
+        restaurarRecebimentos = savedInstanceState?.getBoolean("recebimentos_abertos") == true
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.TOP
+            val d = resources.displayMetrics.density
+            setPadding((20*d).toInt(), (64*d).toInt(), (20*d).toInt(), (32*d).toInt())
+            setBackgroundColor(0xff030508.toInt())
+        }
+        // Reservar espaço para a barra de status e a navegação em telas edge-to-edge.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val d = resources.displayMetrics.density
+            view.setPadding((20*d).toInt(), (64*d).toInt() + insets.systemWindowInsetTop,
+                (20*d).toInt(), ((32 + if (avisoPublicoVisivel) 120 else 0)*d).toInt() + insets.systemWindowInsetBottom)
+            insets
+        }
+        infoAparelho = InfoAparelho(this)
+        root.addView(infoAparelho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val conteudo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        root.addView(conteudo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (20 * resources.displayMetrics.density).toInt() })
+        val premiumPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; conteudo.addView(premiumPanel)
+        premium = Premium(this, premiumPanel, avatarWorker, imageWorker, { solicitarPremium() }) { id, jid, photo, force, done ->
+            if (::conexoes.isInitialized) conexoes.carregarAvatar(id, jid, photo, force, done) else done(false)
+        }
+        val card = CartaoAnimado(this); conteudo.addView(card)
+        val headerDensity = resources.displayMetrics.density
+        val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
+        // Titulo com a VERSAO ao lado (ex.: "WHATS CONNECT API · v1.0.0"). A versao vem do
+        // proprio pacote instalado, entao nunca fica defasada em relacao ao APK.
+        val tituloCabecalho = TextView(this).apply {
+            text = "${IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")} · v${versaoDoApp()}"; textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xffb5fb2a.toInt()); maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(10, 19, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
+        }
+        header.addView(tituloCabecalho, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, (5*headerDensity).toInt(), (7*headerDensity).toInt(), (5*headerDensity).toInt()) })
+        card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        pedidoPremiumHome = PedidoPremiumHome(this) { solicitarPremium() }
+        card.addView(pedidoPremiumHome.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
+        // AbaAnimada desenha o brilho do efeito dominó; o resto do visual e do tema.
+        val installTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "INSTALAÇÃO"); isAllCaps = false }
+        val connectTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "CONEXÕES"); isAllCaps = false }
+        val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
+        val receiverTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
+        val tasksTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "PERFIS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
+        listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab).forEach { button ->
+            button.minWidth = 0; button.minimumWidth = 0; button.minimumHeight = 0
+            button.setPadding((3*headerDensity).toInt(), 0, (3*headerDensity).toInt(), 0)
+            button.maxLines = 1; button.gravity = android.view.Gravity.CENTER
+            button.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        tabs.addView(installTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(connectTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        // Efeito dominó nas cinco abas (desligável em Configurações > animações).
+        val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
+            ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
+        animacaoAbas = abas
+        tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
+        val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
+        val connectionPanel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
+        card.addView(panel); card.addView(connectionPanel)
+        card.addView(tarefasPanel,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels*0.72f).toInt().coerceAtLeast((360*resources.displayMetrics.density).toInt())))
+        val logo = LogoWhatsAnimado(this)
+        conteudo.addView(logo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (90 * resources.displayMetrics.density).toInt()).apply {
+            topMargin = (20 * resources.displayMetrics.density).toInt(); bottomMargin = (12 * resources.displayMetrics.density).toInt()
+        })
+        fun showTab(index: Int) {
+            require(index in 0..4)
+            if (index == 4) { abrirRecebimentos(); return }
+            if (index == 3) { abrirEnvios(); return }
+            if (index == 2) { abrirListaPerfis(); return }
+            val paineis = listOf(panel,connectionPanel,tarefasPanel)
+            if (index == abaAtual && paineis[index].visibility == View.VISIBLE) return
+            abaAtual = index; tabConexoes = index == 1
+            panel.visibility = if (index == 0) View.VISIBLE else View.GONE
+            connectionPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
+            tarefasPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
+            if (index == 2 && telaTarefas == null) telaTarefas=com.wca.independente.tarefas.TelaTarefas(this,tarefasPanel,worker,
+                escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) }, localizacao={ acao,cb -> tratarLocalizacao(acao,cb) }, abrirPerfil={ id -> abrirEditorPerfil(id) })
+            val activePanel = paineis[index]
+            activePanel.alpha=0f;activePanel.translationY=8f*resources.displayMetrics.density
+            activePanel.animate().alpha(1f).translationY(0f).setDuration(220).start()
+            // A troca de aba passa pela animacao: a ativa ganha o fundo verde e o
+            // texto das outras volta ao cinza suavemente (ou na hora, sem animacao).
+            // Envios/Perfis/Recebimentos abrem por cima (janela): o destaque fica na
+            // ultima aba de painel usada, senao a fileira mostraria uma aba que nao esta
+            // na tela quando a janela fechar.
+            if (index in 0..2) abaPrincipal = index
+            abas.definirAtiva(abaPrincipal, repetir = false)
+            if (index == 1 && ::conexoes.isInitialized) conexoes.atualizar(false)
+        }
+        /** Toque numa aba: a fileira cai em dominó e a tela abre/marca a escolhida. */
+        fun toqueDaAba(index: Int) {
+            if (index in 0..4) abas.toque(index)
+            showTab(index)
+        }
+        selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
+        abas.definirAtiva(0)
+        // O toque anima a fileira em dominó; a troca de tela acontece no mesmo instante.
+        // Sempre por toqueDaAba: a fileira anima uma vez so e a aba marcada continua
+        // sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS abrem por cima).
+        installTab.setOnClickListener { toqueDaAba(0) }
+        connectTab.setOnClickListener { toqueDaAba(1) }
+        tasksTab.setOnClickListener { toqueDaAba(2) }
+        enviosTab.setOnClickListener { toqueDaAba(3) }
+        receiverTab.setOnClickListener { toqueDaAba(4) }
+        fun line(text: String, size: Float, color: Int): TextView = TextView(this).apply {
+            this.text = IdiomaWca.t(this@MainActivity, text); textSize = size; setTextColor(color)
+            val d = resources.displayMetrics.density
+            setPadding(0, 0, 0, (12*d).toInt())
+            panel.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("armazenamento_externo", false)) {
+            line("Existe uma instalação externa selecionada. Os arquivos não serão apagados.", 14f, 0xffd3eeee.toInt())
+            Button(this).apply { text = IdiomaWca.t(this@MainActivity, "VOLTAR À PASTA INTERNA"); setOnClickListener { voltarPastaInterna() }; panel.addView(this) }
+        }
+        status = line("Verificando arquivos locais…", 14f, 0xffd3eeee.toInt())
+        install = Button(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "INSTALAR API")
+            setOnClickListener { startPreparation() }
+            panel.addView(this)
+        }
+        apiStatus = line("Verificando processo local…", 14f, 0xffd3eeee.toInt())
+        startApi = Button(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "INICIAR API")
+            setOnClickListener { iniciarApi() }
+            panel.addView(this)
+        }
+        primeiroStatus = line("", 14f, 0xff8aabb3.toInt()).apply { visibility = View.GONE }
+        val d = resources.displayMetrics.density
+        primeiroCampo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        primeiroCampo.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "NÚMERO DO TELEFONE"); textSize = 11f; letterSpacing = .18f
+            setTextColor(0xff78939f.toInt()); setPadding(0, (12*d).toInt(), 0, (7*d).toInt())
+        })
+        val caixaNumero = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((14*d).toInt(), 0, (10*d).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 10*d; setColor(0xff050c12.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff1d5064.toInt()) }
+        }
+        val hashtag = TextView(this).apply { text = "#"; textSize = 18f; setTextColor(0xff607d89.toInt()); setPadding(0, 0, (12*d).toInt(), 0) }
+        caixaNumero.addView(hashtag)
+        primeiroNumero = android.widget.EditText(this).apply {
+            hint = IdiomaWca.t(this@MainActivity, "5581XXXXXXXX"); inputType = android.text.InputType.TYPE_CLASS_PHONE; setSingleLine()
+            textSize = 16f; setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
+            background = null; setPadding(0, (13*d).toInt(), 0, (13*d).toInt())
+            filters = arrayOf(android.text.InputFilter.LengthFilter(18))
+            onFocusChangeListener = View.OnFocusChangeListener { _, focused ->
+                caixaNumero.background = GradientDrawable().apply { cornerRadius = 10*d; setColor(if (focused) 0xff09212c.toInt() else 0xff050c12.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), if (focused) 0xff0f9dcb.toInt() else 0xff1d5064.toInt()) }
+                hashtag.setTextColor(if (focused) 0xff0f9dcb.toInt() else 0xff607d89.toInt())
+            }
+        }
+        caixaNumero.addView(primeiroNumero, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        primeiroCampo.addView(caixaNumero)
+        primeiroNomeGrupo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        primeiroNomeGrupo.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "NOME DA SESSÃO (OPCIONAL)"); textSize = 11f; letterSpacing = .12f
+            setTextColor(0xff78939f.toInt()); setPadding(0, (14*d).toInt(), 0, (7*d).toInt())
+        })
+        val caixaNome = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((14*d).toInt(), 0, (10*d).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 10*d; setColor(0xff050c12.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff1d5064.toInt()) }
+        }
+        caixaNome.addView(TextView(this).apply { text = "•"; textSize = 18f; setTextColor(0xff81ac84.toInt()); setPadding(0, 0, (12*d).toInt(), 0) })
+        primeiroNome = android.widget.EditText(this).apply {
+            hint = IdiomaWca.t(this@MainActivity, "Opcional"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            textSize = 16f; setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
+            background = null; setPadding(0, (13*d).toInt(), 0, (13*d).toInt()); filters = arrayOf(android.text.InputFilter.LengthFilter(80))
+        }
+        caixaNome.addView(primeiroNome, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        caixaNome.addView(TextView(this).apply {
+            text = "?"; contentDescription = IdiomaWca.t(this@MainActivity, "Ajuda sobre o nome da sessão"); textSize = 15f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xffb5fb2a.toInt()); setPadding((10*d).toInt(), (8*d).toInt(), (10*d).toInt(), (8*d).toInt())
+            setOnClickListener { DialogoWca.Builder(this@MainActivity).setTitle("Nome da sessão")
+                .setMessage("Nome que o WhatsApp pode exibir em aparelhos conectados. Se deixar vazio, será usado WhatsConnectApi - Tasker.")
+                .setPositiveButton("ENTENDI", null).show() }
+        })
+        primeiroNomeGrupo.addView(caixaNome)
+        val erroNomeSessao = TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "Nome inválido. Evite aspas, barras e cifrão.")
+            textSize = 13f; setTextColor(if (TemaWca.paleta(this@MainActivity).claro) 0xffaa141e.toInt() else 0xffff7070.toInt()); visibility = View.GONE
+            setPadding(0, (4*d).toInt(), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        primeiroNomeGrupo.addView(erroNomeSessao)
+        primeiroNome.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { erroNomeSessao.visibility = View.GONE }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        primeiroCampo.addView(primeiroNomeGrupo); panel.addView(primeiroCampo)
+        primeiroBotao = Button(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "INSTALAR AGORA"); visibility = View.GONE; setOnClickListener {
+                val phone = primeiroNumero.text.toString().filter { it.isDigit() }
+                if (podeInstalarPrimeira() && phone.length in 12..13) {
+                    val nome = primeiroNome.text.toString().trim()
+                    if (!ApiLocal.nomeSessaoValido(nome)) {
+                        erroNomeSessao.visibility = View.VISIBLE; return@setOnClickListener
+                    }
+                    primeiroBotao.isEnabled = false
+                    conexoes.iniciarPrimeiraConexao(phone, nome, { podeInstalarPrimeira() }) { texto -> primeiroStatus.visibility = View.VISIBLE; primeiroStatus.text = texto }
+                }
+            }; panel.addView(this)
+        }
+        resumoInstalacao = CartaoEstadoInstalacao(this).apply { visibility = View.GONE }
+        panel.addView(resumoInstalacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
+        primeiroNumero.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { atualizarPrimeiraTela() }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        conexoes = Conexoes(this, connectionPanel, worker, avatarWorker, { devices -> atualizarResumoDispositivos(devices) }) { trocarAba?.invoke(true) }
+        premium.render()
+        permissionSection = LayoutEspacado(this).apply {
+            orientation = LinearLayout.VERTICAL
+            panel.addView(this)
+        }
+        runCatching { ControleLicenca.agendar(applicationContext) }
+        Notificacoes.preparar(this)
+        Notificacoes.manager(this).cancel(1001) // Remove aviso pontual de versões anteriores.
+        atualizarPermissoes()
+        overlay = FrameLayout(this)
+        overlay.addView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+        val configDensity = resources.displayMetrics.density
+        val configApp = android.widget.ImageView(this).apply {
+            setImageResource(com.wca.independente.R.drawable.ic_ajustes_wca)
+            setColorFilter(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+            setPadding((12*configDensity).toInt(), (12*configDensity).toInt(), (12*configDensity).toInt(), (12*configDensity).toInt())
+            background = GradientDrawable().apply { cornerRadius=12*configDensity; setColor(0xff0b2028.toInt()); setStroke((1*configDensity).toInt().coerceAtLeast(1), 0xff416b59.toInt()) }
+            contentDescription = IdiomaWca.t(this@MainActivity, "Configurações do aplicativo")
+            isClickable = true; isFocusable = true; setOnClickListener { ConfiguracoesApp.abrir(this@MainActivity) }
+        }
+        val configParams = FrameLayout.LayoutParams((48*configDensity).toInt(), (48*configDensity).toInt(), android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin=(6*configDensity).toInt(); marginEnd=(16*configDensity).toInt() }
+        overlay.addView(configApp, configParams)
+        overlay.setOnApplyWindowInsetsListener { _, insets ->
+            configParams.topMargin = insets.systemWindowInsetTop + (6*configDensity).toInt()
+            configApp.layoutParams = configParams
+            insets
+        }
+        val footer = TextView(this).apply {
+            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 17.1f
+            setTextColor(0xffb5fb2a.toInt()); letterSpacing = .09f; setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
+        footerParams.bottomMargin = (15 * resources.displayMetrics.density).toInt(); overlay.addView(footer, footerParams)
+        avisos = Avisos(this, overlay) { visivel ->
+            if (visivel != avisoPublicoVisivel) {
+                val delta = (120 * resources.displayMetrics.density).toInt() * if (visivel) 1 else -1
+                avisoPublicoVisivel = visivel
+                root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, (root.paddingBottom + delta).coerceAtLeast(0))
+            }
+        }
+        setContentView(overlay)
+        TemaWca.instalarEm(overlay)
+        worker.execute {
+            val pronto = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
+            val api = ApiLocal.status(applicationContext)
+            ui {
+                atualizarInstalacao(pronto)
+                setApiStatus(api)
+                val pausado = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
+                if (pronto && !pausado && !api.startsWith("API ONLINE")) iniciarApi()
+                else if (pronto && !pausado) { runCatching { ServicoApi.iniciar(this) }; getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_ligado", true).apply() }
+                if (pausado) apiStatus.text = IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
+            }
+        }
+        timer.postDelayed(poll, 5000)
+    }
+    private fun fundoAba(ativa: Boolean): GradientDrawable = GradientDrawable().apply {
+        cornerRadius = 9f * resources.displayMetrics.density
+        setColor(if (ativa) 0xff182a1a.toInt() else 0xff08121c.toInt())
+        setStroke((2f * resources.displayMetrics.density).toInt().coerceAtLeast(2), if(ativa) TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()) else if(TemaWca.selecionado(this@MainActivity)=="padrao") 0xff4e8a98.toInt() else TemaWca.paleta(this@MainActivity).borda)
+    }
+    private fun elementoInterativo(view: View, x: Float, y: Float): Boolean {
+        if (view.visibility != View.VISIBLE) return false
+        val pos = IntArray(2); view.getLocationOnScreen(pos)
+        if (x < pos[0] || y < pos[1] || x > pos[0] + view.width || y > pos[1] + view.height) return false
+        if (view is Button || view is android.widget.EditText || view is android.widget.Spinner || view is android.webkit.WebView) return true
+        if (view is ViewGroup) for (i in view.childCount-1 downTo 0) if (elementoInterativo(view.getChildAt(i), x, y)) return true
+        return false
+    }
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                swipeX = event.rawX; swipeY = event.rawY
+                swipeAtivo = !elementoInterativo(window.decorView, swipeX, swipeY)
+            }
+            MotionEvent.ACTION_MOVE -> if (swipeAtivo) {
+                val dx = event.rawX - swipeX; val dy = event.rawY - swipeY
+                val density = resources.displayMetrics.density
+                if (kotlin.math.abs(dy) > 60*density && kotlin.math.abs(dy) > kotlin.math.abs(dx)) swipeAtivo = false
+                else if (kotlin.math.abs(dx) >= 115*density && kotlin.math.abs(dx) > kotlin.math.abs(dy)*1.3f) {
+                    swipeAtivo = false
+                    if (dx < 0 && abaAtual < 3) selecionarAba?.invoke(abaAtual+1)
+                    else if (dx > 0 && abaAtual > 0) selecionarAba?.invoke(abaAtual-1)
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> swipeAtivo = false
+            MotionEvent.ACTION_POINTER_DOWN -> swipeAtivo = false
+        }
+        return super.dispatchTouchEvent(event)
+    }
+    private fun iniciarAviso() {
+        avisoTimer.removeCallbacks(cicloAviso)
+        if (apiOnlineReported && telaVisivel && !verificacaoConexaoEmAndamento) avisoTimer.post(cicloAviso)
+    }
+    private fun pararAviso() {
+        geracaoAviso++
+        avisoTimer.removeCallbacks(cicloAviso)
+        if (::resumoInstalacao.isInitialized) resumoInstalacao.verificando(false)
+        avisoAtivo?.let { it.animate().cancel(); overlay.removeView(it) }; avisoAtivo = null
+    }
+    private fun mostrarAvisoOnline(whatsapp: String) {
+        if (!::overlay.isInitialized) return
+        avisoAtivo?.let { it.animate().cancel(); overlay.removeView(it) }
+        val d = resources.displayMetrics.density
+        val aviso = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((12*d).toInt(), (10*d).toInt(), (14*d).toInt(), (10*d).toInt())
+            background = GradientDrawable().apply { cornerRadius = 12*d; setColor(0xff0d1825.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff285064.toInt()) }
+            elevation = 8*d
+        }
+        val dot = View(this).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xff25d366.toInt()) }
+            layoutParams = LinearLayout.LayoutParams((10*d).toInt(), (10*d).toInt()).apply { marginEnd = (10*d).toInt() }
+        }
+        val words = TextView(this).apply {
+            text = "API ${IdiomaWca.t(this@MainActivity, "ONLINE")}\nWHATSAPP: ${IdiomaWca.t(this@MainActivity, whatsapp)}"; maxWidth = (resources.displayMetrics.widthPixels - 145*d).toInt().coerceAtLeast((100*d).toInt()); textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        aviso.addView(dot); aviso.addView(words)
+        val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.START)
+        params.topMargin = (overlay.rootWindowInsets?.systemWindowInsetTop ?: 0) + (6*d).toInt(); params.marginStart = (16*d).toInt(); overlay.addView(aviso, params); avisoAtivo = aviso
+        aviso.alpha = 0f; aviso.translationX = -120*d
+        aviso.animate().alpha(1f).translationX(0f).setDuration(800).start()
+        aviso.postDelayed({ if (avisoAtivo === aviso) aviso.animate().alpha(0f).translationX(-120*d).setDuration(800).withEndAction { if (avisoAtivo === aviso) { overlay.removeView(aviso); avisoAtivo = null } }.start() }, 3000)
+    }
+    private fun voltarPastaInterna() {
+        DialogoWca.Builder(this).setTitle("Voltar à pasta interna?")
+            .setMessage("A API será parada e a instalação interna anterior voltará a ser selecionada. As sessões da pasta externa não serão movidas nem apagadas. Reabra o aplicativo após a alteração.")
+            .setNegativeButton("CANCELAR", null).setPositiveButton("VOLTAR") { _, _ ->
+                stopService(Intent(this, ServicoApi::class.java))
+                install.isEnabled = false; startApi.isEnabled = false
+                worker.execute {
+                    val stopped = runCatching { ApiLocal.pararParaTroca() }.getOrDefault(false)
+                    val ok = stopped && getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("armazenamento_externo", false).remove("prepared_release_id").commit()
+                    ui {
+                        install.isEnabled = true; startApi.isEnabled = true
+                        status.text = if (ok) "Pasta interna selecionada. Reabra o aplicativo; nenhum arquivo foi apagado." else "Não foi possível alterar a pasta. Nenhum arquivo foi apagado."
+                        apiStatus.text = IdiomaWca.t(this@MainActivity, "API parada.")
+                    }
+                }
+            }.show()
+    }
+    private fun todasPermissoes(): Boolean {
+        val storage = if (Build.VERSION.SDK_INT >= 30) android.os.Environment.isExternalStorageManager() else checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        return checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED && Notificacoes.ativadas(this) &&
+            getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) && storage
+    }
+    private fun podeInstalarPrimeira(): Boolean = apiOnlineReported && primeiraListaVazia && todasPermissoes() &&
+        !RegistroDispositivos.temRegistros(applicationContext) &&
+        (installed("com.whatsapp") || installed("com.whatsapp.w4b")) && ControleLicenca.motivo(applicationContext) == null
+    private fun conexoesEmAndamento() = ::conexoes.isInitialized && conexoes.ocupado()
+    private fun atualizarPrimeiraTela() {
+        if (!::primeiroNumero.isInitialized || !::primeiroBotao.isInitialized) return
+        val available = podeInstalarPrimeira()
+        val phoneValid = primeiroNumero.text.toString().count { it.isDigit() } in 12..13
+        primeiroCampo.visibility = if (primeiraListaVazia) View.VISIBLE else View.GONE
+        // O aviso de primeira instalação não deve reaparecer para sessões já registradas.
+        val temSessaoSalva = RegistroDispositivos.temRegistros(applicationContext)
+        primeiroStatus.visibility = if (!temSessaoSalva && (conexoesEmAndamento() || primeiraListaFalhou || (primeiraListaVazia && !available))) View.VISIBLE else View.GONE
+        if (!conexoesEmAndamento()) primeiroStatus.text = when {
+            !apiOnlineReported -> "Aguardando a API ficar online."
+            primeiraListaFalhou -> "Não foi possível verificar as conexões. Tentaremos novamente."
+            !primeiraListaVazia -> ""
+            !todasPermissoes() -> "Conceda as permissões necessárias para continuar."
+            !(installed("com.whatsapp") || installed("com.whatsapp.w4b")) -> "Instale o WhatsApp ou WhatsApp Business para continuar."
+            else -> "Confira a licença para continuar."
+        }
+        primeiroNumero.isEnabled = available && !conexoesEmAndamento()
+        primeiroNomeGrupo.visibility = if (available && phoneValid) View.VISIBLE else View.GONE
+        primeiroNome.isEnabled = available && !conexoesEmAndamento()
+        primeiroBotao.visibility = if (available && phoneValid) View.VISIBLE else View.GONE
+        primeiroBotao.isEnabled = available && phoneValid && (!::conexoes.isInitialized || !conexoes.ocupado())
+    }
+    private fun atualizarResumoDispositivos(devices: org.json.JSONArray) {
+        listaVerificada = true; dispositivosNaApi = devices.length() > 0
+        situacaoResumo = RegistroDispositivos.situacaoPrincipal(applicationContext, devices)
+        if (::premium.isInitialized) premium.atualizarPrincipalSeNecessario()
+        atualizarResumo()
+        if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+    }
+    private fun atualizarResumo() {
+        if (!::resumoInstalacao.isInitialized || !::install.isInitialized) return
+        val saved = RegistroDispositivos.temRegistros(applicationContext)
+        val show = install.visibility == View.GONE && (saved || (listaVerificada && dispositivosNaApi))
+        resumoInstalacao.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) { resumoInstalacao.ocultar(); return }
+        val api = when { progressoReinicio != null -> "Reiniciando"; apiOnlineReported -> "Online"; else -> "Indisponível" }
+        val phone = RegistroDispositivos.telefonePrincipal(applicationContext)
+        val state = if (apiOnlineReported && listaVerificada) situacaoResumo else "NÃO VERIFICADO"
+        resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && progressoReinicio == null)
+    }
+    private fun atualizarInstalacao(pronto: Boolean) {
+        status.visibility = View.GONE
+        install.visibility = if (pronto) View.GONE else View.VISIBLE
+        if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
+        atualizarResumo()
+    }
+    private fun abrirMenu() {
+        val paused = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
+        MenuWca.abrir(this, paused, mapOf(
+            "support" to { abrirSuporte() },
+            "settings" to { editarConfiguracao() },
+            "verify" to { confirmarVerificacaoPremium() },
+            "review" to { Avaliacoes(this, worker).abrir() },
+            "reinstall" to { confirmarReinstalacaoApi() },
+            "toggle" to { if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) iniciarApi() else confirmarDesabilitar() },
+            "restart" to { confirmarReinicio() },
+            "premium" to { solicitarPremium() }
+        ))
+    }
+    private fun abrirSuporte() {
+        DialogoWca.Builder(this).setTitle("Suporte técnico")
+            .setMessage("Escolha como falar com o atendente.")
+            .setNegativeButton("TELEGRAM") { _, _ -> openSettings(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/Andredye"))) }
+            .setPositiveButton("WHATSAPP") { _, _ -> openSettings(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/5581997573129"))) }.show()
+    }
+    private fun confirmarVerificacaoPremium() {
+        DialogoWca.Builder(this).setTitle("Verificar Premium?")
+            .setMessage("O número principal será consultado no servidor de assinaturas. Se a resposta for inconclusiva, sua licença atual será preservada.")
+            .setNegativeButton("CANCELAR", null).setPositiveButton("VERIFICAR") { _, _ ->
+                val progress = ProgressoReinicio(this, "VERIFICANDO ASSINATURA", "Iniciando consulta…"); progress.mostrar()
+                worker.execute {
+                    ControleLicenca.registrarTentativa(applicationContext)
+                    val resultado = runCatching { PremiumOnline.verificar(applicationContext) { etapa -> ui { progress.etapa(etapa) } } }
+                    ui { progress.etapa("Aplicando o estado da assinatura…") }
+                    val bloqueio = ControleLicenca.aplicar(applicationContext)
+                    ui {
+                        progress.fechar()
+                        premium.render()
+                        if (bloqueio != null) setApiStatus("API OFFLINE — $bloqueio")
+                        ResultadoPremium.mostrar(this, resultado.getOrNull(), resultado.exceptionOrNull()?.let { "Não foi possível verificar. Sua licença foi preservada. ${it.message.orEmpty()}" })
+                    }
+                }
+            }.show()
+    }
+    private fun solicitarPremium() {
+        val phone = RegistroDispositivos.telefonePrincipal(applicationContext)
+        if (phone.length !in 10..15) { DialogoWca.Builder(this).setMessage("Conecte primeiro um número principal.").setPositiveButton("OK", null).show(); return }
+        RenovacaoPremium(this, phone) { data, cancelado ->
+            if (::pedidoPremiumHome.isInitialized) {
+                if (cancelado) pedidoPremiumHome.cancelamentoConfirmado()
+                else if (data != null) pedidoPremiumHome.recebeuPedido(data)
+                else pedidoPremiumHome.atualizar(true)
+            }
+        }.abrir()
+    }
+    private fun confirmarReinstalacaoApi() {
+        DialogoWca.Builder(this).setTitle("Reinstalar API?")
+            .setMessage("Os binários serão baixados e verificados novamente. A configuração e as sessões serão preservadas. A API será reiniciada após a instalação.")
+            .setNegativeButton("NÃO", null).setPositiveButton("SIM") { _, _ ->
+                install.isEnabled = false; startApi.isEnabled = false; status.visibility = View.VISIBLE; status.text = IdiomaWca.t(this@MainActivity, "Reinstalando API…")
+                worker.execute {
+                    try {
+                        Preparacao.preparar(applicationContext, reinstalar = true) { update -> ui { status.text = update } }
+                        getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
+                        ui { runCatching { ServicoApi.iniciar(this) } }
+                        val result = ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } }
+                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result").setPositiveButton("OK", null).show() }
+                    } catch (e: Exception) { ui { status.visibility = View.VISIBLE; status.text = "Não foi possível reinstalar: ${e.message.orEmpty()}" } }
+                    finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
+                }
+            }.show()
+    }
+    private fun confirmarDesabilitar() {
+        DialogoWca.Builder(this).setTitle("Desabilitar WCA?")
+            .setMessage("A API e seu monitor serão parados. Suas conexões e configurações serão preservadas; você poderá habilitar novamente pelo menu.")
+            .setNegativeButton("NÃO", null).setPositiveButton("SIM") { _, _ ->
+                val prefs = getSharedPreferences("api_local", MODE_PRIVATE)
+                if (!prefs.edit().putBoolean("wca_pausado", true).putBoolean("wca_ligado", false).commit()) { apiStatus.text = IdiomaWca.t(this@MainActivity, "Não foi possível desabilitar o WCA."); return@setPositiveButton }
+                stopService(Intent(this, ServicoApi::class.java))
+                worker.execute {
+                    val stopped = runCatching { ApiLocal.pararParaTroca() }.getOrDefault(false)
+                    ui { setApiStatus(if (stopped) "WCA desabilitado." else "Não foi possível parar a API.") }
+                }
+            }.show()
+    }
+    private fun editarConfiguracao() {
+        ConfiguracoesApi(this, worker) { report ->
+            if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false))
+                "A API está desabilitada; habilite-a para aplicar as configurações."
+            else {
+                val result = runCatching { ApiLocal.reiniciar(applicationContext, report) }
+                    .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
+                ui { setApiStatus(result); if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true) }
+                result
+            }
+        }.abrir()
+    }
+    private fun startPreparation() {
+        install.isEnabled = false; startApi.isEnabled = false
+        status.visibility = View.VISIBLE; status.text = IdiomaWca.t(this@MainActivity, "Instalando API…")
+        worker.execute {
+            try {
+                val message = Preparacao.preparar(applicationContext) { update -> ui { status.text = update } }
+                ui { atualizarInstalacao(true) }
+                ui { runCatching { ServicoApi.iniciar(this) } }
+                val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
+                catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+                ui { setApiStatus(api) }
+            } catch (e: Exception) {
+                ui { status.visibility = View.VISIBLE; status.text = "Não foi possível instalar: ${e.message ?: "erro inesperado"}." }
+            } finally { ui { install.isEnabled = true; startApi.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) } }
+        }
+    }
+    private fun iniciarApi() {
+        if (!getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).putBoolean("wca_ligado", true).commit()) { apiStatus.text = IdiomaWca.t(this@MainActivity, "Não foi possível habilitar o WCA."); return }
+        startApi.isEnabled = false; install.isEnabled = false
+        runCatching { ServicoApi.iniciar(this) }.onFailure { apiStatus.text = IdiomaWca.t(this@MainActivity, "Não foi possível iniciar o monitor em primeiro plano.") }
+        apiStatus.text = IdiomaWca.t(this@MainActivity, "Tentando iniciar a API…")
+        worker.execute {
+            val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
+            catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+            ui { setApiStatus(api); startApi.isEnabled = true; install.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) }
+        }
+    }
+    private fun confirmarReinicio() {
+        DialogoWca.Builder(this).setTitle("Reiniciar API?")
+            .setMessage("A API será reiniciada para aplicar a configuração. Suas sessões e arquivos serão preservados.")
+            .setNegativeButton("CANCELAR", null).setPositiveButton("REINICIAR") { _, _ ->
+                if (progressoReinicio != null) return@setPositiveButton
+                if (!getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).putBoolean("wca_ligado", true).commit()) {
+                    DialogoWca.Builder(this).setTitle("Não foi possível reiniciar").setMessage("Não foi possível habilitar o WCA.").setPositiveButton("FECHAR", null).show(); return@setPositiveButton
+                }
+                val progress = ProgressoReinicio(this); progressoReinicio = progress; progress.mostrar()
+                install.isEnabled = false; startApi.isEnabled = false
+                setApiStatus("API INICIANDO — reiniciando…")
+                worker.execute {
+                    val message = try { ApiLocal.reiniciar(applicationContext) { update -> ui { if (progressoReinicio === progress) progress.etapa(update) } } }
+                    catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+                    ui {
+                        if (progressoReinicio === progress) { progress.fechar(); progressoReinicio = null }
+                        setApiStatus(message); install.isEnabled = true; startApi.isEnabled = true
+                        if (message.startsWith("API ONLINE")) {
+                            runCatching { ServicoApi.iniciar(this) }
+                            if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true)
+                        } else {
+                            DialogoWca.Builder(this).setTitle("Não foi possível reiniciar").setMessage(message).setPositiveButton("FECHAR", null).show()
+                        }
+                        timer.removeCallbacks(poll); timer.post(poll)
+                    }
+                }
+            }.show()
+    }
+    private fun setApiStatus(message: String) {
+        val online = message.startsWith("API ONLINE")
+        apiStatus.text = if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) "WCA desabilitado." else if (online) "" else message
+        apiStatus.visibility = if (online) View.GONE else View.VISIBLE
+        val justOnline = online && !apiOnlineReported
+        val justOffline = !online && apiOnlineReported
+        apiOnlineReported = online
+        if (::startApi.isInitialized) startApi.visibility = if (online || install.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        if (justOnline) { iniciarAviso(); timer.removeCallbacks(poll); timer.post(poll) }
+        if (justOffline) { primeiraListaVazia = false; listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarPrimeiraTela() }
+        atualizarResumo()
+        if (justOffline && ::overlay.isInitialized) pararAviso()
+        if (justOffline && ::conexoes.isInitialized) conexoes.exibirIndisponivel(ControleLicenca.motivo(applicationContext))
+        if (justOnline && ::conexoes.isInitialized) { conexoes.atualizar(true); if (::premium.isInitialized) premium.atualizarAvatarAposConexao() }
+    }
+    private fun shortcut(label: String, description: String, action: () -> Unit) {
+        val density = resources.displayMetrics.density
+        permissionSection.addView(TextView(this).apply {
+            text = description; textSize = 14f; setTextColor(0xffd3eeee.toInt())
+            setPadding(0, (6*density).toInt(), 0, (4*density).toInt())
+        })
+        permissionSection.addView(Button(this).apply { text = label; setOnClickListener { action() } })
+    }
+    private fun openSettings(intent: Intent) {
+        runCatching { startActivity(intent) }.onFailure {
+            runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+                .onFailure { status.text = IdiomaWca.t(this@MainActivity, "Não foi possível abrir as configurações do Android.") }
+        }
+    }
+    private fun atualizarPermissoes() {
+        permissionSection.removeAllViews()
+        val missingInternet = checkSelfPermission(Manifest.permission.INTERNET) != PackageManager.PERMISSION_GRANTED
+        val notificationsMissing = !Notificacoes.ativadas(this)
+        val power = getSystemService(PowerManager::class.java)
+        val batteryRestricted = !power.isIgnoringBatteryOptimizations(packageName)
+        val storageMissing = if (Build.VERSION.SDK_INT >= 30) !android.os.Environment.isExternalStorageManager() else checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        // Só aparece quando algum perfil usa "obter a localização atual"; sem isso o aviso seria ruído.
+        val localizacaoMissing = LocalizacaoDispositivo.usadaEmAlgumPerfil(this) && (!LocalizacaoDispositivo.permitida(this) || !LocalizacaoDispositivo.ligada(this))
+        // Só aparece quando alguma tarefa mexe nas fotos da agenda (029/030).
+        val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
+        atualizarPrimeiraTela()
+        if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing && !localizacaoMissing && !agendaMissing) return
+        permissionSection.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xffb5fb2a.toInt()); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
+        })
+        if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
+            openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        if (notificationsMissing) shortcut("ATIVAR NOTIFICAÇÕES", "Permite receber o aviso quando a API responder.") {
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                (!getPreferences(MODE_PRIVATE).getBoolean("notification_requested", false) || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("notification_requested", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationPermissionRequest)
+            } else {
+                openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+        }
+        if (batteryRestricted) shortcut("AJUSTAR BATERIA", "Pode ajudar a reduzir interrupções. O Android ainda pode encerrar o processo; esta opção pode aumentar o consumo de bateria.") {
+            openSettings(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }
+        if (localizacaoMissing) shortcut("ATIVAR LOCALIZAÇÃO", "Um perfil envia a localização atual; o Android precisa da permissão e da localização do aparelho ligadas.") {
+            if (!LocalizacaoDispositivo.permitida(this)) {
+                pedirLocalizacao { if (!LocalizacaoDispositivo.ligada(this)) openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            } else openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }
+        if (agendaMissing) shortcut("PERMITIR ACESSO AOS CONTATOS", "Uma tarefa atualiza as fotos de perfil do WhatsApp na agenda do aparelho. O Android precisa de permissão para ler e alterar os contatos.") {
+            pedirAgenda()
+        }
+        // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
+        // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
+        pedirAgendaInicial()
+        if (storageMissing) shortcut("PERMITIR LEITURA DA LICENÇA", "Necessário para acompanhar automaticamente o arquivo de licença compartilhado da Central.") {
+            DialogoWca.Builder(this).setTitle("Acesso a arquivos")
+                .setMessage("Para acompanhar automaticamente o arquivo .mode-system.log criado pela Central, o Android pode solicitar acesso a todos os arquivos. O WCA usará esse acesso para ler o estado da licença; ele não modificará o arquivo da Central. Você pode não conceder, mas nesse caso o estado compartilhado pode não ser detectado.")
+                .setNegativeButton("AGORA NÃO", null).setPositiveButton("CONTINUAR") { _, _ ->
+                    if (Build.VERSION.SDK_INT >= 30) openSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                    else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 101)
+                }.show()
+        }
+    }
+    override fun onResume() {
+        super.onResume()
+        telaVisivel = true
+        if (restaurarRecebimentos) { restaurarRecebimentos = false; abrirRecebimentos() }
+        else telaRecebimentos?.ativar(true)
+        if (dialogoEnvios?.isShowing == true) telaEnvios?.atualizar()
+        if (::avisos.isInitialized) avisos.iniciar()
+        timer.removeCallbacks(poll); timer.post(poll)
+        if (apiOnlineReported) iniciarAviso()
+        if (::permissionSection.isInitialized) atualizarPermissoes()
+        if (::infoAparelho.isInitialized) infoAparelho.atualizar()
+        if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
+        if (::premium.isInitialized) premium.atualizarAutomatico()
+        // Voltou para a tela: as abas passam o dominó de novo, da direita para a esquerda.
+        animacaoAbas?.repousar()
+        animacaoAbas?.onda(daDireita = true)
+        if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+    }
+    private fun abrirRecebimentos() {
+        if (dialogoReceiver?.isShowing == true || isFinishing || isDestroyed) return
+        val dialog = DialogoAnimado(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val density = resources.displayMetrics.density
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
+        bar.addView(TextView(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA"); textSize = 18f; setTextColor(0xffb5fb2a.toInt()); setTypeface(null, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xffff9393.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Limpar histórico de recebimentos")
+            isClickable = true; isFocusable = true
+            setOnClickListener {
+                DialogoWca.Builder(this@MainActivity).setTitle("Limpar histórico?")
+                    .setMessage("Todos os eventos e miniaturas do histórico de recebimentos serão apagados. Essa ação não apaga mensagens do WhatsApp nem afeta suas conexões.")
+                    .setNegativeButton("CANCELAR", null)
+                    .setPositiveButton("LIMPAR") { _, _ ->
+                        worker.execute {
+                            val result = runCatching { com.wca.independente.receiver.HistoricoReceiver.limpar(applicationContext) }
+                            runOnUiThread {
+                                if (!isFinishing && !isDestroyed) {
+                                    if (result.isSuccess) telaRecebimentos?.atualizarAgora()
+                                    else DialogoWca.Builder(this@MainActivity).setTitle("Não foi possível limpar").setMessage("O histórico não pôde ser apagado. Tente novamente.").setPositiveButton("OK", null).show()
+                                }
+                            }
+                        }
+                    }.show()
+            }
+        }, LinearLayout.LayoutParams((64*density).toInt(), (48*density).toInt()))
+        bar.addView(TextView(this).apply {
+            text = "×"; textSize = 30f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xff65cee0.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Fechar recebimentos")
+            isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams((48*density).toInt(), (48*density).toInt()))
+        root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val body = FrameLayout(this)
+        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val tela = com.wca.independente.receiver.TelaReceiver(this, body, worker)
+        val moldura = BordaDialogo(this)
+        moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        dialog.setContentView(moldura)
+        dialog.setOnDismissListener { tela.encerrar(); if (dialogoReceiver === dialog) { dialogoReceiver = null; telaRecebimentos = null } }
+        dialogoReceiver = dialog; telaRecebimentos = tela
+        dialog.show()
+        dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels*.99f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT) }
+        tela.ativar(true)
+    }
+
+    /**
+     * Voltar do sistema (botao ou gesto) com janelas modais: a janela mais nova fecha
+     * primeiro e o evento NUNCA sobe para a Activity, senao o app caia na aba principal
+     * em vez de voltar um passo. A janela monta o proprio listener em [janelaModal].
+     */
+    private var voltarEmAndamento = false
+    private fun tratarVoltarEmJanelas(): Boolean {
+        // O gesto entrega o voltar mais de uma vez (cancel + up, as vezes dois ups):
+        // sem esta trava, a primeira chamada fecha a camada de cima e a segunda ja
+        // fecha a janela inteira.
+        if (voltarEmAndamento) return true
+        voltarEmAndamento = true
+        timer.postDelayed({ voltarEmAndamento = false }, 600)
+        val editor = dialogoEditorPerfil
+        if (editor != null && editor.isShowing) {
+            telaTarefas?.voltar { editor.dismiss() } ?: editor.dismiss()
+            return true
+        }
+        val envios = dialogoEnvios
+        if (envios != null && envios.isShowing) {
+            val tela = telaEnvios
+            if (tela != null) tela.voltar { envios.dismiss() } else envios.dismiss()
+            return true
+        }
+        // Lista de perfis: nao tem camada interna, o voltar fecha a janela.
+        val perfis = dialogoListaPerfis
+        if (perfis != null && perfis.isShowing) {
+            // A lista de perfis nao tem camada interna: o voltar fecha a janela,
+            // mas a trava so vale se de fato fechamos alguma coisa.
+            perfis.dismiss();return true
+        }
+        voltarEmAndamento = false
+        return false
+    }
+    /** Instala o voltar na janela: o listener dela recebe o evento antes da Activity. */
+    private fun janelaModal(dialog: DialogoAnimado) {
+        dialog.setOnKeyListener { _, key, event ->
+            if (key != android.view.KeyEvent.KEYCODE_BACK) false
+            else {
+                if (event.action == android.view.KeyEvent.ACTION_UP && !dialog.isFechando()) tratarVoltarEmJanelas()
+                true
+            }
+        }
+    }
+    private fun abrirEnvios() {
+        if (dialogoEnvios != null || isFinishing || isDestroyed) return
+        val dialog = DialogoAnimado(this)
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val density = resources.displayMetrics.density
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
+        bar.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "ENVIOS"); textSize = 18f; setTextColor(0xffb5fb2a.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(TextView(this).apply {
+            text = "×"; textSize = 30f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xff65cee0.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Fechar envios")
+            isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams((48*density).toInt(), (48*density).toInt()))
+        root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val body = FrameLayout(this)
+        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val tela = com.wca.independente.tarefas.TelaEnvioAvulso(this, body, worker,
+            escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) }, localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },
+            agenda={ cb -> enviosEstavamAbertos=true; pedirAgenda(cb) })
+        val moldura = BordaDialogo(this)
+        moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        dialog.setContentView(moldura)
+        dialog.setOnDismissListener { tela.encerrar(); if (dialogoEnvios === dialog) { dialogoEnvios = null; telaEnvios = null } }
+        dialogoEnvios = dialog; telaEnvios = tela
+        dialog.show()
+        janelaModal(dialog)
+        dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels*.99f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT) }
+        tela.atualizar()
+    }
+
+    private fun abrirListaPerfis() {
+        if (dialogoListaPerfis?.isShowing == true || isFinishing || isDestroyed) return
+        val dialog=DialogoAnimado(this);dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val density=resources.displayMetrics.density
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
+        val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"PERFIS");textSize=16f;setTextColor(0xffb5fb2a.toInt()) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
+        bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
+        val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
+        val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
+            escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) },localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },abrirPerfil={ id -> abrirEditorPerfil(id) })
+        telaTarefas=tela
+        fechar.setOnClickListener { dialog.dismiss() }
+        val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
+        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null }
+        janelaModal(dialog)
+        dialogoListaPerfis=dialog;dialog.show()
+        dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),-1);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
+    }
+    private fun abrirEditorPerfil(id: String) {
+        if (dialogoEditorPerfil?.isShowing == true || isFinishing || isDestroyed) return
+        val dialog=DialogoAnimado(this);dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+        val density=resources.displayMetrics.density
+        val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
+        val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"EDITAR PERFIL");textSize=16f;setTextColor(0xffb5fb2a.toInt()) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
+        bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
+        val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f))
+        val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
+            escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) },localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },editorId=id,
+            fecharEditor={ _ -> dialog.dismiss() })
+        fechar.setOnClickListener { tela.voltar { dialog.dismiss() } }
+        val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
+        dialog.setOnDismissListener { tela.encerrar();if(dialogoEditorPerfil===dialog)dialogoEditorPerfil=null;telaTarefas?.atualizar() }
+        dialogoEditorPerfil=dialog;janelaModal(dialog);dialog.show()
+        dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),ViewGroup.LayoutParams.MATCH_PARENT);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
+    }
+    @Deprecated("Compatibilidade com o botão voltar do Android")
+    override fun onBackPressed() {
+        // Janela modal aberta (ENVIOS, editor de perfil): ela mesma trata o voltar;
+        // aqui so a rede de seguranca, para o evento nunca cair na aba principal.
+        if (tratarVoltarEmJanelas()) return
+        if (abaAtual == 2 && telaTarefas != null) telaTarefas?.voltar { selecionarAba?.invoke(0) }
+        super.onBackPressed()
+    }
+    /** Pedido de localização vindo do editor de tarefas: permissão, depois a tela do sistema. */
+    private fun tratarLocalizacao(acao: String, callback: (Boolean) -> Unit) {
+        if (acao == "pedir") pedirLocalizacao(callback)
+        else {
+            // Localização desligada no aparelho: o usuário decide na tela do sistema.
+            callback(runCatching { openSettings(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); false }.getOrDefault(false))
+        }
+    }
+    /** Permissao de contatos (029/030): pedida no aviso da tela ou pelo botao do editor. */
+    private var agendaCallback: ((Boolean) -> Unit)? = null
+    fun pedirAgenda(callback: ((Boolean) -> Unit)? = null) {
+        if (AgendaContatos.permitida(this)) { callback?.invoke(true); return }
+        if (agendaCallback != null) { callback?.invoke(false); return }
+        agendaCallback = callback
+        try { requestPermissions(arrayOf(AgendaContatos.PERMISSAO_LER, AgendaContatos.PERMISSAO_ESCREVER), AgendaContatos.PEDIDO_AGENDA) }
+        catch (_: Exception) { agendaCallback = null; callback?.invoke(false) }
+    }
+    /**
+     * Pede a permissao de contatos na abertura do app, uma vez por instalacao.
+     * Sem isso o usuario so descobria a permissao no meio de uma tarefa de agenda.
+     */
+    private fun pedirAgendaInicial() {
+        // O pedido e do usuario: a permissao de contatos aparece na abertura do app,
+        // junto com as outras, sem esperar uma tarefa de agenda ser criada.
+        if (AgendaContatos.permitida(this)) return
+        if (getPreferences(MODE_PRIVATE).getBoolean("agenda_pedida", false) &&
+            !shouldShowRequestPermissionRationale(AgendaContatos.PERMISSAO_LER)) return
+        getPreferences(MODE_PRIVATE).edit().putBoolean("agenda_pedida", true).apply()
+        pedirAgenda()
+    }
+    /** UM pedido por vez: o Android descarta o segundo enquanto o primeiro está aberto. */
+    private fun pedirLocalizacao(callback: (Boolean) -> Unit) {
+        if (LocalizacaoDispositivo.permitida(this)) { callback(true); return }
+        if (localizacaoCallback != null) { callback(false); return }
+        localizacaoCallback = callback
+        try { requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), LOCALIZACAO_REQUEST) }
+        catch (_: Exception) { localizacaoCallback = null; callback(false) }
+    }
+    /** Dialogs abertos ficam referenciados enquanto o seletor do sistema esta na frente,
+     *  senao a janela pode ser recriada e a tela do editor se perde ao voltar. */
+    private val telasVivas = ArrayList<Any>()
+
+    private fun escolherMidiaTarefa(tipo: String, callback: (List<Uri>) -> Unit) {
+        if (midiaTarefaCallback != null) { callback(emptyList()); return }
+        if (tipo !in setOf("image","audio","video","document")) { callback(emptyList()); return }
+        midiaTarefaCallback=callback
+        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if(tipo=="document") "application/pdf" else "$tipo/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),MIDIA_TAREFA_REQUEST) }
+        catch (_: Exception) { midiaTarefaCallback=null; callback(emptyList()) }
+    }
+
+    override fun onPause() { telaVisivel = false; telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
+    /** Volta do segundo plano: as abas passam o dominó de novo, da direita para a esquerda. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("recebimentos_abertos", dialogoReceiver?.isShowing == true || restaurarRecebimentos)
+        super.onSaveInstanceState(outState)
+    }
+    @Deprecated("Android permission callback")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 101) { atualizarPermissoes(); if (::premium.isInitialized) premium.atualizarAutomatico() }
+        if (requestCode == notificationPermissionRequest) {
+            atualizarPermissoes()
+        }
+        if (requestCode == AgendaContatos.PEDIDO_AGENDA) {
+            val ok = AgendaContatos.permitida(this)
+            agendaCallback?.invoke(ok); agendaCallback = null; atualizarPermissoes()
+            // A aba ENVIOS fica sabendo na hora: sem isso o botao ficava "morto" ate reabrir.
+            telaEnvios?.respostaPermissaoAgenda(ok)
+            // O sistema pode ter tirado a janela da frente para pedir a permissao.
+            if (ok && dialogoEnvios?.isShowing != true && enviosEstavamAbertos) abrirEnvios()
+            enviosEstavamAbertos = false
+        }
+        if (requestCode == LOCALIZACAO_REQUEST) {
+            val cb = localizacaoCallback; localizacaoCallback = null
+            cb?.invoke(LocalizacaoDispositivo.permitida(this))
+            if (::permissionSection.isInitialized) atualizarPermissoes()
+        }
+    }
+    @Deprecated("Android activity result")
+    fun escolherAudioPostal(callback: (Uri?) -> Unit) {
+        audioPostalCallback = callback
+        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), AUDIO_POSTAL_REQUEST) }
+        catch (e: Exception) { audioPostalCallback = null; callback(null) }
+    }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == MIDIA_TAREFA_REQUEST) { telasVivas.clear(); val cb=midiaTarefaCallback; midiaTarefaCallback=null; val uris=if(resultCode==Activity.RESULT_OK && data!=null) { val clip=data.clipData; if(clip!=null) (0 until minOf(clip.itemCount,31)).mapNotNull { clip.getItemAt(it).uri } else listOfNotNull(data.data) } else emptyList(); cb?.invoke(uris); return }
+        if (requestCode == AUDIO_POSTAL_REQUEST) { val cb = audioPostalCallback; audioPostalCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
+        if (resultCode == Activity.RESULT_OK) data?.data?.let {
+            if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
+        }
+    }
+    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
+}
