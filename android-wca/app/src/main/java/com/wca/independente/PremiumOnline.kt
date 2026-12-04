@@ -41,6 +41,9 @@ object PremiumOnline {
         val data = call("/?phone=$phone")
         check(RegistroDispositivos.telefonePrincipal(context) == phone) { "O número principal mudou durante a consulta. Verifique novamente." }
         val status = data.optString("status").lowercase()
+        // Assinatura confirmada ou vencida: o lembrete é recalculado na hora,
+        // para não sobrar aviso de uma data antiga.
+        runCatching { LembreteLicenca.aoRenovar(context.applicationContext) }
         if (status == "premium" || status == "expired") {
             val expiration = LocalDate.parse(data.getString("expiracao"))
             check(status != "expired" || expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
