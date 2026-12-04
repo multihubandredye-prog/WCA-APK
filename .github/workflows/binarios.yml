@@ -212,7 +212,12 @@ jobs:
             test -s "dist/$ARQ" || { echo "::error::Falta $ARQ"; exit 1; }
           done
           ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
-          gh release view "$TAG" >/dev/null 2>&1 && { echo "::error::A versão $TAG já existe."; exit 1; } || true
           printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' "$V" > dist/LEIA-ME.txt
-          gh release create "$TAG" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A tag já existe: atualiza os arquivos dela (o checksum é recalculado).
+            echo "A release $TAG já existe; atualizando os arquivos."
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --target main --latest=false --notes-file dist/LEIA-ME.txt
+          fi
           echo "Publicado: $TAG"
