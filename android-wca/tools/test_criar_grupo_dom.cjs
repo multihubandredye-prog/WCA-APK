@@ -1,5 +1,5 @@
 // Criar grupo / tornar administradores pela aba ENVIOS (dev163).
-// Roda: NODE_PATH=/tmp/pwshim/node_modules:/tmp/domtest/node_modules node tools/test_criar_grupo_dom.cjs
+// Roda: NODE_PATH=<pasta com jsdom>/node_modules node tools/test_criar_grupo_dom.cjs
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-avulsas.html','utf8');
 let enviado=null;

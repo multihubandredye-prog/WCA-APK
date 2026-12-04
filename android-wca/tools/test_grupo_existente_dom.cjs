@@ -1,5 +1,5 @@
 // Grupo existente na aba ENVIOS (dev164): foto, nome, anuncio e sair.
-// Roda: NODE_PATH=/tmp/pwshim/node_modules:/tmp/domtest/node_modules node tools/test_grupo_existente_dom.cjs
+// Roda: NODE_PATH=<pasta com jsdom>/node_modules node tools/test_grupo_existente_dom.cjs
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-avulsas.html','utf8');
 const GRUPO='120363000000000001@g.us', OUTRO='120363000000000002@g.us';
