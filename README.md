@@ -19,9 +19,10 @@ acompanhado de `SHA256SUMS.txt` para conferir o download.
 ## Instalar
 
 1. Baixe `WCA-<versão>.apk` em [Releases](../../releases) e confira o `SHA256SUMS.txt`.
-2. Desinstale a versão anterior **antes** de atualizar quando a release de binários
-   mudou (o app guarda os arquivos preparados por release): Configurações → Apps → WCA →
-   Desinstalar.
+2. Para atualizar o aplicativo, **instale por cima** (mesma assinatura e mesmo
+   `applicationId`): nada é perdido. Se a release de binários mudou, use **Reinstalar
+   API** no menu (⋮) — troca só os binários, com verificação, e mantém configuração,
+   sessões e licença. Desinstalar só é necessário se o Android recusar a atualização.
 3. Instale o APK e abra **INSTALAÇÃO** → *Preparar arquivos*. O app baixa a release
    `binarios-<versão>` mais recente e confere o SHA-256 dos dois binários.
 

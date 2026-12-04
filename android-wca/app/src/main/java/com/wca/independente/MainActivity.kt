@@ -629,7 +629,7 @@ class MainActivity : Activity() {
     }
     private fun confirmarReinstalacaoApi() {
         DialogoWca.Builder(this).setTitle("Reinstalar API?")
-            .setMessage("Os binários serão baixados e verificados novamente. A configuração e as sessões serão preservadas. A API será reiniciada após a instalação.")
+            .setMessage("Só a API é reinstalada: os binários são baixados e verificados de novo. A configuração, as sessões do WhatsApp e a licença continuam neste aparelho — não é preciso desinstalar o WCA. A API é reiniciada ao final.")
             .setNegativeButton("NÃO", null).setPositiveButton("SIM") { _, _ ->
                 install.isEnabled = false; startApi.isEnabled = false; status.visibility = View.VISIBLE; status.text = IdiomaWca.t(this@MainActivity, "Reinstalando API…")
                 worker.execute {
