@@ -59,7 +59,7 @@ android-wca/            aplicativo Android (Gradle + Kotlin/Java)
   app/                  código, telas HTML e idiomas
   tools/                testes (python) e geradores das telas
   receiver/ tarefas/    especificações do receiver e dos perfis
-avisos/                 aviso exibido pelo app (consultado em tempo de execução)
+avisos.txt              aviso exibido pelo app (consultado em tempo de execução)
 .github/workflows/      build, testes e cópia dos binários
 ```
 
