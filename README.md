@@ -37,20 +37,24 @@ Cada push em `main` roda os testes automaticamente (workflow **Testes**).
 O aplicativo não carrega os binários dentro do APK: ele os baixa, confere o SHA-256 e só
 então usa.
 
-| Binário | Para que serve | Onde fica |
+| Binário | Para que serve | De onde vem |
 |---|---|---|
-| `whatsapp-wca-aarch64.bin` | API local (servidor Go do WCA) | release `binarios-<versão>` deste repositório |
-| `ffmpeg-wca-aarch64.bin` | ffmpeg standalone usado pela API | release `binarios-<versão>` deste repositório |
+| `whatsapp-wca-aarch64.bin` | API local (servidor Go do WCA) | **compilado aqui** pelo workflow “Binário da API” |
+| `ffmpeg-wca-aarch64.bin` | ffmpeg standalone usado pela API | copiado da release de origem (embute as bibliotecas do Termux) |
 
-1. Os binários são **compilados** no repositório de origem do código Go.
-2. O workflow **Binários** copia os dois para cá, numa release própria
-   (`binarios-1.3.50`, `binarios-1.3.51`, …), com `SHA256SUMS.txt`.
-3. O aplicativo consulta as releases deste repositório, exige uma release com **os dois**
-   arquivos e um SHA-256 válido, baixa e verifica antes de instalar.
+1. O workflow **Binário da API** clona o código da API, compila para arm64 e publica na
+   release `binarios-<versão>` deste repositório. O nome diz a versão da **API**, não a do
+   aplicativo.
+2. O FFmpeg standalone usa o mesmo nome na release `binarios-*`, e o app procura **os
+   dois juntos** — por isso cada release de binários traz o par completo e conferido.
+3. O workflow **Sincronizar binários** (semanal ou manual) traz o par publicado no
+   repositório de origem, quando a versão de lá for publicada sem passar por aqui.
+4. O aplicativo consulta as releases deste repositório, exige uma release `binarios-*` com
+   os dois arquivos e SHA-256 válido, e verifica no download.
 
-Por isso o app tem **um único endereço de download** e cada binário entregue fica
-registrado aqui. O workflow roda toda segunda-feira (se houver versão nova) ou sob
-demanda: **Actions → “Binários” → Run workflow**.
+O binário compilado aqui lê o caminho do ffmpeg da variável `WCA_FFMPEG_BIN`, definida
+pelo aplicativo a cada início — o mesmo binário funciona no Tasker (ffmpeg no PATH) e
+dentro do app (ffmpeg instalado pelo próprio app).
 
 ## Estrutura
 
