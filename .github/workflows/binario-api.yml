@@ -1,0 +1,142 @@
+name: Binário da API
+
+# Compila o núcleo da API (arm64) e publica neste repositório, na release
+# `binarios-<versão>`. Assim o conteúdo da release `binarios-*` é sempre o
+# resultado direto de um commit — não é uma cópia de arquivo feito à mão.
+#
+# O FFmpeg standalone não é recompilado aqui: é copiado da release
+# `binarios-ffmpeg-<versão>` quando ela existir (ele embute as bibliotecas do
+# Termux e o script de empacotamento vive no repositório de origem).
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão publicada na tag binarios-<versão> (ex.: 1.3.50)'
+        required: true
+        type: string
+      tag_origem:
+        description: 'Release do repositório de origem que traz os arquivos-fonte/binários'
+        required: true
+        default: '1.3.50'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: binarios-api
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: Compilar a API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Código-fonte
+        env:
+          ORIGEM: multihubandredye-prog/W-C-A_GO
+          TAG: ${{ inputs.tag_origem }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          # O código da API vive no repositório de origem; aqui só o resultado.
+          git clone --depth 1 --branch implementacao/apk-wca-independente \
+            "https://github.com/$ORIGEM.git" origem
+
+      - name: NDK
+        run: |
+          set -eu
+          wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip -q android-ndk-r26d-linux.zip
+          echo "NDK=$(pwd)/android-ndk-r26d" >> "$GITHUB_ENV"
+
+      - name: FFmpeg no ambiente da API
+        run: |
+          set -eu
+          # A API procura o ffmpeg no PATH; este arquivo só indica o caminho do
+          # ffmpeg que o aplicativo já instala ao lado do binário.
+          cd origem/src
+          cat > usecase/wca_ffmpeg_exec.go <<'GO'
+          package usecase
+
+          import "os"
+
+          // wcaFFmpegBin: executável usado como "ffmpeg".
+          // O aplicativo define WCA_FFMPEG_BIN antes de iniciar a API; sem ela,
+          // vale o ffmpeg do PATH (uso no Tasker).
+          func wcaFFmpegBin() string {
+          	if v := os.Getenv("WCA_FFMPEG_BIN"); v != "" {
+          		return v
+          	}
+          	return "ffmpeg"
+          }
+          GO
+          python3 - <<'PY'
+          import pathlib, re
+          alvo = pathlib.Path('usecase/send.go')
+          s = alvo.read_text()
+          s = s.replace('exec.LookPath("ffmpeg")', 'exec.LookPath(wcaFFmpegBin())')
+          s = s.replace('exec.Command("ffmpeg"', 'exec.Command(wcaFFmpegBin()')
+          s = s.replace('exec.CommandContext(convCtx, "ffmpeg"', 'exec.CommandContext(convCtx, wcaFFmpegBin()')
+          alvo.write_text(s)
+          print('chamadas ajustadas:', s.count('wcaFFmpegBin()'))
+          PY
+
+      - name: Compilar
+        env:
+          CGO_ENABLED: '1'
+          GOOS: android
+          GOARCH: arm64
+        run: |
+          set -eu
+          CC="$(find "$NDK" -name aarch64-linux-android21-clang | head -n 1)"
+          cd origem/src
+          go build -trimpath -ldflags="-s -w" -o "$GITHUB_WORKSPACE/dist/whatsapp-wca-aarch64.bin" .
+          test -s "$GITHUB_WORKSPACE/dist/whatsapp-wca-aarch64.bin"
+
+      - name: Conferir
+        run: |
+          set -eu
+          cd dist
+          file whatsapp-wca-aarch64.bin | tee /tmp/f
+          grep -q 'ARM aarch64' /tmp/f
+          sha256sum whatsapp-wca-aarch64.bin > SHA256SUMS-API.txt
+          cat SHA256SUMS-API.txt
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          set -eu
+          TAG="binarios-$VERSAO"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target main --latest=false \
+              --notes "Binários da API — versão $VERSAO. Compilados neste repositório a partir do código da API (arm64)."
+          gh release upload "$TAG" dist/whatsapp-wca-aarch64.bin dist/SHA256SUMS-API.txt --clobber
+          echo "Publicado em $TAG"
+
+      - name: Anexar o FFmpeg da release de origem
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ORIGEM: multihubandredye-prog/W-C-A_GO
+          TAG_ORIGEM: ${{ inputs.tag_origem }}
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          set -eu
+          TAG="binarios-$VERSAO"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx ffmpeg-wca-aarch64.bin; then
+            echo "FFmpeg já presente em $TAG."
+            exit 0
+          fi
+          gh release download "$TAG_ORIGEM" --repo "$ORIGEM" \
+            --pattern ffmpeg-wca-aarch64.bin --dir dist
+          ( cd dist && sha256sum ffmpeg-wca-aarch64.bin >> SHA256SUMS-API.txt )
+          gh release upload "$TAG" dist/ffmpeg-wca-aarch64.bin dist/SHA256SUMS-API.txt --clobber
+          echo "FFmpeg anexado (copiado da versão $TAG_ORIGEM)."

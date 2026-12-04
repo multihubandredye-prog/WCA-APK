@@ -6,8 +6,8 @@ BASE = pathlib.Path(__file__).resolve().parents[2] / 'android-wca/app/src/main'
 class AvisosTest(unittest.TestCase):
     def test_central_remota_fallback_cache_e_dispensar_por_texto(self):
         s = (BASE/'java/com/wca/independente/Avisos.kt').read_text()
-        for item in ('api.github.com/repos/multihubandredye-prog/WCA-APK/contents/wca-resources/updates/avisos?ref=main',
-                     'raw.githubusercontent.com/multihubandredye-prog/WCA-APK/main/wca-resources/updates/avisos',
+        for item in ('api.github.com/repos/multihubandredye-prog/WCA-APK/contents/avisos?ref=main',
+                     'raw.githubusercontent.com/multihubandredye-prog/WCA-APK/main/avisos',
                      '600_000L', 'SHA-256', 'AtomicFile', 'tentativaEm', 'anterior?.id == id',
                      'anterior.dispensado', 'copy(dispensado = true)', 'check(novo.id == estado.id',
                      'Não exibir este aviso novamente', 'e.target.closest', 'textContent', 'Base64.encodeToString',

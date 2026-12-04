@@ -41,8 +41,8 @@ class Avisos(private val activity: Activity, private val overlay: FrameLayout, p
     private var consultando = false
     private var encerrado = false
     private val fontes = listOf(
-        "https://api.github.com/repos/multihubandredye-prog/WCA-APK/contents/wca-resources/updates/avisos?ref=main",
-        "https://raw.githubusercontent.com/multihubandredye-prog/WCA-APK/main/wca-resources/updates/avisos"
+        "https://api.github.com/repos/multihubandredye-prog/WCA-APK/contents/avisos?ref=main",
+        "https://raw.githubusercontent.com/multihubandredye-prog/WCA-APK/main/avisos"
     )
     private data class Estado(val texto: String, val id: String, val dispensado: Boolean, val atualizadoEm: Long, val tentativaEm: Long)
     private fun identificar(bruto: String): String = if (bruto.trim().isEmpty()) "" else

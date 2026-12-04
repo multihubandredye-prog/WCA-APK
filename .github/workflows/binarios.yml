@@ -1,9 +1,10 @@
-name: Binários
-run-name: Binários · ${{ github.event_name == 'schedule' && 'verificação semanal' || 'sincronizar' }}
+name: Sincronizar binários
+run-name: Sincronizar binários · ${{ github.event_name == 'schedule' && 'semanal' || 'manual' }}
 
-# Os binários (whatsapp-wca-aarch64.bin e ffmpeg-wca-aarch64.bin) continuam sendo
-# COMPILADOS no repositório de origem, junto com o código Go e o ffmpeg. Este workflow
-# só os copia para cá, numa release própria (tag `binarios-<versão>`), com SHA-256.
+# Traz para cá os binários publicados no repositório de origem, numa release própria
+# (tag `binarios-<versão>`), com SHA-256. É o caminho de atualização quando sai uma
+# versão nova da API; o build a partir do código deste repositório é o workflow
+# "Binário da API".
 #
 # Assim o aplicativo tem um único endereço para baixar (este repositório) e o histórico
 # de cada binário entregue fica registrado aqui, com o checksum calculado na cópia.
