@@ -26,6 +26,8 @@ jobs:
   api:
     name: API arm64
     runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -158,9 +160,10 @@ jobs:
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.api.outputs.versao }}
         run: |
           set -eu
-          V=$(sed -n 's/.*AppVersion *= *"\([^"]*\)".*/\1/p' api/config/settings.go | head -1)
+          test -n "$V" || { echo "::error::Versão não definida."; exit 1; }
           TAG="binarios-$V"
           gh release view "$TAG" >/dev/null 2>&1 && { echo "::error::A versão $TAG já existe."; exit 1; } || true
           printf 'Binários da API %s\n\n- `whatsapp-wca-aarch64.bin` — API local (arm64), compilada neste repositório\n- `ffmpeg-wca-aarch64.bin` — ffmpeg standalone (arm64)\n- `SHA256SUMS.txt` — conferência dos dois arquivos\n' "$V" > dist/LEIA-ME.txt
