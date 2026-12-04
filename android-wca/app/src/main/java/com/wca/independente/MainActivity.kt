@@ -186,6 +186,16 @@ class MainActivity : Activity() {
         premium = Premium(this, premiumPanel, avatarWorker, imageWorker, { solicitarPremium() }) { id, jid, photo, force, done ->
             if (::conexoes.isInitialized) conexoes.carregarAvatar(id, jid, photo, force, done) else done(false)
         }
+        // Teste de 7 dias: o prazo vem do servidor e é conferido em segundo plano,
+        // fora da thread da interface. Se a data mudar, a tela é atualizada.
+        worker.execute {
+            runCatching {
+                val telefone = RegistroDispositivos.telefonePrincipal(applicationContext)
+                TrialServidor.sincronizar(applicationContext, telefone) {
+                    runOnUiThread { runCatching { premium.atualizarAutomatico() } }
+                }
+            }
+        }
         val card = CartaoAnimado(this); conteudo.addView(card)
         val headerDensity = resources.displayMetrics.density
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
