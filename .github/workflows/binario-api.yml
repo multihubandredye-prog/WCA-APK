@@ -100,16 +100,20 @@ jobs:
           }
           GO
           python3 - <<'PY'
-          import pathlib
-          alvo = pathlib.Path('usecase/send.go')
-          s = alvo.read_text()
-          antes = s.count('"ffmpeg"')
-          s = s.replace('exec.LookPath("ffmpeg")',
-                        'func() (string, error) { return wcaFFmpegAlvo(), nil }()')
-          s = s.replace('exec.Command("ffmpeg"', 'wcaFFmpegCmd(')
-          s = s.replace('exec.CommandContext(convCtx, "ffmpeg"', 'wcaFFmpegCmdCtx(convCtx')
-          alvo.write_text(s)
-          print('chamadas de ffmpeg ajustadas:', antes, '->', s.count('wcaFFmpegCmd'))
+          import pathlib, re
+          # Todas as chamadas do ffmpeg passam a usar o wrapper (app ou Tasker).
+          for nome in ('usecase/send.go', 'usecase/call_audio_formats.go'):
+              alvo = pathlib.Path(nome)
+              s = alvo.read_text()
+              # exec.Command("ffmpeg", A...)  ->  wcaFFmpegCmd(A...)
+              s = re.sub(r'exec\.Command\("ffmpeg"\s*,\s*', 'wcaFFmpegCmd(', s)
+              s = s.replace('exec.Command("ffmpeg")', 'wcaFFmpegCmd()')
+              s = re.sub(r'exec\.CommandContext\(([^,]+),\s*"ffmpeg"\s*,\s*', r'wcaFFmpegCmdCtx(\1, ', s)
+              s = s.replace('exec.LookPath("ffmpeg")',
+                            'func() (string, error) { return wcaFFmpegAlvo(), nil }()')
+              sobrando = len(re.findall(r'"ffmpeg"\s*[,)]', s.replace('wcaFFmpegCmd', ''))) 
+              alvo.write_text(s)
+              print(nome, '-> wcaFFmpegCmd:', s.count('wcaFFmpegCmd'))
           PY
 
       - name: Compilar
