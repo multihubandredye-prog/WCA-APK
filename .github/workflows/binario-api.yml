@@ -96,6 +96,8 @@ jobs:
         run: |
           set -eu
           CC="$(find "$NDK" -name aarch64-linux-android21-clang | head -n 1)"
+          test -x "$CC" || { echo "::error::Compilador NDK não encontrado."; exit 1; }
+          export CC
           cd origem/src
           go build -trimpath -ldflags="-s -w" -o "$GITHUB_WORKSPACE/dist/whatsapp-wca-aarch64.bin" .
           test -s "$GITHUB_WORKSPACE/dist/whatsapp-wca-aarch64.bin"
