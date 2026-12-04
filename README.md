@@ -147,6 +147,13 @@ A chave fica fora do repositório, nos secrets do GitHub Actions:
 
 Sem os quatro, o build para em vez de gerar um APK com assinatura diferente.
 
+## Autoria dos commits
+
+Os commits são assinados como **WCA**, com o e-mail noreply do dono do repositório
+(`237962693+multihubandredye-prog@users.noreply.github.com`). É de propósito: um endereço
+inventado (por exemplo `wca@wca.dev`) pode pertencer a outra pessoa, e o GitHub credita
+todos os commits a ela — foi o que aconteceu antes desta correção.
+
 ## Licença
 
 Veja [LICENCE.txt](LICENCE.txt).
