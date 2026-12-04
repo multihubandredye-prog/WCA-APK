@@ -90,6 +90,5 @@ jobs:
           # --latest=false: a "última release" do repositório tem de ser a do APK.
           gh release create "$TAG" dist/* \
             --target main --latest=false \
-            --title "Binários ${{ steps.origem.outputs.origem }}" \
             --notes-file dist/LEIA-ME.txt
           echo "Release publicada: $TAG"

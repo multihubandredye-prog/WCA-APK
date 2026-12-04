@@ -12,7 +12,7 @@ A API /send/text tem os campos phone, message, is_forwarded, duration e reply_me
 ## Segurança e entrega
 A alteração local ainda é incompleta. Não publicar nem ativar envios próprios sem proteção confiável contra ecos e concorrência, inclusive entre o envio e a persistência de seu identificador. Agendamentos devem considerar timezone, reboot, force-stop, permissões, duplicidade, execução tardia e estado da API. Não remover funcionalidades anteriores nem alterar applicationId. Testar migração de dados, motor, agendamento, interface, traduções e build; operação real no WhatsApp requer validação em aparelho.
 
-A cópia local contém alterações não commitadas e o ponteiro .git aponta a cache não persistida; recuperar o histórico e revisar a integridade dos arquivos antes de commit ou publicação. Os caches de SDK/JDK/Gradle também podem precisar ser restaurados. Não apagar dados ou sessões do aplicativo.
+Não apagar dados ou sessões do aplicativo instalado no aparelho.
 
 ## Progresso local (reformulação ainda não lançada)
 - Histórico recuperado de efd7dfa, sem modificar a branch remota. O código de trabalho continua não publicado.

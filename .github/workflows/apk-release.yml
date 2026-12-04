@@ -125,5 +125,6 @@ jobs:
           [ "${PRERELEASE:-false}" = "true" ] && FLAG="--prerelease"
           echo "$VERSION" | grep -q '-' && FLAG="--prerelease"
           printf 'APK do WCA %s\n\n- Arquivo: `WCA-%s.apk`\n- SHA-256: `%s`\n' "$VERSION" "$VERSION" "$SHA" > dist/NOTAS.md
+          # Sem título: a release aparece apenas com a versão (a tag).
           gh release create "$VERSION" dist/* --target "$GITHUB_SHA" $FLAG \
-            --title "WCA APK $VERSION" --notes-file dist/NOTAS.md
+            --notes-file dist/NOTAS.md
