@@ -161,12 +161,16 @@ jobs:
         run: |
           set -eu
           TAG="binarios-$VERSAO"
-          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx ffmpeg-wca-aarch64.bin; then
-            echo "FFmpeg já presente em $TAG."
-            exit 0
+          # O FFmpeg é o mesmo nas duas releases: copia da origem só se faltar aqui.
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx ffmpeg-wca-aarch64.bin; then
+            gh release download "$TAG_ORIGEM" --repo "$ORIGEM" \
+              --pattern ffmpeg-wca-aarch64.bin --dir dist
+            gh release upload "$TAG" dist/ffmpeg-wca-aarch64.bin --clobber
+            echo "FFmpeg copiado da versão $TAG_ORIGEM."
           fi
-          gh release download "$TAG_ORIGEM" --repo "$ORIGEM" \
-            --pattern ffmpeg-wca-aarch64.bin --dir dist
-          ( cd dist && sha256sum ffmpeg-wca-aarch64.bin >> SHA256SUMS.txt )
-          gh release upload "$TAG" dist/ffmpeg-wca-aarch64.bin dist/SHA256SUMS.txt --clobber
-          echo "FFmpeg anexado (copiado da versão $TAG_ORIGEM)."
+          # O checksum cobre sempre o par completo (e é recalculado após o envio).
+          gh release download "$TAG" --pattern '*.bin' --dir dist --clobber
+          ( cd dist && sha256sum *.bin > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          gh release upload "$TAG" dist/SHA256SUMS.txt --clobber
+          # Remove o nome antigo do checksum, se ainda existir.
+          gh release delete-asset "$TAG" SHA256SUMS-API.txt --yes 2>/dev/null || true
