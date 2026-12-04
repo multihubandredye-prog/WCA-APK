@@ -33,6 +33,11 @@ object LicencaLocal {
             atomic.finishWrite(stream)
         } catch (e: Exception) { atomic.failWrite(stream); throw e }
     }
+    /** Grava o prazo de teste vindo do servidor (chamado em segundo plano). */
+    @Synchronized fun salvarTesteServidor(context: Context, nome: String, expiracao: LocalDate): State {
+        val state = State("teste", nome.ifBlank { "Teste" }, expiracao, "Teste servidor")
+        save(context, state); return state
+    }
     @Synchronized fun salvarVerificada(context: Context, name: String, expiration: LocalDate): State {
         val state = State("premium", name.trim().take(120).ifEmpty { "Premium" }, expiration, "Servidor Premium")
         save(context, state); return state
@@ -53,8 +58,10 @@ object LicencaLocal {
         if (original != null && (stored?.origem != "Servidor Premium" || shared.lastModified() > file(context).lastModified())) return original
         if (stored != null) return stored
         check(!file(context).exists()) { "Arquivo de licença local inválido; verifique a licença da Central." }
-        // A primeira instalação independente inicia um único período local de teste,
-        // como no projeto original. Não substitui um estado salvo ou arquivo do Tasker.
+        // A primeira instalação independente inicia um único período de teste.
+        // Este valor local é só provisório: TrialServidor.sincronizar() substitui
+        // pela data do servidor assim que houver rede. Nada de rede aqui dentro,
+        // porque este método é chamado na thread da interface.
         val trial = State("teste", "Teste", LocalDate.now().plusDays(7), "Teste local")
         save(context, trial); return trial
     }
