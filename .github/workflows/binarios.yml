@@ -1,5 +1,5 @@
-name: Binários
-run-name: Binários · ${{ inputs.versao || 'tag mais recente' }}
+name: Gerar binários da API
+run-name: Binários ${{ inputs.versao || 'tag mais recente' }} · gerado em ${{ github.run_id }}
 
 # Publica os dois binários que o aplicativo baixa, numa release com a versão como tag:
 #   - A versão vem de uma tag `api-X.Y.Z` (o disparo por tag é o caminho normal).
@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   api:
-    name: API arm64
+    name: Compilar API (arm64)
     runs-on: ubuntu-latest
     outputs:
       versao: ${{ steps.versao.outputs.versao }}
@@ -104,7 +104,7 @@ jobs:
           retention-days: 7
 
   ffmpeg:
-    name: FFmpeg arm64
+    name: Compilar FFmpeg (arm64)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
