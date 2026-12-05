@@ -96,6 +96,26 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("topMargin = (12*headerDensity).toInt() + folgaAbas", trecho[:600])
         self.assertIn("bottomMargin = (16*headerDensity).toInt() + folgaAbas", trecho[:600])
 
+    def test_cartao_nao_corta_a_aba_em_linha_reta(self):
+        """O cartão recorta na silhueta arredondada, não no retângulo.
+
+        Print da 1.0.35: durante a onda as cinco abas apareciam com a base
+        cortada na MESMA linha reta (y=934 no aparelho). Era o recorte
+        retangular do cartão: qualquer coisa que passasse um pixel da borda
+        saía cortada a faca, e a quina arredondada era perdida.
+        """
+        cartao = (BASE / "CartaoAnimado.kt").read_text(encoding="utf-8")
+        # 1. O recorte passa a ser pela forma do cartão.
+        self.assertIn("clipToOutline = true", cartao)
+        self.assertIn("setRoundRect(0, 0, view.width, view.height, raio)", cartao)
+        # 2. O recorte é reaplicado quando o tamanho muda.
+        self.assertIn("invalidateOutline()", cartao)
+        # 3. Nada de recorte retangular cortando os filhos.
+        self.assertIn("clipChildren = false", cartao)
+        # 4. O painel de conteúdo não sobe mais contra o dominó das abas.
+        self.assertNotIn("activePanel.translationY=8f*resources.displayMetrics.density", PRINCIPAL)
+        self.assertIn("activePanel.translationY=0f", PRINCIPAL)
+
     def test_sem_camada_extra_na_fileira(self):
         """O brilho vive dentro do proprio Button: nada de ViewGroup por cima das abas.
 

@@ -388,8 +388,13 @@ class MainActivity : Activity() {
             if (index == 2 && telaTarefas == null) telaTarefas=com.wca.independente.tarefas.TelaTarefas(this,tarefasPanel,worker,
                 escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) }, localizacao={ acao,cb -> tratarLocalizacao(acao,cb) }, abrirPerfil={ id -> abrirEditorPerfil(id) })
             val activePanel = paineis[index]
-            activePanel.alpha=0f;activePanel.translationY=8f*resources.displayMetrics.density
-            activePanel.animate().alpha(1f).translationY(0f).setDuration(220).start()
+            // O painel entra só com o fade. O deslize de 8 dp começava no mesmo
+            // instante e no mesmo espaço do dominó: enquanto as abas desciam, o
+            // painel subia, e os dois se cruzavam na margem entre as duas faixas.
+            // Sem o deslize, nada do conteúdo encosta na fileira das abas.
+            activePanel.alpha=0f
+            activePanel.translationY=0f
+            activePanel.animate().alpha(1f).setDuration(220).start()
             // A troca de aba passa pela animacao: a ativa ganha o fundo verde e o
             // texto das outras volta ao cinza suavemente (ou na hora, sem animacao).
             // Envios/Perfis/Recebimentos abrem por cima (janela): o destaque fica na
