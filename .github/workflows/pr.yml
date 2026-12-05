@@ -1,5 +1,5 @@
-name: Testes
-run-name: Testes · ${{ github.ref_name }}
+name: Verificar código
+run-name: Verificação · ${{ github.ref_name }} · ${{ github.run_id }}
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   testes:
-    name: Python + telas
+    name: Testes e telas
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
