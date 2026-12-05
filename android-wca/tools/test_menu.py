@@ -22,4 +22,30 @@ class MenuTest(unittest.TestCase):
         self.assertIn('https://wa.me/5581997573129',m)
         self.assertNotIn('Tasker/Projeto',html)
 
+    def test_todo_texto_do_menu_tem_traducao(self):
+        """Sem traducao o botao aparece VAZIO no menu.
+
+        O app injeta um script que troca o texto dos elementos pelo valor do
+        catalogo; quando a frase nao esta no catalogo, o elemento perde o texto.
+        Foi assim que "Verificar atualizacoes" sumiu na 1.0.15.
+        """
+        import json
+        html=(BASE/'assets/menu-wca.html').read_text(encoding='utf-8')
+        textos = set(re.findall(r'class="title"[^>]*>([^<]+)<', html))
+        textos |= set(re.findall(r'class="subtitle"[^>]*>([^<]+)<', html))
+        textos |= {s.replace('&amp;','&') for s in re.findall(r'class="section">([^<]+)<', html)}
+        textos |= set(re.findall(r'<h1>([^<]+)<', html))
+        textos.add('FECHAR')
+        for lang in ('pt','en','it','fr','ru'):
+            dic=json.loads((BASE/f'assets/idiomas/{lang}.json').read_text(encoding='utf-8'))
+            # chave presente e com valor: valor vazio apagaria o texto do mesmo jeito
+            faltando=sorted(t for t in textos if not dic.get(t,'').strip())
+            self.assertEqual(faltando,[],f'{lang}: {len(faltando)} texto(s) do menu sem traducao: {faltando[:4]}')
+
+    def test_item_de_atualizacao_fica_depois_de_verificar_premium(self):
+        """O usuario pediu o item logo abaixo de "Verificar Premium"."""
+        html=(BASE/'assets/menu-wca.html').read_text(encoding='utf-8')
+        self.assertLess(html.index('data-action="verify"'), html.index('data-action="update"'))
+        self.assertLess(html.index('data-action="update"'), html.index('data-action="review"'))
+
 if __name__ == '__main__': unittest.main()
