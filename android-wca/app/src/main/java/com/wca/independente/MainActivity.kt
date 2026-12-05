@@ -780,12 +780,12 @@ class MainActivity : Activity() {
                     return@ui
                 }
                 // Lista curta (3 linhas) com o resto rolável: changelog longo não estoura a tela.
-                NovidadesAtualizacao(this, versaoApp, n.app ?: "", versaoApi, n.api, notas) {
+                NovidadesAtualizacao(this, versaoApp, n.app ?: "", versaoApi, n.api, notas, {
                     n.app?.let { nova ->
                         baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)
                         baixarAtualizacao?.abrir()
                     }
-                }.abrir()
+                }, { if (n.api != null) atualizarApiPelaJanela() }).abrir()
             }
         }
     }
@@ -824,6 +824,27 @@ class MainActivity : Activity() {
                 else pedidoPremiumHome.atualizar(true)
             }
         }.abrir()
+    }
+    /** Atualiza so a API, partindo da janela de novidades (app ja em dia). */
+    private fun atualizarApiPelaJanela() {
+        DialogoWca.Builder(this).setTitle("Atualizar a API?")
+            .setMessage("Só a API é atualizada: os binários são baixados e verificados pelo SHA-256. As sessões do WhatsApp, a configuração e a licença continuam neste aparelho. A API é reiniciada ao final.")
+            .setNegativeButton("NÃO", null).setPositiveButton("SIM") { _, _ ->
+                install.isEnabled = false; startApi.isEnabled = false
+                cartaoProgresso.reiniciar(); cartaoProgresso.iniciar(Preparacao.ETAPA_CONSULTA, "Atualizando a API…")
+                worker.execute {
+                    try {
+                        Preparacao.prepararLinha(applicationContext, reinstalar = true) { p ->
+                            ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
+                        }
+                        getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
+                        ui { runCatching { ServicoApi.iniciar(this) } }
+                        val result = ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } }
+                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result").setPositiveButton("OK", null).show() }
+                    } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível atualizar a API: ${e.message.orEmpty()}") } }
+                    finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
+                }
+            }.show()
     }
     private fun confirmarReinstalacaoApi() {
         DialogoWca.Builder(this).setTitle("Reinstalar API?")

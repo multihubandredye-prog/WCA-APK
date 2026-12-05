@@ -26,7 +26,13 @@ import java.util.Locale
  * notificação usa esse estado, sem repetir chamadas.
  */
 object Atualizacoes {
-    private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=30"
+    // A listagem sai da mais nova para a mais antiga e CADA release do aplicativo
+    // ocupa uma posicao. Com `per_page=30` a release da API ficava fora da pagina
+    // assim que o app passou da 30a versao -- era o caso ja em 1.0.43: a API 1.3.50
+    // esta na 37a posicao e o app jurava que nao havia API nova. Mesmo criterio de
+    // Preparacao: 100 por pagina e segue para a proxima enquanto houver itens.
+    private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=100"
+    private const val MAX_PAGINAS = 5
     private const val PREF = "atualizacoes"
     private const val INTERVALO_MS = 60L * 60 * 1000
     private const val AVISO = 30720
@@ -96,7 +102,25 @@ object Atualizacoes {
      * Release sem nenhum dos dois formatos é ignorada.
      */
     private fun consultar(): List<Release> {
-        val conexao = URL(REPO).openConnection() as HttpURLConnection
+        val saida = mutableListOf<Release>()
+        for (pagina in 1..MAX_PAGINAS) {
+            val endereco = if (pagina == 1) REPO else "$REPO&page=$pagina"
+            val lista = runCatching { listarPagina(endereco) }.getOrElse {
+                // Erro de rede na primeira pagina nao e "nao ha atualizacao": manter
+                // o estado anterior e tentar de novo na proxima hora.
+                if (pagina == 1) return emptyList()
+                break
+            }
+            if (lista.length() == 0) break // acabaram as paginas
+            lerLista(lista, saida)
+            if (saida.any { it.api }) break // ja achou a release da API
+        }
+        return saida
+    }
+
+    /** Le uma pagina da listagem de releases. */
+    private fun listarPagina(endereco: String): JSONArray {
+        val conexao = URL(endereco).openConnection() as HttpURLConnection
         try {
             conexao.connectTimeout = 10000
             conexao.readTimeout = 15000
@@ -104,8 +128,12 @@ object Atualizacoes {
             conexao.setRequestProperty("User-Agent", "WCA-APK")
             val texto = conexao.inputStream.bufferedReader().use { it.readText() }
             check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
-            val lista = JSONArray(texto)
-            val saida = mutableListOf<Release>()
+            return JSONArray(texto)
+        } finally { conexao.disconnect() }
+    }
+
+    /** Classifica os itens de uma pagina pelo conteudo, como Preparacao faz. */
+    private fun lerLista(lista: JSONArray, saida: MutableList<Release>) {
             for (i in 0 until lista.length()) {
                 val r = lista.getJSONObject(i)
                 if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
@@ -126,8 +154,6 @@ object Atualizacoes {
                     apkUrl = apk?.optString("browser_download_url").orEmpty(),
                     apkTamanho = apk?.optLong("size") ?: 0L))
             }
-            return saida
-        } finally { conexao.disconnect() }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -161,6 +187,9 @@ object Atualizacoes {
         if (!forcar && ultima > 0 && agora - ultima in 0 until INTERVALO_MS) return null
 
         val releases = runCatching { consultar() }.getOrNull() ?: return null
+        // Sem nem uma release legivel, gravar "app=" e "api=" vazios apagaria o aviso
+        // de uma atualizacao conhecida so porque o GitHub truncou a resposta. Mantem.
+        if (releases.isEmpty()) return null
 
         fun remota(tipo: (Release) -> Boolean): String? = releases
             .filter(tipo).map { it.versao }

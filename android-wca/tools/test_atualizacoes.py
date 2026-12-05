@@ -28,7 +28,11 @@ class AtualizacoesTest(unittest.TestCase):
 
     def test_consulta_no_maximo_uma_vez_por_hora(self):
         self.assertIn('60L * 60 * 1000', self.u)
-        self.assertIn('per_page=30', self.u)
+        # A release da API sai da primeira pagina assim que o app passa da 30a
+        # versao; a consulta precisa paginar como Preparacao faz.
+        self.assertIn('per_page=100', self.u)
+        self.assertIn('MAX_PAGINAS', self.u)
+        self.assertIn('&page=', self.u)
         # o botao do menu forca; o automatico respeita a hora
         self.assertIn('forcar', self.u)
 

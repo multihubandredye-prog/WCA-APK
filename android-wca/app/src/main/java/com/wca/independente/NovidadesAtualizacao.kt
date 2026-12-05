@@ -30,7 +30,10 @@ class NovidadesAtualizacao(
     private val versaoApi: String?,
     private val novaApi: String?,
     private val notas: List<String>,
-    private val aoBaixar: () -> Unit
+    private val aoBaixar: () -> Unit,
+    // Quando o app esta em dia e so a API mudou, o botao precisa atualizar a API;
+    // sem isso a janela avisava "API 1.3.50" e o unico botao nao fazia nada com ela.
+    private val aoBaixarApi: (() -> Unit)? = null
 ) {
     private val maximoResumo = 3
 
@@ -77,7 +80,7 @@ html{font-size:2vw!important}
 ${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO (${notas.size})</button>" else ""}
 <div class="actions">
 <button class="action secondary" type="button" onclick="WcaNovidades.fechar()">DEPOIS</button>
-<button class="action" type="button" onclick="WcaNovidades.baixar()">BAIXAR E INSTALAR</button>
+<button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) "ATUALIZAR API" else "BAIXAR E INSTALAR"}</button>
 </div></main></div>
 <script>
 const count = ${notas.size};
@@ -105,7 +108,7 @@ function alternar(){
             @JavascriptInterface fun fechar() = activity.runOnUiThread { if (dialog.isShowing) dialog.dismiss() }
             @JavascriptInterface fun baixar() = activity.runOnUiThread {
                 if (dialog.isShowing) dialog.dismiss()
-                aoBaixar()
+                if (versaoNova.isBlank() && aoBaixarApi != null) aoBaixarApi.invoke() else aoBaixar()
             }
         }, "WcaNovidades")
         dialog.setContentView(web)
