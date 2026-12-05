@@ -17,7 +17,11 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertFalse((BASE / "assets/core/whatsapp-wca-independente.bin").exists())
         self.assertNotIn('context.assets.open("core/', api)
         # O download usa a release de binários do próprio repositório.
-        self.assertIn("releases?per_page=30", p)
+        # A release de binários desce de posição a cada versão publicada: a
+        # listagem precisa ser paginaa, não uma janela fixa de 30 itens.
+        self.assertIn("releases?per_page=100", p)
+        self.assertIn("MAX_PAGINAS", p)
+        self.assertIn('"$REPO&page=$pagina"', p)
         self.assertIn('Regex("^[0-9]+', p)
         self.assertIn("whatsapp-wca-aarch64.bin", p)
         self.assertIn("ffmpeg-wca-aarch64.bin", p)

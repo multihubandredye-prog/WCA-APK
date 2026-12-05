@@ -117,6 +117,27 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('if (cancelado) throw IllegalStateException("DOWNLOAD_CANCELADO")', self.janela)
         self.assertIn('DOWNLOAD_CANCELADO', self.janela)
 
+    def test_release_de_binarios_nao_some_da_listagem(self):
+        """A 1.0.38 perdia a release dos binários: ela saiu da primeira página.
+
+        A listagem de releases vem da mais nova para a mais antiga e cada versão
+        do aplicativo ocupa uma posição. Com `per_page=30`, a release da API
+        (criada antes de todas as do app) caiu para a 32ª posição e a busca
+        passou a varrer só versões do app — tela: "Nenhuma release de binários
+        com os dois arquivos e SHA-256 foi encontrada".
+        """
+        preparo = (BASE / 'java/com/wca/independente/Preparacao.kt').read_text()
+        # 1. Página cheia (o máximo que o GitHub devolve) e continuação.
+        self.assertIn('releases?per_page=100', preparo)
+        self.assertNotIn('releases?per_page=30', preparo)
+        self.assertIn('MAX_PAGINAS', preparo)
+        self.assertIn('"$REPO&page=$pagina"', preparo)
+        # 2. Para quando a página vem vazia (não fica pedindo à toa).
+        self.assertIn('if (itens.length() == 0) break', preparo)
+        # 3. Falha de rede não vira "não encontrada": o erro de verdade é mostrado.
+        self.assertIn('falha = erro', preparo)
+        self.assertIn('falha?.let { throw it }', preparo)
+
     def test_api_continua_com_fluxo_proprio(self):
         """Só o aplicativo se instala por aqui; a API tem release separada."""
         self.assertIn('A API tem release própria', self.inst)

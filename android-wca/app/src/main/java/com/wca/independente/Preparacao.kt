@@ -20,10 +20,19 @@ object Preparacao {
     const val ETAPA_BINARIO = 1
     const val ETAPA_VERIFICACAO = 2
     const val ETAPA_PRONTO = 3
-    // Os binários ficam na release da versão da API (tag "1.3.50"), logo abaixo;
-    // copiados pelo workflow "Binários" a partir do repositório onde são compilados.
+    // Os binários ficam na release da versão da API (tag "1.3.50"), abaixo das
+    // releases do aplicativo; copiados pelo workflow "Binários" a partir do
+    // repositório onde são compilados.
     // O app baixa sempre daqui: um endereço só, com o SHA-256 conferido a cada download.
-    private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=30"
+    //
+    // A listagem sai em ordem de criação (da mais nova para a mais antiga) e cada
+    // release do aplicativo ocupa uma posição. Com `per_page=30` a release da API
+    // ficava FORA da página assim que o aplicativo passou da 30ª versão: a busca
+    // varria só versões do app e terminava em "Nenhuma release de binários...".
+    // Uma página só aceita até 100 itens; pedimos 100 e, se ainda assim a release
+    // não estiver lá, seguimos para a próxima página (ver [releases]).
+    private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=100"
+    private const val MAX_PAGINAS = 5
     private const val LIMIT = 200L * 1024 * 1024
     private val filenames = listOf("whatsapp-wca-aarch64.bin", "ffmpeg-wca-aarch64.bin")
     private val lock = Any()
@@ -55,10 +64,37 @@ object Preparacao {
         }
         throw IllegalStateException("Redirecionamentos em excesso.")
     }
+    /**
+     * Release da API (a que tem os dois binários), procurando na listagem.
+     *
+     * A listagem do GitHub vem da release mais nova para a mais antiga e inclui
+     * TODAS as releases do repositório — as do aplicativo também. Os binários
+     * ficam numa release só, então ela vai descendo de posição a cada versão
+     * publicada. Por isso a busca percorre páginas em vez de olhar um número
+     * fixo de itens.
+     */
     private fun latestRelease(): Release {
-        val c = connect(REPO)
-        val json = try {
-            val bytes = c.inputStream.use { input ->
+        var falha: Throwable? = null
+        for (pagina in 1..MAX_PAGINAS) {
+            val itens = try {
+                listar(if (pagina == 1) REPO else "$REPO&page=$pagina")
+            } catch (erro: Throwable) {
+                falha = erro
+                break
+            }
+            if (itens.length() == 0) break // acabaram as páginas
+            procurar(itens)?.let { return it }
+        }
+        // Erro de rede não é "release inexistente": a mensagem tem de dizer a verdade.
+        falha?.let { throw it }
+        throw IllegalStateException("Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada.")
+    }
+
+    /** Lê uma página da listagem de releases. */
+    private fun listar(endereco: String): JSONArray {
+        val c = connect(endereco)
+        val bytes = try {
+            c.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)
                 var total = 0
@@ -69,12 +105,15 @@ object Preparacao {
                 }
                 out.toString("UTF-8")
             }
-            JSONArray(bytes)
         } finally { c.disconnect() }
+        return JSONArray(bytes)
+    }
+
+    /** Procura a release de binários entre os itens de uma página; null se não estiver nela. */
+    private fun procurar(json: JSONArray): Release? {
         for (i in 0 until json.length()) {
             val r = json.getJSONObject(i)
             if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
-            val title = r.optString("name")
             val tag = r.optString("tag_name")
             // Release da API (tag = versão, ex.: 1.3.50), com os dois binários dentro.
             if (!Regex("^[0-9]+\\.[0-9]+\\.[0-9]+$").matches(tag)) continue
@@ -97,8 +136,9 @@ object Preparacao {
                 if (id > 0 && tag.isNotBlank()) return Release(tag, id, filenames.map { found.getValue(it) })
             }
         }
-        throw IllegalStateException("Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada.")
+        return null
     }
+
     private fun hex(md: MessageDigest): String = md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     private fun download(a: Asset, dir: File, etapa: Int, progress: (ProgressoBaixado) -> Unit) {
         val out = File(dir, a.name)
