@@ -30,6 +30,33 @@ object PremiumOnline {
             return data
         } finally { connection.disconnect() }
     }
+    /**
+     * Consulta silenciosa do número principal JA conectado, sem exigir que exista.
+     * Usada na abertura do aplicativo e periodicamente enquanto ele está aberto:
+     * mantém nome, validade e dias restantes sempre atualizados sem o usuário
+     * precisar tocar em "VERIFICAR ACESSO PREMIUM".
+     *
+     * Devolve null quando não há número principal — nesse caso não há o que
+     * verificar e nada é alterado.
+     */
+    @Synchronized fun atualizarSilencioso(context: Context): Resultado? {
+        val phone = runCatching { RegistroDispositivos.telefonePrincipal(context) }.getOrDefault("")
+        if (phone.length !in 10..15) return null
+        val data = runCatching { call("/?phone=$phone") }.getOrNull() ?: return null
+        val status = data.optString("status").lowercase()
+        if (status != "premium" && status != "expired") return null
+        val expiration = runCatching { LocalDate.parse(data.getString("expiracao")) }.getOrNull() ?: return null
+        // Estado e data incoerentes não rebaixam nem promovem a licença.
+        if (status == "premium" && expiration.isBefore(LocalDate.now())) return null
+        if (status == "expired" && !expiration.isBefore(LocalDate.now())) return null
+        if (RegistroDispositivos.telefonePrincipal(context) != phone) return null
+        val state = runCatching { LicencaLocal.salvarVerificada(context, data.optString("nome"), expiration) }.getOrNull()
+            ?: return null
+        if (status == "premium") runCatching { ControleLicenca.limparCancelamento(context, phone) }
+        runCatching { LembreteLicenca.aoRenovar(context.applicationContext) }
+        return Resultado("PREMIUM", state, confirmado = true)
+    }
+
     @Synchronized fun verificar(context: Context, progresso: (String) -> Unit = {}): Resultado {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15) { "Conecte primeiro um número principal." }
