@@ -284,26 +284,28 @@ class MainActivity : Activity() {
         val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false }
         val receiverTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS"); isAllCaps = false }
         val tasksTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "PERFIS"); isAllCaps = false }
-        listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab).forEach { button ->
+        val abasTexto = listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab)
+        abasTexto.forEach { button ->
             button.minWidth = 0; button.minimumWidth = 0; button.minimumHeight = 0
-            button.setPadding((3*headerDensity).toInt(), 0, (3*headerDensity).toInt(), 0)
-            button.maxLines = 1; button.gravity = android.view.Gravity.CENTER
-            // Mesma faixa de antes (10..14), mas medida com a escala corrigida: numa DPI
-            // baixa o texto não fica minúsculo nem é cortado pelo autosize.
-            button.setAutoSizeTextTypeUniformWithConfiguration(
-                (8 * escala).toInt(), (14 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
+            button.setPadding(EscalaTela.U(this, 3f), 0, EscalaTela.U(this, 3f), 0)
+            button.maxLines = 1; button.isSingleLine = true; button.gravity = android.view.Gravity.CENTER
+            button.includeFontPadding = false
         }
-        tabs.addView(installTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(connectTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+
+        tabs.addView(installTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(connectTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
         // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
         // cada aba; sem ela o cartão de instalação ficava colado nas abas.
         card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = (12*headerDensity).toInt()
             bottomMargin = (16*headerDensity).toInt()
         })
+        // A fonte das abas sai da largura real de cada peça (ver EscalaTela):
+        // todas terminam do mesmo tamanho e nenhuma fica cortada.
+        EscalaTela.ajustarAbas(tabs, abasTexto)
         // Efeito dominó nas cinco abas (desligável em Configurações > animações).
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
