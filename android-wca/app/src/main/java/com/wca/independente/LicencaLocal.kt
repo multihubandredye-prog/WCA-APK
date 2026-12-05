@@ -47,15 +47,14 @@ object LicencaLocal {
         save(context, state); return state
     }
     @Synchronized fun atual(context: Context): State {
-        // Com acesso concedido pelo usuário, lê o arquivo original sem modificá-lo.
-        val shared = File("/storage/emulated/0/.system_cache/.mode-system.log")
-        val original = runCatching { if (shared.isFile && shared.length() in 1..8192) parse(shared.readText(), "Arquivo da Central") else null }.getOrNull()
+        // A licença é lida SOMENTE do estado gravado pelo próprio aplicativo. O WCA
+        // não lê mais nenhum arquivo externo: quem não tem a Central no aparelho
+        // precisa do mesmo comportamento de quem tem.
         val stored = runCatching {
             val obj = JSONObject(file(context).readText()); val tipo = obj.getString("tipo")
             check(tipo in listOf("teste", "premium"))
             State(tipo, obj.getString("nome"), LocalDate.parse(obj.getString("expiracao")), obj.getString("origem"))
         }.getOrNull()
-        if (original != null && (stored?.origem != "Servidor Premium" || shared.lastModified() > file(context).lastModified())) return original
         if (stored != null) return stored
         check(!file(context).exists()) { "Arquivo de licença local inválido; verifique a licença da Central." }
         // A primeira instalação independente inicia um único período de teste.
