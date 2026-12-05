@@ -14,12 +14,14 @@ class PermissoesTest(unittest.TestCase):
         read = next(x for x in root.findall('uses-permission') if x.get(A+'name') == 'android.permission.READ_EXTERNAL_STORAGE')
         self.assertEqual(read.get(A+'maxSdkVersion'), '29')
         ui = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        # O acesso a arquivos serve só à caixa postal; a licença não depende dele.
         self.assertIn('if (storageMissing) shortcut', ui)
-        # O aviso fala só do que o aplicativo faz; não cita arquivos internos
-        # nem o projeto da Central, que o cliente não conhece.
-        self.assertIn('apenas para LER o estado da licença', ui)
-        self.assertIn('Nada é alterado, apagado ou enviado', ui)
+        self.assertIn('A licença não depende dessa permissão', ui)
         self.assertNotIn('mode-system', ui)
+        # A licença não pode mais ser lida de fora do aplicativo.
+        licenca = (BASE / 'java/com/wca/independente/LicencaLocal.kt').read_text()
+        self.assertNotIn('system_cache', licenca)
+        self.assertNotIn('/storage/emulated', licenca)
         self.assertNotIn('da Central', ui)
         # Localização: pedido em runtime, aviso para ligar o aparelho e ponte para o editor.
         self.assertIn('Manifest.permission.ACCESS_FINE_LOCATION', ui)
