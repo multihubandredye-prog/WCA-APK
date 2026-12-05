@@ -50,9 +50,26 @@ class ChangelogTest(unittest.TestCase):
         trecho = self.main[self.main.index('private fun verificarAtualizacoes'):]
         trecho = trecho[:trecho.index('private fun abrirSuporte')]
         self.assertIn('Atualizacoes.notas(applicationContext, forcar)', trecho)
-        self.assertIn('O QUE MUDOU', trecho)
         # as notas nao podem ser buscadas na thread da interface
         self.assertLess(trecho.index('Atualizacoes.notas'), trecho.index('ui {'))
+        # a exibicao fica na janela propria
+        janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
+        self.assertIn('O QUE MUDOU', janela)
+        self.assertIn('TODAS AS MUDANÇAS', janela)
+
+    def test_novidades_mostram_tres_linhas_e_o_resto_rola(self):
+        janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
+        self.assertIn('private val maximoResumo = 3', janela)
+        self.assertIn('overflow-y:auto', janela)
+        # a area rolavel tem altura limitada e os botoes ficam fora dela
+        self.assertIn('max-height:calc(100vh', janela)
+        self.assertIn('display:flex;flex-direction:column;overflow:hidden', janela)
+        self.assertIn('VER TUDO (${notas.size})', janela)
+        # nunca ocupa a tela inteira
+        self.assertIn('display.heightPixels * 0.72f', janela)
+        # texto de fora nao entra como HTML
+        self.assertIn('fun esc(valor: String)', janela)
+        self.assertIn('&lt;', janela)
 
 
 if __name__ == '__main__':

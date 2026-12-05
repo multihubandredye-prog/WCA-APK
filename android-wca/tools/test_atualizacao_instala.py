@@ -52,7 +52,8 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('InstaladorAtualizacao.podeInstalar(activity)', self.janela)
 
     def test_botao_do_menu_baixa_em_vez_de_abrir_o_repositorio(self):
-        self.assertIn('BAIXAR E INSTALAR', self.main)
+        janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
+        self.assertIn('BAIXAR E INSTALAR', janela)
         self.assertIn('baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)', self.main)
         self.assertIn('baixarAtualizacao?.abrir()', self.main)
         # o aviso nao pode mais mandar o usuario para a pagina da release

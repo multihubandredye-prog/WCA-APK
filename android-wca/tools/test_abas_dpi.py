@@ -18,12 +18,10 @@ class AbasDpiTest(unittest.TestCase):
     def setUp(self):
         self.main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
 
-    def test_referencia_vem_da_largura_da_tela(self):
-        # A referencia agora e aplicada no contexto inteiro (EscalaTela), nao so nas abas.
-        escala = (BASE / 'java/com/wca/independente/EscalaTela.kt').read_text()
-        self.assertIn('screenWidthDp', escala)
-        self.assertIn('createConfigurationContext', escala)
+    def test_referencia_vem_da_densidade_do_aparelho(self):
+        # Voltou ao comportamento anterior: sem escala forcada por cima da DPI.
         self.assertIn('val headerDensity = resources.displayMetrics.density', self.main)
+        self.assertNotIn('attachBaseContext', self.main)
 
     def test_texto_das_abas_resiste_a_dpi_baixa(self):
         self.assertIn('val escala = resources.displayMetrics.scaledDensity', self.main)

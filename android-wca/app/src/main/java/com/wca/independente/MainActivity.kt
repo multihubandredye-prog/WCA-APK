@@ -27,15 +27,6 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
     companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"; const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes" }
-
-    /**
-     * Todas as telas e janelas deste app herdam esta escala: quando a DPI do
-     * aparelho muda, o app mantém a mesma ocupação de tela (como o 2vw das telas
-     * em HTML). É aqui que a correção alcança as abas, os cartões e o texto.
-     */
-    override fun attachBaseContext(novo: android.content.Context) {
-        super.attachBaseContext(if (android.os.Build.VERSION.SDK_INT >= 17) EscalaTela.aplicar(novo) else novo)
-    }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
@@ -259,8 +250,6 @@ class MainActivity : Activity() {
             }
         }
         val card = CartaoAnimado(this); conteudo.addView(card)
-        // A correção de DPI fica no attachBaseContext (EscalaTela): aqui a densidade já
-        // vem ajustada, então as abas acompanham a largura da tela como o 2vw do HTML.
         val headerDensity = resources.displayMetrics.density
         val escala = resources.displayMetrics.scaledDensity
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
@@ -710,24 +699,13 @@ class MainActivity : Activity() {
                         .setPositiveButton("OK", null).show()
                     return@ui
                 }
-                val texto = StringBuilder()
-                n.app?.let { texto.append("Aplicativo: $versaoApp → $it\n") }
-                n.api?.let { texto.append("API: $versaoApi → $it\n") }
-                // Últimas modificações: mesmo formato do changelog do projeto WCA.
-                if (notas.isNotEmpty()) {
-                    texto.append("\nO QUE MUDOU\n")
-                    notas.take(8).forEach { texto.append("➪ $it\n") }
-                }
-                texto.append("\nO aplicativo é baixado e instalado por aqui, sem sair do WCA.")
-                DialogoWca.Builder(this).setTitle("Atualização disponível")
-                    .setMessage(texto.toString())
-                    .setNegativeButton("DEPOIS", null)
-                    .setPositiveButton("BAIXAR E INSTALAR") { _, _ ->
-                        n.app?.let { nova ->
-                            baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)
-                            baixarAtualizacao?.abrir()
-                        }
-                    }.show()
+                // Lista curta (3 linhas) com o resto rolável: changelog longo não estoura a tela.
+                NovidadesAtualizacao(this, versaoApp, n.app ?: "", versaoApi, n.api, notas) {
+                    n.app?.let { nova ->
+                        baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)
+                        baixarAtualizacao?.abrir()
+                    }
+                }.abrir()
             }
         }
     }

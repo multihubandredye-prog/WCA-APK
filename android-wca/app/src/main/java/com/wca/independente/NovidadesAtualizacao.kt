@@ -1,0 +1,122 @@
+package com.wca.independente
+
+import android.app.Activity
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONArray
+
+/**
+ * Lista de novidades da atualização.
+ *
+ * A janela mostra no máximo TRES linhas; o resto fica atrás de "VER TUDO" e abre
+ * numa caixa com rolagem própria, limitada a uma fração da tela (nunca a tela
+ * inteira). É o mesmo tratamento usado por aplicativos que publicam changelog
+ * longo: resumo curto em cima, área rolável no meio e os botões presos embaixo,
+ * sempre visíveis.
+ *
+ * Só texto é injetado: cada item vem do changelog/release e é escapado antes de
+ * entrar no HTML (nada de HTML vindo de fora).
+ */
+class NovidadesAtualizacao(
+    private val activity: Activity,
+    private val versaoAtual: String,
+    private val versaoNova: String,
+    private val versaoApi: String?,
+    private val novaApi: String?,
+    private val notas: List<String>,
+    private val aoBaixar: () -> Unit
+) {
+    private val maximoResumo = 3
+
+    private fun esc(valor: String): String = valor
+        .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        .replace("\"", "&quot;").replace("'", "&#39;")
+
+    private fun itens(lista: List<String>, todas: Boolean): String {
+        val visiveis = if (todas) lista else lista.take(maximoResumo)
+        return visiveis.joinToString("") { "<li>${esc(it)}</li>" }
+    }
+
+    private fun html(): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+body{font-size:2.222222rem}
+*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;font-family:system-ui,sans-serif;color:#d7e9eb}
+body{display:flex;align-items:center;justify-content:center;padding:1.111111rem;overflow:hidden}
+.frame{width:100%;max-height:100%;padding:0.277778rem;background:linear-gradient(120deg,#0f9dcb,#b5fb2a,#0d2030);border-radius:3.194444rem}
+main{border-radius:2.916667rem;background:#0a1822;padding:2.5rem 2.777778rem;max-height:calc(100vh - 2.777778rem);display:flex;flex-direction:column;overflow:hidden}
+h2{color:#b5fb2a;text-align:center;font-size:2.5rem;margin:0 0 1.666667rem}
+.versao{text-align:center;font-size:1.666667rem;color:#9eb3b9;margin:0 0 1.666667rem;line-height:1.45}
+.versao b{color:#c8f18b}
+.rotulo{font-size:1.5rem;letter-spacing:.12em;color:#8fb3a2;margin:0 0 .833333rem}
+ul{margin:0;padding:0 0 0 1.666667rem;list-style:none}
+li{position:relative;font-size:1.805556rem;line-height:1.5;margin:0 0 1.111111rem;color:#d7e9eb}
+li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
+.resumo{flex:0 0 auto}
+.rolagem{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem;display:none}
+.rolagem.aberta{display:block}
+.resumo.escondido{display:none}
+.mais{display:block;width:100%;margin:.833333rem 0 0;font:600 1.666667rem system-ui;border-radius:1.388889rem;padding:1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
+.actions{display:flex;gap:1.388889rem;margin-top:1.666667rem;flex:0 0 auto}
+.action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
+.secondary{color:#bac9cb;background:#0b2028}
+.vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
+html{font-size:2vw!important}
+</style></head><body><div class="frame"><main>
+<h2>Atualização disponível</h2>
+<p class="versao">Aplicativo: <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${
+        if (versaoApi != null && novaApi != null) "<br>API: <b>${esc(versaoApi)} → ${esc(novaApi)}</b>" else ""
+    }</p>
+<div class="resumo" id="resumo"><div class="rotulo">O QUE MUDOU</div>${if (notas.isEmpty()) "<p class='vazio'>Esta versão não trouxe lista de mudanças.</p>"
+    else "<ul>" + itens(notas, false) + "</ul>"}</div>
+<div class="rolagem" id="rolagem"><div class="rotulo">TODAS AS MUDANÇAS</div><ul>${itens(notas, true)}</ul></div>
+${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO (${notas.size})</button>" else ""}
+<div class="actions">
+<button class="action secondary" type="button" onclick="WcaNovidades.fechar()">DEPOIS</button>
+<button class="action" type="button" onclick="WcaNovidades.baixar()">BAIXAR E INSTALAR</button>
+</div></main></div>
+<script>
+function alternar(){
+  const r=document.getElementById('resumo'), c=document.getElementById('rolagem'), b=document.getElementById('botaoMais');
+  const aberta=c.classList.toggle('aberta');
+  r.classList.toggle('escondido', aberta);
+  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO ($count)';
+}
+</script></body></html>"""
+
+    fun abrir() {
+        val web = WebView(activity)
+        val dialog = object : DialogoAnimado(activity) {
+            override fun aoFechar() { web.removeJavascriptInterface("WcaNovidades"); web.destroy() }
+        }
+        web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.settings.javaScriptEnabled = true
+        web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
+        }
+        web.addJavascriptInterface(object {
+            @JavascriptInterface fun fechar() = activity.runOnUiThread { if (dialog.isShowing) dialog.dismiss() }
+            @JavascriptInterface fun baixar() = activity.runOnUiThread {
+                if (dialog.isShowing) dialog.dismiss()
+                aoBaixar()
+            }
+        }, "WcaNovidades")
+        dialog.setContentView(web)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setOnShowListener {
+            val display = activity.resources.displayMetrics
+            val largura = (display.widthPixels - (32 * display.density).toInt()).coerceAtMost((480 * display.density).toInt())
+            // Nunca ocupa a tela inteira: sobra margem em cima e embaixo.
+            val altura = (display.heightPixels * 0.72f).toInt()
+            dialog.window?.setLayout(largura, altura)
+        }
+        web.loadDataWithBaseURL("https://atualizacao.wca.invalid/", MolduraDialogo.aplicar(html(), activity), "text/html", "UTF-8", null)
+        dialog.show()
+    }
+}
