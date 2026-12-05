@@ -10,9 +10,22 @@ class TelasRemTest(unittest.TestCase):
         for file in files:
             for css in re.findall(r'<style>(.*?)</style>',file.read_text(),re.S|re.I):
                 count+=1
-                self.assertRegex(css,r'html\s*\{\s*font-size:(?:2|1\.7|1\.5)vw(?:!important)?\s*\}',str(file))
+                self.assertRegex(css,r'html\s*\{\s*font-size:(?:1\.7|1\.5)vw(?:!important)?\s*\}',str(file))
                 self.assertNotRegex(css,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
         self.assertEqual(count,14)  # + NovidadesAtualizacao.kt
+
+    def test_dialogos_nativos_na_escala_das_janelas(self):
+        # DialogoWca (as confirmacoes), NovidadesAtualizacao, ProgressoReinicio,
+        # Avisos, Conexoes e ResultadoPremium ficaram em 2vw -- a escala ORIGINAL,
+        # maior que tudo o mais. Por isso a caixa de Suporte tecnico aparecia com o
+        # titulo e os botoes maiores que o Menu atras dela.
+        dialogos=['DialogoWca','NovidadesAtualizacao','ProgressoReinicio',
+                  'Avisos','Conexoes','ResultadoPremium']
+        for nome in dialogos:
+            texto=(BASE/'java/com/wca/independente'/f'{nome}.kt').read_text()
+            with self.subTest(arquivo=nome):
+                self.assertIn('html{font-size:1.5vw',texto)
+                self.assertNotIn('html{font-size:2vw',texto)
     def test_escala_referencia(self):
         # 1,7vw numa janela WebView de 360 CSS px: a fonte raiz e ~15% menor que
         # na regra antiga (2vw) porque o usuario pediu tudo um pouco menor.

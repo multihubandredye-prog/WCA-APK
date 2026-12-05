@@ -68,7 +68,7 @@ li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
 .action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .secondary{color:#bac9cb;background:#0b2028}
 .vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
-html{font-size:2vw!important}
+html{font-size:1.5vw!important}
 </style></head><body><div class="frame"><main>
 <h2>Atualização disponível</h2>
 <p class="versao">Aplicativo: <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${

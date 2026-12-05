@@ -471,7 +471,7 @@ body{font-size:2.222222rem}
                 a{display:block;text-decoration:none;text-align:center;color:#b5fb2a;border:0.138889rem solid #315b56;border-radius:1.666667rem;background:#123a42;padding:2.083333rem;margin:1.388889rem 0;font-weight:600}
                 .cancel{color:#98aeb5;background:#0b2028}
 
-html{font-size:2vw!important}
+html{font-size:1.5vw!important}
 </style></head><body><div class="card"><h2>ESCOLHA O WHATSAPP</h2><p>Selecione o aplicativo que será conectado.</p>
             $botoes<a class="cancel" href="wca-select://cancel">CANCELAR</a></div></body></html>"""
             selector.setContentView(web)
