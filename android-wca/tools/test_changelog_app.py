@@ -1,0 +1,59 @@
+import json
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+BASE = ROOT / 'android-wca/app/src/main'
+
+
+class ChangelogTest(unittest.TestCase):
+    """Últimas modificações no mesmo padrão do changelog do projeto WCA."""
+
+    def setUp(self):
+        self.arquivo = ROOT / 'resources/changelog.txt'
+        self.atual = (BASE / 'java/com/wca/independente/Atualizacoes.kt').read_text()
+        self.main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+
+    def test_arquivo_fica_em_resources_no_mesmo_formato(self):
+        self.assertTrue(self.arquivo.is_file())
+        texto = self.arquivo.read_text(encoding='utf-8')
+        # cabeçalho de data entre colchetes, exatamente como no W-C-A_GO
+        datas = re.findall(r'^\[(\d{2}/\d{2}/\d{4})\]$', texto, re.M)
+        self.assertTrue(datas, 'nenhum cabeçalho [dd/mm/aaaa] encontrado')
+        # cada mudança começa com o marcador do projeto
+        itens = [l for l in texto.splitlines() if l.startswith('➪ ')]
+        self.assertGreaterEqual(len(itens), 5)
+        self.assertEqual(len(re.findall(r'^➪ ', texto, re.M)), len(itens))
+        # nada de linha solta fora de um bloco de data
+        blocos = [b for b in re.split(r'^\[\d{2}/\d{2}/\d{4}\]$', texto, flags=re.M)[1:] if b.strip()]
+        self.assertEqual(len(blocos), len(datas))
+        for bloco in blocos:
+            for linha in bloco.strip().splitlines():
+                self.assertTrue(linha.startswith('➪ ') or not linha.strip(), linha)
+
+    def test_aviso_mudou_para_a_pasta_resources(self):
+        avisos = (BASE / 'java/com/wca/independente/Avisos.kt').read_text()
+        self.assertIn('contents/resources/avisos.txt?ref=main', avisos)
+        self.assertIn('/main/resources/avisos.txt', avisos)
+        self.assertNotIn('WCA-APK/main/avisos.txt', avisos)
+        self.assertTrue((ROOT / 'resources/avisos.txt').is_file())
+        self.assertFalse((ROOT / 'avisos.txt').exists())
+
+    def test_app_le_as_notas_da_release_ou_do_changelog(self):
+        self.assertIn('fun notas(context: Context', self.atual)
+        self.assertIn('releases/tags/$versao', self.atual)
+        self.assertIn('resources/changelog.txt', self.atual)
+        self.assertIn('private const val MARCADOR = "➪"', self.atual)
+
+    def test_janela_de_atualizacao_mostra_o_que_mudou(self):
+        trecho = self.main[self.main.index('private fun verificarAtualizacoes'):]
+        trecho = trecho[:trecho.index('private fun abrirSuporte')]
+        self.assertIn('Atualizacoes.notas(applicationContext, forcar)', trecho)
+        self.assertIn('O QUE MUDOU', trecho)
+        # as notas nao podem ser buscadas na thread da interface
+        self.assertLess(trecho.index('Atualizacoes.notas'), trecho.index('ui {'))
+
+
+if __name__ == '__main__':
+    unittest.main()

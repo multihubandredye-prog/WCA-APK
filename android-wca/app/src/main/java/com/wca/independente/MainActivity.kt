@@ -693,6 +693,8 @@ class MainActivity : Activity() {
         worker.execute {
             val frescor = runCatching { Atualizacoes.verificar(applicationContext, forcar) }.getOrNull()
             val n = frescor ?: Atualizacoes.novidades(applicationContext)
+            // As notas vêm da rede: busca aqui, fora da thread da tela.
+            val notas = if (n.temAlgo) runCatching { Atualizacoes.notas(applicationContext, forcar) }.getOrDefault(emptyList()) else emptyList()
             ui {
                 progress.fechar()
                 val quando = Atualizacoes.ultimaVerificacao(applicationContext)
@@ -707,6 +709,11 @@ class MainActivity : Activity() {
                 val texto = StringBuilder()
                 n.app?.let { texto.append("Aplicativo: $versaoApp → $it\n") }
                 n.api?.let { texto.append("API: $versaoApi → $it\n") }
+                // Últimas modificações: mesmo formato do changelog do projeto WCA.
+                if (notas.isNotEmpty()) {
+                    texto.append("\nO QUE MUDOU\n")
+                    notas.take(8).forEach { texto.append("➪ $it\n") }
+                }
                 texto.append("\nO aplicativo é baixado e instalado por aqui, sem sair do WCA.")
                 DialogoWca.Builder(this).setTitle("Atualização disponível")
                     .setMessage(texto.toString())

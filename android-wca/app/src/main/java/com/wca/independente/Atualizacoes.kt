@@ -166,6 +166,70 @@ object Atualizacoes {
         return Novidades(appNova, apiNova)
     }
 
+    /**
+     * Últimas modificações da versão nova.
+     *
+     * Fonte principal: o corpo da própria release, em que cada mudança é uma linha
+     * começando com o mesmo marcador do changelog do projeto (➪). A segunda fonte é
+     * resources/changelog.txt, no mesmo formato do repositório da Central. A primeira
+     * que responder com conteúdo fica guardada e é reusada sem nova consulta.
+     */
+    fun notas(context: Context, forcar: Boolean = false): List<String> {
+        _contextoParaNotas = context.applicationContext
+        val p = prefs(context)
+        val guardadas = p.getString("notas", "").orEmpty()
+        if (!forcar && guardadas.isNotBlank()) return guardadas.split("\n").filter { it.isNotBlank() }
+        val daRelease = runCatching { notasDaRelease() }.getOrDefault(emptyList())
+        val lista = if (daRelease.isNotEmpty()) daRelease else runCatching { notasDoArquivo() }.getOrDefault(emptyList())
+        if (lista.isNotEmpty()) p.edit().putString("notas", lista.joinToString("\n")).apply()
+        return lista
+    }
+
+    /** Marcador usado no changelog do projeto; cada item de mudança começa com ele. */
+    private const val MARCADOR = "➪"
+    private var _contextoParaNotas: Context? = null
+
+    private fun linhasDeMudanca(texto: String): List<String> = texto
+        .replace("\r\n", "\n")
+        .split("\n")
+        .map { it.trim() }
+        .filter { it.startsWith(MARCADOR) }
+        .map { it.removePrefix(MARCADOR).trim() }
+        .filter { it.length in 8..400 }
+        .take(12)
+
+    /** Corpo da release da versão nova do aplicativo. */
+    private fun notasDaRelease(): List<String> {
+        val versao = prefs(_contextoParaNotas ?: return emptyList()).getString("app", "").orEmpty()
+        if (versao.isBlank()) return emptyList()
+        val conexao = URL("https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases/tags/$versao").openConnection() as HttpURLConnection
+        try {
+            conexao.connectTimeout = 10000
+            conexao.readTimeout = 15000
+            conexao.setRequestProperty("Accept", "application/vnd.github+json")
+            conexao.setRequestProperty("User-Agent", "WCA-APK")
+            if (conexao.responseCode !in 200..299) return emptyList()
+            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(texto.length <= 1024 * 1024) { "Resposta grande demais." }
+            return linhasDeMudanca(org.json.JSONObject(texto).optString("body"))
+        } finally { conexao.disconnect() }
+    }
+
+    /** resources/changelog.txt: mesmo formato do changelog do projeto WCA. */
+    private fun notasDoArquivo(): List<String> {
+        val conexao = URL("https://raw.githubusercontent.com/multihubandredye-prog/WCA-APK/main/resources/changelog.txt").openConnection() as HttpURLConnection
+        try {
+            conexao.connectTimeout = 10000
+            conexao.readTimeout = 15000
+            conexao.setRequestProperty("User-Agent", "WCA-APK")
+            if (conexao.responseCode !in 200..299) return emptyList()
+            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(texto.length <= 512 * 1024) { "Arquivo grande demais." }
+            // Usa o bloco mais recente que estiver no topo do arquivo.
+            return linhasDeMudanca(texto)
+        } finally { conexao.disconnect() }
+    }
+
     /** Texto curto usado no menu e na notificação. */
     fun resumo(context: Context, n: Novidades): String {
         if (!n.temAlgo) return "Tudo atualizado."

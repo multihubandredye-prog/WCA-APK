@@ -113,7 +113,9 @@ android-wca/            aplicativo Android (Gradle + Kotlin/Java)
   receiver/ tarefas/    notas de especificação → não vai no APK
 api/                    código da API (Go) → vira o binário da release
 ffmpeg/                 empacotamento do ffmpeg do Termux → vira o binário da release
-avisos.txt              aviso exibido pelo app (consultado em tempo de execução)
+resources/              arquivos consultados em tempo de execução (não vão no APK)
+  avisos.txt            aviso exibido pelo app
+  changelog.txt         últimas modificações mostradas na atualização
 .github/workflows/      build, testes e cópia dos binários
 ```
 

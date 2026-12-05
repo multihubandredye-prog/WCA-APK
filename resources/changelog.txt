@@ -1,0 +1,14 @@
+[04/12/2026]
+➪ O aplicativo agora baixa e instala as próprias atualizações por dentro: o progresso aparece na hora e o Android só pede a confirmação final.
+➪ O aviso de atualização passou a mostrar as últimas modificações antes de baixar.
+➪ Corrigida a leitura da versão da API: a tela de verificação mostrava "não instalada" mesmo com a API funcionando.
+➪ A permissão para instalar atualizações entrou na lista da tela inicial, com o mesmo nome usado pelo Android.
+➪ Ao liberar essa permissão, o download continua sozinho quando você volta para o aplicativo.
+➪ As telas passaram a usar a mesma referência de tamanho (2vw) em todos os idiomas, sem a unidade px.
+➪ As abas do topo mantêm o mesmo tamanho quando a densidade de tela do aparelho é alterada.
+➪ Premium perto do vencimento fica verde como antes; só os dias restantes ficam em vermelho, sublinhados e em negrito.
+➪ O cartão de renovação avisa "RENOVE: N dias restantes" quando faltam 5 dias ou menos.
+➪ O efeito dominó das abas passou a repetir a cada 2 segundos e para quando o aplicativo sai da tela.
+➪ O menu ganhou "Verificar atualizações", com as duas trilhas separadas: aplicativo e API.
+➪ A verificação automática roda uma vez por hora e avisa por notificação quando há novidade.
+➪ O modo teste ficou laranja em todo o cartão, para não se confundir com o Premium.
