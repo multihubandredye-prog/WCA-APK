@@ -46,7 +46,7 @@ class EscalaDpiTest(unittest.TestCase):
         """Erro da 1.0.22: reaproveitar dp do sistema depois de mudar a densidade."""
         self.assertIn('metricas = context.resources.displayMetrics', self.escala)
         trecho = self.escala[self.escala.index('fun fator'):]
-        trecho = trecho[:trecho.index('fun ajustada')]
+        trecho = trecho[:trecho.index('fun U(context: Context')]
         # a conta usa pixels e a densidade atual; nenhuma largura em dp reaproveitada
         self.assertNotIn('screenWidthDp', trecho)
         self.assertNotIn('smallestScreenWidthDp', trecho)
