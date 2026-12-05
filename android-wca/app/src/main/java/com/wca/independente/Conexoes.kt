@@ -508,11 +508,26 @@ html{font-size:2vw!important}
                 snapshot.forEach { old -> check(before.any { same(it, old) }) { "A conexão mudou. Revise e confirme novamente." } }
                 snapshot.forEach { d ->
                     val id = d.optString("id"); val state = d.optString("state").lowercase()
-                    check(id.isNotBlank() && state in listOf("disconnected", "logged_in")) { "Estado não estabilizado. Aguarde e confira a lista." }
+                    check(id.isNotBlank()) { "Identificador do dispositivo ausente. Atualize a lista." }
+                    // Uma sessão "connecting" (CONECTANDO) também pode e deve ser
+                    // removida: era exatamente o caso em que a exclusão era recusada.
+                    check(state in listOf("disconnected", "logged_in", "connecting", "connected", "starting", "")) {
+                        "Estado '$state' não reconhecido. Atualize a lista e tente novamente."
+                    }
                     check(current().any { same(it, d) }) { "O estado mudou. Confira a lista." }
-                    val route = if (state == "disconnected") "/devices/${Uri.encode(id)}" else "/app/logout"
-                    val result = ApiLocal.requisicao(activity.applicationContext, if (state == "disconnected") "DELETE" else "GET", route, id)
+                    // O logout só faz sentido com sessão aberta. Se ele falhar (ou se a
+                    // sessão nem estiver conectada), a exclusão do dispositivo é feita
+                    // de qualquer forma — é ela que efetivamente remove o registro.
+                    if (state == "logged_in" || state == "connected" || state == "connecting") {
+                        runCatching {
+                            val logout = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/logout", id)
+                            if (logout.optString("code") != "SUCCESS") throw IllegalStateException("logout")
+                        }
+                    }
+                    val result = ApiLocal.requisicao(activity.applicationContext, "DELETE", "/devices/${Uri.encode(id)}")
                     check(result.optString("code") == "SUCCESS") { "A API não confirmou a remoção; confira a lista." }
+                    // Confirma que o dispositivo realmente saiu da lista da API.
+                    check(!current().any { it.optString("id") == id }) { "A API ainda mostra este dispositivo. Aguarde alguns segundos e confira a lista." }
                     removed++; confirmados.add(d)
                 }
                 ui { status.text = "$removed dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp." }
