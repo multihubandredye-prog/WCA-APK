@@ -248,14 +248,23 @@ class MainActivity : Activity() {
             }
         }
         val card = CartaoAnimado(this); conteudo.addView(card)
-        val headerDensity = resources.displayMetrics.density
+        // As abas são NATIVAS, então o "2vw" das telas HTML não vale para elas: aqui a
+        // referencia equivalente é a largura da tela em pontos de layout. Diminuir a DPI
+        // do aparelho aumenta a densidade, mas limita o número de pontos por polegada a
+        // ~160, de modo que usar a densidade daria peças menores e texto estourando as
+        // bordas. Com a referência abaixo a fileira mantém o mesmo visual em qualquer DPI.
+        val larguraDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
+        val headerDensity = resources.displayMetrics.widthPixels / larguraDp.toFloat()
+        // Texto das abas: o piso da DPI forçada não pode encolher a fonte.
+        val escala = resources.displayMetrics.scaledDensity.coerceAtLeast(headerDensity)
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
         // Titulo com a VERSAO ao lado (ex.: "WHATS CONNECT API · v1.0.0"). A versao vem do
         // proprio pacote instalado, entao nunca fica defasada em relacao ao APK.
         val tituloCabecalho = TextView(this).apply {
             text = "${IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")} · v${versaoDoApp()}"; textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
             setTextColor(0xffb5fb2a.toInt()); maxLines = 1
-            setAutoSizeTextTypeUniformWithConfiguration(10, 19, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            setAutoSizeTextTypeUniformWithConfiguration(
+                (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
             setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
         }
         header.addView(tituloCabecalho, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -267,20 +276,23 @@ class MainActivity : Activity() {
         // AbaAnimada desenha o brilho do efeito dominó; o resto do visual e do tema.
         val installTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "INSTALAÇÃO"); isAllCaps = false }
         val connectTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "CONEXÕES"); isAllCaps = false }
-        val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
-        val receiverTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
-        val tasksTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "PERFIS"); isAllCaps = false; setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP) }
+        val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false }
+        val receiverTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS"); isAllCaps = false }
+        val tasksTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "PERFIS"); isAllCaps = false }
         listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab).forEach { button ->
             button.minWidth = 0; button.minimumWidth = 0; button.minimumHeight = 0
             button.setPadding((3*headerDensity).toInt(), 0, (3*headerDensity).toInt(), 0)
             button.maxLines = 1; button.gravity = android.view.Gravity.CENTER
-            button.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            // Mesma faixa de antes (10..14), mas medida com a escala corrigida: numa DPI
+            // baixa o texto não fica minúsculo nem é cortado pelo autosize.
+            button.setAutoSizeTextTypeUniformWithConfiguration(
+                (8 * escala).toInt(), (14 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
         }
-        tabs.addView(installTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(connectTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(installTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(connectTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, (54*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
         // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
         // cada aba; sem ela o cartão de instalação ficava colado nas abas.
         card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
