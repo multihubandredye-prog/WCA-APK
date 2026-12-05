@@ -693,13 +693,12 @@ class MainActivity : Activity() {
                 val texto = StringBuilder()
                 n.app?.let { texto.append("Aplicativo: $versaoApp → $it\n") }
                 n.api?.let { texto.append("API: $versaoApi → $it\n") }
-                texto.append("\nDeseja abrir a página de download?")
+                texto.append("\nO aplicativo é baixado e instalado por aqui, sem sair do WCA.")
                 DialogoWca.Builder(this).setTitle("Atualização disponível")
                     .setMessage(texto.toString())
                     .setNegativeButton("DEPOIS", null)
-                    .setPositiveButton("ABRIR") { _, _ ->
-                        openSettings(Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/multihubandredye-prog/WCA-APK/releases/latest")))
+                    .setPositiveButton("BAIXAR E INSTALAR") { _, _ ->
+                        n.app?.let { BaixarAtualizacao(this, worker, versaoApp, it).abrir() }
                     }.show()
             }
         }
@@ -940,6 +939,8 @@ class MainActivity : Activity() {
         if (::infoAparelho.isInitialized) infoAparelho.atualizar()
         if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
         if (::premium.isInitialized) premium.atualizarAutomatico()
+        // Voltando da tela de instalacao do Android: conta o que aconteceu.
+        runCatching { BaixarAtualizacao.mostrarResultado(this) }
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
         // O dominó volta a passar a cada 2 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)

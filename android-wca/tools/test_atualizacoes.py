@@ -17,7 +17,7 @@ class AtualizacoesTest(unittest.TestCase):
     def test_distingue_tag_do_app_e_da_api(self):
         # tag numerica pura nas duas trilhas; o que separa e o asset
         self.assertIn(r'Regex("^[0-9]+(\\.[0-9]+){1,3}$")', self.u)
-        self.assertIn('endsWith(".apk")', self.u)
+        self.assertIn('endsWith(".apk", true)', self.u)
         self.assertIn('endsWith(".bin")', self.u)
         self.assertNotIn('api-[0-9]+', self.u)
 

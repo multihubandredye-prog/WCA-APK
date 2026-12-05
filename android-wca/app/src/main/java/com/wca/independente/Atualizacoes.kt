@@ -34,7 +34,8 @@ object Atualizacoes {
     private val tagValida = Regex("^[0-9]+(\\.[0-9]+){1,3}$")
 
     /** Uma release já classificada pelo conteúdo: o que ela traz e a versão. */
-    private data class Release(val versao: String, val app: Boolean, val api: Boolean)
+    private data class Release(val versao: String, val app: Boolean, val api: Boolean,
+                               val apkUrl: String = "", val apkTamanho: Long = 0L)
 
     data class Novidades(val app: String?, val api: String?) {
         val temAlgo: Boolean get() = app != null || api != null
@@ -88,10 +89,16 @@ object Atualizacoes {
                     (0 until assets.length()).map { assets.getJSONObject(it).optString("name").lowercase(Locale.ROOT) }
                 }.orEmpty()
                 if (nomes.isEmpty()) continue
-                val app = nomes.any { it.endsWith(".apk") }
+                val apk = runCatching { r.getJSONArray("assets") }.getOrNull()?.let { assets ->
+                    (0 until assets.length()).map { assets.getJSONObject(it) }
+                        .firstOrNull { it.optString("name").endsWith(".apk", true) }
+                }
+                val app = apk != null
                 // API: os dois binários, cada um com digest sha256, igual a Preparacao.
                 val api = nomes.count { it.endsWith(".bin") } >= 2
-                if (app || api) saida.add(Release(tag, app, api))
+                if (app || api) saida.add(Release(tag, app, api,
+                    apkUrl = apk?.optString("browser_download_url").orEmpty(),
+                    apkTamanho = apk?.optLong("size") ?: 0L))
             }
             return saida
         } finally { conexao.disconnect() }
@@ -102,6 +109,14 @@ object Atualizacoes {
     /** Última verificação, no formato dd/MM HH:mm. Vazio quando nunca verificou. */
     fun ultimaVerificacao(context: Context): String =
         prefs(context).getString("ultima", "").orEmpty()
+
+    /** Endereço e tamanho do APK da versão nova (vazio quando não há novidade do app). */
+    fun apkParaInstalar(context: Context): Pair<String, Long>? {
+        val p = prefs(context)
+        val url = p.getString("app_url", "").orEmpty()
+        if (url.isBlank()) return null
+        return url to p.getLong("app_tamanho", 0L)
+    }
 
     fun novidades(context: Context): Novidades = Novidades(
         app = prefs(context).getString("app", null)?.takeIf { it.isNotBlank() },
@@ -128,12 +143,17 @@ object Atualizacoes {
         val appLocal = versaoDoApp(context)
         val apiLocal = versaoDaApi(context)
 
-        val appNova = remota { it.app }?.takeIf { maisNova(it, appLocal) }
+        val releaseApp = releases.filter { it.app }.maxWithOrNull { a, b ->
+            when { maisNova(a.versao, b.versao) -> 1; maisNova(b.versao, a.versao) -> -1; else -> 0 }
+        }
+        val appNova = releaseApp?.versao?.takeIf { maisNova(it, appLocal) }
         val apiNova = remota { it.api }?.takeIf { maisNova(it, apiLocal) }
 
         p.edit().putLong("ultima_ms", agora)
             .putString("ultima", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm")))
             .putString("app", appNova ?: "").putString("api", apiNova ?: "")
+            .putString("app_url", if (appNova != null) releaseApp.apkUrl else "")
+            .putLong("app_tamanho", if (appNova != null) releaseApp.apkTamanho else 0L)
             .apply()
         return Novidades(appNova, apiNova)
     }
