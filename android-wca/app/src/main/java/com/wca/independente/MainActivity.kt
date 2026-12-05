@@ -588,11 +588,16 @@ class MainActivity : Activity() {
         if (!::primeiroNumero.isInitialized || !::primeiroBotao.isInitialized) return
         val available = podeInstalarPrimeira()
         val phoneValid = primeiroNumero.text.toString().count { it.isDigit() } in 12..13
-        primeiroCampo.visibility = if (primeiraListaVazia) View.VISIBLE else View.GONE
         // O aviso de primeira instalação não deve reaparecer para sessões já registradas.
         val temSessaoSalva = RegistroDispositivos.temRegistros(applicationContext)
-        primeiroStatus.visibility = if (!temSessaoSalva && (conexoesEmAndamento() || primeiraListaFalhou || (primeiraListaVazia && !available))) View.VISIBLE else View.GONE
-        if (!conexoesEmAndamento()) primeiroStatus.text = when {
+        // Enquanto a primeira verificação nao termina, a caixa do numero fica oculta.
+        // Assim o usuario ve que algo esta acontecendo, em vez de um campo que nao responde.
+        val preparando = !temSessaoSalva && (conexoesEmAndamento() || !apiOnlineReported || !listaVerificada)
+        primeiroCampo.visibility = if (primeiraListaVazia && !preparando) View.VISIBLE else View.GONE
+        primeiroStatus.visibility = if (!temSessaoSalva && (preparando || primeiraListaFalhou || (primeiraListaVazia && !available))) View.VISIBLE else View.GONE
+        if (preparando) {
+            primeiroStatus.text = IdiomaWca.t(this@MainActivity, "Aguarde: conexão em andamento…")
+        } else if (!conexoesEmAndamento()) primeiroStatus.text = when {
             !apiOnlineReported -> "Aguardando a API ficar online."
             primeiraListaFalhou -> "Não foi possível verificar as conexões. Tentaremos novamente."
             !primeiraListaVazia -> ""
