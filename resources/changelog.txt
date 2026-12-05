@@ -1,4 +1,5 @@
 [04/12/2026]
+➪ O aplicativo passou a seguir a mesma lógica do “2vw” das telas em HTML: a densidade é calculada pela largura da tela, então mudar a DPI do aparelho não altera mais o tamanho aparente do app.
 ➪ A janela de atualização mostra no máximo três mudanças e o restante abre em lista rolável, com os botões sempre à vista.
 ➪ O aplicativo agora baixa e instala as próprias atualizações por dentro: o progresso aparece na hora e o Android só pede a confirmação final.
 ➪ O aviso de atualização passou a mostrar as últimas modificações antes de baixar.

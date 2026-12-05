@@ -27,6 +27,16 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
     companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"; const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes" }
+
+    /**
+     * Mesma lógica do `2vw` das telas em HTML, aplicada ao aplicativo inteiro:
+     * a densidade passa a ser calculada pela largura da tela, então mudar a DPI
+     * do aparelho não altera o tamanho aparente de nada. Vale para todas as
+     * telas e janelas criadas a partir deste contexto.
+     */
+    override fun attachBaseContext(novo: android.content.Context) {
+        super.attachBaseContext(EscalaTela.aplicar(novo))
+    }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
