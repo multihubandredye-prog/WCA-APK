@@ -1,3 +1,4 @@
+[04/12/2026]
 ➪ O aviso flutuante desceu para o rodapé e não cobre mais o título das permissões.
 ➪ Nenhum texto fica cortado ou por cima de outro: títulos de seção quebram em duas linhas e os botões reduzem a fonte até o rótulo caber.
 ➪ O tamanho do aplicativo passou a acompanhar a tela com limite (360 a 392 dp): nada mais de tudo grande demais em aparelho de tela larga.
