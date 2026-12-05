@@ -50,7 +50,7 @@ PATCHES = [
         # Criar grupo / tornar administradores entram na mesma cadeia antes do else
         # final; sem isso a aba mostrava "Tarefa antiga indisponivel" nos dois tipos.
         "if(a.tipo!=='OBTER_AVATAR')avisoAgenda(box)}"
-        "else if(a.tipo==='CRIAR_GRUPO'||a.tipo==='GERENCIAR_ADMIN'||TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}"
+        "else if(a.tipo==='GERENCIAR_ADMIN'||TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}"
         # Grupo existente (foto/nome/anuncio/sair) NAO entra na cadeia: o painel vive
         # no editor, no fim do mesmo else, e a cadeia e um else-if unico -- um ramo
         # vazio aqui cortaria o resto e mostraria "Tarefa antiga indisponivel".

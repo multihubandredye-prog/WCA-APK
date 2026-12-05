@@ -122,7 +122,7 @@
  "Agendamento em desenvolvimento: ainda não pode ser ativado.": "Планирование в разработке и пока недоступно для включения.",
  "Agendamento requer tarefas de envio com destinatários definidos e sem menu.": "Для расписания нужны задачи отправки с указанными получателями и без меню.",
  "Agendamento requer tarefas de texto com destinatários definidos e sem menu.": "Для планирования нужны текстовые задачи с указанными получателями и без меню.",
- "Agendamento sem conversa de origem: escolha os destinatários.": "У запланированной отправки нет исходного чата: выберите получателей.",
+ "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.": "У запланированной отправки нет исходного чата: выберите получателей ниже, в разделах «пользователи» или «группы».",
  "Aguardando": "Ожидание",
  "Aguardando processamento.": "Ожидание обработки.",
  "Aguardar antes de atender": "Подождите, прежде чем ответить",

@@ -122,7 +122,7 @@
  "Agendamento em desenvolvimento: ainda não pode ser ativado.": "Scheduling is under development and cannot be enabled yet.",
  "Agendamento requer tarefas de envio com destinatários definidos e sem menu.": "Scheduled profiles require sending tasks with specified recipients and no menu.",
  "Agendamento requer tarefas de texto com destinatários definidos e sem menu.": "Scheduling requires text tasks with defined recipients and no menu.",
- "Agendamento sem conversa de origem: escolha os destinatários.": "Scheduled sending has no source conversation: choose recipients.",
+ "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.": "Scheduled sending has no source conversation: choose recipients below, under users or groups.",
  "Aguardando": "Waiting",
  "Aguardando processamento.": "Waiting for processing.",
  "Aguardar antes de atender": "Wait before answering",
