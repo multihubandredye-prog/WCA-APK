@@ -237,7 +237,12 @@ class MainActivity : Activity() {
         tabs.addView(tasksTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
         tabs.addView(enviosTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
         tabs.addView(receiverTab, LinearLayout.LayoutParams(0, (52*headerDensity).toInt(), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
+        // cada aba; sem ela o cartão de instalação ficava colado nas abas.
+        card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (12*headerDensity).toInt()
+            bottomMargin = (16*headerDensity).toInt()
+        })
         // Efeito dominó nas cinco abas (desligável em Configurações > animações).
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
