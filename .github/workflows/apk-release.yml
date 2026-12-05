@@ -1,5 +1,5 @@
-name: Build e release
-run-name: ${{ inputs.version || github.ref_name }} · execução ${{ github.run_number }}
+name: Gerar aplicativo Android
+run-name: WCA ${{ inputs.version || github.ref_name }} · gerado em ${{ github.run_id }}
 
 # Publicar uma versão:
 #   Actions > "Build e release" > Run workflow > digite a versão (ex.: 1.0.1)
@@ -10,7 +10,7 @@ on:
       version:
         description: 'Versão (X.Y.Z)'
         required: false
-        default: '1.0.1'
+        default: '1.0.7'
         type: string
       prerelease:
         description: 'Pré-release'
@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   build:
-    name: APK
+    name: Compilar e publicar aplicativo
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
