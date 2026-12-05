@@ -54,13 +54,14 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         # respeita a opcao de desligar animacoes
         self.assertIn('if (!IdiomaWca.animacoes(context)) return', botao)
 
-    def test_domino_repete_a_cada_dois_segundos(self):
-        self.assertIn('INTERVALO_DOMINO_MS = 2000L', self.main)
+    def test_domino_repete_a_cada_um_segundo(self):
+        self.assertIn('INTERVALO_DOMINO_MS = 1000L', self.main)
         self.assertNotIn('INTERVALO_DOMINO_MS = 5000L', self.main)
         self.assertNotIn('INTERVALO_DOMINO_MS = 3000L', self.main)
+        self.assertNotIn('INTERVALO_DOMINO_MS = 2000L', self.main)
 
-    def test_domino_repete_a_cada_cinco_segundos(self):
-        self.assertIn('INTERVALO_DOMINO_MS = 2000L', self.main)
+    def test_domino_repete_sozinho_enquanto_o_app_esta_na_frente(self):
+        self.assertIn('INTERVALO_DOMINO_MS = 1000L', self.main)
         self.assertIn('abas.onda()', self.main)
         self.assertIn('abas.pronta()', self.main)
         # nao repete a onda so por voltar ao app: o ciclo de 5 s cuida disso

@@ -107,8 +107,8 @@ class MainActivity : Activity() {
     private var animacaoAbas: AnimacaoAbas? = null
     /** Janela de download da atualização aberta (retomada ao voltar da permissão). */
     private var baixarAtualizacao: BaixarAtualizacao? = null
-    private val INTERVALO_DOMINO_MS = 2000L
-    /** Repete a onda do dominó a cada 2 s (nunca por cima de um toque em andamento). */
+    private val INTERVALO_DOMINO_MS = 1000L
+    /** Repete a onda do dominó a cada 1 s (nunca por cima de um toque em andamento). */
     private val ondaPeriodica = object : Runnable {
         override fun run() {
             if (isFinishing || isDestroyed) return
@@ -362,7 +362,7 @@ class MainActivity : Activity() {
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
         animacaoAbas = abas
         tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
-        // O dominó das abas passa de novo a cada 2 segundos enquanto o app estiver na frente.
+        // O dominó das abas passa de novo a cada 1 segundo enquanto o app estiver na frente.
         // Ao sair da tela o ciclo para (onPause) e recomeça ao voltar (onResume).
         tabs.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
         val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1082,7 +1082,7 @@ class MainActivity : Activity() {
         // Voltando da tela que libera "instalar apps desconhecidos": retoma o download.
         runCatching { baixarAtualizacao?.aoVoltar() }
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
-        // O dominó volta a passar a cada 2 s (o ciclo foi parado no onPause).
+        // O dominó volta a passar a cada 1 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)
         vistas?.removeCallbacks(ondaPeriodica)
         vistas?.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
