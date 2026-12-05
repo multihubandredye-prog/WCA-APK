@@ -88,6 +88,35 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('if (permitido) comecar()', janela)
         self.assertIn('baixarAtualizacao?.aoVoltar()', self.main)
 
+    def test_botao_muda_durante_o_download(self):
+        """"BAIXAR E INSTALAR" não fica disponível enquanto a barra sobe.
+
+        Print da 1.0.36: o botão principal continuava escrito "BAIXAR E
+        INSTALAR" com o download em 40%, e tocar nele não fazia nada — parecia
+        que o app tinha ignorado o primeiro toque.
+        """
+        # 1. O botão é clicado por nós: o padrão do Android fecharia a janela.
+        self.assertIn('.setPositiveButton("BAIXAR E INSTALAR", null)', self.janela)
+        self.assertIn('getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener { comecar() }', self.janela)
+        # 2. Existe um único lugar que decide o texto/estado dos botões.
+        self.assertIn('private fun atualizarBotoes()', self.janela)
+        trecho = self.janela[self.janela.index('private fun atualizarBotoes()'):]
+        trecho = trecho[:trecho.index('private fun ui(')]
+        self.assertIn('baixando ->', trecho)
+        self.assertIn('positivo.text = "BAIXANDO…"', trecho)
+        self.assertIn('positivo.isEnabled = false', trecho)
+        self.assertIn('concluido ->', trecho)
+        self.assertIn('positivo.text = "INSTALANDO…"', trecho)
+        # 3. Ele é atualizado ao começar e ao terminar (certo ou errado).
+        self.assertIn('baixando = true\n        atualizarBotoes()', self.janela)
+        self.assertGreaterEqual(self.janela.count('atualizarBotoes()'), 4)
+
+    def test_cancelar_interrompe_o_download(self):
+        """Fechar a janela não pode deixar o download seguir e instalar sozinho."""
+        self.assertIn('cancelado = true; baixando = false', self.janela)
+        self.assertIn('if (cancelado) throw IllegalStateException("DOWNLOAD_CANCELADO")', self.janela)
+        self.assertIn('DOWNLOAD_CANCELADO', self.janela)
+
     def test_api_continua_com_fluxo_proprio(self):
         """Só o aplicativo se instala por aqui; a API tem release separada."""
         self.assertIn('A API tem release própria', self.inst)

@@ -1,6 +1,8 @@
 [17/09/2026]
 ➪ Animação das abas: a peça não some mais atrás do conteúdo no meio do movimento. O espaço livre em cima e embaixo da fileira passou a ser do tamanho exato da queda do dominó, então a aba desce inteira, sem pedaço cortado, em qualquer aparelho e com qualquer tamanho de fonte.
 ➪ A onda das abas agora se repete a cada 1 segundo (era a cada 2).
+➪ Atualização: durante o download o botão principal muda para “BAIXANDO…” e fica desligado — antes ele continuava escrito “BAIXAR E INSTALAR” com a barra subindo, como se você precisasse tocar de novo. Ao terminar, fica “INSTALANDO…”.
+➪ Atualização: CANCELAR agora interrompe o download de verdade. Antes ele só fechava a janela, e o arquivo continuava baixando até o fim, podendo abrir a instalação depois.
 ➪ Abas durante a animação: a base não é mais cortada em linha reta. O cartão passou a recortar o conteúdo pela própria forma arredondada (antes recortava por um retângulo, e tudo que passava da borda saía cortado a faca). O painel de conteúdo também deixou de subir no mesmo instante em que as abas descem.
 
 [17/09/2026]

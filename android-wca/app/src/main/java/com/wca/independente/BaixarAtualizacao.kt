@@ -49,6 +49,34 @@ class BaixarAtualizacao(
     private var dialogo: AlertDialog? = null
     private var baixando = false
     private var concluido = false
+    /** O usuário tocou em CANCELAR: o download em andamento precisa parar. */
+    @Volatile private var cancelado = false
+
+    /**
+     * Botões de acordo com a etapa.
+     *
+     * Durante o download o botão principal vira um aviso ("BAIXANDO…", desligado)
+     * e o CANCELAR continua funcionando. Antes o texto continuava "BAIXAR E
+     * INSTALAR" enquanto a barra subia, e tocar nele outra vez era inútil — dava
+     * a impressão de que o app não tinha percebido o primeiro toque.
+     */
+    private fun atualizarBotoes() {
+        val positivo = dialogo?.getButton(AlertDialog.BUTTON_POSITIVE) ?: return
+        val negativo = dialogo?.getButton(AlertDialog.BUTTON_NEGATIVE)
+        // O padrão do Android desenha o fundo do botão no tamanho do texto de
+        // quando ele foi criado. Ao trocar o rótulo, pede para recalcular — sem
+        // isso o "BAIXANDO…" ficava com o realce maior que a palavra.
+        val redesenhar = {
+            positivo.requestLayout(); positivo.invalidate()
+            negativo?.requestLayout(); negativo?.invalidate()
+        }
+        when {
+            baixando -> { positivo.text = "BAIXANDO…"; positivo.isEnabled = false; negativo?.isEnabled = true }
+            concluido -> { positivo.text = "INSTALANDO…"; positivo.isEnabled = false; negativo?.isEnabled = false }
+            else -> { positivo.text = "BAIXAR E INSTALAR"; positivo.isEnabled = true; negativo?.isEnabled = true }
+        }
+        redesenhar()
+    }
 
     private fun ui(bloco: () -> Unit) =
         activity.runOnUiThread { if (!activity.isDestroyed && !activity.isFinishing) bloco() }
@@ -58,16 +86,22 @@ class BaixarAtualizacao(
         barra.background = GradientDrawable().apply { cornerRadius = dp(6).toFloat() }
         texto.text = "Baixando a versão $versaoNova… 0%"
         barra.progress = 0
-        baixando = false; concluido = false
+        baixando = false; concluido = false; cancelado = false
         dialogo = AlertDialog.Builder(activity)
             .setTitle("Atualizar para $versaoNova")
             .setView(painel)
-            .setNegativeButton("CANCELAR") { _, _ -> baixando = false }
-            .setPositiveButton("BAIXAR E INSTALAR") { _, _ -> comecar() }
+            // Fechar a janela não bastava: o download seguia na thread de trabalho e
+            // podia chegar ao fim e instalar mesmo depois do CANCELAR.
+            .setNegativeButton("CANCELAR") { _, _ -> cancelado = true; baixando = false }
+            // O botão é criado aqui e clicado depois: o padrão do Android fecharia
+            // a janela a cada toque, e é isso que deixava "BAIXAR E INSTALAR"
+            // disponível no meio do download já em andamento.
+            .setPositiveButton("BAIXAR E INSTALAR", null)
             .create()
         dialogo?.setOnDismissListener { baixando = false; emAndamento = false }
         emAndamento = true
         dialogo?.show()
+        dialogo?.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener { comecar() }
         // Começa sozinho, como no NOTAS-GL: o toque extra era só o do botão.
         comecar()
     }
@@ -121,11 +155,15 @@ class BaixarAtualizacao(
             return
         }
         baixando = true
+        atualizarBotoes()
         texto.text = "Baixando a versão $versaoNova… 0%"
         barra.progress = 0
         worker.execute {
             val erro = runCatching {
                 InstaladorAtualizacao.baixarEInstalar(activity.applicationContext, destino.first, destino.second) { pct ->
+                    // O cancelamento é visto aqui, entre dois blocos do download: a
+                    // sessão do Android é abandonada e nada é instalado.
+                    if (cancelado) throw IllegalStateException("DOWNLOAD_CANCELADO")
                     ui {
                         barra.progress = pct
                         texto.text = "Baixando a versão $versaoNova… $pct%"
@@ -136,13 +174,20 @@ class BaixarAtualizacao(
                 baixando = false
                 if (erro == null) {
                     concluido = true
+                    atualizarBotoes()
                     texto.text = "Download concluído. Confirme a instalação na tela do Android."
                     barra.progress = 100
                     dialogo?.dismiss()
+                } else if (erro.message == "DOWNLOAD_CANCELADO") {
+                    atualizarBotoes()
+                    texto.text = "Download cancelado."
+                    barra.progress = 0
                 } else if (erro.message == "INSTALAR_SEM_PERMISSAO") {
+                    atualizarBotoes()
                     texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho."
                     InstaladorAtualizacao.abrirPermissao(activity)
                 } else {
+                    atualizarBotoes()
                     texto.text = "Não foi possível baixar agora. " + (erro.message ?: "Tente de novo.")
                     barra.progress = 0
                 }
