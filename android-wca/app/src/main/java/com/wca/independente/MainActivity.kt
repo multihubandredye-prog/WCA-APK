@@ -95,8 +95,8 @@ class MainActivity : Activity() {
     private var abaPrincipal = 0
     /** Efeito dominó das abas (criado no onCreate; nulo se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
-    private val INTERVALO_DOMINO_MS = 5000L
-    /** Repete a onda do dominó a cada 5 s (nunca por cima de um toque em andamento). */
+    private val INTERVALO_DOMINO_MS = 2000L
+    /** Repete a onda do dominó a cada 2 s (nunca por cima de um toque em andamento). */
     private val ondaPeriodica = object : Runnable {
         override fun run() {
             val vistas = findViewById<android.view.View>(android.R.id.content)
@@ -292,7 +292,7 @@ class MainActivity : Activity() {
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
         animacaoAbas = abas
         tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
-        // O dominó das abas passa de novo a cada 5 segundos enquanto o app estiver na frente.
+        // O dominó das abas passa de novo a cada 2 segundos enquanto o app estiver na frente.
         // Ao sair da tela o ciclo para (onPause) e recomeça ao voltar (onResume).
         tabs.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
         val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
@@ -941,7 +941,7 @@ class MainActivity : Activity() {
         if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
         if (::premium.isInitialized) premium.atualizarAutomatico()
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
-        // O dominó volta a passar a cada 5 s (o ciclo foi parado no onPause).
+        // O dominó volta a passar a cada 2 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)
         vistas?.removeCallbacks(ondaPeriodica)
         vistas?.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)

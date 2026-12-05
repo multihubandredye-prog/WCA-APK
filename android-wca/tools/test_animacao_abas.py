@@ -51,7 +51,7 @@ class AnimacaoAbasTest(unittest.TestCase):
         # estiver na frente, e para quando a tela sai (onPause).
         self.assertIn("animacaoAbas?.onda()", PRINCIPAL)
         self.assertIn("animacaoAbas?.repousar()", PRINCIPAL)
-        self.assertIn("INTERVALO_DOMINO_MS = 5000L", PRINCIPAL)
+        self.assertIn("INTERVALO_DOMINO_MS = 2000L", PRINCIPAL)
         self.assertIn("postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)", PRINCIPAL)
         self.assertIn("removeCallbacks(ondaPeriodica)", PRINCIPAL)
         # repetir a onda a cada volta ao app ficaria duplicado com o ciclo

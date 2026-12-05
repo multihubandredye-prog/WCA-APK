@@ -37,12 +37,30 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
         self.assertIn('var avisoPerto', botao)
         self.assertIn('"RENOVE"', botao)
-        self.assertIn('ObjectAnimator.ofFloat(legenda, View.ALPHA', botao)
         self.assertIn('pararPisca()', botao)
         self.assertIn('botaoRenovar.avisoPerto = if (alerta) sufixo', self.premium)
 
+    def test_aviso_de_renovacao_e_maior_e_animado(self):
+        """Pedido do usuario: ~10% maior e com animacao que salte aos olhos."""
+        botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
+        # 11 sp -> 12.1 sp (+10%) so quando o aviso esta ativo
+        self.assertIn('legenda.textSize = 12.1f', botao)
+        self.assertIn('legenda.textSize = 11f', botao)
+        self.assertIn('Typeface.BOLD', botao)
+        # pulso de escala + brilho, em ciclo curto
+        self.assertIn('PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, 1f)', botao)
+        self.assertIn('PropertyValuesHolder.ofFloat(View.ALPHA, 1f, .45f, 1f)', botao)
+        self.assertIn('duration = 1400', botao)
+        # respeita a opcao de desligar animacoes
+        self.assertIn('if (!IdiomaWca.animacoes(context)) return', botao)
+
+    def test_domino_repete_a_cada_dois_segundos(self):
+        self.assertIn('INTERVALO_DOMINO_MS = 2000L', self.main)
+        self.assertNotIn('INTERVALO_DOMINO_MS = 5000L', self.main)
+        self.assertNotIn('INTERVALO_DOMINO_MS = 3000L', self.main)
+
     def test_domino_repete_a_cada_cinco_segundos(self):
-        self.assertIn('INTERVALO_DOMINO_MS = 5000L', self.main)
+        self.assertIn('INTERVALO_DOMINO_MS = 2000L', self.main)
         self.assertIn('animacaoAbas?.onda()', self.main)
         # nao repete a onda so por voltar ao app: o ciclo de 5 s cuida disso
         resumo = self.main[self.main.index('override fun onResume()'):]

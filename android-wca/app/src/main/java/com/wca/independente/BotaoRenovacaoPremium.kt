@@ -18,7 +18,8 @@ import android.widget.TextView
 
 /** Acesso à renovação com o mesmo destaque dourado do cartão Premium da Central. */
 class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(context) {
-    private val legenda = TextView(context).apply { textSize=11f; setTextColor(0xffa9c6b8.toInt()) }
+    // 11 -> 12.1 sp: o aviso de vencimento precisa ser lido de relance.
+    private val legenda = TextView(context).apply { textSize=12.1f; setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
     private val titulo = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); textSize=14f; setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
     private val textoLegenda = IdiomaWca.t(context,"Renovar assinatura e manter acesso")
     private val dourado = 0xffffd752.toInt()
@@ -39,9 +40,14 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
             if (valor.isNullOrBlank()) {
                 pararPisca()
                 legenda.text = textoLegenda
+                legenda.textSize = 11f
+                legenda.setTypeface(null, android.graphics.Typeface.NORMAL)
                 legenda.setTextColor(0xffa9c6b8.toInt())
             } else {
+                // ~10% maior e em negrito: o aviso tem que saltar aos olhos.
                 legenda.text = IdiomaWca.t(context, "RENOVE") + ": " + valor
+                legenda.textSize = 12.1f
+                legenda.setTypeface(null, android.graphics.Typeface.BOLD)
                 legenda.setTextColor(if (teste) laranja else vermelho)
                 comecarPisca()
             }
@@ -60,15 +66,29 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
     }
 
     private var pisca: android.animation.ObjectAnimator? = null
+    /**
+     * Ciclo curto de 1,4 s: cresce e encolhe (pulso), clareia e escurece. Sem isso o
+     * aviso passava despercebido; com animacoes desligadas nas configuracoes ele fica
+     * apenas estatico e legivel.
+     */
     private fun comecarPisca() {
-        if (!IdiomaWca.animacoes(context)) { legenda.alpha = 1f; return }
+        legenda.alpha = 1f; legenda.scaleX = 1f; legenda.scaleY = 1f
+        if (!IdiomaWca.animacoes(context)) return
         if (pisca != null) return
-        pisca = android.animation.ObjectAnimator.ofFloat(legenda, View.ALPHA, 1f, .35f, 1f).apply {
-            duration = 1600; repeatCount = android.animation.ValueAnimator.INFINITE; start()
+        legenda.pivotX = 0f                         // cresce a partir do inicio do texto
+        legenda.pivotY = legenda.height / 2f
+        pisca = android.animation.ObjectAnimator.ofPropertyValuesHolder(legenda,
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, 1f),
+            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.10f, 1f),
+            android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 1f, .45f, 1f)).apply {
+            duration = 1400; repeatCount = android.animation.ValueAnimator.INFINITE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            start()
         }
     }
     private fun pararPisca() {
-        pisca?.cancel(); pisca = null; legenda.alpha = 1f
+        pisca?.cancel(); pisca = null
+        legenda.alpha = 1f; legenda.scaleX = 1f; legenda.scaleY = 1f
     }
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v*d).toInt()
