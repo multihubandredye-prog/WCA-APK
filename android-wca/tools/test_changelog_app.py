@@ -74,3 +74,14 @@ class ChangelogTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+# Guarda contra o erro recorrente: um replace mal feito apagava o cabecalho de data
+# do changelog e o build quebrava so no CI.
+import pathlib as _pathlib
+
+
+def test_changelog_comeca_com_cabecalho_de_data():
+    raiz = _pathlib.Path(__file__).resolve().parents[2]
+    texto = (raiz / 'resources/changelog.txt').read_text(encoding='utf-8')
+    primeira = texto.splitlines()[0].strip()
+    assert primeira.startswith('[') and primeira.endswith(']'), primeira
