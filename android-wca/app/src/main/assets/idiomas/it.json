@@ -1324,5 +1324,10 @@
  "Saída dos grupos": "Uscita dai gruppi",
  "Foto atual": "Foto attuale",
  "Nova foto": "Nuova foto",
- "Concluído": "Completato"
+ "Concluído": "Completato",
+ "NOVA ATUALIZAÇÃO DISPONÍVEL": "NUOVO AGGIORNAMENTO DISPONIBILE",
+ "Aplicativo e API. Toque para baixar e instalar.": "App e API. Tocca per scaricare e installare.",
+ "Toque para baixar e instalar a versão nova.": "Tocca per scaricare e installare la nuova versione.",
+ "Só a API mudou. Toque para atualizar — as sessões continuam.": "È cambiata solo l'API. Tocca per aggiornare — le sessioni restano.",
+ "VER DETALHES E ATUALIZAR": "VEDI DETTAGLI E AGGIORNA"
 }

@@ -1324,5 +1324,10 @@
  "Saída dos grupos": "Saída dos grupos",
  "Foto atual": "Foto atual",
  "Nova foto": "Nova foto",
- "Concluído": "Concluído"
+ "Concluído": "Concluído",
+ "NOVA ATUALIZAÇÃO DISPONÍVEL": "NOVA ATUALIZAÇÃO DISPONÍVEL",
+ "Aplicativo e API. Toque para baixar e instalar.": "Aplicativo e API. Toque para baixar e instalar.",
+ "Toque para baixar e instalar a versão nova.": "Toque para baixar e instalar a versão nova.",
+ "Só a API mudou. Toque para atualizar — as sessões continuam.": "Só a API mudou. Toque para atualizar — as sessões continuam.",
+ "VER DETALHES E ATUALIZAR": "VER DETALHES E ATUALIZAR"
 }

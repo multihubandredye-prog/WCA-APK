@@ -1324,5 +1324,10 @@
  "Saída dos grupos": "Выход из групп",
  "Foto atual": "Текущее фото",
  "Nova foto": "Новое фото",
- "Concluído": "Готово"
+ "Concluído": "Готово",
+ "NOVA ATUALIZAÇÃO DISPONÍVEL": "ДОСТУПНО НОВОЕ ОБНОВЛЕНИЕ",
+ "Aplicativo e API. Toque para baixar e instalar.": "Приложение и API. Нажмите, чтобы скачать и установить.",
+ "Toque para baixar e instalar a versão nova.": "Нажмите, чтобы скачать и установить новую версию.",
+ "Só a API mudou. Toque para atualizar — as sessões continuam.": "Изменился только API. Нажмите, чтобы обновить — сеансы сохранятся.",
+ "VER DETALHES E ATUALIZAR": "ПОДРОБНОСТИ И ОБНОВЛЕНИЕ"
 }

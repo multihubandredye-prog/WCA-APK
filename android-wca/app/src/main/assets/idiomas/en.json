@@ -1324,5 +1324,10 @@
  "Saída dos grupos": "Left groups",
  "Foto atual": "Current photo",
  "Nova foto": "New photo",
- "Concluído": "Done"
+ "Concluído": "Done",
+ "NOVA ATUALIZAÇÃO DISPONÍVEL": "NEW UPDATE AVAILABLE",
+ "Aplicativo e API. Toque para baixar e instalar.": "App and API. Tap to download and install.",
+ "Toque para baixar e instalar a versão nova.": "Tap to download and install the new version.",
+ "Só a API mudou. Toque para atualizar — as sessões continuam.": "Only the API changed. Tap to update — sessions are kept.",
+ "VER DETALHES E ATUALIZAR": "SEE DETAILS AND UPDATE"
 }

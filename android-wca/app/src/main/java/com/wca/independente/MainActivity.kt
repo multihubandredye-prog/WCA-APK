@@ -143,6 +143,7 @@ class MainActivity : Activity() {
     private lateinit var primeiroBotao: Button
     private lateinit var primeiroStatus: TextView
     private lateinit var resumoInstalacao: CartaoEstadoInstalacao
+    private lateinit var cartaoAtualizacao: CartaoAtualizacao
     private var situacaoResumo = "NÃO VERIFICADO"
     private var dispositivosNaApi = false
     private var listaVerificada = false
@@ -245,7 +246,12 @@ class MainActivity : Activity() {
         // Atualizações: o canal precisa existir antes de qualquer aviso.
         runCatching { NotificacaoAtualizacao.canalCriado(applicationContext) }
         // Consulta no máximo uma vez por hora e mantém o alarme da próxima.
-        worker.execute { runCatching { NotificacaoAtualizacao.verificarAgora(applicationContext) } }
+        worker.execute {
+            runCatching { NotificacaoAtualizacao.verificarAgora(applicationContext) }
+            // A consulta roda em segundo plano; o cartao precisa refletir o resultado
+            // sem esperar a proxima troca de aba.
+            ui { runCatching { atualizarCartaoAtualizacao() } }
+        }
         // Mantém nome, validade e dias restantes atualizados ao abrir o aplicativo,
         // sem depender do botão VERIFICAR ACESSO PREMIUM. Roda em segundo plano.
         // Hoje isso acontece ANTES de o teste local ser gravado: na primeira abertura
@@ -527,6 +533,10 @@ class MainActivity : Activity() {
                 }
             }; panel.addView(this)
         }
+        // Aviso de versao nova na propria aba: a notificacao aparece uma vez e pode
+        // ser dispensada; este cartao continua visivel ate a atualizacao.
+        cartaoAtualizacao = CartaoAtualizacao(this).apply { visibility = View.GONE }
+        panel.addView(cartaoAtualizacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         resumoInstalacao = CartaoEstadoInstalacao(this).apply { visibility = View.GONE }
         panel.addView(resumoInstalacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         primeiroNumero.addTextChangedListener(object : android.text.TextWatcher {
@@ -735,11 +745,28 @@ class MainActivity : Activity() {
         val state = if (apiOnlineReported && listaVerificada) situacaoResumo else "NÃO VERIFICADO"
         resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && progressoReinicio == null)
     }
+    /**
+     * Mostra o cartao de atualizacao com o que a verificacao horaria ja guardou.
+     * Nao consulta a rede: quem consulta e o alarme de uma hora e o botao do menu.
+     */
+    private fun atualizarCartaoAtualizacao() {
+        if (!::cartaoAtualizacao.isInitialized) return
+        val n = runCatching { Atualizacoes.novidades(applicationContext) }.getOrNull()
+        if (n == null || !n.temAlgo) { cartaoAtualizacao.ocultar(); return }
+        val appAtual = runCatching { Atualizacoes.versaoDoApp(applicationContext) }.getOrDefault("")
+        val apiAtual = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
+        val apiPreparada = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
+        cartaoAtualizacao.atualizar(n.app.orEmpty(), n.api.orEmpty(), appAtual, apiAtual, apiPreparada) {
+            // Abre a mesma janela do menu (com changelog e botao de baixar).
+            verificarAtualizacoes(false)
+        }
+    }
     private fun atualizarInstalacao(pronto: Boolean) {
         status.visibility = View.GONE
         install.visibility = if (pronto) View.GONE else View.VISIBLE
         if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
         atualizarResumo()
+        atualizarCartaoAtualizacao()
     }
     private fun abrirMenu() {
         val paused = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
