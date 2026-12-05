@@ -1,4 +1,6 @@
-[04/12/2026]
+➪ Abas do topo: mais respiro interno (~10%) e vão entre uma e outra, para os rótulos não encostarem na borda.
+➪ Nome longo como “RECEBIMENTOS” define o tamanho de todas as abas; se o idioma trouxer palavra maior, a aba passa a ter duas linhas em vez de encolher a fonte.
+➪ O nome do desenvolvedor ficou 5% menor.
 ➪ O aviso flutuante desceu para o rodapé e não cobre mais o título das permissões.
 ➪ Nenhum texto fica cortado ou por cima de outro: títulos de seção quebram em duas linhas e os botões reduzem a fonte até o rótulo caber.
 ➪ O tamanho do aplicativo passou a acompanhar a tela com limite (360 a 392 dp): nada mais de tudo grande demais em aparelho de tela larga.

@@ -103,15 +103,23 @@ object EscalaTela {
         (sp * context.resources.displayMetrics.scaledDensity).coerceAtLeast(1f)
 
     /**
-     * Distribui as abas e escolhe UM tamanho de fonte para todas.
+     * Distribui as abas, escolhe UM tamanho de fonte para todas e dá respiro.
      *
      * O autosize do Android é binário: cada peça escolhe sozinha o tamanho que
      * couber, então "PERFIS" ficava enorme ao lado de "RECEBIMENTO" pequena, e a
      * peça não cresce junto com a fonte — o texto encostava nas bordas.
      *
-     * Aqui a lógica é a do flexbox: mede cada rótulo, acha o maior tamanho em que
-     * todos cabem e distribui a largura da fileira na proporção do texto. Todas
-     * as abas ficam com a mesma fonte e nenhuma é cortada.
+     * A lógica é a de um menu responsivo (flexbox + clamp do CSS):
+     *
+     *  1. Uma fonte só para todas — nenhuma aba fica maior que a vizinha.
+     *  2. Primeiro tenta caber em UMA linha com fonte legível (>= 10sp). É o
+     *     caso do "RECEBIMENTOS": ele é o mais longo e define o tamanho de todos.
+     *  3. Se o idioma tiver palavras maiores (INSTALLAZIONE, CONNESSIONI) e a
+     *     fonte cairia abaixo de 10sp, cada peça passa a ter DUAS linhas, com a
+     *     largura da maior palavra. Assim o texto continua legível em vez de
+     *     encolher até virar fiapo.
+     *  4. O espaço interno (respiro) e o vão entre as peças saem da conta: o
+     *     rótulo nunca encosta na borda arredondada.
      */
     fun ajustarAbas(faixa: android.widget.LinearLayout, abas: List<Button>) {
         if (abas.isEmpty()) return
@@ -125,22 +133,44 @@ object EscalaTela {
             }
             val disponivel = total - margens
             if (disponivel <= 0) return@post
-            val respiro = U(contexto, 4f) * 2
+
+            val respiro = U(contexto, RESPIRO_INTERNO_DP) * 2
             val medidor = Paint(abas.first().paint)
             fun texto(aba: Button): String = aba.text.toString()
+            val legivel = USp(contexto, FONTE_MINIMA_LEGIVEL_SP)
 
-            var tamanho = USp(contexto, 15f)
-            val minimo = USp(contexto, 8f)
+            // 1) tentativa em uma linha, do maior para o menor tamanho legivel
+            var tamanho = USp(contexto, FONTE_MAXIMA_SP)
             var larguras = IntArray(abas.size)
-            while (true) {
+            var umaLinha = false
+            while (tamanho >= legivel) {
                 medidor.textSize = tamanho
                 larguras = IntArray(abas.size) { i ->
                     medidor.measureText(texto(abas[i])).toInt() + respiro
                 }
-                if (larguras.sum() <= disponivel || tamanho <= minimo) break
+                if (larguras.sum() <= disponivel) { umaLinha = true; break }
                 tamanho -= 0.5f
             }
-            // Sobra dividida igualmente: a fileira continua preenchendo o cartão.
+
+            // 2) duas linhas: a peça passa a precisar apenas da maior palavra
+            if (!umaLinha) {
+                tamanho = USp(contexto, FONTE_DUAS_LINHAS_SP)
+                medidor.textSize = tamanho
+                larguras = IntArray(abas.size) { i ->
+                    texto(abas[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
+                        ?.plus(respiro) ?: respiro
+                }
+                while (larguras.sum() > disponivel && tamanho > USp(contexto, FONTE_MINIMA_LEGIVEL_SP)) {
+                    tamanho -= 0.5f
+                    medidor.textSize = tamanho
+                    larguras = IntArray(abas.size) { i ->
+                        texto(abas[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
+                            ?.plus(respiro) ?: respiro
+                    }
+                }
+            }
+
+            // 3) sobra dividida igualmente: a fileira continua preenchendo o cartão
             val sobra = (disponivel - larguras.sum()).coerceAtLeast(0)
             val extra = sobra / abas.size
             abas.forEachIndexed { i, aba ->
@@ -151,9 +181,21 @@ object EscalaTela {
                     aba.layoutParams = lp
                 }
                 aba.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, tamanho)
-                aba.maxLines = 1
-                aba.isSingleLine = true
+                aba.maxLines = if (umaLinha) 1 else 2
+                aba.isSingleLine = umaLinha
+                aba.includeFontPadding = false
             }
         }
     }
+
+    /** Respiro interno de cada aba, em dp: o rótulo não encosta na borda. */
+    const val RESPIRO_INTERNO_DP = 6f
+
+    /** Vão entre uma aba e a seguinte, em dp. */
+    const val VAO_ENTRE_ABAS_DP = 4f
+
+    /** Fonte máxima das abas e piso de legibilidade. */
+    private const val FONTE_MAXIMA_SP = 15f
+    private const val FONTE_MINIMA_LEGIVEL_SP = 10f
+    private const val FONTE_DUAS_LINHAS_SP = 11f
 }

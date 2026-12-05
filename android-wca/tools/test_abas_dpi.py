@@ -32,7 +32,35 @@ class AbasDpiTest(unittest.TestCase):
     def test_abas_tem_a_mesma_fonte(self):
         # Um tamanho unico escolhido pelo maior rotulo, como o flex do CSS.
         self.assertIn('aba.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, tamanho)', self.escala)
-        self.assertIn('val minimo = USp(contexto, 8f)', self.escala)
+        self.assertIn('val legivel = USp(contexto, FONTE_MINIMA_LEGIVEL_SP)', self.escala)
+        self.assertIn('FONTE_MINIMA_LEGIVEL_SP = 10f', self.escala)
+
+    def test_respiro_e_vao_entre_abas(self):
+        # cerca de 10% mais espaco que antes (padding 3dp, margem 2dp)
+        self.assertIn('RESPIRO_INTERNO_DP = 6f', self.escala)
+        self.assertIn('VAO_ENTRE_ABAS_DP = 4f', self.escala)
+        self.assertIn('EscalaTela.U(this, EscalaTela.RESPIRO_INTERNO_DP)', self.main)
+        self.assertIn('EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)', self.main)
+
+    def test_nome_longo_ganha_duas_linhas_em_vez_de_encolher(self):
+        """RECEBIMENTOS define o tamanho; em idioma com palavra maior, duas linhas.
+
+        Em pt/es, "RECEBIMENTOS" cabe em uma linha. Em it, "INSTALLAZIONE" forca a
+        fonte abaixo de 10sp para caber; nesse caso cada peca passa a ter duas
+        linhas com a largura da maior palavra, em vez de virar fiapo.
+        """
+        self.assertIn('if (!umaLinha) {', self.escala)
+        self.assertIn("maxOfOrNull { medidor.measureText(it).toInt() }", self.escala)
+        self.assertIn('aba.maxLines = if (umaLinha) 1 else 2', self.escala)
+        self.assertIn("FONTE_DUAS_LINHAS_SP = 11f", self.escala)
+        # a primeira tentativa e sempre em uma linha, com fonte legivel
+        trecho = self.escala[self.escala.index('// 1) tentativa em uma linha'):self.escala.index('// 2) duas linhas')]
+        self.assertIn('while (tamanho >= legivel)', trecho)
+
+    def test_assinatura_5_por_cento_menor(self):
+        # 17.1f -> 16.2f (=
+        self.assertIn('textSize = 16.2f', self.main)
+        self.assertNotIn('textSize = 17.1f', self.main)
 
     def test_largura_das_abas_acompanha_o_texto(self):
         # Nada de peso igual (1f): a peca do "PERFIS" fica maior que a de "ENVIOS".

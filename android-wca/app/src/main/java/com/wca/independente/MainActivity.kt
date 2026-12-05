@@ -287,16 +287,32 @@ class MainActivity : Activity() {
         val abasTexto = listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab)
         abasTexto.forEach { button ->
             button.minWidth = 0; button.minimumWidth = 0; button.minimumHeight = 0
-            button.setPadding(EscalaTela.U(this, 3f), 0, EscalaTela.U(this, 3f), 0)
+            button.setPadding(EscalaTela.U(this, EscalaTela.RESPIRO_INTERNO_DP), 0,
+                EscalaTela.U(this, EscalaTela.RESPIRO_INTERNO_DP), 0)
             button.maxLines = 1; button.isSingleLine = true; button.gravity = android.view.Gravity.CENTER
             button.includeFontPadding = false
         }
 
-        tabs.addView(installTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(connectTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
-        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply { leftMargin=(2*headerDensity).toInt();rightMargin=(2*headerDensity).toInt() })
+        tabs.addView(installTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
+            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
+            leftMargin = vao; rightMargin = vao
+        })
+        tabs.addView(connectTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
+            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
+            leftMargin = vao; rightMargin = vao
+        })
+        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
+            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
+            leftMargin = vao; rightMargin = vao
+        })
+        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
+            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
+            leftMargin = vao; rightMargin = vao
+        })
+        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
+            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
+            leftMargin = vao; rightMargin = vao
+        })
         // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
         // cada aba; sem ela o cartão de instalação ficava colado nas abas.
         card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -504,7 +520,7 @@ class MainActivity : Activity() {
             insets
         }
         val footer = TextView(this).apply {
-            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 17.1f
+            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 16.2f
             setTextColor(0xffb5fb2a.toInt()); letterSpacing = .09f; setTypeface(null, android.graphics.Typeface.BOLD)
         }
         val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
