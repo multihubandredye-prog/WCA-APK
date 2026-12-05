@@ -91,8 +91,11 @@ class CartaoAtualizacao(context: Context) : LinearLayout(context) {
     fun atualizar(appNova: String, apiNova: String, appAtual: String, apiAtual: String, apiPreparada: Boolean, aoTocar: () -> Unit) {
         this.aoTocar = aoTocar
         visibility = View.VISIBLE
-        val temApp = appNova.isNotBlank()
-        val temApi = apiNova.isNotBlank()
+        // Segunda barreira: versao igual a instalada nunca e novidade. Isso aconteceu
+        // na pratica -- o cartao chegou a mostrar "1.0.45 -> 1.0.45" depois de instalar.
+        val temApp = appNova.isNotBlank() && !mesmaVersao(appNova, appAtual)
+        val temApi = apiNova.isNotBlank() && !mesmaVersao(apiNova, apiAtual)
+        if (!temApp && !temApi) { ocultar(); return }
         appLinha.visibility = if (temApp) View.VISIBLE else View.GONE
         apiLinha.visibility = if (temApi) View.VISIBLE else View.GONE
         if (temApp) appLinha.text = "Aplicativo ${appAtual.ifBlank { "—" }} → $appNova"
@@ -105,6 +108,13 @@ class CartaoAtualizacao(context: Context) : LinearLayout(context) {
         acao.text = if (!temApp && !apiPreparada)
             IdiomaWca.t(context, "INSTALAR API")
         else IdiomaWca.t(context, "VER DETALHES E ATUALIZAR")
+    }
+
+    private fun mesmaVersao(a: String, b: String): Boolean {
+        fun partes(v: String) = v.trim().removePrefix("v").split(".").mapNotNull { it.toIntOrNull() }
+        val x = partes(a); val y = partes(b)
+        if (x.isEmpty() || y.isEmpty()) return a.trim() == b.trim()
+        return (0 until maxOf(x.size, y.size)).all { i -> x.getOrElse(i) { 0 } == y.getOrElse(i) { 0 } }
     }
 
     fun ocultar() { visibility = View.GONE }

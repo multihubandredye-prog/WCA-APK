@@ -171,10 +171,28 @@ object Atualizacoes {
         return url to p.getLong("app_tamanho", 0L)
     }
 
-    fun novidades(context: Context): Novidades = Novidades(
-        app = prefs(context).getString("app", null)?.takeIf { it.isNotBlank() },
-        api = prefs(context).getString("api", null)?.takeIf { it.isNotBlank() }
-    )
+    /**
+     * Versao nova conhecida, comparada com o que esta instalado AGORA.
+     *
+     * O que fica guardado e a versao remota no momento da consulta. Sem revalidar,
+     * depois de instalar a atualizacao o cartao continuava dizendo "1.0.45 -> 1.0.45"
+     * ate a proxima verificacao (uma hora). Revalidar aqui e barato: as duas versoes
+     * locais vem do pacote e do manifest.json, sem rede.
+     */
+    fun novidades(context: Context): Novidades {
+        val p = prefs(context)
+        val appLocal = versaoDoApp(context)
+        val apiLocal = versaoDaApi(context)
+        val app = p.getString("app", null)?.takeIf {
+            it.isNotBlank() && (appLocal.isBlank() || maisNova(it, appLocal))
+        }
+        // API ainda nao instalada: qualquer versao publicada e novidade (o cartao
+        // mostra "nao instalada -> X").
+        val api = p.getString("api", null)?.takeIf {
+            it.isNotBlank() && (apiLocal.isBlank() || maisNova(it, apiLocal))
+        }
+        return Novidades(app, api)
+    }
 
     /**
      * Consulta o GitHub e guarda o resultado. `forcar` ignora o intervalo de uma
@@ -205,13 +223,17 @@ object Atualizacoes {
         val appNova = releaseApp?.versao?.takeIf { maisNova(it, appLocal) }
         val apiNova = remota { it.api }?.takeIf { maisNova(it, apiLocal) }
 
+        // Revalida contra as versoes locais: se a instalacao terminou entre a consulta
+        // e a gravacao, a versao ja nao e novidade.
+        val appGuardar = appNova?.takeIf { versaoDoApp(context).let { l -> l.isBlank() || maisNova(it, l) } }
+        val apiGuardar = apiNova?.takeIf { versaoDaApi(context).let { l -> l.isBlank() || maisNova(it, l) } }
         p.edit().putLong("ultima_ms", agora)
             .putString("ultima", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm")))
-            .putString("app", appNova ?: "").putString("api", apiNova ?: "")
-            .putString("app_url", if (appNova != null) releaseApp.apkUrl else "")
-            .putLong("app_tamanho", if (appNova != null) releaseApp.apkTamanho else 0L)
+            .putString("app", appGuardar ?: "").putString("api", apiGuardar ?: "")
+            .putString("app_url", if (appGuardar != null) releaseApp.apkUrl else "")
+            .putLong("app_tamanho", if (appGuardar != null) releaseApp.apkTamanho else 0L)
             .apply()
-        return Novidades(appNova, apiNova)
+        return Novidades(appGuardar, apiGuardar)
     }
 
     /**
@@ -289,7 +311,9 @@ object Atualizacoes {
 
     /** Avisa uma única vez por versão nova; repetir a cada hora seria ruído. */
     fun avisarSeNovo(context: Context, n: Novidades) {
-        if (!n.temAlgo) return
+        // Atualizou (ou a versao sumiu do servidor): o aviso pendente nao vale mais.
+        // Antes ele ficava na gaveta dizendo "Atualizacao disponivel" depois de instalar.
+        if (!n.temAlgo) { runCatching { NotificacaoAtualizacao.cancelar(context) }; return }
         val p = prefs(context)
         val chave = "${n.app.orEmpty()}|${n.api.orEmpty()}"
         if (p.getString("avisado", "") == chave) return
