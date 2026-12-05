@@ -826,6 +826,16 @@ class MainActivity : Activity() {
         val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
         atualizarPrimeiraTela()
         if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing && !localizacaoMissing && !agendaMissing) return
+        // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
+        // a caixa postal reproduzir um audio escolhido pelo usuario.
+        if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
+            DialogoWca.Builder(this).setTitle("Acesso a arquivos")
+                .setMessage("O Android vai abrir uma tela pedindo acesso a todos os arquivos. É mais do que o WCA precisa, e o sistema não oferece uma opção mais restrita. Esse acesso serve apenas para a caixa postal tocar um áudio que você mesmo escolher. A licença não depende dessa permissão e nada é enviado para fora.")
+                .setNegativeButton("AGORA NÃO", null).setPositiveButton("CONTINUAR") { _, _ ->
+                    if (Build.VERSION.SDK_INT >= 30) openSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                    else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 101)
+                }.show()
+        }
         permissionSection.addView(TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xffb5fb2a.toInt()); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
         })
@@ -855,14 +865,6 @@ class MainActivity : Activity() {
         // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
         // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
         pedirAgendaInicial()
-        if (storageMissing) shortcut("PERMITIR LEITURA DA LICENÇA", "Necessário para ler o estado da licença gravado no aparelho. Sem isso o aplicativo não consegue conferir a validade.") {
-            DialogoWca.Builder(this).setTitle("Acesso a arquivos")
-                .setMessage("O Android vai abrir uma tela pedindo acesso a todos os arquivos. É mais do que o WCA precisa, e isso acontece porque o sistema não oferece uma opção mais restrita. O WCA usa esse acesso apenas para LER o estado da licença gravado no aparelho. Nada é alterado, apagado ou enviado para fora. Você pode recusar, mas então a validade da licença não poderá ser conferida.")
-                .setNegativeButton("AGORA NÃO", null).setPositiveButton("CONTINUAR") { _, _ ->
-                    if (Build.VERSION.SDK_INT >= 30) openSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
-                    else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 101)
-                }.show()
-        }
     }
     override fun onResume() {
         super.onResume()
