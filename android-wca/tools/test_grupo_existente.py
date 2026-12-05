@@ -328,3 +328,10 @@ class TiposDoSeletor(unittest.TestCase):
     def test_aba_recebe_a_lista(self):
         extra = (pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/tarefas-avulsas.html").read_text(encoding="utf-8")
         self.assertIn("TIPOS_DE_TAREFA.includes(tipo)", extra)
+
+    def test_cadeia_da_aba_aceita_tipos_novos(self):
+        # 1.0.30: a aba mostrava "Tarefa antiga indisponível" em restrição/tópico
+        # porque a cadeia de painéis listava os quatro tipos antigos a mão.
+        avulsas = (RAIZ / "app/src/main/assets/tarefas-avulsas.html").read_text(encoding="utf-8")
+        self.assertIn("TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}", avulsas)
+        self.assertNotIn("a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'){grupoDaTarefa", avulsas)

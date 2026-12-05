@@ -50,8 +50,7 @@ PATCHES = [
         # Criar grupo / tornar administradores entram na mesma cadeia antes do else
         # final; sem isso a aba mostrava "Tarefa antiga indisponivel" nos dois tipos.
         "if(a.tipo!=='OBTER_AVATAR')avisoAgenda(box)}"
-        "else if(a.tipo==='CRIAR_GRUPO'||a.tipo==='GERENCIAR_ADMIN'){grupoDaTarefa(box,a)}"
-        "else if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'){grupoDaTarefa(box,a)}"
+        "else if(a.tipo==='CRIAR_GRUPO'||a.tipo==='GERENCIAR_ADMIN'||TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}"
         # Grupo existente (foto/nome/anuncio/sair) NAO entra na cadeia: o painel vive
         # no editor, no fim do mesmo else, e a cadeia e um else-if unico -- um ramo
         # vazio aqui cortaria o resto e mostraria "Tarefa antiga indisponivel".
@@ -64,7 +63,7 @@ PATCHES = [
         # regra de dentro do ramo do tipo ('' ou SO_SEM_FOTO, aplicada no envio).
         "agenda: validar sem a checagem de conteudo generica",
         "if(!a.conteudo.trim()&&a.tipo!=='LOCALIZACAO'&&a.tipo!=='APAGAR'&&a.tipo!=='APAGAR_STATUS'&&a.tipo!=='APAGAR_STATUS_ID'&&a.tipo!=='GERENCIAR_ADMIN'&&a.tipo!=='CRIAR_GRUPO'&&a.tipo!=='GRUPO_IMAGEM'&&a.tipo!=='GRUPO_NOME'&&a.tipo!=='GRUPO_ANUNCIO'&&a.tipo!=='GRUPO_SAIR')",
-        "if(!a.conteudo.trim()&&a.tipo!=='LOCALIZACAO'&&a.tipo!=='APAGAR'&&a.tipo!=='APAGAR_STATUS'&&a.tipo!=='APAGAR_STATUS_ID'&&a.tipo!=='GERENCIAR_ADMIN'&&a.tipo!=='CRIAR_GRUPO'&&a.tipo!=='GRUPO_IMAGEM'&&a.tipo!=='GRUPO_NOME'&&a.tipo!=='GRUPO_ANUNCIO'&&a.tipo!=='GRUPO_SAIR'&&a.tipo!=='ADICIONAR_AVATAR_AGENDA'&&a.tipo!=='REMOVER_AVATAR_AGENDA')",
+        "if(!a.conteudo.trim()&&a.tipo!=='LOCALIZACAO'&&a.tipo!=='APAGAR'&&a.tipo!=='APAGAR_STATUS'&&a.tipo!=='APAGAR_STATUS_ID'&&a.tipo!=='GERENCIAR_ADMIN'&&a.tipo!=='CRIAR_GRUPO'&&a.tipo!=='GRUPO_IMAGEM'&&a.tipo!=='GRUPO_NOME'&&a.tipo!=='GRUPO_ANUNCIO'&&a.tipo!=='GRUPO_SAIR'&&a.tipo!=='GRUPO_RESTRICAO'&&a.tipo!=='GRUPO_TOPICO'&&a.tipo!=='ADICIONAR_AVATAR_AGENDA'&&a.tipo!=='REMOVER_AVATAR_AGENDA')",
     ),
     (
         # A tarefa nova ja vem marcada em painelTarefaNova, mas o painel so ficava
@@ -220,6 +219,10 @@ def main() -> None:
         raise SystemExit("[gerar_avulsas] a lista TIPOS_GRUPO do editor nao chegou na aba")
     # Todo tipo do seletor precisa sobreviver ao clique. A aba troca o ramo de
     # destino pelo aviso "Tarefa antiga", entao a lista do editor tem de chegar la.
+    # A cadeia de paineis da aba e um else-if unico: se um tipo de grupo ficar de
+    # fora dela, a tarefa abre com "Tarefa antiga indisponivel" (1.0.30).
+    if "TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}" not in novo:
+        raise SystemExit("[gerar_avulsas] a cadeia da aba precisa aceitar todos os TIPOS_GRUPO")
     if "const TIPOS_DE_TAREFA=" not in novo or "...TIPOS_GRUPO]" not in novo:
         raise SystemExit("[gerar_avulsas] a lista TIPOS_DE_TAREFA do editor nao chegou na aba")
     if novo.count("const TIPOS_GRUPO=") != 1:

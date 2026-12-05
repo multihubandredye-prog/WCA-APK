@@ -1,4 +1,6 @@
 [16/09/2026]
+➪ Correção: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel completo na aba ENVIOS — com o botão de escolher o grupo, bloquear/liberar a edição e o texto do tópico.
+➪ Validação ajustada: essas duas tarefas não pedem mais o campo de mensagem ao salvar.
 ➪ Fonte de todo o aplicativo ~15% menor: telas em HTML e componentes nativos, mantendo as mesmas proporções.
 ➪ Correção: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel certo (antes caíam na tarefa de texto e mostravam “tarefa antiga indisponível”).
 ➪ Animação das abas: o dominó agora para no lugar certo depois do toque e volta sozinho a cada 2 s, sem sair e entrar no app.
