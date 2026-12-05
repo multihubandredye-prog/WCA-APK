@@ -47,9 +47,15 @@ class AnimacaoAbasTest(unittest.TestCase):
         for i in range(5):
             self.assertIn(f"toqueDaAba({i})", PRINCIPAL)
         self.assertIn("abas.toque(index)", PRINCIPAL)
-        # Volta do segundo plano passa o dominó de novo.
-        self.assertIn("animacaoAbas?.onda(daDireita = true)", PRINCIPAL)
+        # O dominó não passa só ao abrir/voltar: repete a cada 5 s enquanto o app
+        # estiver na frente, e para quando a tela sai (onPause).
+        self.assertIn("animacaoAbas?.onda()", PRINCIPAL)
         self.assertIn("animacaoAbas?.repousar()", PRINCIPAL)
+        self.assertIn("INTERVALO_DOMINO_MS = 5000L", PRINCIPAL)
+        self.assertIn("postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)", PRINCIPAL)
+        self.assertIn("removeCallbacks(ondaPeriodica)", PRINCIPAL)
+        # repetir a onda a cada volta ao app ficaria duplicado com o ciclo
+        self.assertNotIn("animacaoAbas?.onda(daDireita = true)", PRINCIPAL)
 
     def test_servico_de_animacao_existe_no_catalogo(self):
         # A opcao de desligar ja existia; o dominó usa a mesma chave.

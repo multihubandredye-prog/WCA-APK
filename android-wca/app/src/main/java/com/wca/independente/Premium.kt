@@ -63,7 +63,8 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
     /** Verde: assinatura Premium. Laranja: período de teste. */
     private val verde = 0xffb5fb2a.toInt()
     private val laranja = 0xffffa726.toInt()
-    private val laranjaAlerta = 0xffff7043.toInt()
+    /** Vermelho apenas nos dias restantes, quando o vencimento esta perto. */
+    private val vermelho = 0xffff5252.toInt()
     private var pulso: android.animation.ObjectAnimator? = null
     private val botaoRenovar = BotaoRenovacaoPremium(activity, renovar).apply { visibility=View.GONE }
     init {
@@ -121,20 +122,21 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         linhaValidade.visibility = if (valido) View.VISIBLE else View.GONE
         dataValidade.text = IdiomaWca.t(activity, "Válido até") + " $data · "
         diasValidade.text = sufixo
-        // Cor por estado: teste em laranja para nao se confundir com assinatura paga.
+        // Cor por estado: laranja SO no modo teste. Premium perto de vencer continua
+        // verde; quem avisa e o destaque vermelho dos dias restantes (abaixo).
         val emTeste = license != null && license.tipo == "teste" && valido
-        val cor = when {
-            license == null -> verde
-            emTeste -> laranja
-            alerta -> laranjaAlerta
-            else -> verde
-        }
+        val cor = if (emTeste) laranja else verde
         label.setTextColor(cor)
         dataValidade.setTextColor(cor)
-        diasValidade.setTextColor(cor)
+        diasValidade.setTextColor(if (alerta && !emTeste) vermelho else cor)
         diasValidade.paintFlags = if (alerta) diasValidade.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else diasValidade.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
+        // Destacado de verdade: sublinhado + negrito so nos dias restantes.
+        diasValidade.setTypeface(null, if (alerta) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         // No teste o botao tambem aparece: e a hora de virar Premium.
+        // Com o vencimento perto, o cartao repete o aviso "RENOVE" na legenda.
         botaoRenovar.visibility = if (license != null && license.tipo in listOf("premium", "teste") && dias <= 5L) View.VISIBLE else View.GONE
+        botaoRenovar.avisoPerto = if (alerta) sufixo.replaceFirstChar { it.uppercase() } else null
+        botaoRenovar.modoTeste(emTeste)
         if (alerta && IdiomaWca.animacoes(activity)) {
             if (pulso == null) pulso = android.animation.ObjectAnimator.ofPropertyValuesHolder(diasValidade,
                 android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.09f, 1f),

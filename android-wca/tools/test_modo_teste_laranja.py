@@ -18,9 +18,41 @@ class ModoTesteLaranjaTest(unittest.TestCase):
 
     def test_teste_usa_laranja(self):
         corpo = self.premium[self.premium.index('val emTeste'):]
-        corpo = corpo[:corpo.index('diasValidade.setTextColor')]
-        self.assertIn('emTeste -> laranja', corpo)
-        self.assertIn('else -> verde', corpo)
+        corpo = corpo[:corpo.index('label.setTextColor')]
+        self.assertIn('laranja', corpo)
+        self.assertIn('verde', corpo)
+
+    def test_premium_perto_de_vencer_nao_fica_laranja(self):
+        """Laranja e do modo teste. No Premium quem avisa e o vermelho dos dias."""
+        corpo = self.premium[self.premium.index('val emTeste'):]
+        corpo = corpo[:corpo.index('label.setTextColor')]
+        # o alerta de vencimento nao pode pintar a linha inteira de laranja
+        self.assertNotIn('alerta -> laranja', corpo)
+        self.assertIn('diasValidade.setTextColor(if (alerta && !emTeste) vermelho else cor)', self.premium)
+        self.assertIn('private val vermelho = 0xffff5252', self.premium)
+        # no teste a validade continua laranja, so os dias ficam vermelhos
+        self.assertNotIn('alerta && !emTeste) vermelho else laranja', self.premium)
+
+    def test_botao_de_renovar_avisa_com_contagem(self):
+        botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
+        self.assertIn('var avisoPerto', botao)
+        self.assertIn('"RENOVE"', botao)
+        self.assertIn('ObjectAnimator.ofFloat(legenda, View.ALPHA', botao)
+        self.assertIn('pararPisca()', botao)
+        self.assertIn('botaoRenovar.avisoPerto = if (alerta) sufixo', self.premium)
+
+    def test_domino_repete_a_cada_cinco_segundos(self):
+        self.assertIn('INTERVALO_DOMINO_MS = 5000L', self.main)
+        self.assertIn('animacaoAbas?.onda()', self.main)
+        # nao repete a onda so por voltar ao app: o ciclo de 5 s cuida disso
+        resumo = self.main[self.main.index('override fun onResume()'):]
+        resumo = resumo[:resumo.index('private fun abrirRecebimentos')]
+        self.assertNotIn('onda(daDireita = true)', resumo)
+        self.assertIn('postDelayed(ondaPeriodica', resumo)
+        # para quando o app sai da tela
+        pausa = self.main[self.main.index('override fun onPause()'):]
+        pausa = pausa[:pausa.index('override fun onSaveInstanceState')]
+        self.assertIn('removeCallbacks(ondaPeriodica)', pausa)
 
     def test_texto_do_teste_continua_explicito(self):
         self.assertIn('MODO TESTE', self.premium)

@@ -95,6 +95,19 @@ class MainActivity : Activity() {
     private var abaPrincipal = 0
     /** Efeito dominó das abas (criado no onCreate; nulo se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
+    private val INTERVALO_DOMINO_MS = 5000L
+    /** Repete a onda do dominó a cada 5 s (nunca por cima de um toque em andamento). */
+    private val ondaPeriodica = object : Runnable {
+        override fun run() {
+            val vistas = findViewById<android.view.View>(android.R.id.content)
+            if (isFinishing || isDestroyed || !telaVisivel || !hasWindowFocus() || vistas == null) return
+            if (IdiomaWca.animacoes(this@MainActivity)) {
+                animacaoAbas?.repousar()
+                animacaoAbas?.onda()
+            }
+            vistas.postDelayed(this, INTERVALO_DOMINO_MS)
+        }
+    }
     private var selecionarAba: ((Int) -> Unit)? = null
     private var dialogoReceiver: android.app.Dialog? = null
     private var dialogoEnvios: android.app.Dialog? = null
@@ -279,6 +292,9 @@ class MainActivity : Activity() {
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
         animacaoAbas = abas
         tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
+        // O dominó das abas passa de novo a cada 5 segundos enquanto o app estiver na frente.
+        // Ao sair da tela o ciclo para (onPause) e recomeça ao voltar (onResume).
+        tabs.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
         val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
         val connectionPanel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
@@ -924,10 +940,11 @@ class MainActivity : Activity() {
         if (::infoAparelho.isInitialized) infoAparelho.atualizar()
         if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
         if (::premium.isInitialized) premium.atualizarAutomatico()
-        // Voltou para a tela: as abas passam o dominó de novo, da direita para a esquerda.
-        animacaoAbas?.repousar()
-        animacaoAbas?.onda(daDireita = true)
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+        // O dominó volta a passar a cada 5 s (o ciclo foi parado no onPause).
+        val vistas = findViewById<android.view.View>(android.R.id.content)
+        vistas?.removeCallbacks(ondaPeriodica)
+        vistas?.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
     }
     private fun abrirRecebimentos() {
         if (dialogoReceiver?.isShowing == true || isFinishing || isDestroyed) return
@@ -1150,7 +1167,7 @@ class MainActivity : Activity() {
         catch (_: Exception) { midiaTarefaCallback=null; callback(emptyList()) }
     }
 
-    override fun onPause() { telaVisivel = false; telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
+    override fun onPause() { telaVisivel = false; findViewById<android.view.View>(android.R.id.content)?.removeCallbacks(ondaPeriodica); telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
     /** Volta do segundo plano: as abas passam o dominó de novo, da direita para a esquerda. */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("recebimentos_abertos", dialogoReceiver?.isShowing == true || restaurarRecebimentos)
