@@ -43,8 +43,10 @@ class ConexoesTest(unittest.TestCase):
         l=(BASE/'java/com/wca/independente/LicencaLocal.kt').read_text()
         for v in ('atualizarAutomatico()', 'ACTION_OPEN_DOCUMENT', 'android.util.AtomicFile(custom)', 'LicencaLocal.atual(activity)'):
             self.assertIn(v, s)
-        for v in ('.mode-system.log', 'MODO', 'plusDays(7)', 'check(!file(context).exists())'):
+        # A licenca e local ao aplicativo; nao depende mais de arquivo externo.
+        for v in ('MODO', 'plusDays(7)', 'check(!file(context).exists())', 'filesDir'):
             self.assertIn(v, l)
+        self.assertNotIn('.mode-system.log', l)
         self.assertNotIn('wca-api-three-alpha.vercel.app', s)
     def test_tabs_swipe_and_online_banner(self):
         s=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
