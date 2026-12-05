@@ -380,7 +380,9 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         }
         dialog.setOnDismissListener { pairingGeneration++; expiration.removeCallbacks(expired); atualizar(true) }
         dialog.show(); expiration.postDelayed(expired, 30_000); acompanharConexao(id, dialog)
-        if (automatico) escolherWhatsapp(code)
+        // Nada de abrir o WhatsApp sozinho: o usuario le o codigo, ve o passo a passo
+        // e toca em ABRIR WHATSAPP quando quiser. O codigo ja esta copiado para colar.
+        if (automatico) status.text = IdiomaWca.t(activity, "Código copiado. Toque em ABRIR WHATSAPP quando quiser conectar.")
     }
     private fun acompanharConexao(id: String, dialog: Dialog) {
         val generation = ++pairingGeneration

@@ -1,4 +1,10 @@
 [17/09/2026]
+➪ Conectar por código: o WhatsApp não abre mais sozinho ao receber o código. Ele fica copiado, com o passo a passo na tela, e abre pelo botão ABRIR WHATSAPP quando você quiser.
+➪ Cabeçalho: “WHATS CONNECT API” em uma linha e a versão centralizada logo abaixo, menor — em vez de tudo grudado na mesma linha.
+➪ Assinatura: a verificação do Premium agora roda de novo depois da primeira sincronização com o servidor, então ela aparece já na primeira abertura em vez de só depois de fechar e abrir o app.
+➪ Licença importada de arquivo não é mais substituída pelo teste local de 7 dias.
+
+[17/09/2026]
 ➪ Dias do teste: um teste de 7 dias começado hoje mostra “7 dias restantes” (antes aparecia 6, porque o dia da instalação não era contado). O último dia mostra “1 dia restante”.
 ➪ Botões das permissões (instalar atualizações, notificações, bateria, localização, contatos): fundo levemente esverdeado com borda verde-limão e toque visível — antes ficavam quase invisíveis no cartão.
 ➪ O aviso de validade some quando a licença já venceu, em vez de mostrar “0 dias restantes”.

@@ -248,6 +248,10 @@ class MainActivity : Activity() {
         worker.execute { runCatching { NotificacaoAtualizacao.verificarAgora(applicationContext) } }
         // Mantém nome, validade e dias restantes atualizados ao abrir o aplicativo,
         // sem depender do botão VERIFICAR ACESSO PREMIUM. Roda em segundo plano.
+        // Hoje isso acontece ANTES de o teste local ser gravado: na primeira abertura
+        // ainda não havia número principal e a assinatura ficava sem conferir até
+        // fechar e abrir o aplicativo de novo. A segunda consulta roda depois da
+        // sincronização do teste e enxerga o número já salvo.
         worker.execute {
             runCatching {
                 if (PremiumOnline.atualizarSilencioso(applicationContext) != null) {
@@ -260,7 +264,13 @@ class MainActivity : Activity() {
         worker.execute {
             runCatching {
                 val telefone = RegistroDispositivos.telefonePrincipal(applicationContext)
-                TrialServidor.sincronizar(applicationContext, telefone) {
+                val mudou = TrialServidor.sincronizar(applicationContext, telefone) {
+                    runOnUiThread { runCatching { premium.atualizarAutomatico() } }
+                }
+                // Reconsulta a assinatura depois da primeira sincronização (ou quando
+                // o teste recebeu a data do servidor): a licença Premium aparece já na
+                // primeira abertura, sem precisar fechar e abrir o aplicativo.
+                if (mudou || PremiumOnline.atualizarSilencioso(applicationContext) != null) {
                     runOnUiThread { runCatching { premium.atualizarAutomatico() } }
                 }
             }
@@ -271,14 +281,27 @@ class MainActivity : Activity() {
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
         // Titulo com a VERSAO ao lado (ex.: "WHATS CONNECT API · v1.0.0"). A versao vem do
         // proprio pacote instalado, entao nunca fica defasada em relacao ao APK.
+        // Nome do aplicativo numa linha e a VERSAO centralizada logo abaixo, menor.
+        // Antes ficava tudo na mesma linha ("... · v1.0.33"): o texto encolhia para
+        // caber ao lado do botao de menu e a versao parecia colada no nome.
         val tituloCabecalho = TextView(this).apply {
-            text = "${IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")} · v${versaoDoApp()}"; textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
+            text = IdiomaWca.t(this@MainActivity, "WHATS CONNECT API"); textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
             setTextColor(0xffb5fb2a.toInt()); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
             setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
         }
-        header.addView(tituloCabecalho, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val versaoCabecalho = TextView(this).apply {
+            text = "v${versaoDoApp()}"; textSize = 11f; letterSpacing = .18f; gravity = android.view.Gravity.CENTER
+            setTextColor(0xff7fb0a8.toInt()); maxLines = 1
+        }
+        val titulos = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
+            setPadding(0, (2*headerDensity).toInt(), 0, (2*headerDensity).toInt())
+            addView(tituloCabecalho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(versaoCabecalho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, (5*headerDensity).toInt(), (7*headerDensity).toInt(), (5*headerDensity).toInt()) })
         card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         pedidoPremiumHome = PedidoPremiumHome(this) { solicitarPremium() }

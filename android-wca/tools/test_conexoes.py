@@ -148,7 +148,8 @@ class ConexoesTest(unittest.TestCase):
         for v in ('todasPermissoes()', 'primeiraListaVazia', 'INSTALAR AGORA', 'phone.length in 12..13'):
             self.assertIn(v, m)
         # O seletor agora monta os botões a partir dos WhatsApps instalados (mais de dois).
-        for v in ('check(arr.length() == 0)', 'RegistroDispositivos.temRegistros', 'mostrarCodigo(id, code, true)', 'if (automatico) escolherWhatsapp(code)', 'wca-select://choice/$i', 'whatsappsInstalados()'):
+        # O WhatsApp NAO abre sozinho: quem abre e o botao ABRIR WHATSAPP.
+        for v in ('check(arr.length() == 0)', 'RegistroDispositivos.temRegistros', 'mostrarCodigo(id, code, true)', 'if (automatico) status.text', 'ABRIR WHATSAPP', 'wca-select://choice/$i', 'whatsappsInstalados()'):
             self.assertIn(v, c)
         self.assertIn('getOrDefault(true)', r)
     def test_first_install_accepts_only_confirmed_null_list(self):
