@@ -826,9 +826,9 @@ class MainActivity : Activity() {
         // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
         // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
         pedirAgendaInicial()
-        if (storageMissing) shortcut("PERMITIR LEITURA DA LICENÇA", "Necessário para acompanhar automaticamente o arquivo de licença compartilhado da Central.") {
+        if (storageMissing) shortcut("PERMITIR LEITURA DA LICENÇA", "Necessário para ler o estado da licença gravado no aparelho. Sem isso o aplicativo não consegue conferir a validade.") {
             DialogoWca.Builder(this).setTitle("Acesso a arquivos")
-                .setMessage("Para acompanhar automaticamente o arquivo .mode-system.log criado pela Central, o Android pode solicitar acesso a todos os arquivos. O WCA usará esse acesso para ler o estado da licença; ele não modificará o arquivo da Central. Você pode não conceder, mas nesse caso o estado compartilhado pode não ser detectado.")
+                .setMessage("O Android vai abrir uma tela pedindo acesso a todos os arquivos. É mais do que o WCA precisa, e isso acontece porque o sistema não oferece uma opção mais restrita. O WCA usa esse acesso apenas para LER o estado da licença gravado no aparelho. Nada é alterado, apagado ou enviado para fora. Você pode recusar, mas então a validade da licença não poderá ser conferida.")
                 .setNegativeButton("AGORA NÃO", null).setPositiveButton("CONTINUAR") { _, _ ->
                     if (Build.VERSION.SDK_INT >= 30) openSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
                     else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 101)
