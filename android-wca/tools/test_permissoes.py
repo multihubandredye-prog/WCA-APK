@@ -15,7 +15,12 @@ class PermissoesTest(unittest.TestCase):
         self.assertEqual(read.get(A+'maxSdkVersion'), '29')
         ui = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
         self.assertIn('if (storageMissing) shortcut', ui)
-        self.assertIn('não modificará o arquivo da Central', ui)
+        # O aviso fala só do que o aplicativo faz; não cita arquivos internos
+        # nem o projeto da Central, que o cliente não conhece.
+        self.assertIn('apenas para LER o estado da licença', ui)
+        self.assertIn('Nada é alterado, apagado ou enviado', ui)
+        self.assertNotIn('mode-system', ui)
+        self.assertNotIn('da Central', ui)
         # Localização: pedido em runtime, aviso para ligar o aparelho e ponte para o editor.
         self.assertIn('Manifest.permission.ACCESS_FINE_LOCATION', ui)
         self.assertIn('ACTION_LOCATION_SOURCE_SETTINGS', ui)
