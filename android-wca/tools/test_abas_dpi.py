@@ -19,11 +19,14 @@ class AbasDpiTest(unittest.TestCase):
         self.main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
 
     def test_referencia_vem_da_largura_da_tela(self):
-        self.assertIn('val larguraDp = resources.configuration.screenWidthDp.coerceAtLeast(320)', self.main)
-        self.assertIn('val headerDensity = resources.displayMetrics.widthPixels / larguraDp.toFloat()', self.main)
+        # A referencia agora e aplicada no contexto inteiro (EscalaTela), nao so nas abas.
+        escala = (BASE / 'java/com/wca/independente/EscalaTela.kt').read_text()
+        self.assertIn('screenWidthDp', escala)
+        self.assertIn('createConfigurationContext', escala)
+        self.assertIn('val headerDensity = resources.displayMetrics.density', self.main)
 
     def test_texto_das_abas_resiste_a_dpi_baixa(self):
-        self.assertIn('val escala = resources.displayMetrics.scaledDensity.coerceAtLeast(headerDensity)', self.main)
+        self.assertIn('val escala = resources.displayMetrics.scaledDensity', self.main)
         # faixa de autosize medida em px corrigidos (nao em sp cru)
         # minimo de 8sp: com DPI reduzida a tela tem menos dp e "RECEBIMENTOS" nao
         # cabia no minimo antigo de 10sp (aparecia cortado, como na captura)

@@ -27,6 +27,15 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
     companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"; const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes" }
+
+    /**
+     * Todas as telas e janelas deste app herdam esta escala: quando a DPI do
+     * aparelho muda, o app mantém a mesma ocupação de tela (como o 2vw das telas
+     * em HTML). É aqui que a correção alcança as abas, os cartões e o texto.
+     */
+    override fun attachBaseContext(novo: android.content.Context) {
+        super.attachBaseContext(if (android.os.Build.VERSION.SDK_INT >= 17) EscalaTela.aplicar(novo) else novo)
+    }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
@@ -250,15 +259,10 @@ class MainActivity : Activity() {
             }
         }
         val card = CartaoAnimado(this); conteudo.addView(card)
-        // As abas são NATIVAS, então o "2vw" das telas HTML não vale para elas: aqui a
-        // referencia equivalente é a largura da tela em pontos de layout. Diminuir a DPI
-        // do aparelho aumenta a densidade, mas limita o número de pontos por polegada a
-        // ~160, de modo que usar a densidade daria peças menores e texto estourando as
-        // bordas. Com a referência abaixo a fileira mantém o mesmo visual em qualquer DPI.
-        val larguraDp = resources.configuration.screenWidthDp.coerceAtLeast(320)
-        val headerDensity = resources.displayMetrics.widthPixels / larguraDp.toFloat()
-        // Texto das abas: o piso da DPI forçada não pode encolher a fonte.
-        val escala = resources.displayMetrics.scaledDensity.coerceAtLeast(headerDensity)
+        // A correção de DPI fica no attachBaseContext (EscalaTela): aqui a densidade já
+        // vem ajustada, então as abas acompanham a largura da tela como o 2vw do HTML.
+        val headerDensity = resources.displayMetrics.density
+        val escala = resources.displayMetrics.scaledDensity
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
         // Titulo com a VERSAO ao lado (ex.: "WHATS CONNECT API · v1.0.0"). A versao vem do
         // proprio pacote instalado, entao nunca fica defasada em relacao ao APK.

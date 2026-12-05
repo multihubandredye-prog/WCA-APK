@@ -1,4 +1,5 @@
 [04/12/2026]
+➪ Ajuste de densidade de tela refeito: agora vale para o aplicativo inteiro, então mudar a DPI do aparelho não corta nem desalinha mais nada.
 ➪ O aplicativo agora baixa e instala as próprias atualizações por dentro: o progresso aparece na hora e o Android só pede a confirmação final.
 ➪ O aviso de atualização passou a mostrar as últimas modificações antes de baixar.
 ➪ Corrigida a leitura da versão da API: a tela de verificação mostrava "não instalada" mesmo com a API funcionando.
