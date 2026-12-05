@@ -56,10 +56,14 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         elevation = dp(4).toFloat()
     }
     private val welcome = BoasVindasPremium(activity).apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74)); visibility = View.GONE }
-    private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = 17f; setTextColor(0xffb5fb2a.toInt()) }
+    private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = 17f }
     private val linhaValidade = LinearLayout(activity).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL; setPadding(0,0,0,dp(8)) }
-    private val dataValidade = TextView(activity).apply { textSize = 14f; setTextColor(0xffb5fb2a.toInt()) }
-    private val diasValidade = TextView(activity).apply { textSize = 14f; setTextColor(0xffb5fb2a.toInt()) }
+    private val dataValidade = TextView(activity).apply { textSize = 14f }
+    private val diasValidade = TextView(activity).apply { textSize = 14f }
+    /** Verde: assinatura Premium. Laranja: período de teste. */
+    private val verde = 0xffb5fb2a.toInt()
+    private val laranja = 0xffffa726.toInt()
+    private val laranjaAlerta = 0xffff7043.toInt()
     private var pulso: android.animation.ObjectAnimator? = null
     private val botaoRenovar = BotaoRenovacaoPremium(activity, renovar).apply { visibility=View.GONE }
     init {
@@ -105,7 +109,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         val dias = license?.let { java.time.temporal.ChronoUnit.DAYS.between(hoje, it.expiracao) } ?: 0
         val data = license?.expiracao?.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")).orEmpty()
         val valido = license != null && !license.expired && ultimoBloqueio?.contains("cancelada", true) != true
-        val alerta = valido && license?.tipo == "premium" && dias in 0L..5L
+        val alerta = valido && dias in 0L..5L
         val sufixo = when { dias == 0L -> IdiomaWca.t(activity, "VENCE HOJE"); dias == 1L -> IdiomaWca.t(activity, "1 dia restante"); else -> "$dias " + IdiomaWca.t(activity, "dias restantes") }
         label.text = when {
             license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"
@@ -117,9 +121,20 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         linhaValidade.visibility = if (valido) View.VISIBLE else View.GONE
         dataValidade.text = IdiomaWca.t(activity, "Válido até") + " $data · "
         diasValidade.text = sufixo
-        diasValidade.setTextColor(if (alerta) 0xffff6878.toInt() else 0xffb5fb2a.toInt())
+        // Cor por estado: teste em laranja para nao se confundir com assinatura paga.
+        val emTeste = license != null && license.tipo == "teste" && valido
+        val cor = when {
+            license == null -> verde
+            emTeste -> laranja
+            alerta -> laranjaAlerta
+            else -> verde
+        }
+        label.setTextColor(cor)
+        dataValidade.setTextColor(cor)
+        diasValidade.setTextColor(cor)
         diasValidade.paintFlags = if (alerta) diasValidade.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else diasValidade.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
-        botaoRenovar.visibility = if (license != null && license.tipo == "premium" && dias <= 5L) View.VISIBLE else View.GONE
+        // No teste o botao tambem aparece: e a hora de virar Premium.
+        botaoRenovar.visibility = if (license != null && license.tipo in listOf("premium", "teste") && dias <= 5L) View.VISIBLE else View.GONE
         if (alerta && IdiomaWca.animacoes(activity)) {
             if (pulso == null) pulso = android.animation.ObjectAnimator.ofPropertyValuesHolder(diasValidade,
                 android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.09f, 1f),
