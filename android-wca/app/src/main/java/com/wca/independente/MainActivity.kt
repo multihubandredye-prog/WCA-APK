@@ -26,7 +26,7 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
-    companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao" }
+    companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"; const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes" }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
@@ -198,6 +198,9 @@ class MainActivity : Activity() {
         if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_ABRIR_RENOVACAO, false) == true) {
             root.post { runCatching { solicitarPremium() } }
         }
+        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_ABRIR_ATUALIZACOES, false) == true) {
+            root.post { runCatching { verificarAtualizacoes(true) } }
+        }
         infoAparelho = InfoAparelho(this)
         root.addView(infoAparelho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val conteudo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL }
@@ -208,6 +211,10 @@ class MainActivity : Activity() {
         }
         // Lembrete de vencimento: recalcula o aviso a partir da licença em vigor.
         worker.execute { runCatching { LembreteLicenca.reagendar(applicationContext) } }
+        // Atualizações: o canal precisa existir antes de qualquer aviso.
+        runCatching { NotificacaoAtualizacao.canalCriado(applicationContext) }
+        // Consulta no máximo uma vez por hora e mantém o alarme da próxima.
+        worker.execute { runCatching { NotificacaoAtualizacao.verificarAgora(applicationContext) } }
         // Mantém nome, validade e dias restantes atualizados ao abrir o aplicativo,
         // sem depender do botão VERIFICAR ACESSO PREMIUM. Roda em segundo plano.
         worker.execute {
@@ -642,11 +649,44 @@ class MainActivity : Activity() {
             "settings" to { editarConfiguracao() },
             "verify" to { confirmarVerificacaoPremium() },
             "review" to { Avaliacoes(this, worker).abrir() },
+            "update" to { verificarAtualizacoes(true) },
             "reinstall" to { confirmarReinstalacaoApi() },
             "toggle" to { if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) iniciarApi() else confirmarDesabilitar() },
             "restart" to { confirmarReinicio() },
             "premium" to { solicitarPremium() }
         ))
+    }
+    /** Consulta as releases e mostra o resultado em uma janela com os links. */
+    private fun verificarAtualizacoes(forcar: Boolean) {
+        val progress = ProgressoReinicio(this, "VERIFICANDO ATUALIZAÇÕES", "Consultando o repositório…")
+        progress.mostrar()
+        worker.execute {
+            val frescor = runCatching { Atualizacoes.verificar(applicationContext, forcar) }.getOrNull()
+            val n = frescor ?: Atualizacoes.novidades(applicationContext)
+            ui {
+                progress.fechar()
+                val quando = Atualizacoes.ultimaVerificacao(applicationContext)
+                val versaoApp = Atualizacoes.versaoDoApp(applicationContext)
+                val versaoApi = Atualizacoes.versaoDaApi(applicationContext).ifBlank { "não instalada" }
+                if (!n.temAlgo) {
+                    DialogoWca.Builder(this).setTitle("Tudo atualizado")
+                        .setMessage("Aplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação: ${quando.ifBlank { "agora" }}")
+                        .setPositiveButton("OK", null).show()
+                    return@ui
+                }
+                val texto = StringBuilder()
+                n.app?.let { texto.append("Aplicativo: $versaoApp → $it\n") }
+                n.api?.let { texto.append("API: $versaoApi → $it\n") }
+                texto.append("\nDeseja abrir a página de download?")
+                DialogoWca.Builder(this).setTitle("Atualização disponível")
+                    .setMessage(texto.toString())
+                    .setNegativeButton("DEPOIS", null)
+                    .setPositiveButton("ABRIR") { _, _ ->
+                        openSettings(Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/multihubandredye-prog/WCA-APK/releases/latest")))
+                    }.show()
+            }
+        }
     }
     private fun abrirSuporte() {
         DialogoWca.Builder(this).setTitle("Suporte técnico")

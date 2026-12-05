@@ -10,7 +10,7 @@ class MenuTest(unittest.TestCase):
         bridge=(BASE/'java/com/wca/independente/MenuWca.kt').read_text()
         botao=(BASE/'java/com/wca/independente/BotaoMenu.kt').read_text()
         actions=set(re.findall(r'data-action="([a-z]+)"',html))
-        self.assertEqual(actions, {'support','settings','verify','review','reinstall','toggle','restart','premium','close'})
+        self.assertEqual(actions, {'support','settings','verify','review','update','reinstall','toggle','restart','premium','close'})
         for act in actions - {'close'}: self.assertIn('"'+act+'" to', m)
         for token in ('@keyframes girar', '@keyframes entrar', '<svg', 'data-action="toggle"', 'Habilitar WCA', 'Desabilitar WCA', 'data-action="close"'):
             self.assertIn(token, html)

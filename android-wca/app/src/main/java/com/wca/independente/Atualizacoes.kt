@@ -1,0 +1,160 @@
+package com.wca.independente
+
+import android.content.Context
+import org.json.JSONArray
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/**
+ * Verificação de atualizações.
+ *
+ * O repositório publica DUAS releases independentes, ambas com tag numérica
+ * pura (ex.: 1.0.13 e 1.3.50). O que separa uma da outra são os arquivos:
+ *
+ *   - release com WCA-X.Y.Z.apk        -> aplicativo
+ *   - release com os 2 binários + sha  -> API (whatsapp + ffmpeg)
+ *
+ * É o mesmo critério de Preparacao.latestRelease(), para não existir duas
+ * definições de "release válida". Assim é possível ter API nova sem aplicativo
+ * novo, e vice-versa.
+ *
+ * Consulta o GitHub no máximo uma vez por hora; o resultado fica guardado e a
+ * notificação usa esse estado, sem repetir chamadas.
+ */
+object Atualizacoes {
+    private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=30"
+    private const val PREF = "atualizacoes"
+    private const val INTERVALO_MS = 60L * 60 * 1000
+    private const val AVISO = 30720
+
+    private val tagValida = Regex("^[0-9]+(\\.[0-9]+){1,3}$")
+
+    /** Uma release já classificada pelo conteúdo: o que ela traz e a versão. */
+    private data class Release(val versao: String, val app: Boolean, val api: Boolean)
+
+    data class Novidades(val app: String?, val api: String?) {
+        val temAlgo: Boolean get() = app != null || api != null
+    }
+
+    /** Versão instalada do aplicativo (versionName do build). */
+    fun versaoDoApp(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+    }.getOrDefault("")
+
+    /** Versão da API preparada no aparelho (Preparacao grava a tag no manifest). */
+    fun versaoDaApi(context: Context): String = runCatching {
+        val manifest = File(File(context.filesDir, "api"), "manifest.json")
+        if (!manifest.isFile) ""
+        else org.json.JSONObject(manifest.readText()).optString("tag", "").removePrefix("api-").trim()
+    }.getOrDefault("")
+
+    /** Compara "1.0.9" com "1.0.13" numericamente, não como texto. */
+    fun maisNova(remota: String, local: String): Boolean {
+        fun partes(v: String) = v.trim().split(".").mapNotNull { it.toIntOrNull() }
+        val a = partes(remota); val b = partes(local)
+        if (a.isEmpty() || b.isEmpty()) return false
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    /**
+     * Lê as releases e classifica cada uma pelo asset, como Preparacao faz.
+     * Release sem nenhum dos dois formatos é ignorada.
+     */
+    private fun consultar(): List<Release> {
+        val conexao = URL(REPO).openConnection() as HttpURLConnection
+        try {
+            conexao.connectTimeout = 10000
+            conexao.readTimeout = 15000
+            conexao.setRequestProperty("Accept", "application/vnd.github+json")
+            conexao.setRequestProperty("User-Agent", "WCA-APK")
+            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
+            val lista = JSONArray(texto)
+            val saida = mutableListOf<Release>()
+            for (i in 0 until lista.length()) {
+                val r = lista.getJSONObject(i)
+                if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
+                val tag = r.optString("tag_name").removePrefix("api-").trim()
+                if (!tagValida.matches(tag)) continue
+                val nomes = runCatching { r.getJSONArray("assets") }.getOrNull()?.let { assets ->
+                    (0 until assets.length()).map { assets.getJSONObject(it).optString("name").lowercase(Locale.ROOT) }
+                }.orEmpty()
+                if (nomes.isEmpty()) continue
+                val app = nomes.any { it.endsWith(".apk") }
+                // API: os dois binários, cada um com digest sha256, igual a Preparacao.
+                val api = nomes.count { it.endsWith(".bin") } >= 2
+                if (app || api) saida.add(Release(tag, app, api))
+            }
+            return saida
+        } finally { conexao.disconnect() }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+
+    /** Última verificação, no formato dd/MM HH:mm. Vazio quando nunca verificou. */
+    fun ultimaVerificacao(context: Context): String =
+        prefs(context).getString("ultima", "").orEmpty()
+
+    fun novidades(context: Context): Novidades = Novidades(
+        app = prefs(context).getString("app", null)?.takeIf { it.isNotBlank() },
+        api = prefs(context).getString("api", null)?.takeIf { it.isNotBlank() }
+    )
+
+    /**
+     * Consulta o GitHub e guarda o resultado. `forcar` ignora o intervalo de uma
+     * hora (usado pelo botão do menu). Devolve null quando não consultou.
+     */
+    @Synchronized
+    fun verificar(context: Context, forcar: Boolean = false): Novidades? {
+        val p = prefs(context)
+        val agora = System.currentTimeMillis()
+        val ultima = p.getLong("ultima_ms", 0L)
+        if (!forcar && ultima > 0 && agora - ultima in 0 until INTERVALO_MS) return null
+
+        val releases = runCatching { consultar() }.getOrNull() ?: return null
+
+        fun remota(tipo: (Release) -> Boolean): String? = releases
+            .filter(tipo).map { it.versao }
+            .maxWithOrNull { a, b -> when { maisNova(a, b) -> 1; maisNova(b, a) -> -1; else -> 0 } }
+
+        val appLocal = versaoDoApp(context)
+        val apiLocal = versaoDaApi(context)
+
+        val appNova = remota { it.app }?.takeIf { maisNova(it, appLocal) }
+        val apiNova = remota { it.api }?.takeIf { maisNova(it, apiLocal) }
+
+        p.edit().putLong("ultima_ms", agora)
+            .putString("ultima", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm")))
+            .putString("app", appNova ?: "").putString("api", apiNova ?: "")
+            .apply()
+        return Novidades(appNova, apiNova)
+    }
+
+    /** Texto curto usado no menu e na notificação. */
+    fun resumo(context: Context, n: Novidades): String {
+        if (!n.temAlgo) return "Tudo atualizado."
+        val partes = mutableListOf<String>()
+        n.app?.let { partes.add("aplicativo $it") }
+        n.api?.let { partes.add("API $it") }
+        return "Disponível: " + partes.joinToString(" e ") + "."
+    }
+
+    /** Avisa uma única vez por versão nova; repetir a cada hora seria ruído. */
+    fun avisarSeNovo(context: Context, n: Novidades) {
+        if (!n.temAlgo) return
+        val p = prefs(context)
+        val chave = "${n.app.orEmpty()}|${n.api.orEmpty()}"
+        if (p.getString("avisado", "") == chave) return
+        val texto = resumo(context, n)
+        NotificacaoAtualizacao.mostrar(context, "Atualização do WCA", "$texto Toque para ver.")
+        p.edit().putString("avisado", chave).apply()
+    }
+}
