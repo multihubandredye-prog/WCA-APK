@@ -86,6 +86,15 @@ class AnimacaoAbas(
     private val density = activity.resources.displayMetrics.density
     private val avaliador = ArgbEvaluator()
 
+    /**
+     * Quanto a peça pode descer sem sair do espaço reservado para o tremor.
+     *
+     * A fileira já chega com `FOLGA_DOMINO_DP` de folga em cima e embaixo (ver
+     * EscalaTela); o vão até o painel de conteúdo é maior que isso, então o
+     * deslocamento nunca chega à linha de corte do cartão.
+     */
+    private val folga: Float = EscalaTela.FOLGA_DOMINO_DP * density
+
     private var escala = FloatArray(botoes.size) { 1f }
     private var deslocamentoY = FloatArray(botoes.size)
     private var angulo = FloatArray(botoes.size)
@@ -157,9 +166,12 @@ class AnimacaoAbas(
             // Sem rotação: a peça girada avança sobre as vizinhas e por cima da borda
             // do cartão. O dominó continua legível só com a queda e a escala.
             b.rotation = 0f
-            // Deslocamento só para BAIXO e limitado à metade da altura, para a peça
-            // nunca sair da faixa das abas.
-            b.translationY = deslocamentoY[i].coerceIn(0f, b.height * .5f)
+            // Deslocamento só para BAIXO e limitado à FOLGA reservada na fileira.
+            // O limite era metade da altura da peça (~27 dp); como o cartão recorta
+            // os filhos, a queda atravessava a linha de corte e a aba sumia um
+            // pedaço no meio do movimento. Agora o quanto a peça pode descer é
+            // exatamente o espaço vazio que existe abaixo dela.
+            b.translationY = deslocamentoY[i].coerceIn(0f, folga)
             b.pivotX = b.width / 2f
             b.pivotY = b.height / 2f
         }
@@ -172,7 +184,7 @@ class AnimacaoAbas(
         val ordem = if (daDireita) botoes.indices.reversed() else botoes.indices
         ordem.forEachIndexed { posicao, i ->
             botoes[i].postDelayed({
-                deslocamentoY[i] = 4f * density
+                deslocamentoY[i] = folga
                 angulo[i] = if (daDireita) -1.2f else 1.2f
                 botoes[i].brilho = .9f
                 iniciarMotor()
@@ -192,12 +204,12 @@ class AnimacaoAbas(
         ordem.forEachIndexed { posicao, i ->
             botoes[i].postDelayed({
                 if (i == indice) {
-                    deslocamentoY[i] = 4f * density
+                    deslocamentoY[i] = folga
                     angulo[i] = 2.4f
                     botoes[i].brilho = 1f
                 } else {
                     // Recebe o empurrao da que caiu, com menos forca e para o lado oposto.
-                    deslocamentoY[i] = 2.5f * density
+                    deslocamentoY[i] = folga * .62f
                     angulo[i] = if (i < indice) -1.5f else 1.5f
                     botoes[i].brilho = .55f
                 }

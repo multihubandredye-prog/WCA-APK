@@ -69,6 +69,33 @@ class AnimacaoAbasTest(unittest.TestCase):
         trecho = ANIMACAO[ANIMACAO.index("private fun desvanecerBrilho("):]
         self.assertIn("b.brilho = 0f", trecho[:300])
 
+    def test_peca_nao_sai_da_folga_reservada(self):
+        """A aba nunca desce além do espaço vazio reservado para o dominó.
+
+        O cartão recorta os filhos (é assim que a borda arredondada funciona) e o
+        painel de conteúdo é desenhado DEPOIS da fileira. Com o limite antigo
+        (metade da altura da peça, ~27 dp) a aba atravessava a margem e sumia um
+        pedaço atrás do conteúdo no meio do movimento — o print de 1.0.34 pegou
+        exatamente esse quadro.
+        """
+        # 1. Existe uma folga única, declarada na escala do app.
+        escala = (BASE / "EscalaTela.kt").read_text(encoding="utf-8")
+        self.assertIn("const val FOLGA_DOMINO_DP", escala)
+        # 2. O motor usa essa folga e NUNCA limita por metade da altura.
+        self.assertIn("EscalaTela.FOLGA_DOMINO_DP * density", ANIMACAO)
+        self.assertIn("coerceIn(0f, folga)", ANIMACAO)
+        self.assertNotIn("b.height * .5f", ANIMACAO)
+        # 3. Todo deslocamento nasce dentro da folga (onda e toque).
+        self.assertNotIn("deslocamentoY[i] = 4f * density", ANIMACAO)
+        self.assertNotIn("deslocamentoY[i] = 2.5f * density", ANIMACAO)
+        self.assertIn("deslocamentoY[i] = folga", ANIMACAO)
+        # 4. A fileira reserva a mesma folga em cima e embaixo, então o
+        #    deslocamento acontece em espaço vazio e não sobre o conteúdo.
+        self.assertIn("EscalaTela.U(this, EscalaTela.FOLGA_DOMINO_DP)", PRINCIPAL)
+        trecho = PRINCIPAL[PRINCIPAL.index("val folgaAbas"):]
+        self.assertIn("topMargin = (12*headerDensity).toInt() + folgaAbas", trecho[:600])
+        self.assertIn("bottomMargin = (16*headerDensity).toInt() + folgaAbas", trecho[:600])
+
     def test_sem_camada_extra_na_fileira(self):
         """O brilho vive dentro do proprio Button: nada de ViewGroup por cima das abas.
 

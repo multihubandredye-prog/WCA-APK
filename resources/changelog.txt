@@ -1,4 +1,7 @@
 [17/09/2026]
+➪ Animação das abas: a peça não some mais atrás do conteúdo no meio do movimento. O espaço livre em cima e embaixo da fileira passou a ser do tamanho exato da queda do dominó, então a aba desce inteira, sem pedaço cortado, em qualquer aparelho e com qualquer tamanho de fonte.
+
+[17/09/2026]
 ➪ Conectar por código: o WhatsApp não abre mais sozinho ao receber o código. Ele fica copiado, com o passo a passo na tela, e abre pelo botão ABRIR WHATSAPP quando você quiser.
 ➪ Cabeçalho: “WHATS CONNECT API” em uma linha e a versão centralizada logo abaixo, menor — em vez de tudo grudado na mesma linha.
 ➪ Assinatura: a verificação do Premium agora roda de novo depois da primeira sincronização com o servidor, então ela aparece já na primeira abertura em vez de só depois de fechar e abrir o app.

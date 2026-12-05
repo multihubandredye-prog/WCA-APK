@@ -344,9 +344,15 @@ class MainActivity : Activity() {
         })
         // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
         // cada aba; sem ela o cartão de instalação ficava colado nas abas.
+        //
+        // A FOLGA do dominó (EscalaTela.FOLGA_DOMINO_DP) entra nas duas pontas: a
+        // peça desce durante a onda/toque e precisa de espaço vazio para isso. Sem
+        // ela o deslocamento atravessava a linha de corte do cartão e a aba
+        // desaparecia um pedaço no meio do movimento.
+        val folgaAbas = EscalaTela.U(this, EscalaTela.FOLGA_DOMINO_DP)
         card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = (12*headerDensity).toInt()
-            bottomMargin = (16*headerDensity).toInt()
+            topMargin = (12*headerDensity).toInt() + folgaAbas
+            bottomMargin = (16*headerDensity).toInt() + folgaAbas
         })
         // A fonte das abas sai da largura real de cada peça (ver EscalaTela):
         // todas terminam do mesmo tamanho e nenhuma fica cortada.

@@ -196,6 +196,20 @@ object EscalaTela {
     /** Respiro interno de cada aba, em dp: o rótulo não encosta na borda. */
     const val RESPIRO_INTERNO_DP = 6f
 
+    /**
+     * Folga vertical reservada para o efeito dominó, em dp (em cima e embaixo).
+     *
+     * A peça desce até 4 dp durante a onda/toque. Sem folga ela atravessa a linha
+     * de corte do cartão (que recorta os filhos — é assim que a borda arredondada
+     * funciona) e some um pedaço justo no meio do movimento. Com a folga, o
+     * deslocamento inteiro acontece DENTRO do cartão: nada é cortado em nenhum
+     * quadro, com ou sem animação, em qualquer fonte e em qualquer aparelho.
+     *
+     * Só o `AnimacaoAbas` consegue garantir isso com precisão, então o valor é
+     * único e os dois lados leem daqui.
+     */
+    const val FOLGA_DOMINO_DP = 8f
+
     /** Vão entre uma aba e a seguinte, em dp. */
     const val VAO_ENTRE_ABAS_DP = 4f
 
