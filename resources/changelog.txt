@@ -1,4 +1,11 @@
 [17/09/2026]
+➪ Todas as tarefas do editor de perfis voltaram a abrir o próprio painel. Um fecho de bloco perdido desde a 1.0.29 deixava o código seguinte preso dentro do trecho de “Obter avatar”: Restrição do grupo e Tópico do grupo apareciam só com REMOVER TAREFA, sem ESCOLHER GRUPO, sem Bloquear/Liberar e sem o campo do tópico. Acima delas, “Tarefa antiga indisponível” aparecia em tarefa de Texto recém-criada.
+➪ O aviso “Tarefa antiga indisponível” agora só aparece para um tipo que o app realmente não conhece. Toda tarefa que o app sabe criar abre os seus campos — Texto, Texto com citação, Obter avatares, Restrição do grupo e Tópico do grupo inclusive.
+➪ Tópico do grupo: o botão REMOVER TÓPICO aparece sempre que há texto escrito (deixar o campo vazio já remove o tópico ao salvar).
+➪ A aba de tarefas avulsas recebeu as mesmas correções, para os dois lugares abrirem igual.
+➪ Novo teste automático percorre os 26 tipos nos dois editores e falha se algum deixar de montar os próprios campos.
+
+[17/09/2026]
 ➪ Animação das abas: a peça não some mais atrás do conteúdo no meio do movimento. O espaço livre em cima e embaixo da fileira passou a ser do tamanho exato da queda do dominó, então a aba desce inteira, sem pedaço cortado, em qualquer aparelho e com qualquer tamanho de fonte.
 ➪ A onda das abas agora se repete a cada 1 segundo (era a cada 2).
 ➪ Instalação da API: corrigido “Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada”. A release dos binários desce uma posição a cada versão do aplicativo publicada, e a busca olhava só as 30 primeiras — ela ficou de fora a partir da 1.0.10. Agora a procura percorre a lista inteira. Se a falha for de rede, a mensagem diz isso, e não que a release não existe.
