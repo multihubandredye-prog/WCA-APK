@@ -184,7 +184,7 @@ class AbaNaoPedeDestinatario(unittest.TestCase):
         # a cadeia da aba precisa desenhar os três tipos antes do else final
         trecho = avulsas[avulsas.index("a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'"):]
         self.assertIn("a.tipo==='OBTER_AVATAR'", trecho[:400])
-        self.assertIn("A foto do número", avulsas.replace("Consulta a API e devolve a foto do número", "A foto do número"))
+        self.assertIn("Uma única tarefa resolve tudo o que envolve foto", avulsas)
 
     def test_toque_no_cabecalho_abre_o_painel(self):
         gerador = (RAIZ / "tools/gerar_avulsas.py").read_text(encoding="utf-8")

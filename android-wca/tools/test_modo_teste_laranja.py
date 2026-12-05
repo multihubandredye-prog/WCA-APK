@@ -61,7 +61,8 @@ class ModoTesteLaranjaTest(unittest.TestCase):
 
     def test_domino_repete_a_cada_cinco_segundos(self):
         self.assertIn('INTERVALO_DOMINO_MS = 2000L', self.main)
-        self.assertIn('animacaoAbas?.onda()', self.main)
+        self.assertIn('abas.onda()', self.main)
+        self.assertIn('abas.pronta()', self.main)
         # nao repete a onda so por voltar ao app: o ciclo de 5 s cuida disso
         resumo = self.main[self.main.index('override fun onResume()'):]
         resumo = resumo[:resumo.index('private fun abrirRecebimentos')]

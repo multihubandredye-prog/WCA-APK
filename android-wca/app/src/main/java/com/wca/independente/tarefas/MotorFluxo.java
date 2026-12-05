@@ -15,7 +15,9 @@ public final class MotorFluxo {
                            /** Grupos: criar um grupo novo e/ou tornar participantes administradores. */
                            CRIAR_GRUPO, GERENCIAR_ADMIN,
                            /** Grupo existente: foto, nome, modo anuncio e sair (eliminar). */
-                           GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR }
+                           GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
+                           /** Configurações do grupo: bloquear edição e definir o tópico. */
+                           GRUPO_RESTRICAO, GRUPO_TOPICO }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */

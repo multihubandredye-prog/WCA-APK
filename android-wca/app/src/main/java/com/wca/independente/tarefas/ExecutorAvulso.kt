@@ -55,6 +55,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.GRUPO_NOME -> MotorFluxo.TipoAcao.GRUPO_NOME
             ExecucaoTarefas.Tipo.GRUPO_ANUNCIO -> MotorFluxo.TipoAcao.GRUPO_ANUNCIO
             ExecucaoTarefas.Tipo.GRUPO_SAIR -> MotorFluxo.TipoAcao.GRUPO_SAIR
+            ExecucaoTarefas.Tipo.GRUPO_RESTRICAO -> MotorFluxo.TipoAcao.GRUPO_RESTRICAO
+            ExecucaoTarefas.Tipo.GRUPO_TOPICO -> MotorFluxo.TipoAcao.GRUPO_TOPICO
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))

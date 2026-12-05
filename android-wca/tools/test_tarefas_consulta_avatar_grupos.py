@@ -152,15 +152,17 @@ class Execucao(unittest.TestCase):
 
 
 class Interface(unittest.TestCase):
-    def test_opcoes_entram_no_seletor(self):
-        self.assertIn("opcao('Obter avatar','avatar','OBTER_AVATAR'", EDITOR)
-        self.assertIn("opcao('Atualizar fotos da agenda','avatar','ADICIONAR_AVATAR_AGENDA'", EDITOR)
-        self.assertIn("opcao('Remover fotos da agenda','lixeira','REMOVER_AVATAR_AGENDA'", EDITOR)
+    def test_uma_unica_entrada_para_avatares(self):
+        # O usuario pediu uma tarefa so: contatos e grupos na MESMA lista.
+        self.assertIn("opcao('Obter avatares','avatar','OBTER_AVATAR'", EDITOR)
+        self.assertNotIn("opcao('Atualizar fotos da agenda'", EDITOR)
+        self.assertNotIn("opcao('Remover fotos da agenda'", EDITOR)
 
     def test_rotulo_da_tarefa(self):
         self.assertIn("a.tipo==='OBTER_AVATAR'?tr('Obter avatar')", EDITOR)
-        self.assertIn("a.tipo==='ADICIONAR_AVATAR_AGENDA'?tr('Atualizar fotos da agenda')", EDITOR)
-        self.assertIn("a.tipo==='REMOVER_AVATAR_AGENDA'?tr('Remover fotos da agenda')", EDITOR)
+        # as tarefas antigas continuam abrindo (perfis ja salvos)
+        self.assertIn("ADICIONAR_AVATAR_AGENDA", EDITOR)
+        self.assertIn("REMOVER_AVATAR_AGENDA", EDITOR)
 
     def test_campo_do_numero_e_validacao(self):
         self.assertIn("vincular(a,'conteudo',input(box,tr('Número (só dígitos, com DDI)'", EDITOR)

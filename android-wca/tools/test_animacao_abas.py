@@ -49,8 +49,10 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("abas.toque(index)", PRINCIPAL)
         # O dominó não passa só ao abrir/voltar: repete a cada 5 s enquanto o app
         # estiver na frente, e para quando a tela sai (onPause).
-        self.assertIn("animacaoAbas?.onda()", PRINCIPAL)
-        self.assertIn("animacaoAbas?.repousar()", PRINCIPAL)
+        self.assertIn("abas.onda()", PRINCIPAL)
+        self.assertIn("abas.pronta()", PRINCIPAL)
+        self.assertIn("abas.repousar()", PRINCIPAL)
+        self.assertIn("abas.estabilizar()", PRINCIPAL)
         self.assertIn("INTERVALO_DOMINO_MS = 2000L", PRINCIPAL)
         self.assertIn("postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)", PRINCIPAL)
         self.assertIn("removeCallbacks(ondaPeriodica)", PRINCIPAL)

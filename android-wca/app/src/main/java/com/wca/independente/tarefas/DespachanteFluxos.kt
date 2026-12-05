@@ -184,6 +184,8 @@ object DespachanteFluxos {
         MotorFluxo.TipoAcao.GRUPO_NOME -> alterarNome(c, dispositivo, acao.grupoAlvo(), acao.conteudo, aoMudar)
         MotorFluxo.TipoAcao.GRUPO_ANUNCIO -> modoAnuncio(c, dispositivo, acao.grupoAlvo(), acao.conteudo=="1", aoMudar)
         MotorFluxo.TipoAcao.GRUPO_SAIR -> sairDeGrupos(c, dispositivo, acao.alvos, aoMudar)
+        MotorFluxo.TipoAcao.GRUPO_RESTRICAO -> bloquearEdicao(c, dispositivo, acao.grupoAlvo(), acao.conteudo=="1", aoMudar)
+        MotorFluxo.TipoAcao.GRUPO_TOPICO -> alterarTopico(c, dispositivo, acao.grupoAlvo(), acao.conteudo, aoMudar)
         else -> error("Esta tarefa não é uma consulta.")
     }
     fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao): String {
@@ -373,6 +375,39 @@ object DespachanteFluxos {
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não mudou o modo anúncio." } }
         aoMudar("contato|1/1|$grupo|ok")
         return JSONObject().put("grupo",grupo).put("announce",ligar).toString()
+    }
+
+    /**
+     * 038: restrição do grupo. "Bloquear" impede que participantes comuns mudem nome,
+     * foto e descrição (só administradores); "desbloquear" devolve a edição a todos.
+     * Rota: POST /group/locked { group_id, locked }.
+     */
+    private fun bloquearEdicao(c: Context, dispositivo: String, grupo: String, bloquear: Boolean,
+                               aoMudar: (String) -> Unit): String {
+        require(grupo.endsWith("@g.us")) { "Escolha o grupo." }
+        aoMudar("contato|1/1|$grupo|processando")
+        val resposta=ApiLocal.requisicao(c,"POST","/group/locked",dispositivo,
+            JSONObject().put("group_id",grupo).put("locked",bloquear).toString())
+        require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou a restrição do grupo." } }
+        aoMudar("contato|1/1|$grupo|ok")
+        return JSONObject().put("grupo",grupo).put("locked",bloquear).toString()
+    }
+
+    /**
+     * 039: tópico (descrição) do grupo. Texto vazio REMOVE o tópico existente — mesmo
+     * comportamento da Central: POST /group/topic { group_id, topic }.
+     */
+    private fun alterarTopico(c: Context, dispositivo: String, grupo: String, topico: String,
+                              aoMudar: (String) -> Unit): String {
+        require(grupo.endsWith("@g.us")) { "Escolha o grupo." }
+        val texto=topico.trim()
+        require(texto.length<=512) { "Tópico muito longo." }
+        aoMudar("contato|1/1|$grupo|processando")
+        val resposta=ApiLocal.requisicao(c,"POST","/group/topic",dispositivo,
+            JSONObject().put("group_id",grupo).put("topic",texto).toString())
+        require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o tópico do grupo." } }
+        aoMudar("contato|1/1|$grupo|ok")
+        return JSONObject().put("grupo",grupo).put("topico",texto).toString()
     }
 
     /**

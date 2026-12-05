@@ -154,8 +154,12 @@ class AnimacaoAbas(
     private fun aplicar() {
         botoes.forEachIndexed { i, b ->
             b.scaleX = escala[i]; b.scaleY = escala[i]
-            b.rotation = angulo[i]
-            b.translationY = deslocamentoY[i]
+            // Sem rotação: a peça girada avança sobre as vizinhas e por cima da borda
+            // do cartão. O dominó continua legível só com a queda e a escala.
+            b.rotation = 0f
+            // Deslocamento só para BAIXO e limitado à metade da altura, para a peça
+            // nunca sair da faixa das abas.
+            b.translationY = deslocamentoY[i].coerceIn(0f, b.height * .5f)
             b.pivotX = b.width / 2f
             b.pivotY = b.height / 2f
         }
@@ -168,7 +172,7 @@ class AnimacaoAbas(
         val ordem = if (daDireita) botoes.indices.reversed() else botoes.indices
         ordem.forEachIndexed { posicao, i ->
             botoes[i].postDelayed({
-                deslocamentoY[i] = 6f * density
+                deslocamentoY[i] = 4f * density
                 angulo[i] = if (daDireita) -1.2f else 1.2f
                 botoes[i].brilho = .9f
                 iniciarMotor()
@@ -188,12 +192,12 @@ class AnimacaoAbas(
         ordem.forEachIndexed { posicao, i ->
             botoes[i].postDelayed({
                 if (i == indice) {
-                    deslocamentoY[i] = 7f * density
+                    deslocamentoY[i] = 4f * density
                     angulo[i] = 2.4f
                     botoes[i].brilho = 1f
                 } else {
                     // Recebe o empurrao da que caiu, com menos forca e para o lado oposto.
-                    deslocamentoY[i] = 3.5f * density
+                    deslocamentoY[i] = 2.5f * density
                     angulo[i] = if (i < indice) -1.5f else 1.5f
                     botoes[i].brilho = .55f
                 }
@@ -234,4 +238,21 @@ class AnimacaoAbas(
         }
         aplicar()
     }
+
+    /**
+     * Devolve a fileira ao lugar depois de uma troca de aba.
+     *
+     * O toque derruba a peça (~7dp) e ela volta pela mola. Se a troca de tela
+     * acontecer no meio do movimento (é o que acontece: o painel troca no mesmo
+     * instante), a peça podia parar torta ou deslocada — e aí o dominó seguinte
+     * já não parecia igual. Aqui a posição é zerada sem animação, o que também
+     * evita a "quebra" visual no fim do toque.
+     */
+    fun estabilizar() {
+        if (rodando) return // deixa a mola terminar: zerar no meio daria um pulo
+        repousar()
+    }
+
+    /** O dominó só pode começar com a fileira medindo e visível. */
+    fun pronta(): Boolean = botoes.isNotEmpty() && botoes.all { it.width > 0 && it.height > 0 && it.isShown }
 }

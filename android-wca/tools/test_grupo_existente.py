@@ -67,8 +67,9 @@ class Tipos(unittest.TestCase):
 class Regras(unittest.TestCase):
     def test_foto_nome_anuncio_exigem_um_grupo(self):
         trecho = ARMAZEM[ARMAZEM.index("MotorFluxo.TipoAcao.GRUPO_IMAGEM"):]
-        trecho = trecho[:2200]
-        self.assertEqual(trecho.count('alvos.size == 1'), 3)
+        trecho = trecho[:3200]
+        # foto, nome, anuncio, restricao e topico: todos exigem um grupo so
+        self.assertEqual(trecho.count('alvos.size == 1'), 5)
         self.assertIn('"Escolha um grupo."', trecho)
 
     def test_eliminar_aceita_varios(self):
@@ -271,12 +272,16 @@ class Tela(unittest.TestCase):
         self.assertIn("Base64.encodeToString", trecho)
 
     def test_eliminar_nao_usa_destinatarios(self):
-        # Os quatro entram na lista por TIPOS_GRUPO, que tambem alimenta TIPOS_CONSULTA.
-        trecho = EXTRA[EXTRA.index("const TIPOS_GRUPO"):]
+        # A lista agora e uma so, no editor; a aba a reaproveita e ela alimenta TIPOS_CONSULTA.
+        trecho = EXTRA[EXTRA.index("const TIPOS_SEM_DESTINO"):]
         trecho = trecho[:700]
+        lista = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
+        lista = lista[lista.index("const TIPOS_GRUPO=["):][:220]
         for tipo in TIPOS:
-            self.assertIn("'" + tipo + "'", trecho, tipo)
+            self.assertIn("'" + tipo + "'", lista, tipo)
+        # a aba espalha a lista do editor nos dois grupos em vez de repetir os nomes
         self.assertIn("...TIPOS_GRUPO", trecho)
+        self.assertGreaterEqual(trecho.count("...TIPOS_GRUPO"), 2)
 
     def test_alvos_da_aba_mandam_o_jid_do_grupo(self):
         trecho = EXTRA[EXTRA.index("if(TIPOS_GRUPO.indexOf(a.tipo)>=0)"):]

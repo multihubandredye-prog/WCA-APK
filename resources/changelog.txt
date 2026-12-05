@@ -1,4 +1,10 @@
-[04/12/2026]
+[16/09/2026]
+➪ Animação das abas: o dominó agora para no lugar certo depois do toque e volta sozinho a cada 2 s, sem sair e entrar no app.
+➪ Aba tocada: a peça não fica mais atrás do container; o efeito estabiliza 0,7 s depois do clique.
+➪ Avatar virou uma tarefa só: “Obter avatares” consulta contatos, grupos ou um número na mesma lista.
+➪ Saíram do seletor as opções de atualizar e remover as fotos da agenda; perfis antigos que usam essas tarefas continuam funcionando.
+➪ Novas tarefas de grupo: “Restrição do grupo” (bloquear ou liberar a edição) e “Tópico do grupo” (definir ou remover a descrição).
+➪ As duas tarefas novas aparecem no editor de perfis e na aba ENVIOS, escolhendo o grupo do mesmo jeito que as outras tarefas de grupo.
 ➪ Abas do topo: mais respiro interno (~10%) e vão entre uma e outra, para os rótulos não encostarem na borda.
 ➪ Nome longo como “RECEBIMENTOS” define o tamanho de todas as abas; se o idioma trouxer palavra maior, a aba passa a ter duas linhas em vez de encolher a fonte.
 ➪ O nome do desenvolvedor ficou 5% menor.

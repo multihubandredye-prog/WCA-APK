@@ -111,11 +111,17 @@ class MainActivity : Activity() {
     /** Repete a onda do dominó a cada 2 s (nunca por cima de um toque em andamento). */
     private val ondaPeriodica = object : Runnable {
         override fun run() {
-            val vistas = findViewById<android.view.View>(android.R.id.content)
-            if (isFinishing || isDestroyed || !telaVisivel || !hasWindowFocus() || vistas == null) return
-            if (IdiomaWca.animacoes(this@MainActivity)) {
-                animacaoAbas?.repousar()
-                animacaoAbas?.onda()
+            if (isFinishing || isDestroyed) return
+            val vistas = findViewById<android.view.View>(android.R.id.content) ?: return
+            // O ciclo continua agendado mesmo quando a janela perde o foco por um
+            // instante (teclado, seletor do sistema). Antes ele parava de vez e a
+            // animação só voltava depois de sair e entrar no app.
+            val abas = animacaoAbas
+            if (telaVisivel && hasWindowFocus() && abas != null && abas.pronta() && IdiomaWca.animacoes(this@MainActivity)) {
+                // Só começa com a fileira medida e visível: disparar antes disso
+                // deixava as peças fora do lugar (a animação "sumia" depois do toque).
+                abas.repousar()
+                abas.onda()
             }
             vistas.postDelayed(this, INTERVALO_DOMINO_MS)
         }
@@ -368,6 +374,9 @@ class MainActivity : Activity() {
         fun toqueDaAba(index: Int) {
             if (index in 0..4) abas.toque(index)
             showTab(index)
+            // Depois do dominó do toque, a fileira volta exatamente ao lugar. Sem isso
+            // a última peça podia ficar deslocada e a próxima onda saía torta.
+            tabs.postDelayed({ runCatching { abas.estabilizar() } }, 700L)
         }
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
         abas.definirAtiva(0)

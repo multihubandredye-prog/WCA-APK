@@ -214,6 +214,14 @@ def gerar() -> str:
 
 def main() -> None:
     novo = gerar()
+    # Guardas de conteudo: a aba e o editor com uma camada em volta. Se a lista de
+    # tipos de grupo do editor nao chegou na aba, o painel de grupo some em silencio.
+    if "const TIPOS_GRUPO=['GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_SAIR','GRUPO_RESTRICAO','GRUPO_TOPICO'];" not in novo:
+        raise SystemExit("[gerar_avulsas] a lista TIPOS_GRUPO do editor nao chegou na aba")
+    if novo.count("const TIPOS_GRUPO=") != 1:
+        raise SystemExit("[gerar_avulsas] lista TIPOS_GRUPO duplicada na aba")
+    if novo.count("html{font-size:2vw}") < 1 or "html{font-size:1.7vw}" in novo:
+        raise SystemExit("[gerar_avulsas] a aba precisa usar html{font-size:2vw} (regra das telas)")
     AVULSO.write_text(novo, encoding="utf-8")
     print(f"[gerar_avulsas] {AVULSO.relative_to(RAIZ)} — {AVULSO.stat().st_size} bytes")
 

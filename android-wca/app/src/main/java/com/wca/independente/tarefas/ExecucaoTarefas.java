@@ -22,7 +22,9 @@ public final class ExecucaoTarefas {
         /** Grupos: criar grupo com participantes e promover administradores. */
         CRIAR_GRUPO, GERENCIAR_ADMIN,
         /** Grupo existente: foto, nome, modo anuncio e sair do grupo (eliminar). */
-        GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR }
+        GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
+        /** 038 e 039: bloqueio de edicao e topico (descricao) do grupo. */
+        GRUPO_RESTRICAO, GRUPO_TOPICO }
 
     /** Limite de contatos/grupos numa consulta de avatar (a lista da aba aceita 100). */
     public static final int MAX_ALVOS_AVATAR = 100;
@@ -219,6 +221,19 @@ public final class ExecucaoTarefas {
                     if (!temGrupo()) throw new IllegalArgumentException("Escolha o grupo");
                     if (!this.conteudo.equals("1") && !this.conteudo.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
                     break;
+                case GRUPO_TOPICO:
+                    // "1" define o topicо em conteudo; "0" remove (conteudo vazio).
+                    if (!temGrupo()) throw new IllegalArgumentException("Escolha o grupo");
+                    if (this.conteudo.length() > 512) throw new IllegalArgumentException("Tópico muito longo");
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("Opções inesperadas");
+                    break;
+                case GRUPO_RESTRICAO:
+                    // "1" bloqueia a edição das informações do grupo; "0" libera.
+                    if (!temGrupo()) throw new IllegalArgumentException("Escolha o grupo");
+                    if (!this.conteudo.equals("1") && !this.conteudo.equals("0"))
+                        throw new IllegalArgumentException("Escolha bloquear ou desbloquear");
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("Opções inesperadas");
+                    break;
                 case GRUPO_SAIR:
                     // Pode haver mais de um grupo: alvos guarda todos (ver grupoDeSaida()).
                     if (!temGrupo()) throw new IllegalArgumentException("Escolha ao menos um grupo");
@@ -272,7 +287,8 @@ public final class ExecucaoTarefas {
 
         /** Tarefas que agem num grupo que ja existe (foto, nome, anuncio, sair). */
         public boolean mexeEmGrupo() {
-            return tipo == Tipo.GRUPO_IMAGEM || tipo == Tipo.GRUPO_NOME || tipo == Tipo.GRUPO_ANUNCIO || tipo == Tipo.GRUPO_SAIR;
+            return tipo == Tipo.GRUPO_IMAGEM || tipo == Tipo.GRUPO_NOME || tipo == Tipo.GRUPO_ANUNCIO || tipo == Tipo.GRUPO_SAIR
+                || tipo == Tipo.GRUPO_RESTRICAO || tipo == Tipo.GRUPO_TOPICO;
         }
 
         /** Criar grupo / promover administrador: agem na conta, nao no status. */
@@ -297,7 +313,8 @@ public final class ExecucaoTarefas {
             // Grupo cria/promove na conta: nao passa pela lista de destinatarios nem conta
             // na pausa entre envios.
             || t == Tipo.CRIAR_GRUPO || t == Tipo.GERENCIAR_ADMIN
-            || t == Tipo.GRUPO_IMAGEM || t == Tipo.GRUPO_NOME || t == Tipo.GRUPO_ANUNCIO || t == Tipo.GRUPO_SAIR;
+            || t == Tipo.GRUPO_IMAGEM || t == Tipo.GRUPO_NOME || t == Tipo.GRUPO_ANUNCIO || t == Tipo.GRUPO_SAIR
+            || t == Tipo.GRUPO_RESTRICAO || t == Tipo.GRUPO_TOPICO;
     }
 
     private static double numero(String v) {

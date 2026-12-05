@@ -271,7 +271,8 @@ object ArmazenamentoFluxos {
                         }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.GRUPO_IMAGEM || tipoAcao == MotorFluxo.TipoAcao.GRUPO_NOME
-                        || tipoAcao == MotorFluxo.TipoAcao.GRUPO_ANUNCIO || tipoAcao == MotorFluxo.TipoAcao.GRUPO_SAIR) {
+                        || tipoAcao == MotorFluxo.TipoAcao.GRUPO_ANUNCIO || tipoAcao == MotorFluxo.TipoAcao.GRUPO_SAIR
+                        || tipoAcao == MotorFluxo.TipoAcao.GRUPO_RESTRICAO || tipoAcao == MotorFluxo.TipoAcao.GRUPO_TOPICO) {
                         // Grupo existente: sem tarefa de envio e sem destinatarios comuns.
                         require(!paraValidar.has("tarefaTexto")) { "Grupo não usa tarefa de envio." }
                         val alvos=alvosDoAvatar(paraValidar)
@@ -288,6 +289,16 @@ object ArmazenamentoFluxos {
                             MotorFluxo.TipoAcao.GRUPO_ANUNCIO -> {
                                 require(alvos.size == 1) { "Escolha um grupo." }
                                 require(conteudo == "1" || conteudo == "0") { "Escolha ativar ou desativar o modo anúncio." }
+                            }
+                            MotorFluxo.TipoAcao.GRUPO_RESTRICAO -> {
+                                require(alvos.size == 1) { "Escolha um grupo." }
+                                require(conteudo == "1" || conteudo == "0") { "Escolha bloquear ou desbloquear." }
+                                require(lista.isEmpty()) { "Restrição do grupo não usa opções." }
+                            }
+                            MotorFluxo.TipoAcao.GRUPO_TOPICO -> {
+                                require(alvos.size == 1) { "Escolha um grupo." }
+                                require(conteudo.length <= 512) { "Tópico muito longo." }
+                                require(lista.isEmpty()) { "Tópico do grupo não usa opções." }
                             }
                             else -> {
                                 require(alvos.isNotEmpty()) { "Escolha ao menos um grupo." }
