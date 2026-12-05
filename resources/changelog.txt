@@ -1,4 +1,5 @@
-[04/12/2026]
+➪ O tamanho do aplicativo passou a acompanhar a tela com limite (360 a 392 dp): nada mais de tudo grande demais em aparelho de tela larga.
+➪ Corrigida a verificação de atualizações: com a API funcionando, ela não aparece mais como “não instalada”.
 ➪ Abas do topo: a fonte agora é uma só para todas e cada aba tem a largura do próprio texto — nada mais de “INSTALAÇÃO” cortado ao lado de “PERFIS” grande.
 ➪ A janela de atualização mostra no máximo três mudanças e o restante abre em lista rolável, com os botões sempre à vista.
 ➪ O aplicativo agora baixa e instala as próprias atualizações por dentro: o progresso aparece na hora e o Android só pede a confirmação final.

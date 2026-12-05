@@ -31,16 +31,31 @@ class EscalaDpiTest(unittest.TestCase):
         self.assertIn('createConfigurationContext', self.escala)
 
     def test_densidade_vem_da_largura_da_tela(self):
-        self.assertIn('LARGURA_REFERENCIA_DP = 360f', self.escala)
-        self.assertIn('metricas.widthPixels / LARGURA_REFERENCIA_DP', self.escala)
+        self.assertIn('LARGURA_MINIMA_DP = 360f', self.escala)
+        self.assertIn('LARGURA_MAXIMA_DP = 392f', self.escala)
+        self.assertIn('metricas.widthPixels / referencia(metricas)', self.escala)
 
-    def test_referencia_e_fixa(self):
-        """360 dp em qualquer aparelho: em tela grande o app cresce junto (como vw).
+    def test_referencia_tem_limite_como_o_clamp(self):
+        """Acompanha o vw, mas para em 392 dp.
 
-        A densidade de fabrica NAO serve de referencia: num tablet ela e alta e o
-        app sairia pequeno, sobrando metade da tela sem uso.
+        Sem teto, um aparelho de 480 dp recebia densidade ~1,22x e TUDO (textos,
+        abas, cartao) crescia junto: a tela ficava com cara de "tudo grande".
+        Com o teto, o app ocupa a tela toda e mantem a proporcao que foi aprovada.
         """
+        self.assertIn('min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP)', self.escala)
+        # a densidade de fabrica nao e referencia (tablet sairia com o app pequeno)
         self.assertNotIn('DENSITY_DEVICE_STABLE', self.escala)
+
+    def test_aparelhos_reais_terminam_em_360_ou_392(self):
+        def referencia(px, dpi):
+            largura_dp = px / (dpi / 160.0)
+            return min(max(largura_dp, 360), 392)
+
+        self.assertEqual(referencia(1080, 440), 392)   # Redmi Note 8
+        self.assertEqual(referencia(1080, 400), 392)   # Redmi com DPI reduzida
+        self.assertEqual(referencia(720, 360), 360)    # aparelho pequeno
+        self.assertEqual(referencia(1080, 480), 360)   # POCO F3 de fabrica
+        self.assertEqual(referencia(1080, 580), 360)   # POCO com DPI alta
 
     def test_mede_antes_de_trocar_a_densidade(self):
         """Erro da 1.0.22: reaproveitar dp do sistema depois de mudar a densidade."""

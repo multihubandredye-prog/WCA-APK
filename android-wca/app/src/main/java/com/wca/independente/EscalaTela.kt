@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.os.Build
 import android.util.DisplayMetrics
 import android.widget.Button
+import kotlin.math.min
 
 /**
  * Faz o aplicativo seguir a mesma lógica do CSS das telas em HTML.
@@ -20,14 +21,14 @@ import android.widget.Button
  * densidade muda e o app inteiro sai do lugar: numa DPI baixa a tela ganha mais
  * dp e tudo encolhe; numa DPI alta acontece o contrário.
  *
- * Duas partes, como no CSS:
+ * Três partes, como no CSS:
  *
  *  1. A RAÍZ (`aplicar`, igual ao `font-size` do `html`): recalcula a densidade
- *     a partir da LARGURA da tela, e não do valor que o sistema reporta. Vale
- *     para tudo que o aplicativo desenha: telas, janelas e diálogos.
+ *     a partir da LARGURA da tela, e não do valor que o sistema reporta.
  *  2. Cada medida (`U` / `USp`, igual ao `rem`): converte a medida de referência
- *     multiplicando pela densidade já corrigida. É o que substitui `*density`
- *     em todo o código.
+ *     multiplicando pela densidade já corrigida.
+ *  3. O limite da raiz (`limitar`, igual ao `clamp()`): em tela larga demais o
+ *     aumento para, para o app não ficar com tudo gigante e uma faixa só.
  *
  * Cuidados:
  *  1. Medir ANTES de trocar a densidade. Os dp do sistema já vêm divididos pela
@@ -35,25 +36,40 @@ import android.widget.Button
  *     réguas diferentes (foi o erro da 1.0.22).
  *  2. Só aplicar com densidades normais (ldpi..xxxhdpi). Em densidades muito
  *     baixas o sistema reduz demais a fonte e o texto sai minúsculo.
- *  3. Largura de referência fixa. A densidade de fábrica do aparelho NÃO serve:
- *     aparelhos com tela grande vêm com densidade alta e o app sairia pequeno
- *     com muito espaço sobrando. Com 360 dp o app usa a tela toda em qualquer
- *     aparelho — em tela grande cresce junto, como o `vw`.
+ *  3. A referência acompanha a tela (como o `vw`), com dois limites: nunca fica
+ *     menor que 360 dp (telefone pequeno usa a tela toda) nem maior que 392 dp
+ *     (telefone grande não estoura o layout desenhado).
  */
 object EscalaTela {
-    /** Largura de referência em dp: a mesma das telas desenhadas. */
-    const val LARGURA_REFERENCIA_DP = 360f
+    /** Menor largura de referência: telefones pequenos usam a tela inteira. */
+    const val LARGURA_MINIMA_DP = 360f
+
+    /** Maior largura de referência: acima disso o app não cresce mais. */
+    const val LARGURA_MAXIMA_DP = 392f
 
     /** Só mexe na densidade quando o resultado fica numa faixa sadia do Android. */
     private const val DENSIDADE_MINIMA = DisplayMetrics.DENSITY_LOW        // 120
     private const val DENSIDADE_MAXIMA = DisplayMetrics.DENSITY_XXHIGH * 2 // 960
+
+    /**
+     * Largura de referência do aparelho, em dp.
+     *
+     * Parte da maior entre a largura física e a menor largura útil (360 dp), e para
+     * em 392 dp. Sem o teto, um aparelho de 480 dp receberia uma densidade alta
+     * demais: os textos e as abas cresceriam todos juntos e a sensação seria de
+     * "tudo grande demais" — o print de 1.0.25 mostrou exatamente isso.
+     */
+    private fun referencia(metricas: DisplayMetrics): Float {
+        val larguraDp = metricas.widthPixels / metricas.density
+        return min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP)
+    }
 
     /** Fator aplicado sobre a densidade atual (1 = nada a fazer). */
     fun fator(context: Context): Float {
         val metricas = context.resources.displayMetrics
         if (metricas.widthPixels <= 0 || metricas.density <= 0f) return 1f
         // Medida na densidade ATUAL, antes de qualquer troca (dp = px / densidade).
-        val densidadeAlvo = metricas.widthPixels / LARGURA_REFERENCIA_DP
+        val densidadeAlvo = metricas.widthPixels / referencia(metricas)
         val fator = densidadeAlvo / metricas.density
         if (fator.isNaN() || fator.isInfinite() || fator <= 0f) return 1f
         val densidadeFinal = metricas.densityDpi * fator
@@ -90,7 +106,7 @@ object EscalaTela {
      * Distribui as abas e escolhe UM tamanho de fonte para todas.
      *
      * O autosize do Android é binário: cada peça escolhe sozinha o tamanho que
-     * couber, então "PERFIS" ficava enorme ao lado de "INSTALAÇÃO" pequena, e a
+     * couber, então "PERFIS" ficava enorme ao lado de "RECEBIMENTO" pequena, e a
      * peça não cresce junto com a fonte — o texto encostava nas bordas.
      *
      * Aqui a lógica é a do flexbox: mede cada rótulo, acha o maior tamanho em que

@@ -55,10 +55,28 @@ object Atualizacoes {
      * com a API funcionando.
      */
     fun versaoDaApi(context: Context): String = runCatching {
-        val pasta = runCatching { Preparacao.pastaPreparada(context) }.getOrNull() ?: return ""
-        val manifest = File(pasta, "manifest.json")
-        if (!manifest.isFile) ""
-        else org.json.JSONObject(manifest.readText()).optString("tag", "").removePrefix("api-").trim()
+        // 1) Pacote preparado e verificado (caminho normal).
+        val preparada = runCatching { Preparacao.pastaPreparada(context) }.getOrNull()
+        if (preparada != null) {
+            val tag = runCatching { org.json.JSONObject(File(preparada, "manifest.json").readText()).optString("tag", "") }
+                .getOrDefault("")
+            if (tag.isNotBlank()) return@runCatching tag.removePrefix("api-").trim()
+        }
+        // 2) Sem pacote valido: ainda assim existe a pasta do release? A versão está
+        //    no manifest.json. Antes a tela dizia "não instalada" com a API rodando
+        //    porque só o caso 1 era consultado — e numa raiz só.
+        val raizes = listOfNotNull(runCatching { context.filesDir }.getOrNull(),
+                                   runCatching { context.getExternalFilesDir(null) }.getOrNull()).distinct()
+        for (raiz in raizes) {
+            val manifesto = File(raiz, "wca-core").listFiles()
+                ?.filter { it.isDirectory && it.name.startsWith("release-") }
+                ?.mapNotNull { pasta -> File(pasta, "manifest.json").takeIf { it.isFile } }
+                ?.maxByOrNull { it.lastModified() } ?: continue
+            val tag = runCatching { org.json.JSONObject(manifesto.readText()).optString("tag", "") }
+                .getOrDefault("")
+            if (tag.isNotBlank()) return@runCatching tag.removePrefix("api-").trim()
+        }
+        ""
     }.getOrDefault("")
 
     /** Compara "1.0.9" com "1.0.13" numericamente, não como texto. */

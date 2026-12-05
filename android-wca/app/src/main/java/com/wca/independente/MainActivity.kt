@@ -704,7 +704,11 @@ class MainActivity : Activity() {
                 progress.fechar()
                 val quando = Atualizacoes.ultimaVerificacao(applicationContext)
                 val versaoApp = Atualizacoes.versaoDoApp(applicationContext)
-                val versaoApi = Atualizacoes.versaoDaApi(applicationContext).ifBlank { "não instalada" }
+                val estadoApi = runCatching { ApiLocal.status(applicationContext) }.getOrDefault("")
+                val versaoApi = Atualizacoes.versaoDaApi(applicationContext).ifBlank {
+                    // API respondendo mas sem registro local: dizer "não instalada" era falso.
+                    if (estadoApi.startsWith("API ONLINE")) "em execução" else "não instalada"
+                }
                 if (!n.temAlgo) {
                     DialogoWca.Builder(this).setTitle("Tudo atualizado")
                         .setMessage("Aplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação: ${quando.ifBlank { "agora" }}")
