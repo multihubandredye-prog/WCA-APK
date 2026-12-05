@@ -1,3 +1,7 @@
+[17/09/2026]
+➪ Aba ENVIOS: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel completo — botão ESCOLHER GRUPO, opção de bloquear ou liberar a edição e o campo do tópico (com REMOVER TÓPICO). Antes abriam sem nada.
+➪ O conjunto de campos não depende mais do tipo: ao escolher o grupo, o formulário de restrição/tópico aparece na hora.
+
 [16/09/2026]
 ➪ Correção: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel completo na aba ENVIOS — com o botão de escolher o grupo, bloquear/liberar a edição e o texto do tópico.
 ➪ Validação ajustada: essas duas tarefas não pedem mais o campo de mensagem ao salvar.

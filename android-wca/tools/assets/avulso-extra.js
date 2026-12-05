@@ -1307,7 +1307,7 @@ function atualizarResumoDoPainel(box,a){
   if(span)span.textContent=resumoTarefa(a);
 }
 function grupoExistenteDaTarefa(box,a){
-if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'){
+if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'||a.tipo==='GRUPO_RESTRICAO'||a.tipo==='GRUPO_TOPICO'){
   if(!Array.isArray(a.alvos))a.alvos=[];
   // Grupo escolhido antes de recarregar o rascunho continua valendo.
   if(!a.alvos.length&&Array.isArray(a.grupos)&&a.grupos.length)a.alvos=a.grupos.slice();
@@ -1418,6 +1418,24 @@ if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.t
     const campo=vincular(a,'conteudo',input(box,tr('Novo nome do grupo'),a.conteudo||'',v=>{
       a.conteudo=String(v||'').slice(0,100);atualizarResumoDoPainel(box,a)},false));
     campo.setAttribute('maxlength','100');
+  }
+  if(a.tipo==='GRUPO_RESTRICAO'){
+    box.append(el('p',tr('Bloqueada: só administradores mudam nome, foto e descrição. Desbloqueada: todos os participantes podem editar. Escolha um grupo por vez.'),'muted'));
+    if(!a.conteudo)a.conteudo='1';
+    const secaoRestricao=el('div',undefined,'loc-modo');
+    [['1',tr('Bloquear a edição')],['0',tr('Liberar a edição')]].forEach(function(par){
+      const b=button(par[1],()=>{a.conteudo=par[0];render()},a.conteudo===par[0]?'primary':'');
+      b.setAttribute('aria-pressed',String(a.conteudo===par[0]));
+      secaoRestricao.append(b);
+    });
+    box.append(secaoRestricao);
+  }
+  if(a.tipo==='GRUPO_TOPICO'){
+    box.append(el('p',tr('A descrição aparece para todos os participantes. Deixe vazio para remover o tópico. Escolha um grupo por vez.'),'muted'));
+    const campoTopico=vincular(a,'conteudo',input(box,tr('Texto do tópico'),a.conteudo||'',v=>{
+      a.conteudo=String(v||'').slice(0,512);atualizarResumoDoPainel(box,a)},true));
+    campoTopico.setAttribute('maxlength','512');
+    if(a.conteudo)box.append(button(tr('REMOVER TÓPICO'),()=>{a.conteudo='';render()}));
   }
   if(a.tipo==='GRUPO_ANUNCIO'){
     box.append(el('p',tr('No modo anúncio só os administradores podem falar no grupo. Escolha um grupo por vez.'),'muted'));
