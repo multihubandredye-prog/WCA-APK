@@ -61,7 +61,7 @@ body.aba-avulsa #status{display:none!important}
 .task-type{margin:0 .8rem 0 .2rem;padding:.2rem .8rem;border:.14rem solid #5f8f2e;border-radius:2rem;background:#1b3521;color:#b5fb2a;font-size:1.4rem;font-weight:700;white-space:nowrap}
 .task-summary>span.muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 /* Painel de envio: lista por item (tarefa) e operacoes dentro, como o
-   multi-envios-disparos-wca. Medidas na escala do app (html{font-size:2vw}):
+   multi-envios-disparos-wca. Medidas na escala do app (html{font-size:1.7vw}):
    aqui 1rem vale ~7 unidades de tela, entao fracao de rem fica ilegivel. */
 .progresso-overlay{position:fixed;inset:0;z-index:60;background:#000000aa;display:flex;align-items:center;justify-content:center;padding:1.7rem;animation:wca-janela-entrada .2s ease-out}
 .progresso-dialog{width:min(100%,46rem);max-height:84vh;display:flex;flex-direction:column;gap:1.2rem;padding:1.5rem;background:#0b202a;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;animation:wca-cartao-entrada .24s ease-out}
@@ -131,7 +131,7 @@ body.aba-avulsa .image-view-overlay button{min-width:16rem;margin-top:.6rem}
 
 /* Criar grupo: cada participante tem o botao ADM / NAO ADM e o de remover.
    O estado precisa ser lido de relance: ADM em verde cheio, NAO ADM apagado.
-   Medidas na escala do app (html{font-size:2vw}): px aqui fica minusculo. */
+   Medidas na escala do app (html{font-size:1.7vw}): px aqui fica minusculo. */
 .participantes-lista{display:flex;flex-direction:column;gap:.5rem;margin:.6rem 0}
 .participante-linha{display:flex;align-items:center;gap:.6rem;padding:.7rem .9rem;
   border:.14rem solid #285464;border-radius:1rem;background:#07151e}

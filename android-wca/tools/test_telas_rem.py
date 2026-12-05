@@ -14,7 +14,12 @@ class TelasRemTest(unittest.TestCase):
                 self.assertNotRegex(css,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
         self.assertEqual(count,14)  # + NovidadesAtualizacao.kt
     def test_escala_referencia(self):
-        # 2vw numa janela WebView de 360 CSS px equivale a 7,2 CSS px por rem.
-        root=360*.02
-        self.assertAlmostEqual(root*1.944444,14,places=4)
-        self.assertAlmostEqual(root*2.5,18,places=4)
+        # 1,7vw numa janela WebView de 360 CSS px: a fonte raiz e ~15% menor que
+        # na regra antiga (2vw) porque o usuario pediu tudo um pouco menor.
+        root=360*.017
+        antiga=360*.02
+        # a raiz nova e exatamente 15% menor que a antiga
+        self.assertAlmostEqual(root/antiga,0.85,places=6)
+        # o que media 14px (1.944444rem) passa a medir ~11,9px; 18px vira ~15,3px
+        self.assertAlmostEqual(root*1.944444,14*0.85,places=4)
+        self.assertAlmostEqual(root*2.5,18*0.85,places=4)

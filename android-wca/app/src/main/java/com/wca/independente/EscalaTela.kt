@@ -61,8 +61,13 @@ object EscalaTela {
      */
     private fun referencia(metricas: DisplayMetrics): Float {
         val larguraDp = metricas.widthPixels / metricas.density
-        return min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP)
+        // 0,85 = fonte raiz 15% menor em TODO o app (pedido do usuario: estava
+        // grande demais). Nas telas HTML o mesmo ajuste vem do font-size:1.7vw.
+        return min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP) * ESCALA_TEXTO
     }
+
+    /** Redução única da fonte raiz do aplicativo (1 = tamanho antigo). */
+    const val ESCALA_TEXTO = 0.85f
 
     /** Fator aplicado sobre a densidade atual (1 = nada a fazer). */
     fun fator(context: Context): Float {

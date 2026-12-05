@@ -1,4 +1,6 @@
 [16/09/2026]
+➪ Fonte de todo o aplicativo ~15% menor: telas em HTML e componentes nativos, mantendo as mesmas proporções.
+➪ Correção: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel certo (antes caíam na tarefa de texto e mostravam “tarefa antiga indisponível”).
 ➪ Animação das abas: o dominó agora para no lugar certo depois do toque e volta sozinho a cada 2 s, sem sair e entrar no app.
 ➪ Aba tocada: a peça não fica mais atrás do container; o efeito estabiliza 0,7 s depois do clique.
 ➪ Avatar virou uma tarefa só: “Obter avatares” consulta contatos, grupos ou um número na mesma lista.

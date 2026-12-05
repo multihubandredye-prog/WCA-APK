@@ -307,3 +307,24 @@ class Idiomas(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TiposDoSeletor(unittest.TestCase):
+    """Todo tipo oferecido no seletor de tarefas tem de virar a tarefa certa.
+
+    A 1.0.29 publicou "Restrição do grupo" e "Tópico do grupo" no seletor, mas a
+    lista de tipos aceitos em adicionarTarefa() era escrita a mao: o clique caia
+    em 'TEXTO' e o painel mostrava "Tarefa antiga indisponível".
+    """
+
+    def test_lista_de_tipos_cobre_o_seletor(self):
+        editor = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
+        lista = editor[editor.index("const TIPOS_DE_TAREFA=["):][:600]
+        for tipo in ("GRUPO_RESTRICAO", "GRUPO_TOPICO"):
+            self.assertIn("'" + tipo + "'", editor[editor.index("const TIPOS_GRUPO=["):][:220], tipo)
+        # os tipos de grupo entram pela lista unica, nao repetidos a mao
+        self.assertIn("...TIPOS_GRUPO]", lista)
+
+    def test_aba_recebe_a_lista(self):
+        extra = (pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/tarefas-avulsas.html").read_text(encoding="utf-8")
+        self.assertIn("TIPOS_DE_TAREFA.includes(tipo)", extra)
