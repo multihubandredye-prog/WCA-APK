@@ -187,7 +187,7 @@ class ConexoesTest(unittest.TestCase):
         logo=(BASE/'java/com/wca/independente/LogoWhatsAnimado.kt').read_text()
         for v in ('NÚMERO DO TELEFONE', '5581XXXXXXXX', 'primeiroCampo.visibility', 'LogoWhatsAnimado(this)', 'if (online) View.GONE else View.VISIBLE'):
             self.assertIn(v,m)
-        for v in ('ChronoUnit.DAYS.between(hoje, it.expiracao)', 'VENCE HOJE', '1 dia restante', 'dias restantes', 'ultimaDataExibida'):
+        for v in ('prazoEmDias(hoje, it.expiracao)', 'VENCE HOJE', '1 dia restante', 'dias restantes', 'ultimaDataExibida'):
             self.assertIn(v,p)
         for v in ('SweepGradient', '3_000_000_000L', 'removeFrameCallback', 'R.drawable.whatsapp_marca'):
             self.assertIn(v,logo)

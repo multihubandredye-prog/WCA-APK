@@ -911,13 +911,63 @@ class MainActivity : Activity() {
         if (justOffline && ::conexoes.isInitialized) conexoes.exibirIndisponivel(ControleLicenca.motivo(applicationContext))
         if (justOnline && ::conexoes.isInitialized) { conexoes.atualizar(true); if (::premium.isInitialized) premium.atualizarAvatarAposConexao() }
     }
+    /**
+     * Botao de acao das permissoes.
+     *
+     * O Button do tema (Widget.Material.Button) pinta um retangulo escuro que some
+     * no cartao e nao deixa claro o que e clicavel. Aqui ele recebe o desenho dos
+     * paineis do aplicativo: fundo levemente esverdeado, borda verde e texto no
+     * verde-limao. Ao tocar, o fundo clareia por um instante.
+     */
+    private fun permissionButton(label: String, action: () -> Unit): Button {
+        val density = resources.displayMetrics.density
+        return Button(this).apply {
+            text = label
+            isAllCaps = true
+            textSize = 13.5f
+            letterSpacing = .06f
+            setTextColor(0xffb5fb2a.toInt())
+            // Fundo levemente esverdeado + borda verde: diferente dos demais botoes
+            // do aplicativo (que sao azul-petroleo) sem virar um bloco verde chapado.
+            // O padding fica no View (e nao no Button), senao ele se junta ao padding
+            // do tema e a altura muda de aparelho para aparelho.
+            val forma = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 12 * density
+                setColor(0xff122f26.toInt())
+                setStroke((1 * density).toInt().coerceAtLeast(1), 0x8cb5fb2a.toInt())
+            }
+            setPadding(0, (13*density).toInt(), 0, (13*density).toInt())
+            background = forma
+            minHeight = 0; minimumHeight = 0
+            stateListAnimator = null
+            setOnClickListener { action() }
+            setOnTouchListener { v, evento ->
+                when (evento.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        v.alpha = 1f
+                        (v.background as? GradientDrawable)?.setColor(0xff1d4b39.toInt())
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        v.alpha = 1f
+                        (v.background as? GradientDrawable)?.setColor(0xff122f26.toInt())
+                    }
+                }
+                false
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (2 * density).toInt(); bottomMargin = (10 * density).toInt()
+            }
+        }
+    }
     private fun shortcut(label: String, description: String, action: () -> Unit) {
         val density = resources.displayMetrics.density
         permissionSection.addView(TextView(this).apply {
             text = description; textSize = 14f; setTextColor(0xffd3eeee.toInt())
-            setPadding(0, (6*density).toInt(), 0, (4*density).toInt())
+            setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
         })
-        permissionSection.addView(Button(this).apply { text = label; setOnClickListener { action() } })
+        permissionSection.addView(permissionButton(label, action))
     }
     private fun openSettings(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure {

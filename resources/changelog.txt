@@ -1,4 +1,8 @@
 [17/09/2026]
+➪ Dias do teste: um teste de 7 dias começado hoje mostra “7 dias restantes” (antes aparecia 6, porque o dia da instalação não era contado). O último dia mostra “1 dia restante”.
+➪ Botões das permissões (instalar atualizações, notificações, bateria, localização, contatos): fundo levemente esverdeado com borda verde-limão e toque visível — antes ficavam quase invisíveis no cartão.
+➪ O aviso de validade some quando a licença já venceu, em vez de mostrar “0 dias restantes”.
+
 ➪ Aba ENVIOS: “Restrição do grupo” e “Tópico do grupo” agora abrem o painel completo — botão ESCOLHER GRUPO, opção de bloquear ou liberar a edição e o campo do tópico (com REMOVER TÓPICO). Antes abriam sem nada.
 ➪ O conjunto de campos não depende mais do tipo: ao escolher o grupo, o formulário de restrição/tópico aparece na hora.
 

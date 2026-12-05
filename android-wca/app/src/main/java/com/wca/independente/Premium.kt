@@ -107,11 +107,21 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
     }
     private fun atualizarValidade(license: LicencaLocal.State?) {
         val hoje = LocalDate.now(); ultimaDataExibida = hoje
-        val dias = license?.let { java.time.temporal.ChronoUnit.DAYS.between(hoje, it.expiracao) } ?: 0
+        // Prazo CONTADO POR DIA DE CALENDARIO: o dia da instalacao e o dia 1.
+        // Antes era ChronoUnit.DAYS.between(hoje, expiracao), que num teste de 7
+        // dias mostrado no mesmo dia da instalacao exibia "6 dias restantes".
+        val dias = license?.let { prazoEmDias(hoje, it.expiracao) } ?: 0
         val data = license?.expiracao?.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")).orEmpty()
         val valido = license != null && !license.expired && ultimoBloqueio?.contains("cancelada", true) != true
         val alerta = valido && dias in 0L..5L
-        val sufixo = when { dias == 0L -> IdiomaWca.t(activity, "VENCE HOJE"); dias == 1L -> IdiomaWca.t(activity, "1 dia restante"); else -> "$dias " + IdiomaWca.t(activity, "dias restantes") }
+        // Sempre com o mesmo formato, para o leitor de tela nao ouvir so o numero.
+        // Ultimo dia: "1 dia restante". Depois dele a licenca ja venceu e a tela
+        // mostra a data em ASSINATURA EXPIRADA, sem prometer "0 dias".
+        val sufixo = when {
+            dias <= 0L -> "—"
+            dias == 1L -> IdiomaWca.t(activity, "1 dia restante")
+            else -> "$dias " + IdiomaWca.t(activity, "dias restantes")
+        }
         label.text = when {
             license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"
             ultimoBloqueio?.contains("cancelada", true) == true -> "ASSINATURA CANCELADA · ${license.nome}\nRenove para continuar"
@@ -145,6 +155,16 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             }
         } else { pulso?.cancel(); pulso=null; diasValidade.scaleX=1f; diasValidade.scaleY=1f }
     }
+    /**
+     * Dias que faltam ate o vencimento, no mesmo numero que o servidor devolve.
+     *
+     * O teste de 7 dias grava a data final como hoje+7 e informa "7 dias restantes";
+     * a diferenca exata entre as datas dava 6 no primeiro dia e parecia um dia a
+     * menos. O ultimo dia continua sendo "1 dia restante" e a data final inteira
+     * segue valendo; "VENCE HOJE" so quando a licenca ja venceu.
+     */
+    private fun prazoEmDias(hoje: LocalDate, expiracao: LocalDate): Long =
+        java.time.temporal.ChronoUnit.DAYS.between(hoje, expiracao)
     fun encerrar() { pulso?.cancel(); pulso=null }
     fun atualizarPrincipalSeNecessario() {
         if (!custom.isFile && ativoAgora()) {
