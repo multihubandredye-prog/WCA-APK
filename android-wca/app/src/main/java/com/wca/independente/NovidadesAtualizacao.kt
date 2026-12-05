@@ -80,11 +80,12 @@ ${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMa
 <button class="action" type="button" onclick="WcaNovidades.baixar()">BAIXAR E INSTALAR</button>
 </div></main></div>
 <script>
+const count = ${notas.size};
 function alternar(){
   const r=document.getElementById('resumo'), c=document.getElementById('rolagem'), b=document.getElementById('botaoMais');
   const aberta=c.classList.toggle('aberta');
   r.classList.toggle('escondido', aberta);
-  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO ($count)';
+  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO (${'$'}count)';
 }
 </script></body></html>"""
 
