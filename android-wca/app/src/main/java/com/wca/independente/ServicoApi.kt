@@ -31,7 +31,7 @@ class ServicoApi : Service() {
     private fun notificacao(texto: String): Notification {
         val intent = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val abrir = PendingIntent.getActivity(this, 3001, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, channel).setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
+        return Notification.Builder(this, channel).setSmallIcon(R.drawable.ic_notificacao_wca)
             .setContentTitle("WCA · API local").setContentText(texto).setContentIntent(abrir)
             .setOngoing(true).setOnlyAlertOnce(true).build()
     }

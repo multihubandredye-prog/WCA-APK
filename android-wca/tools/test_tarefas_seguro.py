@@ -125,11 +125,12 @@ class SegurancaTarefasTest(unittest.TestCase):
   self.assertNotIn("footer.append(status,",editor)
  def test_agendamento_aponta_tarefa_sem_destinatarios(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in ("vincular(a,'destino',select(","e.id===f.inicio&&semConversaDeOrigem(f)",
-            "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos."):
+  for v in ("vincular(a,'destino',select(","semConversaDeOrigem(f)",
+            "Escolha ao menos um destinatário para esta tarefa.",
+            "limparErroCampo('destinatarios',a)"):
    self.assertIn(v,editor)
   pt=json.loads((ROOT/"assets/idiomas/pt.json").read_text())
-  self.assertIn('Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.',pt)
+  self.assertIn('Escolha ao menos um destinatário para esta tarefa.',pt)
  def test_ramos_profundos_com_trilhos_finos(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
   for v in (".branch-wrap .branch-wrap{margin:",".branch-wrap .branch-wrap .branch-node{",".branch-wrap .branch-wrap .rule-card{",".branch-wrap .branch-wrap .choice{margin:"):

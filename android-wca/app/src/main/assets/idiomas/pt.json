@@ -122,7 +122,7 @@
  "Agendamento em desenvolvimento: ainda não pode ser ativado.": "Agendamento em desenvolvimento: ainda não pode ser ativado.",
  "Agendamento requer tarefas de envio com destinatários definidos e sem menu.": "Agendamento requer tarefas de envio com destinatários definidos e sem menu.",
  "Agendamento requer tarefas de texto com destinatários definidos e sem menu.": "Agendamento requer tarefas de texto com destinatários definidos e sem menu.",
- "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.": "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.",
+ "Escolha ao menos um destinatário para esta tarefa.": "Escolha ao menos um destinatário para esta tarefa.",
  "Aguardando": "Aguardando",
  "Aguardando processamento.": "Aguardando processamento.",
  "Aguardar antes de atender": "Aguardar antes de atender",

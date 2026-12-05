@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icone da notificacao: no Android 5+ o sistema pinta a silhueta de branco, por
+     isso o desenho e chapado (sem cor). Usa so o robo da marca para continuar
+     legivel em 24dp; o texto "WCA" viraria um borrao nesse tamanho. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- antena -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.1a1.4,1.4 0,1 0,0.01 0zM11.2,3.6h1.6v1.9h-1.6z" />
+    <!-- cabeca -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,5.2c-4.3,0 -7.6,2.9 -7.6,6.9c0,4.3 3.4,7.4 7.6,7.4s7.6,-3.1 7.6,-7.4C19.6,8.1 16.3,5.2 12,5.2zM12,7.4c3.2,0 5.6,2 5.6,4.7c0,2.9 -2.4,5.2 -5.6,5.2s-5.6,-2.3 -5.6,-5.2C6.4,9.4 8.8,7.4 12,7.4z" />
+    <!-- oculos (visores) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.2,10.2h3.2v2.6H8.2zM12.6,10.2h3.2v2.6h-3.2z" />
+    <!-- fones laterais -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M3.1,10.6h1.9v4.2H3.1zM19,10.6h1.9v4.2H19z" />
+    <!-- base do robo -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.8,18.9h6.4v1.7H8.8z" />
+</vector>

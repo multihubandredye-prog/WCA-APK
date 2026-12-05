@@ -122,7 +122,7 @@
  "Agendamento em desenvolvimento: ainda não pode ser ativado.": "La pianificazione è in sviluppo e non può ancora essere attivata.",
  "Agendamento requer tarefas de envio com destinatários definidos e sem menu.": "La pianificazione richiede attività di invio con destinatari definiti e senza menu.",
  "Agendamento requer tarefas de texto com destinatários definidos e sem menu.": "La pianificazione richiede attività di testo con destinatari definiti e senza menu.",
- "Agendamento sem conversa de origem: escolha os destinatários abaixo, em usuários ou grupos.": "L’invio pianificato non ha conversazione di origine: scegli i destinatari qui sotto, in utenti o gruppi.",
+ "Escolha ao menos um destinatário para esta tarefa.": "Scegli almeno un destinatario per questa attività.",
  "Aguardando": "In attesa",
  "Aguardando processamento.": "In attesa di elaborazione.",
  "Aguardar antes de atender": "Aspetta prima di rispondere",
