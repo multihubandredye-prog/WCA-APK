@@ -147,9 +147,12 @@ class Avisos(private val activity: Activity, private val overlay: FrameLayout, p
                 isClickable = true; isFocusable = true; contentDescription = "Abrir aviso importante"
                 setOnClickListener { atual?.let { abrir(it) } }
             }
-            val width = (activity.resources.displayMetrics.widthPixels - (32*d).toInt()).coerceAtMost((480*d).toInt())
-            val params = FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            params.setMargins((16*d).toInt(), 0, (16*d).toInt(), (52*d).toInt())
+            // O aviso vive no ponto MAIS BAIXO da tela: acima da assinatura (15dp + a
+            // altura do texto) e da barra de navegação. Antes ficava a 52dp e cobria o
+            // título das permissões — o conteúdo embaixo dele não podia ser lido.
+            val alturaAssinatura = (15 * d).toInt() + (26 * d).toInt()
+            val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM)
+            params.setMargins((16*d).toInt(), 0, (16*d).toInt(), alturaAssinatura)
             overlay.addView(card, params); banner = card; visibilidade(true)
         }
         val card = banner ?: return

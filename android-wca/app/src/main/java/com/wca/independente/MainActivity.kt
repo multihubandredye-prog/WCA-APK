@@ -518,6 +518,8 @@ class MainActivity : Activity() {
         }
         setContentView(overlay)
         TemaWca.instalarEm(overlay)
+        // Uma passada depois da medição: nenhum rótulo cortado nem título sobreposto.
+        overlay.post { AjusteTexto.aplicar(overlay) }
         worker.execute {
             val pronto = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
             val api = ApiLocal.status(applicationContext)
@@ -591,7 +593,10 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams((10*d).toInt(), (10*d).toInt()).apply { marginEnd = (10*d).toInt() }
         }
         val words = TextView(this).apply {
-            text = "API ${IdiomaWca.t(this@MainActivity, "ONLINE")}\nWHATSAPP: ${IdiomaWca.t(this@MainActivity, whatsapp)}"; maxWidth = (resources.displayMetrics.widthPixels - 145*d).toInt().coerceAtLeast((100*d).toInt()); textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+            // O "-145dp" era um numero magico que presumia a largura dos icones. Em tela
+            // larga sobrava espaco e em tela estreita o texto era espremido; agora a
+            // largura vem do cartao, que ja se ajusta a tela.
+            text = "API ${IdiomaWca.t(this@MainActivity, "ONLINE")}\nWHATSAPP: ${IdiomaWca.t(this@MainActivity, whatsapp)}"; textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
         }
         aviso.addView(dot); aviso.addView(words)
         val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.START)
