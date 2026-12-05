@@ -65,21 +65,52 @@ class BaixarAtualizacao(
             .setNegativeButton("CANCELAR") { _, _ -> baixando = false }
             .setPositiveButton("BAIXAR E INSTALAR") { _, _ -> comecar() }
             .create()
-        dialogo?.setOnDismissListener { baixando = false }
+        dialogo?.setOnDismissListener { baixando = false; emAndamento = false }
+        emAndamento = true
         dialogo?.show()
         // Começa sozinho, como no NOTAS-GL: o toque extra era só o do botão.
         comecar()
     }
 
-    /** Reabre depois de voltar da tela de permissão do Android. */
+    /**
+     * Retoma o download quando o app volta da tela de permissão do Android.
+     *
+     * Antes o usuário liberava a permissão, voltava e nada acontecia: a janela ficava
+     * parada e só sair e entrar no app resolvia. Agora, se a janela está aberta e a
+     * permissão já foi dada, o download continua sozinho.
+     */
     fun aoVoltar() {
-        if (dialogo?.isShowing == true && !baixando && !concluido) comecar()
+        if (baixando || concluido) return
+        val aberta = dialogo?.isShowing == true
+        val permitido = InstaladorAtualizacao.podeInstalar(activity)
+        if (!aberta) {
+            // A janela pode ter sido fechada pelo sistema enquanto a tela do Android
+            // estava na frente; reabre e continua, em vez de deixar o usuário na mão.
+            if (permitido) abrir()
+            return
+        }
+        if (permitido) comecar()
+    }
+
+    companion object Estado {
+        /** A janela de download está em andamento (para o app saber se deve retomar). */
+        @Volatile
+        var emAndamento = false
+
+        /** Resultado da instalação, contado quando o app volta (o Android pode encerrá-lo). */
+        fun mostrarResultado(activity: Activity) {
+            val resultado = InstaladorAtualizacao.resultadoPendente(activity) ?: return
+            if (resultado.first) return
+            DialogoWca.Builder(activity).setTitle("Instalação não concluída")
+                .setMessage(resultado.second.ifBlank { "O Android não concluiu a instalação." })
+                .setPositiveButton("OK", null).show()
+        }
     }
 
     private fun comecar() {
         if (baixando || concluido) return
         if (!InstaladorAtualizacao.podeInstalar(activity)) {
-            texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — volte e o download continua."
+            texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho."
             barra.progress = 0
             InstaladorAtualizacao.abrirPermissao(activity)
             return
@@ -109,7 +140,7 @@ class BaixarAtualizacao(
                     barra.progress = 100
                     dialogo?.dismiss()
                 } else if (erro.message == "INSTALAR_SEM_PERMISSAO") {
-                    texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — volte e toque em BAIXAR E INSTALAR."
+                    texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho."
                     InstaladorAtualizacao.abrirPermissao(activity)
                 } else {
                     texto.text = "Não foi possível baixar agora. " + (erro.message ?: "Tente de novo.")
@@ -119,14 +150,4 @@ class BaixarAtualizacao(
         }
     }
 
-    /** Resultado da instalação (o app voltou depois que o usuário confirmou). */
-    companion object {
-        fun mostrarResultado(activity: Activity) {
-            val resultado = InstaladorAtualizacao.resultadoPendente(activity) ?: return
-            if (resultado.first) return
-            DialogoWca.Builder(activity).setTitle("Instalação não concluída")
-                .setMessage(resultado.second.ifBlank { "O Android não concluiu a instalação." })
-                .setPositiveButton("OK", null).show()
-        }
-    }
 }

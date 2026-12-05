@@ -95,6 +95,8 @@ class MainActivity : Activity() {
     private var abaPrincipal = 0
     /** Efeito dominó das abas (criado no onCreate; nulo se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
+    /** Janela de download da atualização aberta (retomada ao voltar da permissão). */
+    private var baixarAtualizacao: BaixarAtualizacao? = null
     private val INTERVALO_DOMINO_MS = 2000L
     /** Repete a onda do dominó a cada 2 s (nunca por cima de um toque em andamento). */
     private val ondaPeriodica = object : Runnable {
@@ -710,7 +712,10 @@ class MainActivity : Activity() {
                     .setMessage(texto.toString())
                     .setNegativeButton("DEPOIS", null)
                     .setPositiveButton("BAIXAR E INSTALAR") { _, _ ->
-                        n.app?.let { BaixarAtualizacao(this, worker, versaoApp, it).abrir() }
+                        n.app?.let { nova ->
+                            baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)
+                            baixarAtualizacao?.abrir()
+                        }
                     }.show()
             }
         }
@@ -897,7 +902,11 @@ class MainActivity : Activity() {
         // Só aparece quando alguma tarefa mexe nas fotos da agenda (029/030).
         val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
         atualizarPrimeiraTela()
-        if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing && !localizacaoMissing && !agendaMissing) return
+        // Instalar atualização baixada pelo próprio app: o Android nomeia a tela como
+        // "Instalar apps desconhecidos". Fica junto das outras, desde a primeira abertura.
+        val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)
+        if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing &&
+            !localizacaoMissing && !agendaMissing && !instalacaoFaltando) return
         // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
         // a caixa postal reproduzir um audio escolhido pelo usuario.
         if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
@@ -913,6 +922,9 @@ class MainActivity : Activity() {
         })
         if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }
+        if (instalacaoFaltando) shortcut("PERMITIR INSTALAR ATUALIZAÇÕES", "Necessário para o WCA baixar e instalar as próprias atualizações. O Android chama essa tela de “instalar apps desconhecidos”; nada é instalado sem você confirmar.") {
+            InstaladorAtualizacao.abrirPermissao(this)
         }
         if (notificationsMissing) shortcut("ATIVAR NOTIFICAÇÕES", "Permite receber o aviso quando a API responder.") {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
@@ -953,6 +965,8 @@ class MainActivity : Activity() {
         if (::premium.isInitialized) premium.atualizarAutomatico()
         // Voltando da tela de instalacao do Android: conta o que aconteceu.
         runCatching { BaixarAtualizacao.mostrarResultado(this) }
+        // Voltando da tela que libera "instalar apps desconhecidos": retoma o download.
+        runCatching { baixarAtualizacao?.aoVoltar() }
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
         // O dominó volta a passar a cada 2 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)

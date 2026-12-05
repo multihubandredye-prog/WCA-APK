@@ -53,7 +53,8 @@ class AtualizacaoInstalaTest(unittest.TestCase):
 
     def test_botao_do_menu_baixa_em_vez_de_abrir_o_repositorio(self):
         self.assertIn('BAIXAR E INSTALAR', self.main)
-        self.assertIn('BaixarAtualizacao(this, worker, versaoApp, it).abrir()', self.main)
+        self.assertIn('baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)', self.main)
+        self.assertIn('baixarAtualizacao?.abrir()', self.main)
         # o aviso nao pode mais mandar o usuario para a pagina da release
         trecho = self.main[self.main.index('private fun verificarAtualizacoes'):]
         trecho = trecho[:trecho.index('private fun abrirSuporte')]
@@ -64,6 +65,27 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('browser_download_url', self.atual)
         self.assertIn('fun apkParaInstalar', self.atual)
         self.assertIn('"app_url"', self.atual)
+
+    def test_versao_da_api_vem_da_pasta_preparada(self):
+        """A versao ficava em filesDir/api, pasta que nunca existiu."""
+        atual = (BASE / 'java/com/wca/independente/Atualizacoes.kt').read_text()
+        self.assertIn('Preparacao.pastaPreparada(context)', atual)
+        self.assertNotIn('File(context.filesDir, "api")', atual)
+        preparo = (BASE / 'java/com/wca/independente/Preparacao.kt').read_text()
+        # a pasta real e raiz/wca-core/release-<id> e o manifest grava "tag"
+        self.assertIn('writeText(JSONObject().put("tag", r.tag)', preparo)
+        self.assertIn('"wca-core"', preparo)
+
+    def test_permissao_de_instalar_aparece_na_tela_inicial(self):
+        self.assertIn('val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)', self.main)
+        self.assertIn('PERMITIR INSTALAR ATUALIZAÇÕES', self.main)
+        self.assertIn('InstaladorAtualizacao.abrirPermissao(this)', self.main)
+
+    def test_retoma_o_download_ao_voltar_da_permissao(self):
+        janela = (BASE / 'java/com/wca/independente/BaixarAtualizacao.kt').read_text()
+        self.assertIn('fun aoVoltar()', janela)
+        self.assertIn('if (permitido) comecar()', janela)
+        self.assertIn('baixarAtualizacao?.aoVoltar()', self.main)
 
     def test_api_continua_com_fluxo_proprio(self):
         """Só o aplicativo se instala por aqui; a API tem release separada."""

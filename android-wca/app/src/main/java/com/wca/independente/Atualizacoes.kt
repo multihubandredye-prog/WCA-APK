@@ -46,9 +46,17 @@ object Atualizacoes {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
 
-    /** Versão da API preparada no aparelho (Preparacao grava a tag no manifest). */
+    /**
+     * Versão da API preparada no aparelho.
+     *
+     * Quem grava é Preparacao: raiz/wca-core/release-<id>/manifest.json (a raiz muda
+     * quando o usuário escolhe o armazenamento Android/data). Antes eu procurava em
+     * filesDir/api, pasta que nunca existiu — por isso a tela dizia "não instalada"
+     * com a API funcionando.
+     */
     fun versaoDaApi(context: Context): String = runCatching {
-        val manifest = File(File(context.filesDir, "api"), "manifest.json")
+        val pasta = runCatching { Preparacao.pastaPreparada(context) }.getOrNull() ?: return ""
+        val manifest = File(pasta, "manifest.json")
         if (!manifest.isFile) ""
         else org.json.JSONObject(manifest.readText()).optString("tag", "").removePrefix("api-").trim()
     }.getOrDefault("")
