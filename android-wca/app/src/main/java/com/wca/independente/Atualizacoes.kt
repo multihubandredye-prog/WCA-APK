@@ -105,7 +105,8 @@ object Atualizacoes {
         val saida = mutableListOf<Release>()
         for (pagina in 1..MAX_PAGINAS) {
             val endereco = if (pagina == 1) REPO else "$REPO&page=$pagina"
-            val lista = runCatching { listarPagina(endereco) }.getOrElse {
+            // try/catch direto: `break` dentro de lambda inline nao compila no Kotlin.
+            val lista = try { listarPagina(endereco) } catch (erro: Exception) {
                 // Erro de rede na primeira pagina nao e "nao ha atualizacao": manter
                 // o estado anterior e tentar de novo na proxima hora.
                 if (pagina == 1) return emptyList()
