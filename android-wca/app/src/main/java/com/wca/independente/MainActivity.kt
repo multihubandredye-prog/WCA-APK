@@ -124,6 +124,9 @@ class MainActivity : Activity() {
     private var localizacaoCallback: ((Boolean) -> Unit)? = null
     private val timer = Handler(Looper.getMainLooper())
     private var pollEmAndamento = false
+    /** O relógio de tela roda a cada 5 s; 36 ciclos equivalem a 3 minutos. */
+    private var ciclosPremium = 0
+    private val CICLOS_POR_CONSULTA_PREMIUM = 36
     private val poll = object : Runnable {
         override fun run() {
             if (!isFinishing && !isDestroyed) {
@@ -147,6 +150,18 @@ class MainActivity : Activity() {
                   }
                 }
                 if (telaVisivel && ::premium.isInitialized) premium.atualizarAutomatico()
+                // A cada N ciclos do relógio de tela, consulta o servidor de novo.
+                // Mantém a validade correta mesmo com o aplicativo aberto por horas.
+                ciclosPremium++
+                if (telaVisivel && ciclosPremium >= CICLOS_POR_CONSULTA_PREMIUM) {
+                    ciclosPremium = 0
+                    worker.execute {
+                        runCatching {
+                            if (PremiumOnline.atualizarSilencioso(applicationContext) != null)
+                                ui { runCatching { premium.atualizarAutomatico() } }
+                        }
+                    }
+                }
                 if (telaVisivel && ::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
                 timer.postDelayed(this, if (!telaVisivel || apiOnlineReported) 5000L else 1000L)
             }
@@ -193,6 +208,15 @@ class MainActivity : Activity() {
         }
         // Lembrete de vencimento: recalcula o aviso a partir da licença em vigor.
         worker.execute { runCatching { LembreteLicenca.reagendar(applicationContext) } }
+        // Mantém nome, validade e dias restantes atualizados ao abrir o aplicativo,
+        // sem depender do botão VERIFICAR ACESSO PREMIUM. Roda em segundo plano.
+        worker.execute {
+            runCatching {
+                if (PremiumOnline.atualizarSilencioso(applicationContext) != null) {
+                    runOnUiThread { runCatching { premium.atualizarAutomatico() } }
+                }
+            }
+        }
         // Teste de 7 dias: o prazo vem do servidor e é conferido em segundo plano,
         // fora da thread da interface. Se a data mudar, a tela é atualizada.
         worker.execute {
