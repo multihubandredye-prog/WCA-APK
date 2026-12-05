@@ -10,7 +10,7 @@ class TelasRemTest(unittest.TestCase):
         for file in files:
             for css in re.findall(r'<style>(.*?)</style>',file.read_text(),re.S|re.I):
                 count+=1
-                self.assertRegex(css,r'html\s*\{\s*font-size:(?:2|1\.7)vw(?:!important)?\s*\}',str(file))
+                self.assertRegex(css,r'html\s*\{\s*font-size:(?:2|1\.7|1\.5)vw(?:!important)?\s*\}',str(file))
                 self.assertNotRegex(css,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
         self.assertEqual(count,14)  # + NovidadesAtualizacao.kt
     def test_escala_referencia(self):
@@ -23,3 +23,19 @@ class TelasRemTest(unittest.TestCase):
         # o que media 14px (1.944444rem) passa a medir ~11,9px; 18px vira ~15,3px
         self.assertAlmostEqual(root*1.944444,14*0.85,places=4)
         self.assertAlmostEqual(root*2.5,18*0.85,places=4)
+
+    def test_janelas_compactas_em_1_5vw(self):
+        # As janelas de tamanho fixo (config da API, menu, caixa postal, avaliacoes,
+        # recebidos, renovacao) ficaram grandes demais: reduzir a raiz do editor nao
+        # as alcancava. Em 1.5vw a raiz cai mais ~12% e os cards de evento param de
+        # quebrar em duas linhas.
+        compactas=['configuracoes-api','menu-wca','caixa-postal','avaliacoes',
+                   'receiver-eventos','renovacao-premium']
+        for nome in compactas:
+            texto=(BASE/'assets'/f'{nome}.html').read_text()
+            with self.subTest(tela=nome):
+                self.assertIn('font-size:1.5vw',texto)
+                self.assertNotIn('font-size:1.7vw',texto)
+        # o editor de tarefas continua em 1.7vw: e tela de trabalho, com muitos campos
+        editor=(BASE/'assets'/'tarefas-editor.html').read_text()
+        self.assertIn('font-size:1.7vw',editor)
