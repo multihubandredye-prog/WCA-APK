@@ -447,7 +447,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             val selector = DialogoAnimado(activity)
             val web = android.webkit.WebView(activity).apply {
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                settings.javaScriptEnabled = true; settings.allowFileAccess = false; settings.allowContentAccess = false; WebViewEscala.dialogo(web)
+                settings.javaScriptEnabled = true; settings.allowFileAccess = false; settings.allowContentAccess = false
                 settings.blockNetworkLoads = true
                 webViewClient = object : android.webkit.WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: android.webkit.WebView?, request: android.webkit.WebResourceRequest?): Boolean {
@@ -460,6 +460,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     }
                 }
             }
+            WebViewEscala.dialogo(web)
             val botoes = options.mapIndexed { i, (nome, _) ->
                 "<a href=\"wca-select://choice/$i\">" + nome.uppercase() + "</a>"
             }.joinToString("")

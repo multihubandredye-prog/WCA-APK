@@ -38,6 +38,40 @@ class ResponsividadeTest(unittest.TestCase):
                 self.assertIn('WebViewEscala.', texto,
                               f'{nome} cria WebView sem passar por WebViewEscala')
 
+    def test_chamada_do_helper_nao_cai_dentro_do_apply(self):
+        # `val web = WebView(activity).apply { ... }`: dentro do bloco o nome
+        # `web` ainda NAO existe, entao `WebViewEscala.dialogo(web)` ali nao
+        # compila (foi o erro de build da 1.0.50). A chamada tem de vir depois
+        # do `}` do apply.
+        for arquivo in webviews():
+            bruto = arquivo.read_text()
+            if 'WebViewEscala.' not in bruto or '.apply' not in bruto:
+                continue
+            nome = arquivo.name
+            # tira comentarios e o conteudo das strings para contar chaves
+            limpo = re.sub(r'//[^\n]*', '', bruto)
+            limpo = re.sub(r'"""(?:.|\n)*?"""', '""', limpo)
+            limpo = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', limpo)
+            profundidade, nivel = [], 0
+            for linha in limpo.splitlines():
+                nivel += linha.count('{') - linha.count('}')
+                profundidade.append(nivel)
+            criacao = None
+            for i, linha in enumerate(limpo.splitlines()):
+                if re.search(r'val web\s*=.*WebView\(', linha) and re.search(r'\.apply\s*\{', linha):
+                    criacao = i
+            if criacao is None:
+                continue
+            base = profundidade[criacao] - 1  # nivel de fora do apply
+            fim = next((i for i in range(criacao, len(profundidade))
+                        if profundidade[i] <= base), None)
+            with self.subTest(arquivo=nome):
+                self.assertIsNotNone(fim, f'{nome}: bloco .apply sem fechamento')
+                for i in range(criacao, fim):
+                    if 'WebViewEscala.' in limpo.splitlines()[i]:
+                        self.fail(f'{nome}:{i + 1} chama o helper dentro do .apply{{}} '
+                                  'antes de `web` existir')
+
     def test_helper_fixa_o_zoom_do_texto(self):
         helper = (BASE / 'WebViewEscala.kt').read_text()
         self.assertIn('TEXT_ZOOM = 100', helper)
