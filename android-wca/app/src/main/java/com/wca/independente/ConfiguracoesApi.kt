@@ -84,7 +84,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         var progresso: ProgressoReinicio? = null
         val dialog = object : DialogoAnimado(activity) { override fun aoFechar() { web.removeJavascriptInterface("ConfigBridge"); web.destroy() } }
         web.setBackgroundColor(Color.TRANSPARENT)
-        web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
+        web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; WebViewEscala.dialogo(web); web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = true }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { if (!salvando.get()) ui { if (!salvando.get()) dialog.dismiss() } }

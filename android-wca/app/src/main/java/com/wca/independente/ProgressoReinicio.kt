@@ -17,7 +17,7 @@ class ProgressoReinicio(private val activity: Activity, private val titulo: Stri
     private var passo = inicial
     private var carregado = false
     init {
-        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true
+        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
         web.addJavascriptInterface(object {
             @android.webkit.JavascriptInterface fun fechar() { activity.runOnUiThread { if (dialog.isShowing) dialog.dismiss() } }
         }, "ProgressoBridge")
@@ -34,7 +34,7 @@ class ProgressoReinicio(private val activity: Activity, private val titulo: Stri
 body{font-size:2.222222rem}
         *{box-sizing:border-box}html,body{height:100%;margin:0;background:transparent;font-family:system-ui;color:#d7ebe9}body{display:flex;align-items:center;justify-content:center;padding:0.416667rem}.border{width:100%;border-radius:3.055556rem;padding:0.277778rem;background:linear-gradient(130deg,#0f9dcb,#b5fb2a,#10303b);box-shadow:0 0 2.777778rem #51bd7355}.box{background:#0a1822;border-radius:2.777778rem;text-align:center;padding:3.333333rem 2.777778rem}h2{font-size:2.361111rem;color:#b5fb2a;margin:0 0 2.5rem}.ring{width:7.222222rem;height:7.222222rem;border:0.416667rem solid #244553;border-top-color:#b5fb2a;border-right-color:#0f9dcb;border-radius:50%;margin:0 auto 2.222222rem;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}p{font-size:1.805556rem;line-height:1.5;margin:0;color:#bad3d1}
 
-html{font-size:1.5vw!important}
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="border"><div class="box"><h2 id="title"></h2><div class="ring"></div><p id="step"></p></div></div><script>document.body.addEventListener('click',function(e){if(!e.target.closest('.border'))ProgressoBridge.fechar()});function etapa(s){document.getElementById('step').textContent=s}function titulo(s){document.getElementById('title').textContent=s}</script></body></html>""", activity), "text/html", "UTF-8", null)
     }
     private fun atualizar() { if (carregado && dialog.isShowing) web.evaluateJavascript("titulo(${JSONObject.quote(titulo)});etapa(${JSONObject.quote(passo)})", null) }

@@ -10,8 +10,13 @@ class TelasRemTest(unittest.TestCase):
         for file in files:
             for css in re.findall(r'<style>(.*?)</style>',file.read_text(),re.S|re.I):
                 count+=1
-                self.assertRegex(css,r'html\s*\{\s*font-size:1\.5vw(?:!important)?\s*\}',str(file))
-                self.assertNotRegex(css,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
+                self.assertRegex(css,r'html\s*\{\s*font-size:clamp\(5\.2px,1\.5vw,6\.6px\)(?:!important)?\s*\}',str(file))
+                # px continua proibido no CSS: as medidas seguem em rem para
+                # acompanhar a tela. A unica excecao e o clamp() da raiz, onde o
+                # px e o LIMITE (piso e teto) -- e o teto que impede o app de
+                # dobrar de tamanho num tablet.
+                sem_raiz=re.sub(r'clamp\(5\.2px,1\.5vw,6\.6px\)','',css)
+                self.assertNotRegex(sem_raiz,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
         self.assertEqual(count,14)  # + NovidadesAtualizacao.kt
 
     def test_dialogos_nativos_na_escala_das_janelas(self):
@@ -24,7 +29,7 @@ class TelasRemTest(unittest.TestCase):
         for nome in dialogos:
             texto=(BASE/'java/com/wca/independente'/f'{nome}.kt').read_text()
             with self.subTest(arquivo=nome):
-                self.assertIn('html{font-size:1.5vw',texto)
+                self.assertIn('html{font-size:clamp(5.2px,1.5vw,6.6px)',texto)
                 self.assertNotIn('html{font-size:2vw',texto)
     def test_escala_referencia(self):
         # 1,7vw numa janela WebView de 360 CSS px: a fonte raiz e ~15% menor que
@@ -46,9 +51,26 @@ class TelasRemTest(unittest.TestCase):
         for nome in telas:
             texto=(BASE/'assets'/f'{nome}.html').read_text()
             with self.subTest(tela=nome):
-                self.assertIn('font-size:1.5vw',texto)
+                self.assertIn('font-size:clamp(5.2px,1.5vw,6.6px)',texto)
                 self.assertNotIn('font-size:1.7vw',texto)
                 self.assertNotIn('font-size:2vw',texto)
+
+    def test_raiz_tem_teto_para_tela_larga(self):
+        # Sem teto, 1.5vw em 800dp = 12px por rem: num tablet o app inteiro dobra
+        # de tamanho e o layout desenhado para telefone estoura. O clamp fixa:
+        #   telefone pequeno (360dp) -> 5.4px  (igual a antes)
+        #   telefone do usuario (412dp) -> 6.18px (igual a antes)
+        #   tablet (800dp) -> 6.6px (deixa de crescer)
+        def raiz(largura_dp):
+            return min(max(5.2, 0.015 * largura_dp), 6.6)
+        self.assertAlmostEqual(raiz(360), 5.4, places=2)
+        self.assertAlmostEqual(raiz(412), 6.18, places=2)
+        self.assertAlmostEqual(raiz(800), 6.6, places=2)
+        self.assertAlmostEqual(raiz(2304), 6.6, places=2)
+        for nome in ('tarefas-editor','menu-wca','configuracoes-api','tarefas-avulsas'):
+            texto=(BASE/'assets'/f'{nome}.html').read_text()
+            with self.subTest(tela=nome):
+                self.assertIn('clamp(5.2px,1.5vw,6.6px)',texto)
 
     def test_botoes_nao_encolhem_demais(self):
         # Com a raiz menor, um botao sem piso fica com ~27dp de altura. O alvo de

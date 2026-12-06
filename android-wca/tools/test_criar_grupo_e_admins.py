@@ -151,7 +151,9 @@ class Tela(unittest.TestCase):
 
     def test_botao_adm_tem_css(self):
         self.assertIn("button.adm.ativo", CSS)
-        self.assertNotRegex(CSS, r"(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b")
+        # px segue proibido, exceto nos limites do clamp() da raiz (o teto).
+        sem_raiz = CSS.replace("clamp(5.2px,1.5vw,6.6px)", "")
+        self.assertNotRegex(sem_raiz, r"(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b")
 
 
 class Idiomas(unittest.TestCase):

@@ -11,6 +11,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
+import com.wca.independente.WebViewEscala
 
 /** Painel local da aba; jamais lê arquivos fora do diretório de miniaturas. */
 class TelaReceiver(private val activity: Activity, parent: ViewGroup, private val worker: ExecutorService) {
@@ -74,6 +75,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
             }
         }, "ReceiverBridge")
         web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled=true
+        WebViewEscala.telaCheia(web)
         web.settings.allowFileAccess=false; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
         web.webViewClient=object:WebViewClient(){
             override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?)=true

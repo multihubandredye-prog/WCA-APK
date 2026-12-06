@@ -68,6 +68,7 @@ class DialogoWca {
             web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             web.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             web.settings.javaScriptEnabled = true
+            WebViewEscala.dialogo(web)
             web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
             web.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
@@ -102,7 +103,7 @@ body{font-size:2.222222rem}
                 .plans{display:grid;grid-template-columns:1fr 1fr;gap:1.111111rem;margin:1.666667rem 0}.plan,.action{font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
                 .plan.selected{background:#243b17;border-color:#b5fb2a}.actions{display:flex;gap:1.388889rem;margin-top:1.666667rem}.action{flex:1}.secondary{color:#bac9cb;background:#0b2028}.qr{display:block;max-width:100%;width:38.888889rem;margin:1.666667rem auto}
 
-html{font-size:1.5vw!important}
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main><h2>${esc(titulo)}</h2><p>${esc(mensagem)}</p>$fields<div class="actions">$buttons</div></main></div>
             <script>document.body.addEventListener('click',function(e){if(!e.target.closest('.frame'))WcaDialog.fechar()});function choose(b){let g=b.parentElement;g.querySelectorAll('.plan').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');g.dataset.value=b.dataset.value}
             function send(w){let v={};document.querySelectorAll('textarea[id]').forEach(x=>v[x.id]=x.value);document.querySelectorAll('.plans[id]').forEach(x=>v[x.id]=Number(x.dataset.value));WcaDialog.action(w,JSON.stringify(v))}</script></body></html>"""

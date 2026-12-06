@@ -227,8 +227,10 @@ def main() -> None:
         raise SystemExit("[gerar_avulsas] a lista TIPOS_DE_TAREFA do editor nao chegou na aba")
     if novo.count("const TIPOS_GRUPO=") != 1:
         raise SystemExit("[gerar_avulsas] lista TIPOS_GRUPO duplicada na aba")
-    if novo.count("html{font-size:1.5vw}") < 1 or "html{font-size:2vw}" in novo:
-        raise SystemExit("[gerar_avulsas] a aba precisa usar html{font-size:1.5vw} (fonte raiz do app)")
+    # A raiz acompanha a largura e tem teto (clamp), para nao crescer sem limite
+    # em tela larga. O valor antigo (1.5vw puro) deixou de ser aceito.
+    if "html{font-size:clamp(5.2px,1.5vw,6.6px)}" not in novo or "font-size:2vw" in novo:
+        raise SystemExit("[gerar_avulsas] a aba precisa usar a raiz com teto (clamp) do app")
     AVULSO.write_text(novo, encoding="utf-8")
     print(f"[gerar_avulsas] {AVULSO.relative_to(RAIZ)} — {AVULSO.stat().st_size} bytes")
 

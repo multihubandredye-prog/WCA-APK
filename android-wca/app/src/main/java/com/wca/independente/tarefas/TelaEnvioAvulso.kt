@@ -20,6 +20,7 @@ import com.wca.independente.IdiomaWca
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
+import com.wca.independente.WebViewEscala
 
 /**
  * Aba de tarefas avulsas: monta a ação, escolhe os destinatários e envia na hora.
@@ -401,6 +402,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             false
         }
         web.settings.javaScriptEnabled=true; web.settings.allowFileAccess=false; web.settings.allowContentAccess=false
+        WebViewEscala.telaCheia(web)
         web.settings.blockNetworkLoads=true; web.settings.domStorageEnabled=false
         web.webChromeClient=object: WebChromeClient() {
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {

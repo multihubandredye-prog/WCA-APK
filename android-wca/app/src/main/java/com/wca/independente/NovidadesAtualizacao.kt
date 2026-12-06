@@ -68,7 +68,7 @@ li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
 .action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .secondary{color:#bac9cb;background:#0b2028}
 .vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
-html{font-size:1.5vw!important}
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main>
 <h2>Atualização disponível</h2>
 <p class="versao">Aplicativo: <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${
@@ -100,6 +100,7 @@ function alternar(){
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.javaScriptEnabled = true
+        WebViewEscala.dialogo(web)
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true

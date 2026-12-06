@@ -20,6 +20,7 @@ import com.wca.independente.IdiomaWca
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
+import com.wca.independente.WebViewEscala
 
 /** Editor local. A WebView não tem acesso direto à rede, arquivos ou URIs. */
 class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val worker: ExecutorService,
@@ -175,6 +176,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             false
         }
         web.settings.javaScriptEnabled=true; web.settings.allowFileAccess=false; web.settings.allowContentAccess=false
+        WebViewEscala.telaCheia(web)
         web.settings.blockNetworkLoads=true; web.settings.domStorageEnabled=false
         web.webChromeClient=object: WebChromeClient() {
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
