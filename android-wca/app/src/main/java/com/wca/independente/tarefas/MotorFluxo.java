@@ -218,6 +218,20 @@ public final class MotorFluxo {
             } else if (tipo == TipoAcao.GRUPO_ANUNCIO) {
                 // "1" liga (so administradores falam), "0" desliga.
                 if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
+            } else if (tipo == TipoAcao.MARCAR_LIDA) {
+                // Marcar como lida nao ENVIA nada: `conteudo` carrega o identificador da
+                // mensagem (opcional; vazio = a que acionou o perfil) e os contatos/grupos
+                // ficam em alvos. Sem este ramo a tarefa caia no "Conteúdo vazio" e o
+                // perfil nao salvava (relato 15:57).
+                if (conteudo.length() > 200) throw new IllegalArgumentException("Identificador da mensagem muito longo");
+                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
+            } else if (tipo == TipoAcao.PERFIL_NOME) {
+                // Nome do perfil: vem em conteudo; o armazenamento ja' barrou vazio e
+                // longo demais, aqui so' falta o ramo para nao cair no texto comum.
+                if (conteudo.trim().isEmpty() || conteudo.length() > 139) throw new IllegalArgumentException("Informe o novo nome do perfil");
+            } else if (tipo == TipoAcao.GRUPO_TOPICO) {
+                // Topico vazio LIMPA a descricao do grupo: e' um uso valido.
+                if (conteudo.length() > 512) throw new IllegalArgumentException("Tópico muito longo");
             } else if (tipo == TipoAcao.GRUPO_SAIR) {
                 // Pode haver varios grupos numa tarefa; o conteudo nao guarda nada.
                 if (!conteudo.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");

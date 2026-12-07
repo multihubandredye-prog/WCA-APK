@@ -55,8 +55,13 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         """
         # 1) a tarefa nasce com as chaves que o Android lê
         self.assertIn("const tarefa={tipo:TIPOS_DE_TAREFA.includes(tipo)?tipo:'TEXTO',conteudo:'',alvos:[],opcoes:[]", self.html)
+        # 6) o motor também precisa de um ramo próprio (senão cai em "Conteúdo vazio")
+        motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
+        trecho_motor = motor[motor.index('tipo == TipoAcao.MARCAR_LIDA'):]
+        self.assertIn('if (conteudo.length() > 200) throw new IllegalArgumentException("Identificador da mensagem muito longo")', trecho_motor)
+        self.assertIn('if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo")', trecho_motor)
         # 2) o painel garante o tipo texto mesmo em rascunho antigo
-        self.assertIn("if(typeof a.conteudo!=='string')a.conteudo='';", self.html)
+        self.assertIn("if(typeof a.conteudo!=='string')a.conteudo=String(a.conteudo||'');", self.html)
         # 3) a validação da tela nunca quebra com campo ausente
         self.assertIn("if(!String(a.conteudo||'').trim()", self.html)
         self.assertNotIn("if(!a.conteudo.trim()", self.html)

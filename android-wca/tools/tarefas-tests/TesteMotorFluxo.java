@@ -185,6 +185,13 @@ public class TesteMotorFluxo {
   // O status nunca herda destinatarios nem "tarefa de envio".
   TarefaTexto comDestino=new TarefaTexto(TarefaTexto.Destino.USUARIOS,List.of("5581999999999"),"oi",false,0,0);
   rejeitado=false;try {new Acao(TipoAcao.APAGAR_STATUS,"",List.of(),comDestino,"",null,0,null,new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"",false,0,0,true));}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  // Tarefas que nao enviam mensagem nao podem cair no "Conteudo vazio" (relato 15:57).
+  Acao marcarLida=new Acao(TipoAcao.MARCAR_LIDA,"",List.of(),null,"",null,0,null,null,List.of("120363413254799783@g.us"));
+  ok(marcarLida.alvos.size()==1 && marcarLida.conteudo.isEmpty());
+  ok(new Acao(TipoAcao.GRUPO_TOPICO,"",List.of(),null,"",null,0,null,null,List.of("120363413254799783@g.us")).conteudo.isEmpty());
+  ok("Novo nome".equals(new Acao(TipoAcao.PERFIL_NOME,"Novo nome",List.of()).conteudo));
+  rejeitado=false;try {new Acao(TipoAcao.PERFIL_NOME,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  rejeitado=false;try {new Acao(TipoAcao.MARCAR_LIDA,"",List.of(),null,"",null,0,null,null,List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   System.out.println("Motor: gatilho, escopo, múltiplas mídias, níveis e enquete OK");
  }
 }
