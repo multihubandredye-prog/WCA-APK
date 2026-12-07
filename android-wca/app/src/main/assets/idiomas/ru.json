@@ -1756,5 +1756,7 @@
   "Versão de fluxos não suportada.": "Версия сценариев не поддерживается.",
   "Vídeo inválido": "Недопустимое видео",
   "WCA está pausado.": "WCA приостановлен.",
-  "Áudio inacessível, vazio ou maior que 20 MB. Use SELECIONAR ÁUDIO.": "Аудио недоступно, пусто или больше 20 МБ. Используйте ВЫБРАТЬ АУДИО."
+  "Áudio inacessível, vazio ou maior que 20 MB. Use SELECIONAR ÁUDIO.": "Аудио недоступно, пусто или больше 20 МБ. Используйте ВЫБРАТЬ АУДИО.",
+  "O WhatsApp não confirmou a nova duração.": "WhatsApp не подтвердил новую длительность.",
+  "WhatsApp não ativou as mensagens temporárias neste grupo. Confirme se você é administrador e se o grupo permite a mudança.": "WhatsApp не включил временные сообщения в этой группе. Проверьте, что вы администратор и что группа разрешает изменение."
 }

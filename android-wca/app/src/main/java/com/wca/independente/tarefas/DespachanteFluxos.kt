@@ -419,14 +419,28 @@ object DespachanteFluxos {
         alvos.forEachIndexed { indice, jid ->
             aoMudar("contato|${indice+1}/${alvos.size}|$jid|processando")
             val caminho="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/disappearing"
+            // Guarda tambem o motivo da falha: antes o erro da API era descartado
+            // pelo getOrNull() e a tela mostrava so' "A API não confirmou a
+            // alteração em 1 de 1 conversa(s).", sem dizer o porquê.
+            var erroApi=""
             val r: JSONObject? = runCatching {
                 ApiLocal.requisicao(c,"POST",caminho,dispositivo,
                     JSONObject().put("chat_jid",jid).put("timer_seconds",segundos).toString())
-            }.getOrNull()
+            }.onFailure { erroApi=it.message.orEmpty() }.getOrNull()
             if (r?.optString("code")=="SUCCESS") {
-                feito.put(jid); aoMudar("contato|${indice+1}/${alvos.size}|$jid|ok")
+                // A API so' responde SUCCESS depois de conferir o modo efemero no
+                // servidor. Aceitar o "SUCCESS" sem essa conferencia era o que fazia
+                // a tarefa "dar certo" com a conversa ainda sem o aviso de mensagens
+                // temporarias (relato 18:44).
+                val segundosNoServidor=(r.optJSONObject("results") ?: JSONObject()).optInt("timer_seconds",-1)
+                if (segundosNoServidor>=0 && segundosNoServidor.toLong()!=segundos) {
+                    falhas++; ultimo="O WhatsApp não confirmou a nova duração."
+                    aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
+                } else {
+                    feito.put(jid); aoMudar("contato|${indice+1}/${alvos.size}|$jid|ok")
+                }
             } else {
-                falhas++; ultimo=r?.optString("message").orEmpty()
+                falhas++; ultimo=r?.optString("message").orEmpty().ifBlank { erroApi }
                 aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
             }
         }
