@@ -1,5 +1,5 @@
 name: Gerar aplicativo Android
-run-name: WCA ${{ inputs.version || github.ref_name }} · gerado em ${{ github.run_id }}
+run-name: "🚀 Whats Connect Api ${{ inputs.version || github.ref_name }}"
 
 # Publicar uma versão:
 #   Actions > "Build e release" > Run workflow > digite a versão (ex.: 1.0.1)
@@ -127,7 +127,10 @@ jobs:
           FLAG=""
           [ "${PRERELEASE:-false}" = "true" ] && FLAG="--prerelease"
           echo "$VERSION" | grep -q '-' && FLAG="--prerelease"
-          printf 'APK do WCA %s\n\n- Arquivo: `WCA-%s.apk`\n- SHA-256: `%s`\n' "$VERSION" "$VERSION" "$SHA" > dist/NOTAS.md
-          # Sem título: a release aparece apenas com a versão (a tag).
+          printf -- '- Arquivo: `WCA-%s.apk`\n- SHA-256: `%s`\n' "$VERSION" "$SHA" > dist/NOTAS.md
+          # Título padronizado. Sem --title, o GitHub mostra a mensagem do commit
+          # (a descricao tecnica escrita no push) como titulo da release, e a lista
+          # ficava ilegivel. Aqui o título e' sempre o mesmo, com a versao no fim.
           gh release create "$VERSION" dist/* --target "$GITHUB_SHA" $FLAG \
+            --title "🚀 Whats Connect Api ${VERSION}" \
             --notes-file dist/NOTAS.md
