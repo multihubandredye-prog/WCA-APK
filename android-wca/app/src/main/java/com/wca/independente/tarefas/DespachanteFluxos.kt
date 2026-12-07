@@ -402,7 +402,12 @@ object DespachanteFluxos {
         require(id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Identificador da mensagem inválido." }
         // Contato so com digitos: a tela manda o JID inteiro, mas um perfil antigo
         // pode ter guardado so o numero (o editor aceita os dois).
-        fun jid(v: String) = if (v.matches(Regex("[0-9]{5,20}"))) "$v@s.whatsapp.net" else v
+        fun jid(v: String) = when {
+            v.matches(Regex("[0-9]{5,20}")) -> "$v@s.whatsapp.net"
+            // Formato interno do WhatsApp para status/broadcast: mantem o sufixo.
+            v.matches(Regex("[0-9]{5,20}@broadcast")) -> v
+            else -> v
+        }
         val feito=org.json.JSONArray(); var falhas=0; var ultimo=""
         alvos.forEachIndexed { indice, alvoBruto ->
             val alvo=jid(alvoBruto)
