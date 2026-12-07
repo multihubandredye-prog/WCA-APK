@@ -497,7 +497,11 @@ function validar(f){const nomeNormalizado=x=>x.normalize('NFKC').trim().replace(
 if(a.tipo==='PERFIL_NOME'&&(!String(a.conteudo||'').trim()||String(a.conteudo).length>139))erroCampo('Informe o novo nome do perfil.',a,'conteudo',e,a);
 if(a.tipo==='MARCAR_LIDA'){
   const alvosLida=(a.alvos||a.avatarSelecionados||[]).filter(Boolean);
-  if(!alvosLida.length)erroCampo('Escolha ao menos um contato ou grupo.',a,'participantes',e,a);
+  // O grupo/contato e' da CONTA: se a tela nao conhece o catalogo (nenhuma area
+  // selecionada), a checagem fica para o Android, que confere em `alvos`. Recusar
+  // aqui recriava o falso "escolha um contato" com o grupo ja' escolhido.
+  const areaLida=window.abaAvulsa?(typeof AV!=='undefined'&&AV&&AV.dispositivo):!!(f&&f.dispositivo);
+  if(areaLida&&!alvosLida.length)erroCampo('Escolha ao menos um contato ou grupo.',a,'participantes',e,a);
   // Sem identificador, "marcar como lida" espera a mensagem que acionou o perfil. Isso
   // so existe quando A MENSAGEM CHEGOU: perfil por horario (ou por faixa) nao tem
   // mensagem para marcar, e o Android falhava depois de salvar. Aqui o campo passa a
@@ -971,17 +975,12 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const atendendo=window
       // "Campo inválido: conteudo" quando ela sumia, mesmo sendo opcional aqui.
       if(typeof a.conteudo!=='string')a.conteudo=String(a.conteudo||'');
       if(!Array.isArray(a.alvos))a.alvos=Array.isArray(a.avatarSelecionados)?[...a.avatarSelecionados]:[];
-      let botaoPadrao=null;
-      const campoLida=input(box,tr(window.abaAvulsa?'Identificador da mensagem':'Identificador da mensagem (opcional)'),a.conteudo||'',v=>{a.conteudo=String(v||'').replace(/[^0-9A-Za-z._-]/g,'').slice(0,200);pintarPadrao()},false);
+      const campoLida=input(box,tr(window.abaAvulsa?'Identificador da mensagem':'Identificador da mensagem (opcional)'),a.conteudo||'',v=>{a.conteudo=String(v||'').replace(/[^0-9A-Za-z._-]/g,'').slice(0,200)},false);
       vincular(a,'conteudo',campoLida);
-      // Depois de digitar um ID nao ha como "desdizer" vazio pelo campo: este botao
-      // devolve o padrao (usar a mensagem que acionou o perfil).
-      const pintarPadrao=()=>{if(botaoPadrao)botaoPadrao.hidden=!!String(a.conteudo||'').trim()};
-      if(!window.abaAvulsa){botaoPadrao=button(tr('USAR A MENSAGEM RECEBIDA'),()=>{a.conteudo='';campoLida.value='';pintarPadrao()},'muted');box.append(botaoPadrao);pintarPadrao()}
       const marca=el('p','','muted');
       const pintar=()=>{const n=(a.alvos||[]).length;marca.textContent=n?n+' '+tr(n===1?'contato ou grupo escolhido':'contatos ou grupos escolhidos'):tr('Nenhum contato ou grupo escolhido.');marca.hidden=false};
       const botao=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
-        const destino=v=>{a.alvos=v.slice();a.avatarSelecionados=v.slice();botao.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar();pintarPadrao()};
+        const destino=v=>{a.alvos=v.slice();a.avatarSelecionados=v.slice();botao.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
         if(typeof abrirSeletorDestinos==='function'&&typeof AV!=='undefined'&&AV&&AV.dispositivo){abrirSeletorDestinos((a.alvos||[]).slice(),destino);return}
         abrirSeletor((a.alvos||[]).slice(),['contatos','grupos'],100,destino);
       });
