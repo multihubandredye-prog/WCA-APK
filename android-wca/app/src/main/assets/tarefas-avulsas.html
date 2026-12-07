@@ -276,7 +276,8 @@ const TIPOS_GRUPO=['GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_SAIR','GRU
 // e Topico do grupo nunca mostravam os proprios campos.
 const TIPOS_CONHECIDOS=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','LINK','LOCALIZACAO',
  'APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS',
- 'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
+ 'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',
+ 'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 /**
  * Grade de grupos existentes: botao de escolha + lista do que ja foi marcado.
  * `alvos` e a fonte (o Android le dali); `grupo` acompanha o primeiro quando o
@@ -487,7 +488,7 @@ function solicitarEditor(f){if(window.FluxosBridge&&window.FluxosBridge.abrirPer
 // Acoes sem texto de envio: contam como executaveis (o Android tem ramo proprio
 // para elas). Sem isto a lista antiga marcava "perfil antigo" e o perfil recem
 // criado nao podia ser reaberto no editor.
-const TIPOS_SEM_TAREFA=new Set(['APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
+const TIPOS_SEM_TAREFA=new Set(['APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
 function perfilTexto(f){const acoesOk=f.etapas.every(e=>e.acoes.every(a=>TIPOS_SEM_TAREFA.has(a.tipo)||a.tipo==='TEXTO'||a.tipo==='STATUS_TEXTO'||a.tipo==='RESPONDER_STATUS'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento))));if(f.tipoGatilho==='HORARIO')return acoesOk;if(Array.isArray(f.gatilhos)){const tiposOk=f.gatilhos.every(g=>Object.hasOwn(NOMES_GATILHO,g.tipo));const rep=f.horarioAtivo&&ivFaixaOk(f.intervaloFaixaMin);if(!f.gatilhos.length&&!rep)return false;if(!rep)return f.gatilhos.length>0&&tiposOk&&acoesOk;const ini=f.etapas.find(e=>e.id===f.inicio);const iniOk=!!ini&&!ini.opcoes.length&&ini.acoes.length>0&&ini.acoes.every(a=>(a.tipo==='TEXTO'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento)))&&a.tarefaTexto&&a.tarefaTexto.destino!=='CONVERSA_DO_EVENTO');if(!f.gatilhos.length)return tiposOk&&iniOk;return tiposOk&&acoesOk&&iniOk}return ['TEXTO','QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA'].includes(f.tipoGatilho)&&acoesOk}
 function migrarGatilhos(f){if(f.tipoGatilho==='HORARIO'||Array.isArray(f.gatilhos))return;const simples=['QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA'];if(f.tipoGatilho==='TEXTO'){f.gatilhos=[{tipo:'TEXTO',comparacao:f.comparacao||'IGUAL',texto:f.gatilho||'',formatos:[]}]}else if(simples.includes(f.tipoGatilho)){f.gatilhos=[{tipo:f.tipoGatilho,comparacao:'IGUAL',texto:'',formatos:[]}]}else return;f.operadorGatilhos='OU';f.tipoGatilho='QUALQUER';f.gatilho='';f.comparacao='IGUAL'}
 function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').textContent='';render()}else{$('status').textContent=tr('Sem a permissão de localização o envio da localização atual fica bloqueado.')}}
@@ -517,6 +518,17 @@ if(a.tipo==='MARCAR_LIDA'){
   // Dizer QUAL valor foi recusado: sem isso o aviso "Contato ou grupo inválido"
   // nao indicava o que corrigir e parecia que um grupo normal era invalido.
   if(ruimLida)erroCampo(tr('Contato ou grupo inválido.')+' '+String(ruimLida).slice(0,60),a,'participantes',e,a);
+}
+if(a.tipo==='FIXAR_CONVERSA'||a.tipo==='MENSAGEM_TEMPORARIA'){
+  const fixar=a.tipo==='FIXAR_CONVERSA';
+  const alvosConversa=(a.alvos||[]).filter(Boolean);
+  const areaConversa=window.abaAvulsa?(typeof AV!=='undefined'&&AV&&AV.dispositivo):!!(f&&f.dispositivo);
+  if(areaConversa&&!alvosConversa.length)erroCampo('Escolha ao menos um contato ou grupo.',a,'participantes',e,a);
+  if(alvosConversa.length>100)erroCampo('Escolha no máximo 100 contatos ou grupos.',a,'participantes',e,a);
+  const ruimConversa=alvosConversa.find(x=>!/^[0-9]{5,20}(?:@(?:s\.whatsapp\.net|lid))?$/.test(String(x))&&!/^[0-9]{5,20}(?:-[0-9]{1,20})?@g[.]us$/.test(String(x)));
+  if(ruimConversa)erroCampo(tr('Contato ou grupo inválido.')+' '+String(ruimConversa).slice(0,60),a,'participantes',e,a);
+  if(fixar&&a.conteudo!=='0'&&a.conteudo!=='1')erroCampo('Escolha fixar ou desafixar a conversa.',a,'conteudo',e,a);
+  if(!fixar&&['0','86400','604800','7776000'].indexOf(String(a.conteudo))<0)erroCampo('Duração das mensagens temporárias inválida.',a,'conteudo',e,a);
 }
 if(a.tipo==='CRIAR_GRUPO'){
   if(!String(a.conteudo||'').trim()||String(a.conteudo).length>100)erroCampo('Informe o nome do grupo.',a,'conteudo',e,a);
@@ -697,6 +709,9 @@ function abrirSeletorTarefa(e){
   // duas abas sempre -- o usuario quer todas as tarefas disponiveis em ambas.
   opcao('Alterar nome do perfil','perfil','PERFIL_NOME','Trocar o nome exibido no WhatsApp');
   opcao('Marcar como lida','visto','MARCAR_LIDA','Marcar a mensagem como lida nos contatos e grupos escolhidos');
+  // 047/048 da referencia Tasker: agem nas conversas escolhidas, sem enviar nada.
+  opcao('Fixar conversa','pin','FIXAR_CONVERSA','Fixar ou desafixar contatos e grupos no topo da lista');
+  opcao('Mensagens temporárias','relogio','MENSAGEM_TEMPORARIA','Definir a duração das mensagens que desaparecem');
   atual=secao('Grupos');
   // Grupo nao tem gatilho: as duas so aparecem na aba ENVIOS, com disparo manual.
   // (A condicao fica junto de cada opcao: os testes do projeto procuram por ela.)
@@ -747,13 +762,15 @@ function fecharSeletorTarefa(){const no=document.querySelector('.task-picker-ove
 let tarefasAbertas=new WeakSet(),blocosAbertos=new WeakSet(),gatilhosExpandidos=new WeakSet();
 function adicionarTarefa(tipo){if(!seletorTarefa)return;const citar=tipo==='CITACAO';const categoria=tipo==='USUARIOS'||tipo==='GRUPOS'?tipo:'';// Lista unica: sem ela, um tipo novo cairia em TEXTO e a tarefa abriria
 // com a cara de outra (foi o que aconteceu com restricao/topico do grupo).
-const TIPOS_DE_TAREFA=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
+const TIPOS_DE_TAREFA=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 const semOrigem=semConversaDeOrigem(atual);// Agendamento nao tem conversa que acione o perfil.
 const tarefa={tipo:TIPOS_DE_TAREFA.includes(tipo)?tipo:'TEXTO',conteudo:'',alvos:[],opcoes:[],tarefaTexto:{categoria,destino:semOrigem?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0,citarMensagem:citar}};
 // Consulta nao carrega tarefa de envio: sem texto, sem destinatarios, sem midia.
-if(tipo==='OBTER_AVATAR'||tipo==='ADICIONAR_AVATAR_AGENDA'||tipo==='REMOVER_AVATAR_AGENDA'||tipo==='CRIAR_GRUPO'||tipo==='GERENCIAR_ADMIN'||tipo==='GRUPO_IMAGEM'||tipo==='GRUPO_NOME'||tipo==='GRUPO_ANUNCIO'||tipo==='GRUPO_SAIR'||tipo==='PERFIL_NOME'||tipo==='MARCAR_LIDA')delete tarefa.tarefaTexto;
+if(tipo==='OBTER_AVATAR'||tipo==='ADICIONAR_AVATAR_AGENDA'||tipo==='REMOVER_AVATAR_AGENDA'||tipo==='CRIAR_GRUPO'||tipo==='GERENCIAR_ADMIN'||tipo==='GRUPO_IMAGEM'||tipo==='GRUPO_NOME'||tipo==='GRUPO_ANUNCIO'||tipo==='GRUPO_SAIR'||tipo==='PERFIL_NOME'||tipo==='MARCAR_LIDA'||tipo==='FIXAR_CONVERSA'||tipo==='MENSAGEM_TEMPORARIA')delete tarefa.tarefaTexto;
 // Grupo: participantes em `alvos` e administradores em `opcoes` ("ADMIN:<jid>").
-if(tipo==='MARCAR_LIDA')tarefa.alvos=[];
+if(tipo==='MARCAR_LIDA'||tipo==='FIXAR_CONVERSA'||tipo==='MENSAGEM_TEMPORARIA')tarefa.alvos=[];
+if(tipo==='FIXAR_CONVERSA')tarefa.conteudo='1';
+if(tipo==='MENSAGEM_TEMPORARIA')tarefa.conteudo='0';
 if(tipo==='CRIAR_GRUPO'){tarefa.participantes=[];tarefa.admins=[];}
 if(tipo==='GERENCIAR_ADMIN'){tarefa.participantes=[];tarefa.grupo='';}
 if(tipo==='GRUPO_IMAGEM'){tarefa.alvos=[];tarefa.conteudo='';}
@@ -953,7 +970,7 @@ function organizarEditor(){const area=$('area-contas'),footer=$('editor-footer')
 // Tipos de tarefa que a lista de perfis sabe resumir. A conta e' feita pelo
 // mesmo conjunto usado em perfilTexto(): antes a previa dizia "0 tarefas"
 // (e "perfil antigo") para Marcar como lida / nome do perfil / grupos.
-const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
+const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
 const temMidiaResumo=a=>!!(a.tarefaTexto&&(a.tarefaImagem||a.tarefaVideo||a.tarefaAudio||a.tarefaDocumento));
 const contaTarefas=f=>(f.etapas||[]).reduce((t,e)=>t+(e.acoes||[]).filter(a=>TIPOS_TAREFA_RESUMO.has(a.tipo)||((a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='STATUS_IMAGEM'||a.tipo==='STATUS_VIDEO')&&temMidiaResumo(a))).length,0);
 function previaPerfil(f){const esq=[];if(f.tipoGatilho==='HORARIO'){esq.push(tr('Horário marcado')+' '+((f.modoAgendamento==='UNICA'&&f.dataAgendada)?f.dataAgendada+' ':'')+(f.horaAgendada||'--:--'))}else if(Array.isArray(f.gatilhos)){const sep=f.operadorGatilhos==='E'?' + ':' / ';const nomes=f.gatilhos.map(g=>{let t=tr(NOMES_GATILHO[g.tipo]||g.tipo);if(g.tipo==='TEXTO'){const x=String(g.texto||'').trim();if(x)t+=' = '+(x.length>30?x.slice(0,30)+'…':x)}return t});if(nomes.length)esq.push(nomes.join(sep));if(f.horarioAtivo)esq.push(tr('Faixa de horário')+' '+resumoFaixa(f).replace(' · '+tr('todos os dias'),''))}else esq.push(tr(NOMES_GATILHO[f.tipoGatilho]||f.tipoGatilho||''));const esqTxt=esq.filter(Boolean).join(' · ')||tr('Escolha ao menos um gatilho.');const n=contaTarefas(f);return esqTxt+' → '+n+' '+tr(n===1?'tarefa':'tarefas')}function animarPainel(painel,abrindo,depois){const box=painel&&painel.querySelector?painel.querySelector('.sub'):null;const alvo=box||painel;const reduz=window.wcaAnimacoes===false;if(!alvo||reduz||typeof alvo.animate!=='function'){if(depois)depois();return}let feito=false;const fim=()=>{if(feito)return;feito=true;if(depois)depois()};try{if(abrindo){alvo.animate([{opacity:0,transform:'translateY(-.6rem) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:320,easing:'cubic-bezier(.215,.61,.355,1)'})}else{alvo.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(-.6rem) scale(.98)'}],{duration:240,easing:'cubic-bezier(.55,.055,.675,.19)',fill:'forwards'}).onfinish=fim;setTimeout(fim,300)}}catch(_){if(depois)depois()}}
@@ -1004,6 +1021,45 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const atendendo=window
       };
       const botao=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
         const destino=v=>{a.alvos=v.slice();a.avatarSelecionados=v.slice();botao.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
+        if(typeof abrirSeletorDestinos==='function'&&typeof AV!=='undefined'&&AV&&AV.dispositivo){abrirSeletorDestinos((a.alvos||[]).slice(),destino);return}
+        abrirSeletor((a.alvos||[]).slice(),['contatos','grupos'],100,destino);
+      });
+      if((a.alvos||[]).length)botao.textContent=tr('ALTERAR SELEÇÃO');
+      box.append(botao,marca);pintar();
+    }
+    if(a.tipo==='FIXAR_CONVERSA'||a.tipo==='MENSAGEM_TEMPORARIA'){
+      // 047/048: mesmo desenho do marcar como lida -- contatos/grupos escolhidos na
+      // tela e um valor unico no rascunho. `conteudo` guarda "1"/"0" (fixar) ou a
+      // duracao em segundos (mensagens temporarias).
+      const fixar=a.tipo==='FIXAR_CONVERSA';
+      box.append(el('p',tr(fixar
+        ?'Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.'
+        :'Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.'),'muted'));
+      if(!Array.isArray(a.alvos))a.alvos=[];
+      if(fixar){if(a.conteudo!=='0'&&a.conteudo!=='1')a.conteudo='1';}
+      else{if(['0','86400','604800','7776000'].indexOf(a.conteudo)<0)a.conteudo='0';}
+      const secao=el('div',undefined,'loc-modo');
+      const valores=fixar?[['1',tr('Fixar no topo')],['0',tr('Desafixar')]]
+        :[['0',tr('Desativado')],['86400',tr('24 horas')],['604800',tr('7 dias')],['7776000',tr('90 dias')]];
+      valores.forEach(function(par){
+        const b=button(par[1],()=>{a.conteudo=par[0];render()},a.conteudo===par[0]?'primary':'');
+        b.setAttribute('aria-pressed',String(a.conteudo===par[0]));
+        secao.append(b);
+      });
+      box.append(secao);
+      const marca=el('p','','muted');
+      const pintar=()=>{
+        const alvos=(a.alvos||[]).filter(Boolean);
+        const grupos=alvos.filter(j=>/@g\.us$/i.test(j)).length;
+        const contatos=alvos.length-grupos;
+        const partes=[];
+        if(contatos)partes.push(tr('Contatos')+': '+contatos);
+        if(grupos)partes.push(tr('Grupos')+': '+grupos);
+        marca.textContent=alvos.length?partes.join(' · '):tr('Nenhum contato ou grupo escolhido.');
+        marca.hidden=false
+      };
+      const botao=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
+        const destino=v=>{a.alvos=v.slice();botao.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
         if(typeof abrirSeletorDestinos==='function'&&typeof AV!=='undefined'&&AV&&AV.dispositivo){abrirSeletorDestinos((a.alvos||[]).slice(),destino);return}
         abrirSeletor((a.alvos||[]).slice(),['contatos','grupos'],100,destino);
       });

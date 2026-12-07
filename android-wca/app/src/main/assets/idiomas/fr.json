@@ -1349,5 +1349,16 @@
   "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.": "Audio sélectionné. Appuyez sur ÉCOUTER L'AUDIO ou enregistrez les paramètres.",
   "Áudios e mensagens de voz, com filtro de formato": "Audios et messages vocaux reçus, avec filtre de format",
   "×  CANCELAR PEDIDO": "× ANNULER LA COMMANDE",
-  "áudio": "audio"
+  "áudio": "audio",
+  "Fixar conversa": "Épingler une conversation",
+  "Mensagens temporárias": "Messages éphémères",
+  "Fixar ou desafixar contatos e grupos no topo da lista": "Épingler ou désépingler des contacts et groupes en haut de la liste",
+  "Definir a duração das mensagens que desaparecem": "Définir la durée des messages éphémères",
+  "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.": "Épingle ou désépingle les conversations choisies en haut de la liste. Valable pour les contacts et les groupes.",
+  "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.": "Définit la durée des messages envoyés et reçus dans les conversations choisies. Valable pour les contacts et les groupes.",
+  "Fixar no topo": "Épingler en haut",
+  "Desafixar": "Désépingler",
+  "24 horas": "24 heures",
+  "Escolha fixar ou desafixar a conversa.": "Choisissez épingler ou désépingler.",
+  "Duração das mensagens temporárias inválida.": "Durée des messages éphémères invalide."
 }

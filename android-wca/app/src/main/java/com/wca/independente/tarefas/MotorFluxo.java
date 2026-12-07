@@ -18,6 +18,10 @@ public final class MotorFluxo {
                            GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
                            /** Configurações do grupo: bloquear edição e definir o tópico. */
                            GRUPO_RESTRICAO, GRUPO_TOPICO,
+                           /** Conversa: fixar/desafixar no topo da lista (047). */
+                           FIXAR_CONVERSA,
+                           /** Conversa: mensagens temporarias, 0 desliga (048). */
+                           MENSAGEM_TEMPORARIA,
                            /** Conta: nome exibido no WhatsApp e conversas marcadas como lidas. */
                            PERFIL_NOME, MARCAR_LIDA }
     public enum Operador { E, OU }
@@ -78,7 +82,14 @@ public final class MotorFluxo {
         /** Consulta, acao na agenda ou grupo: sem destinatario, sem chat e sem mensagem. */
         public boolean consulta() { return tipo==TipoAcao.OBTER_AVATAR || tipo==TipoAcao.ADICIONAR_AVATAR_AGENDA
             || tipo==TipoAcao.REMOVER_AVATAR_AGENDA || tipo==TipoAcao.CRIAR_GRUPO || tipo==TipoAcao.GERENCIAR_ADMIN
-            || mexeEmGrupo() || marcaLida() || nomeDoPerfil(); }
+            || mexeEmGrupo() || marcaLida() || nomeDoPerfil() || mexeEmConversa(); }
+        /**
+         * Tarefas que agem numa conversa (contato ou grupo) sem enviar mensagem.
+         *
+         * Fixar conversa e mensagem temporaria usam os contatos/grupos escolhidos em
+         * `alvos` e o valor em `conteudo` -- o mesmo desenho de marcar como lida.
+         */
+        public boolean mexeEmConversa() { return tipo==TipoAcao.FIXAR_CONVERSA || tipo==TipoAcao.MENSAGEM_TEMPORARIA; }
         /** Tarefas que agem num grupo que ja existe: foto, nome, modo anuncio e sair. */
         public boolean mexeEmGrupo() { return tipo==TipoAcao.GRUPO_IMAGEM || tipo==TipoAcao.GRUPO_NOME
             || tipo==TipoAcao.GRUPO_ANUNCIO || tipo==TipoAcao.GRUPO_SAIR; }
@@ -218,6 +229,17 @@ public final class MotorFluxo {
             } else if (tipo == TipoAcao.GRUPO_ANUNCIO) {
                 // "1" liga (so administradores falam), "0" desliga.
                 if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
+            } else if (tipo == TipoAcao.FIXAR_CONVERSA) {
+                // 047 (pin_conversation): conteudo "1" fixa, "0" desafixa; alvos sao os
+                // contatos/grupos escolhidos na tela.
+                if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha fixar ou desafixar a conversa");
+                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
+            } else if (tipo == TipoAcao.MENSAGEM_TEMPORARIA) {
+                // 048 (disappearing_message): 0 desliga, 86400 = 24 h, 604800 = 7 dias,
+                // 7776000 = 90 dias -- os mesmos valores que a API aceita.
+                if (!conteudo.equals("0") && !conteudo.equals("86400") && !conteudo.equals("604800") && !conteudo.equals("7776000"))
+                    throw new IllegalArgumentException("Duração das mensagens temporárias inválida");
+                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
             } else if (tipo == TipoAcao.MARCAR_LIDA) {
                 // Marcar como lida nao ENVIA nada: `conteudo` carrega o identificador da
                 // mensagem (opcional; vazio = a que acionou o perfil) e os contatos/grupos

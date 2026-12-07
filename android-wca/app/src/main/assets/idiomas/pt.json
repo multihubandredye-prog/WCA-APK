@@ -1349,5 +1349,16 @@
   "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.": "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.",
   "Áudios e mensagens de voz, com filtro de formato": "Áudios e mensagens de voz, com filtro de formato",
   "×  CANCELAR PEDIDO": "×  CANCELAR PEDIDO",
-  "áudio": "áudio"
+  "áudio": "áudio",
+  "Fixar conversa": "Fixar conversa",
+  "Mensagens temporárias": "Mensagens temporárias",
+  "Fixar ou desafixar contatos e grupos no topo da lista": "Fixar ou desafixar contatos e grupos no topo da lista",
+  "Definir a duração das mensagens que desaparecem": "Definir a duração das mensagens que desaparecem",
+  "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.": "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.",
+  "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.": "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.",
+  "Fixar no topo": "Fixar no topo",
+  "Desafixar": "Desafixar",
+  "24 horas": "24 horas",
+  "Escolha fixar ou desafixar a conversa.": "Escolha fixar ou desafixar a conversa.",
+  "Duração das mensagens temporárias inválida.": "Duração das mensagens temporárias inválida."
 }

@@ -59,6 +59,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.GRUPO_TOPICO -> MotorFluxo.TipoAcao.GRUPO_TOPICO
             ExecucaoTarefas.Tipo.PERFIL_NOME -> MotorFluxo.TipoAcao.PERFIL_NOME
             ExecucaoTarefas.Tipo.MARCAR_LIDA -> MotorFluxo.TipoAcao.MARCAR_LIDA
+            ExecucaoTarefas.Tipo.FIXAR_CONVERSA -> MotorFluxo.TipoAcao.FIXAR_CONVERSA
+            ExecucaoTarefas.Tipo.MENSAGEM_TEMPORARIA -> MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
@@ -169,7 +171,7 @@ object ExecutorAvulso {
             // Nome do perfil e marcar como lida tambem sao UMA chamada por tarefa: nao
             // tem conversa (o alvo e o dispositivo) e os alvos vao dentro da propria acao.
             if (acao.tipo==ExecucaoTarefas.Tipo.CRIAR_GRUPO || acao.tipo==ExecucaoTarefas.Tipo.GERENCIAR_ADMIN
-                || acao.mexeEmGrupo() || acao.tarefaDaConta()) {
+                || acao.mexeEmGrupo() || acao.tarefaDaConta() || acao.mexeEmConversa()) {
                 runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar) }
                     .onSuccess { partes.put(JSONObject().put(acao.tipo.name, it)) }
                     .onFailure { falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${it.message ?: "falhou"}") }

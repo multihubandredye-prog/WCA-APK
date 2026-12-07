@@ -349,7 +349,7 @@
   "Desabilitar WCA?": "Отключить WCA?",
   "Desabilitar serviço temporariamente": "Временно отключить службу",
   "Desabilitar temporariamente o WCA": "Временно отключить WCA",
-  "Desativado": "Отключено",
+  "Desativado": "Выключено",
   "Desativar": "Отключить",
   "Desativar atendimento? As etapas adicionais e opções serão removidas ao salvar.": "Отключить диалог? Дополнительные шаги и варианты будут удалены при сохранении.",
   "Desativar atendimento? Os blocos adicionais e opções serão removidos ao salvar.": "Отключить диалог? Дополнительные блоки и варианты будут удалены при сохранении.",
@@ -1349,5 +1349,16 @@
   "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.": "Выбранный звук. Нажмите «СЛУШАТЬ АУДИО» или сохраните настройки.",
   "Áudios e mensagens de voz, com filtro de formato": "Полученные аудио и голосовые сообщения, с фильтром формата",
   "×  CANCELAR PEDIDO": "× ОТМЕНИТЬ ЗАКАЗ",
-  "áudio": "аудио"
+  "áudio": "аудио",
+  "Fixar conversa": "Закрепить чат",
+  "Mensagens temporárias": "Исчезающие сообщения",
+  "Fixar ou desafixar contatos e grupos no topo da lista": "Закрепить или открепить чаты вверху списка",
+  "Definir a duração das mensagens que desaparecem": "Задать срок исчезающих сообщений",
+  "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.": "Закрепляет или открепляет выбранные чаты вверху списка. Работает для контактов и групп.",
+  "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.": "Задаёт срок хранения отправленных и полученных сообщений в выбранных чатах. Работает для контактов и групп.",
+  "Fixar no topo": "Закрепить вверху",
+  "Desafixar": "Открепить",
+  "24 horas": "24 часа",
+  "Escolha fixar ou desafixar a conversa.": "Выберите закрепить или открепить.",
+  "Duração das mensagens temporárias inválida.": "Неверный срок исчезающих сообщений."
 }

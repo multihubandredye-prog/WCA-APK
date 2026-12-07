@@ -25,6 +25,8 @@ public final class ExecucaoTarefas {
         GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
         /** 038 e 039: bloqueio de edicao e topico (descricao) do grupo. */
         GRUPO_RESTRICAO, GRUPO_TOPICO,
+        /** Conversa: fixar no topo (047) e mensagens temporarias (048). */
+        FIXAR_CONVERSA, MENSAGEM_TEMPORARIA,
         /** Conta: nome exibido no WhatsApp e marcar mensagem como lida. */
         PERFIL_NOME, MARCAR_LIDA }
 
@@ -249,6 +251,19 @@ public final class ExecucaoTarefas {
                     if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("Nome do perfil sem opções");
                     if (!this.alvos.isEmpty()) throw new IllegalArgumentException("Nome do perfil sem alvos");
                     break;
+                case FIXAR_CONVERSA:
+                    // 047: "1" fixa, "0" desafixa. Os contatos/grupos vao em alvos.
+                    if (!this.conteudo.equals("1") && !this.conteudo.equals("0")) throw new IllegalArgumentException("Escolha fixar ou desafixar a conversa");
+                    if (this.alvos.size() > MAX_ALVOS_AVATAR) throw new IllegalArgumentException("Contatos demais para fixar");
+                    for (String alvo : this.alvos) requireJid(alvo);
+                    break;
+                case MENSAGEM_TEMPORARIA:
+                    // 048: mesmos valores aceitos pela API (segundos).
+                    if (!this.conteudo.equals("0") && !this.conteudo.equals("86400") && !this.conteudo.equals("604800") && !this.conteudo.equals("7776000"))
+                        throw new IllegalArgumentException("Duração das mensagens temporárias inválida");
+                    if (this.alvos.size() > MAX_ALVOS_AVATAR) throw new IllegalArgumentException("Contatos demais para mensagens temporárias");
+                    for (String alvo : this.alvos) requireJid(alvo);
+                    break;
                 case MARCAR_LIDA:
                     // O identificador e opcional: vazio usa a mensagem que acionou o perfil.
                     // Os alvos podem chegar depois (o app junta as listas antes de chamar).
@@ -299,10 +314,20 @@ public final class ExecucaoTarefas {
          */
         public boolean tarefaDaConta() { return tipo == Tipo.PERFIL_NOME || tipo == Tipo.MARCAR_LIDA; }
 
+        /**
+         * Tarefa que age em conversas escolhidas na tela, sem enviar mensagem.
+         *
+         * Fixar conversa e mensagem temporaria vao para cada alvo, um a um, como o
+         * marcar como lida. O `conteudo` carrega o valor da acao.
+         */
+        public boolean mexeEmConversa() {
+            return tipo == Tipo.FIXAR_CONVERSA || tipo == Tipo.MENSAGEM_TEMPORARIA;
+        }
+
         /** Publica ou apaga status: mexe no status do proprio numero, nao numa conversa. */
         /** Consulta ou acao na agenda: roda uma vez, sem destinatario e sem envio. */
         public boolean consulta() {
-            return tipo == Tipo.PERFIL_NOME || tipo == Tipo.MARCAR_LIDA
+            return tipo == Tipo.PERFIL_NOME || tipo == Tipo.MARCAR_LIDA || mexeEmConversa()
                 || tipo == Tipo.OBTER_AVATAR || tipo == Tipo.ADICIONAR_AVATAR_AGENDA
                 || tipo == Tipo.REMOVER_AVATAR_AGENDA || tipo == Tipo.CRIAR_GRUPO || tipo == Tipo.GERENCIAR_ADMIN
                 || mexeEmGrupo();

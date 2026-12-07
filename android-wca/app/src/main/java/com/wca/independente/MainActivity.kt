@@ -585,7 +585,11 @@ class MainActivity : Activity() {
     }
     private fun fundoAba(ativa: Boolean): GradientDrawable = GradientDrawable().apply {
         cornerRadius = 9f * resources.displayMetrics.density
-        setColor(if (ativa) 0xff182a1a.toInt() else 0xff08121c.toInt())
+        // A aba comum usa o MESMO fundo do botao padrao do tema (botao_wca: #123b43).
+        // Antes era #08121c, quase da cor do cartao: a peca sumia e so sobrava a
+        // borda. Na troca de aba o `background` e' reaplicado e a animacao (escala e
+        // queda) ficava sem preenchimento nenhum visivel -- o print do usuario.
+        setColor(if (ativa) 0xff182a1a.toInt() else 0xff123b43.toInt())
         setStroke((2f * resources.displayMetrics.density).toInt().coerceAtLeast(2), if(ativa) TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()) else if(TemaWca.selecionado(this@MainActivity)=="padrao") 0xff4e8a98.toInt() else TemaWca.paleta(this@MainActivity).borda)
     }
     private fun elementoInterativo(view: View, x: Float, y: Float): Boolean {

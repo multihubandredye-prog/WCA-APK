@@ -188,6 +188,8 @@ object DespachanteFluxos {
         MotorFluxo.TipoAcao.GRUPO_TOPICO -> alterarTopico(c, dispositivo, acao.grupoAlvo(), acao.conteudo, aoMudar)
         MotorFluxo.TipoAcao.PERFIL_NOME -> alterarNomeDoPerfil(c, dispositivo, acao.conteudo, aoMudar)
         MotorFluxo.TipoAcao.MARCAR_LIDA -> marcarComoLida(c, dispositivo, acao, aoMudar)
+        MotorFluxo.TipoAcao.FIXAR_CONVERSA -> fixarConversa(c, dispositivo, acao, aoMudar)
+        MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA -> mensagemTemporaria(c, dispositivo, acao, aoMudar)
         else -> error("Esta tarefa não é uma consulta.")
     }
     fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao): String {
@@ -365,6 +367,71 @@ object DespachanteFluxos {
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do grupo." } }
         aoMudar("contato|1/1|$grupo|ok")
         return JSONObject().put("grupo",grupo).put("nome",novo).toString()
+    }
+
+    /**
+     * 047 -- fixa (ou desafixa) a conversa no topo da lista.
+     *
+     * A API expoe POST /chat/{jid}/pin com {"pinned": true|false}. Uma chamada por
+     * contato/grupo escolhido, com uma linha de progresso para cada um, igual ao
+     * marcar como lida. `conteudo` guarda "1" (fixar) ou "0" (desafixar).
+     */
+    private fun fixarConversa(c: Context, dispositivo: String, acao: MotorFluxo.Acao,
+                              aoMudar: (String) -> Unit): String {
+        val alvos=acao.alvos.filter { it.isNotBlank() }
+        require(alvos.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val fixar=acao.conteudo=="1"
+        val feito=JSONArray(); var falhas=0; var ultimo=""
+        alvos.forEachIndexed { indice, jid ->
+            aoMudar("contato|${indice+1}/${alvos.size}|$jid|processando")
+            val caminho="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/pin"
+            val r: JSONObject? = runCatching {
+                ApiLocal.requisicao(c,"POST",caminho,dispositivo,
+                    JSONObject().put("chat_jid",jid).put("pinned",fixar).toString())
+            }.getOrNull()
+            if (r?.optString("code")=="SUCCESS") {
+                feito.put(jid); aoMudar("contato|${indice+1}/${alvos.size}|$jid|ok")
+            } else {
+                falhas++; ultimo=r?.optString("message").orEmpty()
+                aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
+            }
+        }
+        check(falhas==0) { if(ultimo.isNotBlank()) ultimo else "A API não confirmou a fixação em $falhas de ${alvos.size} conversa(s)." }
+        return JSONObject().put("fixadas",feito).put("pinned",fixar).toString()
+    }
+
+    /**
+     * 048 -- define o tempo das mensagens temporarias em cada conversa escolhida.
+     *
+     * A API expoe POST /chat/{jid}/disappearing com {"timer_seconds": N}. Valores
+     * aceitos (segundos): 0 desliga, 86400 = 24 h, 604800 = 7 dias, 7776000 = 90
+     * dias. `conteudo` guarda o valor escolhido.
+     */
+    private fun mensagemTemporaria(c: Context, dispositivo: String, acao: MotorFluxo.Acao,
+                                   aoMudar: (String) -> Unit): String {
+        val alvos=acao.alvos.filter { it.isNotBlank() }
+        require(alvos.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val segundos=acao.conteudo.toLongOrNull()
+        require(segundos==0L || segundos==86400L || segundos==604800L || segundos==7776000L) {
+            "Duração das mensagens temporárias inválida."
+        }
+        val feito=JSONArray(); var falhas=0; var ultimo=""
+        alvos.forEachIndexed { indice, jid ->
+            aoMudar("contato|${indice+1}/${alvos.size}|$jid|processando")
+            val caminho="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/disappearing"
+            val r: JSONObject? = runCatching {
+                ApiLocal.requisicao(c,"POST",caminho,dispositivo,
+                    JSONObject().put("chat_jid",jid).put("timer_seconds",segundos).toString())
+            }.getOrNull()
+            if (r?.optString("code")=="SUCCESS") {
+                feito.put(jid); aoMudar("contato|${indice+1}/${alvos.size}|$jid|ok")
+            } else {
+                falhas++; ultimo=r?.optString("message").orEmpty()
+                aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
+            }
+        }
+        check(falhas==0) { if(ultimo.isNotBlank()) ultimo else "A API não confirmou a alteração em $falhas de ${alvos.size} conversa(s)." }
+        return JSONObject().put("conversas",feito).put("timer_seconds",segundos).toString()
     }
 
     /**

@@ -252,6 +252,21 @@ object ArmazenamentoFluxos {
                         require(invalidoLida == null) { "Contato ou grupo inválido: " + (invalidoLida ?: "").take(60) }
                         if (conteudo.isNotBlank()) require(conteudo.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe um identificador de mensagem válido." }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.FIXAR_CONVERSA || tipoAcao == MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA) {
+                        // 047/048: agem nos contatos/grupos escolhidos (alvos), sem
+                        // enviar nada. `conteudo` guarda o valor: 1/0 para fixar e a
+                        // duracao em segundos para mensagens temporarias.
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Esta tarefa não usa envio de mensagem." }
+                        val alvos=alvosDoAvatar(paraValidar)
+                        require(alvos.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+                        require(alvos.size <= 100) { "Escolha menos contatos ou grupos." }
+                        val invalido=alvos.firstOrNull { !it.matches(Regex("[0-9A-Za-z._-]+@[a-z.]+")) }
+                        require(invalido == null) { "Contato ou grupo inválido: " + (invalido ?: "").take(60) }
+                        if (tipoAcao == MotorFluxo.TipoAcao.FIXAR_CONVERSA)
+                            require(conteudo == "1" || conteudo == "0") { "Escolha fixar ou desafixar a conversa." }
+                        else
+                            require(conteudo in setOf("0", "86400", "604800", "7776000")) { "Duração das mensagens temporárias inválida." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.RESPONDER_STATUS) {
                         // Responder status: texto normal, sem citar mensagem; o identificador do
                         // status respondido e obrigatorio e vai no campo statusId do rascunho.

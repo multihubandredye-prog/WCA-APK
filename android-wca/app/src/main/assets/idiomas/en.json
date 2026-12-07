@@ -349,7 +349,7 @@
   "Desabilitar WCA?": "Disable WCA?",
   "Desabilitar serviço temporariamente": "Temporarily disable service",
   "Desabilitar temporariamente o WCA": "Temporarily disable WCA",
-  "Desativado": "Disabled",
+  "Desativado": "Off",
   "Desativar": "Disable",
   "Desativar atendimento? As etapas adicionais e opções serão removidas ao salvar.": "Disable conversation mode? Extra steps and options will be removed when saved.",
   "Desativar atendimento? Os blocos adicionais e opções serão removidos ao salvar.": "Disable conversation mode? Extra blocks and options will be removed when saved.",
@@ -1349,5 +1349,16 @@
   "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.": "Selected audio. Tap LISTEN TO AUDIO or save the settings.",
   "Áudios e mensagens de voz, com filtro de formato": "Received audios and voice messages, with format filter",
   "×  CANCELAR PEDIDO": "× CANCEL ORDER",
-  "áudio": "audio"
+  "áudio": "audio",
+  "Fixar conversa": "Pin chat",
+  "Mensagens temporárias": "Disappearing messages",
+  "Fixar ou desafixar contatos e grupos no topo da lista": "Pin or unpin chats at the top of the list",
+  "Definir a duração das mensagens que desaparecem": "Set how long messages last before disappearing",
+  "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.": "Pins or unpins the chosen chats at the top of the list. Works for contacts and groups.",
+  "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.": "Sets how long sent and received messages last in the chosen chats. Works for contacts and groups.",
+  "Fixar no topo": "Pin to top",
+  "Desafixar": "Unpin",
+  "24 horas": "24 hours",
+  "Escolha fixar ou desafixar a conversa.": "Choose pin or unpin.",
+  "Duração das mensagens temporárias inválida.": "Invalid disappearing message duration."
 }

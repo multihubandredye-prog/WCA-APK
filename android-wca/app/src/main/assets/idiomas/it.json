@@ -1349,5 +1349,16 @@
   "Áudio selecionado. Toque em OUVIR ÁUDIO ou salve as configurações.": "Audio selezionato. Tocca ASCOLTA AUDIO o salva le impostazioni.",
   "Áudios e mensagens de voz, com filtro de formato": "Audio e messaggi vocali ricevuti, con filtro di formato",
   "×  CANCELAR PEDIDO": "× ANNULLA ORDINE",
-  "áudio": "audio"
+  "áudio": "audio",
+  "Fixar conversa": "Fissa conversazione",
+  "Mensagens temporárias": "Messaggi a scomparsa",
+  "Fixar ou desafixar contatos e grupos no topo da lista": "Fissa o toglie dalla cima i contatti e i gruppi",
+  "Definir a duração das mensagens que desaparecem": "Imposta la durata dei messaggi a scomparsa",
+  "Fixa ou desafixa no topo da lista as conversas escolhidas. Vale para contatos e grupos.": "Fissa o toglie dalla cima le conversazioni scelte. Vale per contatti e gruppi.",
+  "Define por quanto tempo as mensagens enviadas e recebidas desaparecem nas conversas escolhidas. Vale para contatos e grupos.": "Imposta per quanto tempo i messaggi inviati e ricevuti restano nelle conversazioni scelte. Vale per contatti e gruppi.",
+  "Fixar no topo": "Fissa in cima",
+  "Desafixar": "Togli dalla cima",
+  "24 horas": "24 ore",
+  "Escolha fixar ou desafixar a conversa.": "Scegli fissa o togli.",
+  "Duração das mensagens temporárias inválida.": "Durata dei messaggi a scomparsa non valida."
 }
