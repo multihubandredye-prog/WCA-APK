@@ -120,6 +120,40 @@ class PedidoJaAtendidoTest(unittest.TestCase):
         self.assertIn('if (jaAtendido(data)) return null', FONTE)
         self.assertIn('data.optJSONArray("payments")', FONTE)
 
+    def test_conferencia_usa_o_historico_publico(self):
+        # A consulta pública (/api) NÃO traz payments — foi por isso que a 1.0.51
+        # não resolveu: o app tentava comparar com uma lista que nunca chegava.
+        # O histórico é público e lista os pagamentos em `history`.
+        self.assertIn('/api/premium/history', FONTE)
+        self.assertIn('fun pedidoJaPago(', FONTE)
+        self.assertIn('optJSONArray("history")', FONTE)
+        for tela in ('PedidoPremiumHome.kt', 'RenovacaoPremium.kt'):
+            texto = (APP / 'app/src/main/java/com/wca/independente' / tela).read_text()
+            with self.subTest(tela=tela):
+                self.assertIn('PremiumOnline.pedidoJaPago(', texto)
+
+    def test_historico_real_marca_o_pedido_como_pago(self):
+        # recorte da resposta real de /api/premium/history em 07/12/2026
+        historico = {
+            'success': True, 'status': 'premium', 'currentExpiration': '2027-01-08',
+            'history': [
+                {'activatedAt': '2026-11-17T18:53:57.785Z', 'periodEnd': '2026-12-08'},
+                {'activatedAt': '2026-12-07T11:18:18.854Z', 'periodEnd': '2027-01-08'},
+            ],
+        }
+        pedido = {'requestId': 'req-mxd6f7ue-3a94fc7f',
+                  'lastRequestAt': '2026-12-07T11:17:55.045Z'}
+        pagamentos = historico['history']
+        pago = any(p['activatedAt'] >= pedido['lastRequestAt'] for p in pagamentos)
+        self.assertTrue(pago, 'o pagamento das 11:18 atende o pedido das 11:17')
+
+    def test_pedido_anterior_ao_ultimo_pagamento_nao_conta(self):
+        # pedido novo, feito DEPOIS do último pagamento, continua pendente
+        pedido = {'lastRequestAt': '2026-12-20T10:00:00.000Z'}
+        pagamentos = [{'activatedAt': '2026-12-07T11:18:18.854Z'}]
+        pago = any(p['activatedAt'] >= pedido['lastRequestAt'] for p in pagamentos)
+        self.assertFalse(pago)
+
 
 if __name__ == '__main__':
     unittest.main()

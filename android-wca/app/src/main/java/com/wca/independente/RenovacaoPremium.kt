@@ -54,7 +54,10 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
             worker.execute {
                 val result = runCatching {
                     val data = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                    val pending = PremiumOnline.pedidoPendente(data)
+                    val pending = PremiumOnline.pedidoPendente(data)?.takeUnless {
+                        // Mesma conferência do cartão: pedido já pago não abre "VER PEDIDO".
+                        runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, it) }.getOrDefault(false)
+                    }
                     val inconclusivo = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
                     if (inconclusivo && pedidoAtual != null) error("Resposta inconclusiva; pedido anterior preservado.")
                     pedidoAtual = pending

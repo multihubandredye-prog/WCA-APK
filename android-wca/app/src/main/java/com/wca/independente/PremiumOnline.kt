@@ -101,11 +101,10 @@ object PremiumOnline {
     }
     /** Normalização do pedido mais recente, conforme normalizePremiumPendingData da Central. */
     fun pedidoPendente(data: JSONObject): JSONObject? {
-        // Um pedido que JÁ foi atendido não é pendente, mesmo que o servidor ainda
-        // o devolva na lista: o painel de ativação registra o pagamento e amplia a
-        // validade, mas pode deixar o documento do usuário com o pedido na fila
-        // (era o que acontecia: "Pedido Premium pendente" continuava na tela
-        // depois da aprovação).
+        // A lista da consulta pública já vem filtrada pelo servidor desde a
+        // correção do VERCEL-API (pedido pago não volta na fila). O filtro local
+        // abaixo continua valendo para respostas antigas em cache e para quando
+        // a API ainda não foi atualizada.
         if (jaAtendido(data)) return null
         val lista = data.optJSONArray("pendingRequests")
         if (lista != null && lista.length() > 0) return lista.optJSONObject(lista.length() - 1)
@@ -148,6 +147,32 @@ object PremiumOnline {
         if (lista != null && lista.length() > 0) return (0 until lista.length()).mapNotNull { lista.optJSONObject(it) }
         val item = data.optJSONObject("pendingRequest")
         return if (item != null) listOf(item) else emptyList()
+    }
+
+    /**
+     * Confirma no servidor se o pedido já foi pago.
+     *
+     * A consulta pública (`/api`) NÃO traz `payments` — sem eles o aplicativo não
+     * tem como saber sozinho que um pedido foi atendido, e era por isso que o
+     * cartão insistia em aparecer. O histórico (`/api/premium/history`) é público
+     * e lista pagamentos e pedidos; é dele que sai a resposta.
+     *
+     * Lança exceção quando não dá para concluir: nesse caso o chamador mantém o
+     * que já estava na tela (nunca esconder uma cobrança por falha de rede).
+     */
+    fun pedidoJaPago(context: Context, pedido: JSONObject): Boolean {
+        val resposta = call("/api/premium/history?phone=${RegistroDispositivos.telefonePrincipal(context)}")
+        check(resposta.optString("success").equals("true", true) || resposta.optBoolean("success", true)) { "Resposta não reconhecida." }
+        val pagamentos = resposta.optJSONArray("history") ?: return false
+        val quando = pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") }
+        val pedidoEm = instante(quando)
+        // Sem data legível não dá para afirmar nada: mantém o pedido na tela.
+        if (pedidoEm <= 0L) return false
+        for (i in 0 until pagamentos.length()) {
+            val p = pagamentos.optJSONObject(i) ?: continue
+            if (instante(p.optString("activatedAt")) >= pedidoEm) return true
+        }
+        return false
     }
 
     /** Epoch em ms de uma data ISO-8601; 0 quando não dá para ler. */

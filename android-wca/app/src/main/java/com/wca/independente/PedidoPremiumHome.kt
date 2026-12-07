@@ -58,7 +58,14 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
                 result.onSuccess { data ->
                     val pending=PremiumOnline.pedidoPendente(data)
                     val inconclusivo=data.optString("status").equals("teste",true) && !data.has("registered")
-                    if (pending != null) render(data, pending)
+                    if (pending != null) {
+                        // A consulta pública não traz os pagamentos: confirma no
+                        // histórico (público) se ESTE pedido já foi pago antes de
+                        // mostrar o cartão. Se a conferência falhar (rede), mostra
+                        // o pedido — nunca esconder uma cobrança por erro de rede.
+                        val pago=runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, pending) }.getOrDefault(false)
+                        if (pago) view.visibility=View.GONE else render(data, pending)
+                    }
                     else if (!inconclusivo) view.visibility=View.GONE
                 }
             }
