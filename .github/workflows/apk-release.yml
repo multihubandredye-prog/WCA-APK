@@ -98,6 +98,9 @@ jobs:
           WCA_APK_KEY_PASSWORD: ${{ secrets.WCA_APK_KEY_PASSWORD }}
         run: |
           set -eu
+          # O bit de execucao pode se perder num clone/commit feito fora do Linux
+          # (o build falhou com "Permission denied" por isso). Nao depender dele.
+          chmod +x ./gradlew
           ./gradlew --no-daemon --max-workers=2 assembleRelease
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify app/build/outputs/apk/release/app-release.apk
 
