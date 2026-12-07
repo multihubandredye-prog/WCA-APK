@@ -186,6 +186,12 @@ object PremiumOnline {
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou. Abra a renovação novamente." }
         require(name.trim().length >= 2) { "Informe seu nome." }
         val body = JSONObject().put("name", name.trim()).put("phone", phone).put("plan", plan).put("amount", amount).put("updatePending", editar).put("requestId", requestId)
-        return call("/api/premium/request", body)
+        val resposta = call("/api/premium/request", body)
+        // Quando ja existe um pedido, o servidor devolve `updated = true` e troca o
+        // plano DESSE pedido -- nao cria um segundo (era o que gerava a fila com
+        // "2 pedidos pendentes"). A Central de referencia funciona assim; o app
+        // tratava a resposta como erro e mandava "verifique os pedidos pendentes".
+        // Nada a bloquear aqui: o estado resultante e' um unico pedido atualizado.
+        return resposta
     }
 }

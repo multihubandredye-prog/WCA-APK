@@ -24,6 +24,7 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     private var emAndamento = false
     private var atualizarAoTerminar = false
     private var fechado = false
+    private var pedidoAtual: JSONObject? = null
     private val d = activity.resources.displayMetrics.density
     val view = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; visibility = View.GONE
@@ -34,10 +35,20 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     init {
         view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); textSize = 14f; setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
         view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt(); bottomMargin=(10*d).toInt() })
-        view.addView(TextView(activity).apply {
+        val botoes = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
+        // Sem CANCELAR aqui o usuario ficava preso: o pedido aparecia na tela principal
+        // e a unica forma de desistir estava dentro do "VER PEDIDO". A Central de
+        // referencia (central-wca-2.33.html) sempre teve esse botao no cartao.
+        botoes.addView(TextView(activity).apply {
             text=IdiomaWca.t(activity, "VER PEDIDO"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffc9f56d.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
             background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xff102a29.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xff4c7455.toInt()) }; setOnClickListener { abrir() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (6*d).toInt() })
+        botoes.addView(TextView(activity).apply {
+            text=IdiomaWca.t(activity, "CANCELAR PEDIDO"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffffb4b4.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
+            background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xff2a1416.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xff8a3a42.toInt()) }
+            setOnClickListener { confirmarCancelamento() }
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        view.addView(botoes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     fun atualizar(forcar: Boolean = false) {
         if (fechado) return
@@ -58,6 +69,7 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
                 result.onSuccess { data ->
                     val pending=PremiumOnline.pedidoPendente(data)
                     val inconclusivo=data.optString("status").equals("teste",true) && !data.has("registered")
+                    if (pending == null) pedidoAtual = null
                     if (pending != null) {
                         // A consulta pública não traz os pagamentos: confirma no
                         // histórico (público) se ESTE pedido já foi pago antes de
@@ -79,7 +91,57 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         atualizar(true)
     }
     fun cancelamentoConfirmado() { if (!fechado) { view.visibility=View.GONE; atualizar(true) } }
+
+    /**
+     * Cancela o pedido mostrado no cartao, direto da tela principal.
+     *
+     * Mesmo fluxo da Central de referencia e do "VER PEDIDO": confirma, envia ao
+     * servidor e so esconde o cartao quando o servidor confirma. Antes, o cartao
+     * era apenas informativo -- nao havia como cancelar sem abrir outra janela.
+     */
+    private fun confirmarCancelamento() {
+        val atual = pedidoAtual ?: return
+        if (fechado || emAndamento) return
+        DialogoWca.Builder(activity).setTitle("Cancelar pedido Premium?")
+            .setMessage("O pedido pendente sera removido do servidor. Nenhuma cobranca sera feita.")
+            .setNegativeButton("NAO", null)
+            .setPositiveButton("CANCELAR PEDIDO") { _, _ -> cancelar(atual) }
+            .show()
+    }
+
+    private fun cancelar(pedido: JSONObject) {
+        val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
+        if (phone.length !in 10..15) return
+        emAndamento = true
+        worker.execute {
+            // Reconfere antes de cancelar: o pedido pode ter sido atendido ou trocado
+            // enquanto a janela estava aberta (mesma checagem do VER PEDIDO).
+            val result = runCatching {
+                val fresco = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
+                val agora = PremiumOnline.pedidoPendente(fresco)
+                check(agora != null && agora.optString("requestId") == pedido.optString("requestId")) { "O pedido mudou. Consulte novamente." }
+                PremiumOnline.cancelarPedido(activity.applicationContext, phone, pedido.optString("requestId"))
+            }
+            handler.post {
+                emAndamento = false
+                if (fechado || activity.isDestroyed) return@post
+                val data = result.getOrNull()
+                val ok = data?.optBoolean("cancelled") == true
+                if (ok) { pedidoAtual = null; view.visibility = View.GONE }
+                // O servidor e' a fonte da verdade: recarrega em seguida.
+                atualizar(true)
+                val msg = when {
+                    ok -> data?.optString("message")?.ifBlank { "Pedido cancelado." } ?: "Pedido cancelado."
+                    result.isFailure -> result.exceptionOrNull()?.message?.take(160) ?: "Nao foi possivel cancelar o pedido."
+                    else -> data?.optString("message")?.ifBlank { "Nao foi possivel cancelar o pedido." } ?: "Nao foi possivel cancelar."
+                }
+                DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(msg).setPositiveButton("FECHAR", null).show()
+            }
+        }
+    }
+
     private fun render(data: JSONObject, p: JSONObject) {
+        pedidoAtual = p
         val plan=p.optString("requestedPlan").ifBlank { p.optString("plan") }.ifBlank { "plano não informado" }.take(60)
         val amount=p.optString("requestedAmount").ifBlank { p.optString("amount") }.take(40)
         val date=p.optString("lastRequestAtBR").ifBlank { "data não informada" }.take(60)

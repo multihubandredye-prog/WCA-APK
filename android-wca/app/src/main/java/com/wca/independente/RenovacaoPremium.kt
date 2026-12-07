@@ -160,13 +160,26 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                                 web.evaluateJavascript("enviado()", null)
                                 consultarStatus()
                             }
-                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(data.optString("message").ifBlank { "Pedido registrado. Aguarde a confirmação do desenvolvedor." }).setPositiveButton("FECHAR", null).show()
+                            val aviso = when {
+                                data.optBoolean("updated", false) -> "O pedido pendente foi atualizado com o novo plano. Aguarde a confirmação do desenvolvedor."
+                                else -> data.optString("message").ifBlank { "Pedido registrado. Aguarde a confirmação do desenvolvedor." }
+                            }
+                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(aviso).setPositiveButton("FECHAR", null).show()
                         } else if (dialog.isShowing) {
                             podeEnviar = false
-                            val message = "Não foi possível confirmar o envio. Verifique os pedidos pendentes antes de tentar novamente."
-                            web.evaluateJavascript("falha(${JSONObject.quote(message)})", null)
+                            // O motivo real vai para a tela: antes, qualquer falha (pedido
+                            // mudou, rede, servidor) virava o mesmo texto generico e o
+                            // usuario ficava sem saber o que fazer.
+                            val motivo = result.exceptionOrNull()?.message?.take(160)
+                                ?.takeIf { it.isNotBlank() }
+                                ?: "Não foi possível confirmar o envio."
+                            web.evaluateJavascript("falha(${JSONObject.quote(motivo)})", null)
+                            // A falha pode ter sido "ja existe pedido pendente": mostrar o
+                            // pedido certo em vez de deixar o formulario em branco.
+                            consultarStatus()
                         } else {
-                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage("Não foi possível confirmar o envio. Verifique os pedidos pendentes antes de tentar novamente.").setPositiveButton("FECHAR", null).show()
+                            val motivo = result.exceptionOrNull()?.message?.take(160) ?: "Não foi possível confirmar o envio."
+                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(motivo).setPositiveButton("FECHAR", null).show()
                         }
                     }
                 }

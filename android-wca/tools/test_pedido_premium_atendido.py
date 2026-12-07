@@ -157,3 +157,26 @@ class PedidoJaAtendidoTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ErroLegivelTest(unittest.TestCase):
+    """A janela de erro precisa dizer o motivo, nao um texto generico."""
+
+    def test_motivo_real_aparece_na_tela(self):
+        renovacao = (APP / 'app/src/main/java/com/wca/independente/RenovacaoPremium.kt').read_text()
+        self.assertIn('val motivo = result.exceptionOrNull()?.message', renovacao)
+        self.assertIn('falha(${JSONObject.quote(motivo)})', renovacao)
+        # o texto generico sumiu
+        self.assertNotIn('"Não foi possível confirmar o envio. Verifique os pedidos pendentes antes de tentar novamente."',
+                         renovacao.split('} else if (dialog.isShowing)')[1][:600])
+
+    def test_falha_reconsulta_o_servidor(self):
+        renovacao = (APP / 'app/src/main/java/com/wca/independente/RenovacaoPremium.kt').read_text()
+        trecho = renovacao[renovacao.index('falha(${JSONObject.quote(motivo)})'):]
+        self.assertIn('consultarStatus()', trecho[:400])
+
+    def test_pedido_existente_e_atualizado_nao_duplicado(self):
+        # `updated = true`: o servidor reaproveita o pedido pendente e troca o plano
+        renovacao = (APP / 'app/src/main/java/com/wca/independente/RenovacaoPremium.kt').read_text()
+        self.assertIn('data.optBoolean("updated", false)', renovacao)
+        self.assertIn('O pedido pendente foi atualizado com o novo plano', renovacao)
