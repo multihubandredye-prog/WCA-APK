@@ -1329,5 +1329,10 @@
  "Aplicativo e API. Toque para baixar e instalar.": "Application et API. Touchez pour télécharger et installer.",
  "Toque para baixar e instalar a versão nova.": "Touchez pour télécharger et installer la nouvelle version.",
  "Só a API mudou. Toque para atualizar — as sessões continuam.": "Seule l'API a changé. Touchez pour mettre à jour — les sessions sont conservées.",
- "VER DETALHES E ATUALIZAR": "VOIR DÉTAILS ET METTRE À JOUR"
+ "VER DETALHES E ATUALIZAR": "VOIR DÉTAILS ET METTRE À JOUR",
+ "Adicionar tarefa": "Ajouter une tâche",
+ "Adicionar tarefa de envio": "Ajouter une tâche d'envoi",
+ "Escolha o que essa tarefa vai fazer.": "Choisissez ce que cette tâche fera.",
+ "Conta": "Compte",
+ "Apagar": "Supprimer"
 }

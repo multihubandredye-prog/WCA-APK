@@ -1329,5 +1329,10 @@
  "Aplicativo e API. Toque para baixar e instalar.": "Приложение и API. Нажмите, чтобы скачать и установить.",
  "Toque para baixar e instalar a versão nova.": "Нажмите, чтобы скачать и установить новую версию.",
  "Só a API mudou. Toque para atualizar — as sessões continuam.": "Изменился только API. Нажмите, чтобы обновить — сеансы сохранятся.",
- "VER DETALHES E ATUALIZAR": "ПОДРОБНОСТИ И ОБНОВЛЕНИЕ"
+ "VER DETALHES E ATUALIZAR": "ПОДРОБНОСТИ И ОБНОВЛЕНИЕ",
+ "Adicionar tarefa": "Добавить задачу",
+ "Adicionar tarefa de envio": "Добавить задачу отправки",
+ "Escolha o que essa tarefa vai fazer.": "Выберите, что будет делать задача.",
+ "Conta": "Аккаунт",
+ "Apagar": "Удалить"
 }
