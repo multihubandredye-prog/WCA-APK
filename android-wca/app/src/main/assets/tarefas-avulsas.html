@@ -504,7 +504,7 @@ if(a.tipo==='MARCAR_LIDA'){
   const ruimLida=alvosLida.find(x=>!/^[0-9]{5,20}(?:@(?:s\.whatsapp\.net|lid))?$/.test(String(x))&&!/^[0-9]{5,20}(?:-[0-9]{1,20})?@g[.]us$/.test(String(x))&&!/^[0-9]{5,20}@broadcast$/.test(String(x)));
   // Dizer QUAL valor foi recusado: sem isso o aviso "Contato ou grupo inválido"
   // nao indicava o que corrigir e parecia que um grupo normal era invalido.
-  if(ruimLida)erroCampo('Contato ou grupo inválido: '+String(ruimLida).slice(0,60),a,'participantes',e,a);
+  if(ruimLida)erroCampo(tr('Contato ou grupo inválido.')+' '+String(ruimLida).slice(0,60),a,'participantes',e,a);
 }
 if(a.tipo==='CRIAR_GRUPO'){
   if(!String(a.conteudo||'').trim()||String(a.conteudo).length>100)erroCampo('Informe o nome do grupo.',a,'conteudo',e,a);
