@@ -54,25 +54,18 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         # respeita a opcao de desligar animacoes
         self.assertIn('if (!IdiomaWca.animacoes(context)) return', botao)
 
-    def test_domino_repete_a_cada_um_segundo(self):
-        self.assertIn('INTERVALO_DOMINO_MS = 1000L', self.main)
-        self.assertNotIn('INTERVALO_DOMINO_MS = 5000L', self.main)
-        self.assertNotIn('INTERVALO_DOMINO_MS = 3000L', self.main)
-        self.assertNotIn('INTERVALO_DOMINO_MS = 2000L', self.main)
+    def test_domino_nao_repete_mais(self):
+        """07/12: a repetição de 1 s foi recusada junto com a cascata de abertura.
 
-    def test_domino_repete_sozinho_enquanto_o_app_esta_na_frente(self):
-        self.assertIn('INTERVALO_DOMINO_MS = 1000L', self.main)
-        self.assertIn('abas.onda()', self.main)
-        self.assertIn('abas.pronta()', self.main)
-        # nao repete a onda so por voltar ao app: o ciclo de 5 s cuida disso
-        resumo = self.main[self.main.index('override fun onResume()'):]
-        resumo = resumo[:resumo.index('private fun abrirRecebimentos')]
-        self.assertNotIn('onda(daDireita = true)', resumo)
-        self.assertIn('postDelayed(ondaPeriodica', resumo)
-        # para quando o app sai da tela
-        pausa = self.main[self.main.index('override fun onPause()'):]
-        pausa = pausa[:pausa.index('override fun onSaveInstanceState')]
-        self.assertIn('removeCallbacks(ondaPeriodica)', pausa)
+        O teste antigo cobrava justamente o ciclo periódico. Ele ficou ao
+        contrário de propósito: se alguém reintroduzir o intervalo, quebra aqui.
+        """
+        self.assertNotIn('INTERVALO_DOMINO_MS', self.main)
+        self.assertNotIn('ondaPeriodica', self.main)
+        # A abertura também não dispara mais a onda.
+        self.assertNotIn('abas.onda()', self.main)
+        # A mola da troca de aba continua no lugar.
+        self.assertIn('abas.toque(index)', self.main)
 
     def test_texto_do_teste_continua_explicito(self):
         self.assertIn('MODO TESTE', self.premium)

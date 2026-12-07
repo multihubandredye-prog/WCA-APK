@@ -103,29 +103,11 @@ class MainActivity : Activity() {
     private var abaAtual = 0
     /** Ultima aba de painel (0..2) realmente aberta; e ela que fica destacada. */
     private var abaPrincipal = 0
-    /** Efeito dominó das abas (criado no onCreate; nulo se a tela falhar antes). */
+    /** Animação da troca de aba (criada no onCreate; nula se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
     /** Janela de download da atualização aberta (retomada ao voltar da permissão). */
     private var baixarAtualizacao: BaixarAtualizacao? = null
-    private val INTERVALO_DOMINO_MS = 1000L
-    /** Repete a onda do dominó a cada 1 s (nunca por cima de um toque em andamento). */
-    private val ondaPeriodica = object : Runnable {
-        override fun run() {
-            if (isFinishing || isDestroyed) return
-            val vistas = findViewById<android.view.View>(android.R.id.content) ?: return
-            // O ciclo continua agendado mesmo quando a janela perde o foco por um
-            // instante (teclado, seletor do sistema). Antes ele parava de vez e a
-            // animação só voltava depois de sair e entrar no app.
-            val abas = animacaoAbas
-            if (telaVisivel && hasWindowFocus() && abas != null && abas.pronta() && IdiomaWca.animacoes(this@MainActivity)) {
-                // Só começa com a fileira medida e visível: disparar antes disso
-                // deixava as peças fora do lugar (a animação "sumia" depois do toque).
-                abas.repousar()
-                abas.onda()
-            }
-            vistas.postDelayed(this, INTERVALO_DOMINO_MS)
-        }
-    }
+
     private var selecionarAba: ((Int) -> Unit)? = null
     private var dialogoReceiver: android.app.Dialog? = null
     private var dialogoEnvios: android.app.Dialog? = null
@@ -293,7 +275,7 @@ class MainActivity : Activity() {
         PremiumOnline.respostaRecente()?.let { runCatching { pedidoPremiumHome.recebeuPedido(it) } }
         card.addView(pedidoPremiumHome.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
-        // AbaAnimada desenha o brilho do efeito dominó; o resto do visual e do tema.
+        // AbaAnimada segue o tema; o indicador (barra) é desenhado por AnimacaoAbas.
         val installTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "INSTALAÇÃO"); isAllCaps = false }
         val connectTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "CONEXÕES"); isAllCaps = false }
         val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false }
@@ -331,11 +313,10 @@ class MainActivity : Activity() {
         // A margem de baixo abre o respiro entre a fileira de abas e o conteúdo de
         // cada aba; sem ela o cartão de instalação ficava colado nas abas.
         //
-        // A FOLGA do dominó (EscalaTela.FOLGA_DOMINO_DP) entra nas duas pontas: a
-        // peça desce durante a onda/toque e precisa de espaço vazio para isso. Sem
-        // ela o deslocamento atravessava a linha de corte do cartão e a aba
-        // desaparecia um pedaço no meio do movimento.
-        val folgaAbas = EscalaTela.U(this, EscalaTela.FOLGA_DOMINO_DP)
+        // A folga que existia aqui abria espaço para a queda das peças no efeito
+        // dominó. Com a troca por mola (07/12) nada desce nem cresce para fora da
+        // peça: as margens voltam ao valor de antes daquela animação.
+        val folgaAbas = 0
         card.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = (12*headerDensity).toInt() + folgaAbas
             bottomMargin = (16*headerDensity).toInt() + folgaAbas
@@ -343,14 +324,23 @@ class MainActivity : Activity() {
         // A fonte das abas sai da largura real de cada peça (ver EscalaTela):
         // todas terminam do mesmo tamanho e nenhuma fica cortada.
         EscalaTela.ajustarAbas(tabs, abasTexto)
-        // Efeito dominó nas cinco abas (desligável em Configurações > animações).
+        // Animação da troca de aba (desligável em Configurações > animações).
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
-        tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
-        // O dominó das abas passa de novo a cada 1 segundo enquanto o app estiver na frente.
-        // Ao sair da tela o ciclo para (onPause) e recomeça ao voltar (onResume).
-        tabs.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
+        // A barra do indicador entra no ViewOverlay da fileira: nao ocupa espaco no
+        // layout (como filho do LinearLayout viraria mais uma coluna) e nao esconde
+        // texto nenhum, porque fica nos 3 dp de baixo da peca.
+        tabs.post {
+            if (isFinishing || isDestroyed) return@post
+            runCatching {
+                tabs.overlay.clear()
+                tabs.overlay.add(abas.realce)
+                abas.posicionarRealce(abaAtual.coerceIn(0,4))
+            }
+        }
+        // Sem onda ao abrir: só a troca de aba anima (pedido de 07/12).
+        tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar() }
         val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
         val connectionPanel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
@@ -381,8 +371,8 @@ class MainActivity : Activity() {
             activePanel.alpha=0f
             activePanel.translationY=0f
             activePanel.animate().alpha(1f).setDuration(220).start()
-            // A troca de aba passa pela animacao: a ativa ganha o fundo verde e o
-            // texto das outras volta ao cinza suavemente (ou na hora, sem animacao).
+            // A troca de aba passa pela animacao: a barra caminha ate a escolhida e o
+            // fundo/texto trocam (ou na hora, sem animacao).
             // Envios/Perfis/Recebimentos abrem por cima (janela): o destaque fica na
             // ultima aba de painel usada, senao a fileira mostraria uma aba que nao esta
             // na tela quando a janela fechar.
@@ -390,19 +380,19 @@ class MainActivity : Activity() {
             abas.definirAtiva(abaPrincipal, repetir = false)
             if (index == 1 && ::conexoes.isInitialized) conexoes.atualizar(false)
         }
-        /** Toque numa aba: a fileira cai em dominó e a tela abre/marca a escolhida. */
+        /** Toque numa aba: o indicador desliza com mola e a tela abre/marca a escolhida. */
         fun toqueDaAba(index: Int) {
             if (index in 0..4) abas.toque(index)
             showTab(index)
-            // Depois do dominó do toque, a fileira volta exatamente ao lugar. Sem isso
-            // a última peça podia ficar deslocada e a próxima onda saía torta.
+            // Depois da mola, a barra volta exatamente ao começo da aba escolhida.
             tabs.postDelayed({ runCatching { abas.estabilizar() } }, 700L)
         }
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
         abas.definirAtiva(0)
-        // O toque anima a fileira em dominó; a troca de tela acontece no mesmo instante.
-        // Sempre por toqueDaAba: a fileira anima uma vez so e a aba marcada continua
-        // sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS abrem por cima).
+        // O toque anima so a fileira (barra + pulso); a troca de tela acontece no
+        // mesmo instante. Sempre por toqueDaAba: a fileira anima uma vez so e a aba
+        // marcada continua sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS
+        // abrem por cima).
         installTab.setOnClickListener { toqueDaAba(0) }
         connectTab.setOnClickListener { toqueDaAba(1) }
         tasksTab.setOnClickListener { toqueDaAba(2) }
@@ -1143,8 +1133,7 @@ class MainActivity : Activity() {
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
         // O dominó volta a passar a cada 1 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)
-        vistas?.removeCallbacks(ondaPeriodica)
-        vistas?.postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)
+
     }
     private fun abrirRecebimentos() {
         if (dialogoReceiver?.isShowing == true || isFinishing || isDestroyed) return
@@ -1367,7 +1356,7 @@ class MainActivity : Activity() {
         catch (_: Exception) { midiaTarefaCallback=null; callback(emptyList()) }
     }
 
-    override fun onPause() { telaVisivel = false; findViewById<android.view.View>(android.R.id.content)?.removeCallbacks(ondaPeriodica); telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
+    override fun onPause() { telaVisivel = false; telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
     /** Volta do segundo plano: as abas passam o dominó de novo, da direita para a esquerda. */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("recebimentos_abertos", dialogoReceiver?.isShowing == true || restaurarRecebimentos)

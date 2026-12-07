@@ -1,13 +1,23 @@
-"""Efeito dominó nas abas do topo (INSTALAÇÃO, CONEXÕES, PERFIS, ENVIOS, RECEBIMENTOS).
+"""Animação das abas do topo — opção 4: mola só na troca de aba.
 
-O pedido: uma animação "de dominó" nas abas, sem mudar o visual parado e podendo ser
-desligada junto com as outras animações do app.
+Histórico do pedido:
+
+* 1.0.72–1.0.80: efeito de dominó (cascata ao abrir + repetição a cada 1 s).
+* 07/12: o usuário recusou a cascata — "sai só a tocar ao trocar de aba anima".
+  A onda de abertura e o ciclo de 1 s saíram; ficou a mola do indicador.
+
+O que este teste protege a partir de agora:
+
+1. Sem onda de abertura e sem repetição periódica (o motivo da recusa).
+2. A troca de aba desliza o indicador com mola (420 ms, ~6% de excesso).
+3. A barra não cobre o texto (fica nos 3 dp de baixo da peça, no overlay).
+4. O visual parado é o do tema (petróleo de sempre, nada de amarelo).
+5. Com "Animação ao abrir e fechar janelas" desligada, troca seca.
 """
+import colorsys
 import pathlib
 import re
 import unittest
-
-import colorsys
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 BASE = RAIZ / "app/src/main/java/com/wca/independente"
@@ -17,158 +27,107 @@ IDIOMA = (BASE / "IdiomaWca.kt").read_text(encoding="utf-8")
 
 
 def _amarelo(argb: int) -> bool:
-    """Verdadeiro quando o tom pende para o amarelo (matiz 30..75, saturacao alta)."""
+    """Verdadeiro quando o tom pende para o amarelo (matiz 30..75, saturação alta)."""
     r, g, b = (argb >> 16 & 0xFF) / 255, (argb >> 8 & 0xFF) / 255, argb & 0xFF
     h, s, v = colorsys.rgb_to_hsv(r, g, b)
     return 30 <= h * 360 <= 75 and s > .35 and v > .25
 
 
 class AnimacaoAbasTest(unittest.TestCase):
-    def test_aba_animada_desenha_o_brilho(self):
-        # Button com uma faixa clara por cima: o resto do desenho continua o do tema.
-        self.assertIn("class AbaAnimada", ANIMACAO)
-        self.assertIn("override fun onDraw(canvas: Canvas)", ANIMACAO)
-        self.assertIn("LinearGradient", ANIMACAO)
-        self.assertIn("stateListAnimator = null", ANIMACAO)
-        self.assertIn("var brilho: Float", ANIMACAO)
+    # ------------------------------------------------------------------ remoção
+    def test_sem_onda_de_abertura(self):
+        """A cascata de abertura saiu: abrir o app só mostra as abas paradas."""
+        # A função continua existindo (a MainActivity ainda a conhece), mas é vazia.
+        trecho = ANIMACAO[ANIMACAO.index("fun onda("):]
+        corpo = trecho[: trecho.index("}")]
+        self.assertIn("Intencionalmente vazio", corpo)
+        self.assertNotIn("ValueAnimator", corpo)
+        self.assertNotIn("postDelayed", corpo)
+        # Nenhum agendamento de onda na abertura.
+        self.assertNotIn("abas.onda()", PRINCIPAL)
 
-    def test_efeito_tem_onda_toque_e_repouso(self):
-        self.assertIn("class AnimacaoAbas(", ANIMACAO)
-        for pedaco in ("fun onda(", "fun toque(", "fun definirAtiva(", "fun repousar(", "fun parar("):
-            self.assertIn(pedaco, ANIMACAO)
-        # A onda sai em sequencia (dominó), nao tudo de uma vez.
-        self.assertIn("posicao * 55L", ANIMACAO)
-        self.assertIn("posicao * 45L", ANIMACAO)
-        # Ordem do toque: da aba escolhida para as pontas.
-        self.assertIn("sortedBy { abs(it - indice) }", ANIMACAO)
+    def test_sem_repeticao_periodica(self):
+        """O ciclo de 1 s era o que mais incomodava; não pode voltar por descuido."""
+        self.assertNotIn("INTERVALO_DOMINO_MS", PRINCIPAL)
+        self.assertNotIn("ondaPeriodica", PRINCIPAL)
+        self.assertNotIn("postDelayed(ondaPeriodica", PRINCIPAL)
 
+    # ------------------------------------------------------------------- mola
+    def test_mola_de_420ms_com_excesso_de_6_por_cento(self):
+        self.assertIn("const val DURACAO_MOLA_MS = 420L", ANIMACAO)
+        self.assertIn("const val EXCESSO_DA_MOLA = 1.06f", ANIMACAO)
+        # A curva do Material expõe o excesso: pico ~6% acima de 1 e assenta no fim.
+        self.assertIn("PathInterpolator(.34f, 1.56f, .64f, 1f)", ANIMACAO)
+        # O destino final é exato (nada de vão sobrando depois da mola).
+        self.assertIn("realce.x = inicio + (fim - inicio) * t", ANIMACAO)
+
+    def test_indicador_e_barra_no_overlay(self):
+        """View própria, desenhada no overlay: não ocupa espaço nem pega toque."""
+        self.assertIn("val realce: View", ANIMACAO)
+        self.assertIn("override fun onTouchEvent(event: android.view.MotionEvent) = false", ANIMACAO)
+        self.assertIn("tabs.overlay.add(abas.realce)", PRINCIPAL)
+        # Filho do LinearLayout viraria uma sexta coluna: nada de addView na fileira.
+        self.assertNotIn("tabs.addView(abas.realce", PRINCIPAL)
+        # A barra tem 3 dp e mora na base da peça (não cobre o rótulo).
+        self.assertIn("private val alturaDaBarra", ANIMACAO)
+        self.assertIn("alvo.top + alvo.height - alturaDaBarra", ANIMACAO)
+        self.assertIn("destino.top + destino.height - alturaDaBarra", ANIMACAO)
+
+    def test_um_unico_animador_do_pulso(self):
+        """Regressão: o pulso já foi iniciado duas vezes e pulava no meio da troca."""
+        self.assertEqual(ANIMACAO.count("pulso = ValueAnimator.ofFloat"), 1)
+        self.assertNotIn("pulso.startDelay", ANIMACAO)
+
+    def test_troca_de_aba_marca_a_nova(self):
+        """Toque numa aba diferente dispara a mola e troca a cor na hora."""
+        self.assertIn("fun definirAtiva(indice: Int, repetir: Boolean = true)", ANIMACAO)
+        self.assertIn("if (anterior != ativo) moverRealce(anterior, ativo)", ANIMACAO)
+        # Chamado pelo toque e pelo showTab (que roda logo depois do toque).
+        self.assertIn("abas.toque(index)", PRINCIPAL)
+        self.assertIn("abas.definirAtiva(abaPrincipal, repetir = false)", PRINCIPAL)
+        # Durante a mola nada reposiciona a barra: o showTab vem no mesmo instante.
+        self.assertIn("else if (repetir && animador == null) posicionarRealce(ativo)", ANIMACAO)
+
+    # ---------------------------------------------------------------- desligável
     def test_desligada_nas_configuracoes(self):
-        # Mesmo interruptor de "Animação ao abrir e fechar janelas".
         self.assertIn("IdiomaWca.animacoes(activity)", ANIMACAO)
-        self.assertIn("if (!ligada()) return", ANIMACAO)
-        # Sem animacao, o texto assume a cor final na hora (visual de antes).
-        self.assertIn("if (!ligada()) b.setTextColor", ANIMACAO)
+        self.assertIn("if (!ligada()) { pintarSemAnimacao(); return }", ANIMACAO)
+        # Sem animação a barra nem aparece: só o fundo cheio do botão.
+        self.assertIn("realce.visibility = View.INVISIBLE", ANIMACAO)
+        self.assertIn('getBoolean("animacoes_janelas", true)', IDIOMA)
 
-    def test_cor_do_fundo_acompanha_a_animacao(self):
-        # Relato 18:00 -- a peca se movia, mas o fundo ficava parado. O mesmo valor
-        # de brilho que desenha a faixa agora tinge o GradientDrawable inteiro.
-        self.assertIn("fun usarFundo(novo: GradientDrawable, cor: Int)", ANIMACAO)
-        self.assertIn("fundo?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)", ANIMACAO)
-        # A cor de repouso e a mesma que o botao tem parado (a do tema), nao um tom fixo.
-        self.assertIn("b.usarFundo(fundoAba(i == indice), if (i == indice) fundoAtivo else fundoInativo)", ANIMACAO)
-        # O brilho apaga em rampa: o corte seco fazia o fundo pular de dourado para verde.
-        self.assertIn("ValueAnimator.ofFloat(inicio, 0f)", ANIMACAO)
-        # 1.0.75: nada de amarelo. Pico do brilho e faixa ficam no petroleo do projeto
-        # (mesmo matiz do repouso), nunca num tom de amarelo.
-        self.assertIn("val COR_DO_BRILHO = 0xff1f5b6b.toInt()", ANIMACAO)
-        self.assertIn("const val COR_DA_FAIXA = 0x9fe3f2", ANIMACAO)
-        self.assertIn("or COR_DA_FAIXA", ANIMACAO)
-        self.assertIn("b.brilho = it.animatedValue as Float", ANIMACAO)
-        # As cores de fundo passam pela MainActivity ate a animacao.
-        self.assertIn("fundoAbaAtiva, fundoAbaComum", PRINCIPAL)
+    # ------------------------------------------------------------------- cores
+    def test_cores_das_abas_sao_as_do_tema(self):
+        self.assertIn("fundoAba(i == ativo)", ANIMACAO)
+        self.assertIn("corAtiva", ANIMACAO)
+        for hexa in ("0xff0e2a33", "0xff0a1a22"):
+            self.assertIn(hexa, PRINCIPAL)
+
+    def test_nenhuma_cor_da_animacao_e_amarela(self):
+        """Rejeitado quatro vezes: o dourado parecia "amarelo tosco"."""
+        cores = [int(v, 16) for v in re.findall(r"0xff([0-9a-fA-F]{6})\.toInt\(\)", ANIMACAO)]
+        self.assertGreaterEqual(len(cores), 2, cores)
+        for cor in cores:
+            self.assertFalse(_amarelo(cor), f"cor amarela na animação: #{cor:06x}")
+        for hexa in ("0xff0e2a33", "0xff0a1a22"):
+            self.assertFalse(_amarelo(int(hexa[4:], 16)))
+
+    # ------------------------------------------------------------- sem resíduos
+    def test_fileira_sem_folga_de_domino(self):
+        """Sem queda de peça, a folga de 8 dp (e o corte no cartão) não existem mais."""
+        escala = (BASE / "EscalaTela.kt").read_text(encoding="utf-8")
+        self.assertNotIn("FOLGA_DOMINO_DP", escala)
+        self.assertNotIn("FOLGA_DOMINO_DP", PRINCIPAL)
+        trecho = PRINCIPAL[PRINCIPAL.index("val folgaAbas"):]
+        self.assertIn("val folgaAbas = 0", trecho[:200])
 
     def test_cinco_abas_usam_a_classe_nova(self):
         self.assertEqual(PRINCIPAL.count("AbaAnimada(this)"), 5)
-        self.assertIn("AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab)", PRINCIPAL)
-        # O toque anima antes de abrir/fechar a tela de cada aba.
+        self.assertIn(
+            "AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab)",
+            PRINCIPAL)
         for i in range(5):
             self.assertIn(f"toqueDaAba({i})", PRINCIPAL)
-        self.assertIn("abas.toque(index)", PRINCIPAL)
-        # O dominó não passa só ao abrir/voltar: repete a cada 1 s enquanto o app
-        # estiver na frente, e para quando a tela sai (onPause).
-        self.assertIn("abas.onda()", PRINCIPAL)
-        self.assertIn("abas.pronta()", PRINCIPAL)
-        self.assertIn("abas.repousar()", PRINCIPAL)
-        self.assertIn("abas.estabilizar()", PRINCIPAL)
-        self.assertIn("INTERVALO_DOMINO_MS = 1000L", PRINCIPAL)
-        self.assertIn("postDelayed(ondaPeriodica, INTERVALO_DOMINO_MS)", PRINCIPAL)
-        self.assertIn("removeCallbacks(ondaPeriodica)", PRINCIPAL)
-        # repetir a onda a cada volta ao app ficaria duplicado com o ciclo
-        self.assertNotIn("animacaoAbas?.onda(daDireita = true)", PRINCIPAL)
-
-    def test_servico_de_animacao_existe_no_catalogo(self):
-        # A opcao de desligar ja existia; o dominó usa a mesma chave.
-        self.assertIn('getBoolean("animacoes_janelas", true)', IDIOMA)
-
-    def test_brilho_some_sozinho(self):
-        """O brilho precisa terminar: sem isso a aba ficaria clara para sempre."""
-        self.assertIn("private fun desvanecerBrilho(", ANIMACAO)
-        trecho = ANIMACAO[ANIMACAO.index("private fun desvanecerBrilho("):]
-        # O brilho termina em rampa (ValueAnimator ate 0f), nao em corte seco.
-        self.assertIn("if (b.brilho <= 0f) return@postDelayed", trecho[:400])
-        self.assertIn("ValueAnimator.ofFloat(inicio, 0f)", trecho[:700])
-
-    def test_peca_nao_sai_da_folga_reservada(self):
-        """A aba nunca desce além do espaço vazio reservado para o dominó.
-
-        O cartão recorta os filhos (é assim que a borda arredondada funciona) e o
-        painel de conteúdo é desenhado DEPOIS da fileira. Com o limite antigo
-        (metade da altura da peça, ~27 dp) a aba atravessava a margem e sumia um
-        pedaço atrás do conteúdo no meio do movimento — o print de 1.0.34 pegou
-        exatamente esse quadro.
-        """
-        # 1. Existe uma folga única, declarada na escala do app.
-        escala = (BASE / "EscalaTela.kt").read_text(encoding="utf-8")
-        self.assertIn("const val FOLGA_DOMINO_DP", escala)
-        # 2. O motor usa essa folga e NUNCA limita por metade da altura.
-        self.assertIn("EscalaTela.FOLGA_DOMINO_DP * density", ANIMACAO)
-        self.assertIn("coerceIn(0f, folga)", ANIMACAO)
-        self.assertNotIn("b.height * .5f", ANIMACAO)
-        # 3. Todo deslocamento nasce dentro da folga (onda e toque).
-        self.assertNotIn("deslocamentoY[i] = 4f * density", ANIMACAO)
-        self.assertNotIn("deslocamentoY[i] = 2.5f * density", ANIMACAO)
-        self.assertIn("deslocamentoY[i] = folga", ANIMACAO)
-        # 4. A fileira reserva a mesma folga em cima e embaixo, então o
-        #    deslocamento acontece em espaço vazio e não sobre o conteúdo.
-        self.assertIn("EscalaTela.U(this, EscalaTela.FOLGA_DOMINO_DP)", PRINCIPAL)
-        trecho = PRINCIPAL[PRINCIPAL.index("val folgaAbas"):]
-        self.assertIn("topMargin = (12*headerDensity).toInt() + folgaAbas", trecho[:600])
-        self.assertIn("bottomMargin = (16*headerDensity).toInt() + folgaAbas", trecho[:600])
-
-    def test_cartao_nao_corta_a_aba_em_linha_reta(self):
-        """O cartão recorta na silhueta arredondada, não no retângulo.
-
-        Print da 1.0.35: durante a onda as cinco abas apareciam com a base
-        cortada na MESMA linha reta (y=934 no aparelho). Era o recorte
-        retangular do cartão: qualquer coisa que passasse um pixel da borda
-        saía cortada a faca, e a quina arredondada era perdida.
-        """
-        cartao = (BASE / "CartaoAnimado.kt").read_text(encoding="utf-8")
-        # 1. O recorte passa a ser pela forma do cartão.
-        self.assertIn("clipToOutline = true", cartao)
-        self.assertIn("setRoundRect(0, 0, view.width, view.height, raio)", cartao)
-        # 2. O recorte é reaplicado quando o tamanho muda.
-        self.assertIn("invalidateOutline()", cartao)
-        # 3. Nada de recorte retangular cortando os filhos.
-        self.assertIn("clipChildren = false", cartao)
-        # 4. O painel de conteúdo não sobe mais contra o dominó das abas.
-        self.assertNotIn("activePanel.translationY=8f*resources.displayMetrics.density", PRINCIPAL)
-        self.assertIn("activePanel.translationY=0f", PRINCIPAL)
-
-    def test_sem_camada_extra_na_fileira(self):
-        """O brilho vive dentro do proprio Button: nada de ViewGroup por cima das abas.
-
-        Uma camada transparente por cima interceptava o toque das abas.
-        """
-        self.assertNotIn("addView(camada", ANIMACAO)
-        self.assertIn("private val botoes: List<AbaAnimada>", ANIMACAO)
-
-    def test_nenhuma_cor_da_animacao_e_amarela(self):
-        """Relato 1.0.74: o fundo dourado parecia "amarelo tosco".
-
-        A escolha do usuario (1.0.75) e' o petroleo do projeto. Este teste le as
-        cores REAIS do codigo, entao voltar o dourado quebra a suite.
-        """
-        cores = [int(v, 16) for v in re.findall(r"0xff([0-9a-fA-F]{6})\.toInt\(\)", ANIMACAO)]
-        cores += [int(v, 16) for v in re.findall(r"or 0x([0-9a-fA-F]{6})", ANIMACAO)]
-        cores += [int(v, 16) for v in re.findall(r"const val \w+ = 0x([0-9a-fA-F]{6})", ANIMACAO)]
-        self.assertGreaterEqual(len(cores), 4, cores)
-        for cor in cores:
-            self.assertFalse(_amarelo(cor), f"cor amarela na animacao: #{cor:06x}")
-        # As duas cores de repouso tambem vem da MainActivity.
-        for hexa in ("0xff0e2a33", "0xff0a1a22"):
-            self.assertIn(hexa, PRINCIPAL)
-            self.assertFalse(_amarelo(int(hexa[4:], 16)))
 
 
 if __name__ == "__main__":
