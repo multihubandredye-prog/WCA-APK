@@ -43,6 +43,7 @@ object PremiumOnline {
         val phone = runCatching { RegistroDispositivos.telefonePrincipal(context) }.getOrDefault("")
         if (phone.length !in 10..15) return null
         val data = runCatching { call("/?phone=$phone") }.getOrNull() ?: return null
+        ultimaResposta = data
         val status = data.optString("status").lowercase()
         if (status != "premium" && status != "expired") return null
         val expiration = runCatching { LocalDate.parse(data.getString("expiracao")) }.getOrNull() ?: return null
@@ -57,6 +58,10 @@ object PremiumOnline {
         return Resultado("PREMIUM", state, confirmado = true)
     }
 
+    /** Ultima resposta de /api ja recebida (para o cartao nao repetir a consulta). */
+    @Volatile private var ultimaResposta: JSONObject? = null
+    fun respostaRecente(): JSONObject? = ultimaResposta
+
     @Synchronized fun verificar(context: Context, progresso: (String) -> Unit = {}): Resultado {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15) { "Conecte primeiro um número principal." }
@@ -67,6 +72,8 @@ object PremiumOnline {
         progresso("Consultando assinatura do número principal…")
         val data = call("/?phone=$phone")
         check(RegistroDispositivos.telefonePrincipal(context) == phone) { "O número principal mudou durante a consulta. Verifique novamente." }
+        // Guardado para o cartao de pedido: evita uma terceira requisicao logo depois.
+        ultimaResposta = data
         val status = data.optString("status").lowercase()
         // Assinatura confirmada ou vencida: o lembrete é recalculado na hora,
         // para não sobrar aviso de uma data antiga.
@@ -92,6 +99,7 @@ object PremiumOnline {
         require(telefone.length in 10..15 && telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         val resposta = call("/api?phone=$telefone&_=${System.currentTimeMillis()}")
         check(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
+        ultimaResposta = resposta
         val status = resposta.optString("status").lowercase()
         check(status in listOf("premium", "expired", "cancelled", "pending_activation", "teste")) { "Resposta do servidor não reconhecida." }
         if (resposta.has("registered")) check(resposta.opt("registered") is Boolean) { "Resposta do servidor inválida." }

@@ -5,7 +5,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -19,10 +18,9 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private var numero = ""
-    private var lastCheck = 0L
+    private var ultimaConsulta: JSONObject? = null
     private var generation = 0
     private var emAndamento = false
-    private var atualizarAoTerminar = false
     private var fechado = false
     private var pedidoAtual: JSONObject? = null
     private val d = activity.resources.displayMetrics.density
@@ -50,47 +48,81 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         view.addView(botoes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
+    /**
+     * O cartao NAO consulta a API por conta propria.
+     *
+     * Antes ele chamava o servidor a cada 60 s com a tela ligada e de novo (as
+     * vezes duas) na abertura do aplicativo, o que com muitos clientes
+     * multiplicava requisicoes sem necessidade. Agora o servidor so e' consultado
+     * no ciclo de 6 h (MonitorLicencaJob), no botao VERIFICAR PREMIUM e no fluxo
+     * do VER PEDIDO. O cartao apenas reflete a ultima resposta recebida.
+     */
     fun atualizar(forcar: Boolean = false) {
         if (fechado) return
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
-        if (phone != numero) { numero=phone; generation++; lastCheck=0; view.visibility=View.GONE; emAndamento=false }
+        if (phone != numero) { numero = phone; generation++; ultimaConsulta = null; view.visibility = View.GONE; emAndamento = false }
         if (phone.length !in 10..15) return
-        if (emAndamento) { if (forcar) atualizarAoTerminar = true; return }
-        val now=SystemClock.elapsedRealtime()
-        if (!forcar && lastCheck != 0L && now-lastCheck < 60_000L) return
-        lastCheck=now; emAndamento=true; val g=++generation
+        if (forcar) renovarAgora { }          // VER PEDIDO / retorno da janela: consulta agora
+        else ultimaConsulta?.let { ultimaConsulta = null; aplicar(it) }
+    }
+
+    /** Guarda uma resposta de consulta ja feita para o cartao exibir sem ir a rede. */
+    fun recebeuPedido(data: JSONObject) {
+        if (fechado) return
+        // O numero pode ter mudado desde a consulta: nao mostra pedido de outro.
+        val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
+        if (numero.isNotBlank() && phone != numero) return
+        numero = phone
+        ultimaConsulta = data
+        atualizar()
+    }
+
+    fun cancelamentoConfirmado() {
+        if (!fechado) { view.visibility = View.GONE; pedidoAtual = null }
+        // Confirma no servidor que o pedido saiu; o cartao so volta a aparecer se
+        // ainda houver algum pedido pendente.
+        renovarAgora { }
+    }
+
+    /** Aplica a resposta recebida (nenhuma requisicao aqui). */
+    private fun aplicar(data: JSONObject) {
+        val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
+        if (phone.length !in 10..15) return
+        val pending = PremiumOnline.pedidoPendente(data)
+        if (pending == null) { pedidoAtual = null; view.visibility = View.GONE; return }
+        if (emAndamento) return
+        emAndamento = true
+        val g = ++generation
         worker.execute {
-            val result=runCatching { PremiumOnline.consultarRenovacao(activity.applicationContext, phone) }
+            // A consulta publica nao traz os pagamentos: confirma no historico
+            // (publico) se ESTE pedido ja foi pago antes de mostrar o cartao.
+            // Se a conferencia falhar (rede), mostra o pedido -- nunca esconder
+            // uma cobranca por erro de rede.
+            val pago = runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, pending) }.getOrDefault(false)
             handler.post {
                 if (fechado || activity.isDestroyed || generation != g) return@post
-                emAndamento=false
-                if (phone != RegistroDispositivos.telefonePrincipal(activity.applicationContext)) { atualizar(true); return@post }
-                if (atualizarAoTerminar) { atualizarAoTerminar = false; atualizar(true); return@post }
-                result.onSuccess { data ->
-                    val pending=PremiumOnline.pedidoPendente(data)
-                    val inconclusivo=data.optString("status").equals("teste",true) && !data.has("registered")
-                    if (pending == null) pedidoAtual = null
-                    if (pending != null) {
-                        // A consulta pública não traz os pagamentos: confirma no
-                        // histórico (público) se ESTE pedido já foi pago antes de
-                        // mostrar o cartão. Se a conferência falhar (rede), mostra
-                        // o pedido — nunca esconder uma cobrança por erro de rede.
-                        val pago=runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, pending) }.getOrDefault(false)
-                        if (pago) view.visibility=View.GONE else render(data, pending)
-                    }
-                    else if (!inconclusivo) view.visibility=View.GONE
-                }
+                emAndamento = false
+                if (pago) { pedidoAtual = null; view.visibility = View.GONE } else render(data, pending)
             }
         }
     }
-    fun recebeuPedido(data: JSONObject) {
-        if (fechado) return
-        if (RegistroDispositivos.telefonePrincipal(activity.applicationContext) != numero) { atualizar(true); return }
-        val pending = PremiumOnline.pedidoPendente(data)
-        if (pending != null) render(data, pending)
-        atualizar(true)
+
+    /** Consulta a API agora: botao VERIFICAR PREMIUM, VER PEDIDO e retorno da janela. */
+    fun renovarAgora(mostrarErro: (String) -> Unit) {
+        if (fechado || emAndamento) return
+        val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
+        if (phone.length !in 10..15) return
+        emAndamento = true; val g = ++generation
+        worker.execute {
+            val result = runCatching { PremiumOnline.consultarRenovacao(activity.applicationContext, phone) }
+            handler.post {
+                if (fechado || activity.isDestroyed || generation != g) return@post
+                emAndamento = false
+                result.onSuccess { aplicar(it) }
+                    .onFailure { mostrarErro(it.message?.take(160) ?: "Nao foi possivel consultar o pedido Premium.") }
+            }
+        }
     }
-    fun cancelamentoConfirmado() { if (!fechado) { view.visibility=View.GONE; atualizar(true) } }
 
     /**
      * Cancela o pedido mostrado no cartao, direto da tela principal.

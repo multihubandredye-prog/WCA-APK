@@ -23,5 +23,8 @@ class RenovacaoPremiumTest(unittest.TestCase):
         home=(BASE/'java/com/wca/independente/PedidoPremiumHome.kt').read_text()
         self.assertIn('Pedido Premium pendente', home)
         self.assertIn('VER PEDIDO', home)
-        self.assertIn('60_000L', home)
+        # 1.0.57: o cartao deixou de consultar a cada 60 s; ele exibe a ultima
+        # resposta e so vai a rede no VER PEDIDO / VERIFICAR PREMIUM / ciclo de 6 h.
+        self.assertIn('fun recebeuPedido', home)
+        self.assertNotIn('60_000L', home)
         self.assertIn("PremiumForm.consultar()",html)

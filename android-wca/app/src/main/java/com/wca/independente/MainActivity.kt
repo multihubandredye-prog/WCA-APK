@@ -157,8 +157,6 @@ class MainActivity : Activity() {
     private val timer = Handler(Looper.getMainLooper())
     private var pollEmAndamento = false
     /** O relógio de tela roda a cada 5 s; 36 ciclos equivalem a 3 minutos. */
-    private var ciclosPremium = 0
-    private val CICLOS_POR_CONSULTA_PREMIUM = 36
     private val poll = object : Runnable {
         override fun run() {
             if (!isFinishing && !isDestroyed) {
@@ -184,16 +182,9 @@ class MainActivity : Activity() {
                 if (telaVisivel && ::premium.isInitialized) premium.atualizarAutomatico()
                 // A cada N ciclos do relógio de tela, consulta o servidor de novo.
                 // Mantém a validade correta mesmo com o aplicativo aberto por horas.
-                ciclosPremium++
-                if (telaVisivel && ciclosPremium >= CICLOS_POR_CONSULTA_PREMIUM) {
-                    ciclosPremium = 0
-                    worker.execute {
-                        runCatching {
-                            if (PremiumOnline.atualizarSilencioso(applicationContext) != null)
-                                ui { runCatching { premium.atualizarAutomatico() } }
-                        }
-                    }
-                }
+                // Sem consulta periodica aqui: o servidor e' consultado a cada 6 h
+                // (MonitorLicencaJob) e no botao VERIFICAR PREMIUM. Este relogio so
+                // verifica a API LOCAL do aparelho.
                 if (telaVisivel && ::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
                 timer.postDelayed(this, if (!telaVisivel || apiOnlineReported) 5000L else 1000L)
             }
@@ -252,33 +243,18 @@ class MainActivity : Activity() {
             // sem esperar a proxima troca de aba.
             ui { runCatching { atualizarCartaoAtualizacao() } }
         }
-        // Mantém nome, validade e dias restantes atualizados ao abrir o aplicativo,
-        // sem depender do botão VERIFICAR ACESSO PREMIUM. Roda em segundo plano.
-        // Hoje isso acontece ANTES de o teste local ser gravado: na primeira abertura
-        // ainda não havia número principal e a assinatura ficava sem conferir até
-        // fechar e abrir o aplicativo de novo. A segunda consulta roda depois da
-        // sincronização do teste e enxerga o número já salvo.
-        worker.execute {
-            runCatching {
-                if (PremiumOnline.atualizarSilencioso(applicationContext) != null) {
-                    runOnUiThread { runCatching { premium.atualizarAutomatico() } }
-                }
-            }
-        }
-        // Teste de 7 dias: o prazo vem do servidor e é conferido em segundo plano,
-        // fora da thread da interface. Se a data mudar, a tela é atualizada.
+        // Teste de 7 dias: o prazo vem do servidor e e' conferido em segundo plano.
+        // A assinatura Premium NAO e' consultada ao abrir o aplicativo: ela e'
+        // conferida no ciclo de 6 h (MonitorLicencaJob) e no botao VERIFICAR
+        // PREMIUM. Antes havia duas consultas seguidas aqui -- e o cartao de
+        // pedido fazia uma terceira -- e cada abertura custava 3 requisicoes.
         worker.execute {
             runCatching {
                 val telefone = RegistroDispositivos.telefonePrincipal(applicationContext)
                 val mudou = TrialServidor.sincronizar(applicationContext, telefone) {
                     runOnUiThread { runCatching { premium.atualizarAutomatico() } }
                 }
-                // Reconsulta a assinatura depois da primeira sincronização (ou quando
-                // o teste recebeu a data do servidor): a licença Premium aparece já na
-                // primeira abertura, sem precisar fechar e abrir o aplicativo.
-                if (mudou || PremiumOnline.atualizarSilencioso(applicationContext) != null) {
-                    runOnUiThread { runCatching { premium.atualizarAutomatico() } }
-                }
+                if (mudou) runOnUiThread { runCatching { premium.atualizarAutomatico() } }
             }
         }
         val card = CartaoAnimado(this); conteudo.addView(card)
@@ -311,6 +287,10 @@ class MainActivity : Activity() {
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, (5*headerDensity).toInt(), (7*headerDensity).toInt(), (5*headerDensity).toInt()) })
         card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         pedidoPremiumHome = PedidoPremiumHome(this) { solicitarPremium() }
+        // Se esta mesma execucao ja consultou o servidor (ciclo de 6 h, VERIFICAR
+        // ou o envio de um pedido), o cartao comeca com essa resposta -- sem
+        // nenhuma requisicao nova ao abrir o aplicativo.
+        PremiumOnline.respostaRecente()?.let { runCatching { pedidoPremiumHome.recebeuPedido(it) } }
         card.addView(pedidoPremiumHome.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
         // AbaAnimada desenha o brilho do efeito dominó; o resto do visual e do tema.
@@ -841,6 +821,13 @@ class MainActivity : Activity() {
                 worker.execute {
                     ControleLicenca.registrarTentativa(applicationContext)
                     val resultado = runCatching { PremiumOnline.verificar(applicationContext) { etapa -> ui { progress.etapa(etapa) } } }
+                    // Mesma leitura que o cartao de pedido precisa: reaproveita a
+                    // resposta do verificar() em vez de consultar o servidor de novo.
+                    if (resultado.isSuccess) {
+                        PremiumOnline.respostaRecente()?.let { data ->
+                            if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.recebeuPedido(data)
+                        }
+                    }
                     ui { progress.etapa("Aplicando o estado da assinatura…") }
                     val bloqueio = ControleLicenca.aplicar(applicationContext)
                     ui {
