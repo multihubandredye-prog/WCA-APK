@@ -335,7 +335,10 @@ class MainActivity : Activity() {
             if (isFinishing || isDestroyed) return@post
             runCatching {
                 tabs.overlay.clear()
-                tabs.overlay.add(abas.realce)
+                // O ViewGroupOverlay sobrecarrega add(View) e add(Drawable): o tipo
+                // explicito evita a ambiguidade do compilador.
+                val realce: View = abas.realce
+                tabs.overlay.add(realce)
                 abas.posicionarRealce(abaAtual.coerceIn(0,4))
             }
         }

@@ -10,11 +10,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
-import android.view.Choreographer
+import android.view.View
 import android.widget.Button
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * Aba do topo. O desenho é o do tema; `brilho` só é usado pela transição antiga

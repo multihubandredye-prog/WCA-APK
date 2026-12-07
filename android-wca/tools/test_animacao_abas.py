@@ -65,7 +65,9 @@ class AnimacaoAbasTest(unittest.TestCase):
         """View própria, desenhada no overlay: não ocupa espaço nem pega toque."""
         self.assertIn("val realce: View", ANIMACAO)
         self.assertIn("override fun onTouchEvent(event: android.view.MotionEvent) = false", ANIMACAO)
-        self.assertIn("tabs.overlay.add(abas.realce)", PRINCIPAL)
+        # O tipo explícito resolve a sobrecarga add(View)/add(Drawable) do overlay.
+        self.assertIn("val realce: View = abas.realce", PRINCIPAL)
+        self.assertIn("tabs.overlay.add(realce)", PRINCIPAL)
         # Filho do LinearLayout viraria uma sexta coluna: nada de addView na fileira.
         self.assertNotIn("tabs.addView(abas.realce", PRINCIPAL)
         # A barra tem 3 dp e mora na base da peça (não cobre o rótulo).
