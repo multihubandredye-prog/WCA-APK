@@ -584,12 +584,13 @@ class MainActivity : Activity() {
         timer.postDelayed(poll, 5000)
     }
     /**
-     * Fundo das abas. A ativa fica verde-escuro (limao da borda); as demais usam o
-     * dourado escuro que o usuario pediu para enxergar a peca durante o domino.
+     * Fundo das abas (escolha do usuario na 1.0.75): petroleo, a mesma familia da
+     * borda das abas, sem nada de amarelo. A ativa e' um petroleo mais claro que o
+     * das demais, e o brilho da animacao clareia as duas sem sair desse tom.
      * Antes era #08121c, quase a cor do cartao: a peca sumia e so sobrava a borda.
      */
-    private val fundoAbaAtiva = 0xff2a2410.toInt()
-    private val fundoAbaComum = 0xff182a1a.toInt()
+    private val fundoAbaAtiva = 0xff0e2a33.toInt()
+    private val fundoAbaComum = 0xff0a1a22.toInt()
     private fun fundoAba(ativa: Boolean): GradientDrawable = GradientDrawable().apply {
         cornerRadius = 9f * resources.displayMetrics.density
         setColor(if (ativa) fundoAbaAtiva else fundoAbaComum)

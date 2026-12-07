@@ -20,16 +20,23 @@ import kotlin.math.min
  *
  * O desenho normal continua sendo o do Button (borda e texto do tema). Quando
  * `brilho > 0` acontecem DUAS coisas juntas: o fundo inteiro caminha da cor de
- * repouso para o dourado (efeito de acender) e uma faixa diagonal clara atravessa a
- * peca. Escala, queda e cor do texto vem de [AnimacaoAbas].
+ * repouso para o petroleo do projeto (efeito de acender) e uma faixa diagonal
+ * clara atravessa a peca. Escala, queda e cor do texto vem de [AnimacaoAbas].
  */
 class AbaAnimada @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : Button(context, attrs) {
     companion object {
-        /** Dourado claro que a peca assume no auge da onda (fundo, nao so a faixa). */
-        val COR_DO_BRILHO = 0xff6a5a22.toInt()
+        /**
+         * Petroleo claro que a peca assume no auge da onda (fundo, nao so a faixa).
+         *
+         * Escolha do usuario (1.0.75): o dourado anterior parecia "amarelo tosco".
+         * Este tom e' o mesmo da borda das abas e nao tem amarelo nenhum.
+         */
+        val COR_DO_BRILHO = 0xff1f5b6b.toInt()
+        /** Ciano claro da faixa que atravessa a peca (mesma familia do brilho). */
+        const val COR_DA_FAIXA = 0x9fe3f2
     }
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val retangulo = RectF()
@@ -37,7 +44,7 @@ class AbaAnimada @JvmOverloads constructor(
 
     /** Fundo em uso e a cor de repouso dele (a que vale com brilho = 0). */
     private var fundo: GradientDrawable? = null
-    private var corRepouso: Int = 0xff182a1a.toInt()
+    private var corRepouso: Int = 0xff0a1a22.toInt()
 
     var brilho: Float = 0f
         set(valor) {
@@ -45,7 +52,7 @@ class AbaAnimada @JvmOverloads constructor(
             if (novo == field) return
             field = novo
             // A COR DE FUNDO acompanha a animacao: o mesmo valor que desenha a faixa
-            // clareia a peca inteira, do tom de repouso ate o dourado do brilho.
+            // clareia a peca inteira, do tom de repouso ate o petroleo do brilho.
             // Antes so a faixa diagonal aparecia e o fundo ficava parado -- o relato
             // "a cor do fundo da aba nao acompanha a animacao".
             pintarFundo()
@@ -90,8 +97,8 @@ class AbaAnimada @JvmOverloads constructor(
         tinta.shader = null
     }
 
-    /** Verde-limao translucido: 0x00 (nada) ate 0x66 (bem visivel). */
-    private fun alfa(b: Float): Int = ((0x66 * b).toInt() shl 24) or 0xb5fb2a
+    /** Ciano claro translucido: 0x00 (nada) ate 0x66 (bem visivel). */
+    private fun alfa(b: Float): Int = ((0x66 * b).toInt() shl 24) or COR_DA_FAIXA
 }
 
 /**
@@ -115,10 +122,10 @@ class AnimacaoAbas(
     private val fundoAba: (Boolean) -> GradientDrawable,
     private val corAtiva: Int,
     private val corInativa: Int,
-    /** Cor de fundo da aba ativa (dourado escuro). */
-    private val fundoAtivo: Int = 0xff2a2410.toInt(),
-    /** Cor de fundo das demais abas (verde escuro). */
-    private val fundoInativo: Int = 0xff182a1a.toInt()
+    /** Cor de fundo da aba ativa (petroleo). */
+    private val fundoAtivo: Int = 0xff0e2a33.toInt(),
+    /** Cor de fundo das demais abas (petroleo mais escuro). */
+    private val fundoInativo: Int = 0xff0a1a22.toInt()
 ) {
     private val density = activity.resources.displayMetrics.density
     private val avaliador = ArgbEvaluator()
@@ -259,7 +266,7 @@ class AnimacaoAbas(
     /**
      * O brilho some sozinho -- agora em rampa, nao em corte seco.
      *
-     * O corte fazia o fundo pular do dourado para o verde de uma vez, e a cor
+     * O corte fazia o fundo pular do petroleo claro para o escuro de uma vez, e a cor
      * parecia nao acompanhar a animacao. Com a rampa, o mesmo valor que move a
      * peca tambem apaga a cor.
      */

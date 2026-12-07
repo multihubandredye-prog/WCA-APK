@@ -7,11 +7,20 @@ import pathlib
 import re
 import unittest
 
+import colorsys
+
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 BASE = RAIZ / "app/src/main/java/com/wca/independente"
 ANIMACAO = (BASE / "AnimacaoAbas.kt").read_text(encoding="utf-8")
 PRINCIPAL = (BASE / "MainActivity.kt").read_text(encoding="utf-8")
 IDIOMA = (BASE / "IdiomaWca.kt").read_text(encoding="utf-8")
+
+
+def _amarelo(argb: int) -> bool:
+    """Verdadeiro quando o tom pende para o amarelo (matiz 30..75, saturacao alta)."""
+    r, g, b = (argb >> 16 & 0xFF) / 255, (argb >> 8 & 0xFF) / 255, argb & 0xFF
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    return 30 <= h * 360 <= 75 and s > .35 and v > .25
 
 
 class AnimacaoAbasTest(unittest.TestCase):
@@ -49,6 +58,11 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("b.usarFundo(fundoAba(i == indice), if (i == indice) fundoAtivo else fundoInativo)", ANIMACAO)
         # O brilho apaga em rampa: o corte seco fazia o fundo pular de dourado para verde.
         self.assertIn("ValueAnimator.ofFloat(inicio, 0f)", ANIMACAO)
+        # 1.0.75: nada de amarelo. Pico do brilho e faixa ficam no petroleo do projeto
+        # (mesmo matiz do repouso), nunca num tom de amarelo.
+        self.assertIn("val COR_DO_BRILHO = 0xff1f5b6b.toInt()", ANIMACAO)
+        self.assertIn("const val COR_DA_FAIXA = 0x9fe3f2", ANIMACAO)
+        self.assertIn("or COR_DA_FAIXA", ANIMACAO)
         self.assertIn("b.brilho = it.animatedValue as Float", ANIMACAO)
         # As cores de fundo passam pela MainActivity ate a animacao.
         self.assertIn("fundoAbaAtiva, fundoAbaComum", PRINCIPAL)
@@ -138,6 +152,23 @@ class AnimacaoAbasTest(unittest.TestCase):
         """
         self.assertNotIn("addView(camada", ANIMACAO)
         self.assertIn("private val botoes: List<AbaAnimada>", ANIMACAO)
+
+    def test_nenhuma_cor_da_animacao_e_amarela(self):
+        """Relato 1.0.74: o fundo dourado parecia "amarelo tosco".
+
+        A escolha do usuario (1.0.75) e' o petroleo do projeto. Este teste le as
+        cores REAIS do codigo, entao voltar o dourado quebra a suite.
+        """
+        cores = [int(v, 16) for v in re.findall(r"0xff([0-9a-fA-F]{6})\.toInt\(\)", ANIMACAO)]
+        cores += [int(v, 16) for v in re.findall(r"or 0x([0-9a-fA-F]{6})", ANIMACAO)]
+        cores += [int(v, 16) for v in re.findall(r"const val \w+ = 0x([0-9a-fA-F]{6})", ANIMACAO)]
+        self.assertGreaterEqual(len(cores), 4, cores)
+        for cor in cores:
+            self.assertFalse(_amarelo(cor), f"cor amarela na animacao: #{cor:06x}")
+        # As duas cores de repouso tambem vem da MainActivity.
+        for hexa in ("0xff0e2a33", "0xff0a1a22"):
+            self.assertIn(hexa, PRINCIPAL)
+            self.assertFalse(_amarelo(int(hexa[4:], 16)))
 
 
 if __name__ == "__main__":
