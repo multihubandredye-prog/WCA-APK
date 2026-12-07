@@ -28,10 +28,16 @@ public final class ExecucaoTarefas {
         /** Conversa: fixar no topo (047) e mensagens temporarias (048). */
         FIXAR_CONVERSA, MENSAGEM_TEMPORARIA,
         /** Conta: nome exibido no WhatsApp e marcar mensagem como lida. */
-        PERFIL_NOME, MARCAR_LIDA }
+        PERFIL_NOME, MARCAR_LIDA,
+        /** Mensagem com botões interativos (POST /send/buttons). */
+        BOTOES_INTERATIVOS }
 
     /** Limite de contatos/grupos numa consulta de avatar (a lista da aba aceita 100). */
     public static final int MAX_ALVOS_AVATAR = 100;
+    /** Botoes por mensagem interativa (o mesmo limite da API). */
+    public static final int MAX_BOTOES = 3;
+    /** Titulo de botao: a API corta em 20 caracteres. */
+    public static final int MAX_TITULO_BOTAO = 20;
 
     /** Um destinatário: número, LID ou grupo, já normalizado pelo catálogo. */
     public static final class Destinatario {
@@ -61,6 +67,11 @@ public final class ExecucaoTarefas {
          * grupo). Vazio consulta so o numero digitado em conteudo.
          */
         public final List<String> alvos;
+        /**
+         * Cabecalho da mensagem com botoes: imagem (token de 32 hex da galeria ou
+         * URL http(s)), titulo e rodape. Nas outras tarefas ficam vazios.
+         */
+        public final String imagemBotoes, tituloBotoes, rodapeBotoes;
 
         public Acao(Tipo tipo, String conteudo, List<String> opcoes, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
@@ -83,6 +94,17 @@ public final class ExecucaoTarefas {
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
                     List<String> midias, List<String> legendas, List<String> alvos) {
+            this(tipo, conteudo, opcoes, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
+                 digitandoSegundos, encerramentoMinutos, localizacaoAtual, latitude, longitude, statusId,
+                 midias, legendas, alvos, "", "", "");
+        }
+
+        /** Completo + cabecalho dos botoes interativos (imagem, titulo e rodape). */
+        public Acao(Tipo tipo, String conteudo, List<String> opcoes, String legenda, boolean visualizacaoUnica,
+                    boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
+                    int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
+                    List<String> midias, List<String> legendas, List<String> alvos,
+                    String imagemBotoes, String tituloBotoes, String rodapeBotoes) {
             this.tipo = Objects.requireNonNull(tipo);
             this.conteudo = conteudo == null ? "" : conteudo;
             this.opcoes = Collections.unmodifiableList(new ArrayList<>(opcoes == null ? List.of() : opcoes));
@@ -98,6 +120,15 @@ public final class ExecucaoTarefas {
             this.statusId = statusId == null ? "" : statusId;
             this.midias = Collections.unmodifiableList(new ArrayList<>(midias == null ? List.of() : midias));
             this.legendas = Collections.unmodifiableList(new ArrayList<>(legendas == null ? List.of() : legendas));
+            // Cabecalho dos botoes: so' existe em BOTOES_INTERATIVOS.
+            boolean botoes = tipo == Tipo.BOTOES_INTERATIVOS;
+            this.imagemBotoes = botoes && imagemBotoes != null ? imagemBotoes.trim() : "";
+            this.tituloBotoes = botoes && tituloBotoes != null ? tituloBotoes.trim() : "";
+            this.rodapeBotoes = botoes && rodapeBotoes != null ? rodapeBotoes.trim() : "";
+            if (!this.imagemBotoes.isEmpty() && !(this.imagemBotoes.matches("[a-f0-9]{32}")
+                || this.imagemBotoes.matches("(?i)^https?://\\S{3,}$"))) throw new IllegalArgumentException("Imagem do cabeçalho inválida");
+            if (this.tituloBotoes.length() > 60 || this.rodapeBotoes.length() > 60)
+                throw new IllegalArgumentException("Título ou rodapé longo demais");
             this.alvos = Collections.unmodifiableList(new ArrayList<>(alvos == null ? List.of() : alvos));
             if (this.midias.size() > 30) throw new IllegalArgumentException("Mídias demais");
             if (this.legendas.size() > this.midias.size()) throw new IllegalArgumentException("Legendas demais");
@@ -271,6 +302,45 @@ public final class ExecucaoTarefas {
                     if (this.alvos.size() > MAX_ALVOS_AVATAR) throw new IllegalArgumentException("Contatos demais para marcar como lida");
                     for (String alvo : this.alvos) requireJid(alvo);
                     break;
+                case BOTOES_INTERATIVOS: {
+                    // Mensagem com botoes: `conteudo` e' o corpo (1..1024) e cada
+                    // opcao tem o formato tipo|titulo|identificador|valor.
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 1024)
+                        throw new IllegalArgumentException("Escreva o texto da mensagem com botões");
+                    if (this.opcoes.size() < 1 || this.opcoes.size() > MAX_BOTOES)
+                        throw new IllegalArgumentException("A mensagem aceita de 1 a 3 botões");
+                    Set<String> ids = new LinkedHashSet<>();
+                    for (String opcao : this.opcoes) {
+                        String[] partes = opcao == null ? new String[0] : opcao.split("\\|", -1);
+                        if (partes.length < 2) throw new IllegalArgumentException("Botão em formato inválido");
+                        String tipoBotao = partes[0].trim().toLowerCase(Locale.ROOT);
+                        String titulo = partes[1].trim();
+                        if (titulo.isEmpty() || titulo.length() > MAX_TITULO_BOTAO)
+                            throw new IllegalArgumentException("O título do botão deve ter de 1 a 20 caracteres");
+                        String identificador = partes.length > 2 ? partes[2].trim() : "";
+                        String valor = partes.length > 3 ? partes[3].trim() : "";
+                        switch (tipoBotao) {
+                            case "reply": {
+                                // Sem id, a API devolve o proprio titulo no clique.
+                                String id = identificador.isEmpty() ? titulo : identificador;
+                                if (!ids.add(id)) throw new IllegalArgumentException("Dois botões de resposta com o mesmo identificador");
+                                break;
+                            }
+                            case "cta_url":
+                                if (!valor.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("O botão de link precisa de um endereço http(s)");
+                                break;
+                            case "cta_call":
+                                if (!valor.matches("[0-9]{5,20}")) throw new IllegalArgumentException("O botão de telefone precisa do número só com dígitos");
+                                break;
+                            case "copy":
+                                if (valor.isEmpty() || valor.length() > 200) throw new IllegalArgumentException("O botão de copiar precisa do código (até 200 caracteres)");
+                                break;
+                            default: throw new IllegalArgumentException("Tipo de botão inválido: " + tipoBotao);
+                        }
+                    }
+                    if (this.alvos.size() > 100) throw new IllegalArgumentException("Destinatários demais");
+                    break;
+                }
                 default: throw new IllegalArgumentException("Tipo não suportado");
             }
             // Só estes tipos usam destinatários; os demais agem sobre algo já existente.

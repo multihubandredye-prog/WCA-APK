@@ -52,6 +52,11 @@ public final class InterpretadorEvento {
                 case "DocumentMessage": t=MotorFluxo.TipoEvento.DOCUMENTO; break;
                 case "StickerMessage": t=MotorFluxo.TipoEvento.FIGURINHA; break;
                 case "PollMessage": t=MotorFluxo.TipoEvento.ENQUETE; break;
+                // Clique num botao interativo: a API entrega o toque como
+                // "ButtonsResponseMessage" (Type do payload). O ID e o texto
+                // escolhidos vao em InteractiveReply e viram o `texto` do evento,
+                // que e' o que o gatilho Clique em botao compara.
+                case "ButtonsResponseMessage": t=MotorFluxo.TipoEvento.BOTAO; break;
                 case "LocationMessage": case "LiveLocationMessage": t=MotorFluxo.TipoEvento.LOCALIZACAO; break;
                 default: return Optional.empty();
             }
@@ -103,6 +108,24 @@ public final class InterpretadorEvento {
             apagada=p.optString("RevokedMessageID", "");
             if (!apagada.matches("[0-9A-Za-z._-]{1,200}")) return Optional.empty();
         }
+        // Botao: o ID e o texto exibido chegam em InteractiveReply. O evento leva
+        // os dois no campo de texto, separados por quebra de linha, para o gatilho
+        // casar por qualquer um deles (o que o cliente devolver).
+        String corpo=p.optString("Body", ""), botaoSelecionado="";
+        if (t==MotorFluxo.TipoEvento.BOTAO) {
+            JSONObject resposta=p.optJSONObject("InteractiveReply");
+            if (resposta==null) resposta=p.optJSONObject("ButtonsReply");
+            String idBotao=resposta==null ? "" : resposta.optString("SelectedID", "").trim();
+            String textoBotao=resposta==null ? "" : resposta.optString("SelectedText", "").trim();
+            if (textoBotao.isEmpty() && resposta!=null) textoBotao=resposta.optString("Title", "").trim();
+            if (idBotao.isEmpty() && textoBotao.isEmpty()) return Optional.empty();
+            // Limite defensivo: IDs e textos de botao sao curtos.
+            if (idBotao.length()>200 || textoBotao.length()>200) return Optional.empty();
+            // Os dois separados por uma quebra de linha (nao por "|", que aparece em
+            // IDs de botao): o MotorFluxo testa cada parte.
+            botaoSelecionado = idBotao.isEmpty() ? textoBotao
+                : textoBotao.isEmpty() ? idBotao : idBotao + "\n" + textoBotao;
+        }
         String statusRespondido="";
         if (t==MotorFluxo.TipoEvento.RESPONDIDA_STATUS) {
             statusRespondido=p.optString("QuotedStatusID", "").trim();
@@ -114,6 +137,6 @@ public final class InterpretadorEvento {
         boolean proprio = t == MotorFluxo.TipoEvento.APAGADA ? false : p.optBoolean("IsFromMe");
         return Optional.of(new MotorFluxo.Evento(conta, chat, autor, id,
             grupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
-            p.optString("Body", ""), votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido));
+            t==MotorFluxo.TipoEvento.BOTAO ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido));
     }
 }

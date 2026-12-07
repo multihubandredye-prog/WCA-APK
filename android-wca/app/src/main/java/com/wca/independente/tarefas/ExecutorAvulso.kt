@@ -61,6 +61,7 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.MARCAR_LIDA -> MotorFluxo.TipoAcao.MARCAR_LIDA
             ExecucaoTarefas.Tipo.FIXAR_CONVERSA -> MotorFluxo.TipoAcao.FIXAR_CONVERSA
             ExecucaoTarefas.Tipo.MENSAGEM_TEMPORARIA -> MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA
+            ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
@@ -73,6 +74,14 @@ object ExecutorAvulso {
             // 031 pode trazer contatos/grupos escolhidos: a lista vai junto para o
             // Despachante consultar cada um (numero, LID ou grupo).
             return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, null, "", null, 0, null, null, acao.alvos)
+        }
+        // Botoes interativos: o corpo e' o proprio conteudo; titulo, rodape e imagem
+        // de cabecalho vao em campos proprios (a lista de destinatarios fica livre).
+        if (acao.tipo==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS) {
+            val tarefaTexto=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo,
+                acao.encaminhada, acao.duracaoSegundos, 0)
+            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, "", null, acao.encerramentoMinutos, loc,
+                null, emptyList(), acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes)
         }
         // O MotorFluxo so aceita tarefaTexto em TEXTO e em midia. LINK e LOCALIZACAO
         // vao sem ela: localizacao nem tem mensagem (e o texto sairia como "tarefa de
@@ -140,7 +149,8 @@ object ExecutorAvulso {
             json.optBoolean("visualizacaoUnica",false), json.optBoolean("comprimir",false), json.optBoolean("encaminhada",false),
             inteiro("duracao"), inteiro("digitando"), inteiro("encerramentoMinutos"),
             localizacao.optBoolean("atual",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
-            texto("statusId",200), midias, legendas, alvos)
+            texto("statusId",200), midias, legendas, alvos, texto("imagemBotoes",500),
+            texto("tituloBotoes",60), texto("rodapeBotoes",60))
     }
 
     /**

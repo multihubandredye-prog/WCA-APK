@@ -622,7 +622,10 @@ function paraAcaoAvulsa(a){
     visualizacaoUnica:!!(a.tarefaImagem||a.tarefaVideo||{}).visualizacaoUnica,comprimir:!!(a.tarefaImagem||a.tarefaVideo||{}).comprimir,
     encaminhada:!!t.encaminhada,duracao:Number(t.duracao)||0,digitando:Number(t.digitando)||0,encerramentoMinutos:Number(a.encerramentoMinutos)||0,
     localizacao:a.localizacao?{atual:!!a.localizacao.atual,latitude:String(a.localizacao.latitude||'').replace(',','.'),longitude:String(a.localizacao.longitude||'').replace(',','.')}:{atual:false},
-    statusId:(a.statusId&&a.statusId.mensagem)||(a.tipo==='APAGAR'?(a.tarefaTexto&&a.tarefaTexto.mensagem)||'':'')};
+    statusId:(a.statusId&&a.statusId.mensagem)||(a.tipo==='APAGAR'?(a.tarefaTexto&&a.tarefaTexto.mensagem)||'':''),
+    // Botoes interativos: corpo em conteudo/opcoes e o cabecalho em campos proprios.
+    // So' vai o que existir, para nao poluir as outras tarefas.
+    ...(a.tipo==='BOTOES_INTERATIVOS'?{imagemBotoes:String(a.midiaBotoes||''),tituloBotoes:String(a.tituloBotoes||''),rodapeBotoes:String(a.rodapeBotoes||'')}:{})};
 }
 // Painel de envio (modelo do multi-envios-disparos-wca): um bloco por TAREFA e,
 // dentro dele, uma linha por operacao (destinatario + midia). Antes era uma linha

@@ -26,6 +26,9 @@ public final class RegistroEvento {
             while (keys.hasNext()) {
                 String key = keys.next(); Object item = input.opt(key);
                 String normalized = key.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+                // Miniaturas em base64 sao omitidas (o historico do APK nao guarda imagem).
+                // Botao e lista NAO entram aqui: SelectedID/SelectedText sao o clique
+                // do usuario e sem eles o gatilho "Clique em botao" nunca casa.
                 if (normalized.contains("thumbnail") || normalized.contains("jpegthumb") || normalized.contains("imagebase64") || normalized.contains("base64image")) {
                     output.put(key, "[miniatura omitida]");
                 } else output.put(key, limpar(item, depth + 1));

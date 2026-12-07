@@ -99,10 +99,84 @@ object DespachanteFluxos {
                 }
                 "/send/json/$campo"
             }
+            MotorFluxo.TipoAcao.BOTOES_INTERATIVOS -> {
+                // POST /send/buttons: corpo, botoes e os campos opcionais.
+                body.put("body",acao.conteudo)
+                montarBotoes(c,body,acao)
+                "/send/buttons"
+            }
             else -> error("Ação não suportada.")
         }
         return route to body
     }
+    /**
+     * Campos da mensagem com botões interativos (POST /send/buttons).
+     *
+     * `opcoes` ja' vem validado pelo MotorFluxo no formato
+     * `tipo|titulo|identificador|valor`. O identificador so' vale nos botoes de
+     * resposta (quick reply): e' ele que volta no clique e que o gatilho compara.
+     * O valor guarda a URL, o telefone ou o codigo a copiar.
+     *
+     * O titulo e o rodape do cabecalho vem de `tituloBotoes`/`rodapeBotoes`.
+     * A imagem, quando existe, esta em `imagemBotoes`: um token da galeria vira
+     * data URI base64 e uma URL http(s) vai como esta' (a API baixa).
+     */
+    internal fun montarBotoes(c: Context, body: JSONObject, acao: MotorFluxo.Acao) {
+        val botoes=JSONArray()
+        for (opcao in acao.opcoes) {
+            val partes=opcao.split("|",limit=4)
+            require(partes.size>=2) { "Botão em formato inválido." }
+            val tipo=partes[0].trim().lowercase(java.util.Locale.ROOT)
+            val titulo=partes[1].trim()
+            require(titulo.isNotEmpty() && titulo.length<=MotorFluxo.MAX_TITULO_BOTAO) { "Título do botão inválido." }
+            val item=JSONObject().put("type",tipo).put("title",titulo)
+            val identificador=if(partes.size>2) partes[2].trim() else ""
+            val valor=if(partes.size>3) partes[3].trim() else ""
+            when(tipo) {
+                "reply" -> if(identificador.isNotEmpty()) item.put("id",identificador)
+                "cta_url" -> item.put("url",valor)
+                "cta_call" -> item.put("phone_number",valor)
+                "copy" -> item.put("copy_code",valor)
+                else -> error("Tipo de botão inválido: $tipo")
+            }
+            botoes.put(item)
+        }
+        require(botoes.length() in 1..MotorFluxo.MAX_BOTOES) { "A mensagem aceita de 1 a 3 botões." }
+        body.put("buttons",botoes)
+
+        if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)
+        if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)
+        acao.tarefaTexto?.let { if(it.encaminhada) body.put("is_forwarded",true).put("duration",it.duracaoSegundos) }
+        // Encaminhamento e digitacao copiados inutilmente morriam fora do if e
+        // viravam codigo solto; a versao final mantem so' o is_forwarded.
+        val fonte=acao.imagemBotoes
+        if(fonte.isEmpty()) return
+        when {
+            // URL http(s): a API baixa a imagem e sobe como cabecalho (limite de 5 MB).
+            fonte.startsWith("http://") || fonte.startsWith("https://") -> body.put("image_url",fonte)
+            // Token da galeria (32 hex): vira data URI, o outro formato aceito pela API.
+            else -> {
+                val f=ArmazenamentoFluxos.arquivoMidia(c,fonte)
+                require(f.length() in 1..MAX_CABECALHO) { "A imagem de cabeçalho passa de 5 MB." }
+                val bytes=f.readBytes()
+                val b64=Base64.encodeToString(bytes,Base64.NO_WRAP)
+                // O mime vem dos primeiros bytes: a API aceita data:image/*.
+                val mime=bytes.let { bytes ->
+                    when {
+                        bytes.size>8 && bytes[0]==0x89.toByte() && bytes[1]==0x50.toByte() -> "image/png"
+                        bytes.size>12 && bytes[0]==0x52.toByte() && bytes[1]==0x49.toByte() -> "image/webp"
+                        bytes.size>6 && bytes[0]==0x47.toByte() && bytes[1]==0x49.toByte() -> "image/gif"
+                        else -> "image/jpeg"
+                    }
+                }
+                body.put("image_url","data:$mime;base64,$b64")
+            }
+        }
+    }
+
+    /** Imagem de cabeçalho: 5 MB, o mesmo limite da API. */
+    private const val MAX_CABECALHO = 5L*1024*1024
+
     /** Avatar e agenda (029/030/031): rodam uma vez e devolvem JSON; não enviam nada. */
     internal fun consultar(c: Context, dispositivo: String, acao: MotorFluxo.Acao,
                            aoMudar: (String) -> Unit = {}): String = when(acao.tipo) {

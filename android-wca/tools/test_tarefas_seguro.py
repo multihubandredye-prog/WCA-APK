@@ -84,7 +84,9 @@ class SegurancaTarefasTest(unittest.TestCase):
   for v in ("BOAS_VINDAS, MIDIA","EnumSet.of(TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO)","case MIDIA:"):
    self.assertIn(v,motor)
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in ("FORMATOS_MIDIA=","MIDIA:'Mídias'","const base=['TEXTO','QUALQUER','LINK','MIDIA'","grupoE","Limite de 10 formatos por gatilho."):
+  # A lista do catalogo ganhou BOTAO na frente de QUALQUER; o teste confere a
+  # sequencia a partir de QUALQUER, que continua a mesma.
+  for v in ("FORMATOS_MIDIA=","MIDIA:'Mídias'","'QUALQUER','LINK','MIDIA'","grupoE","Limite de 10 formatos por gatilho."):
    self.assertIn(v,editor)
   self.assertNotIn("QUALQUER','IMAGEM','AUDIO','VIDEO','DOCUMENTO'",editor)
   arm=(ROOT/"java/com/wca/independente/tarefas/ArmazenamentoFluxos.kt").read_text()

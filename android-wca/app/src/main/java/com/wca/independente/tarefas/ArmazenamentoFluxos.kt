@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.UUID
 
 /** Rascunhos e mídias privados. Nunca modifica Tasker, configurações da API ou histórico. */
@@ -161,9 +162,15 @@ object ArmazenamentoFluxos {
                     val conteudo = try { texto(a, "conteudo", 5000, false) }
                         catch (erro: Exception) { throw IllegalArgumentException("Tarefa ${k + 1}: ${erro.message}") }
                     val escolhas = array(a, "opcoes", 20); val lista = ArrayList<String>()
+                    // Botoes: cada opcao e' "tipo|titulo|id|valor" e pode ter campos
+                    // vazios no meio (titulo ainda nao digitado), por isso o limite
+                    // maior e a checagem propria no ramo do tipo.
+                    val ehBotoes = tipoAcao == MotorFluxo.TipoAcao.BOTOES_INTERATIVOS
                     for (n in 0 until escolhas.length()) {
                         require(escolhas.opt(n) is String); val valor = escolhas.getString(n)
-                        require(valor.isNotBlank() && valor.length <= 200); lista.add(valor)
+                        if (ehBotoes) require(valor.length <= 600) { "Botão longo demais." }
+                        else require(valor.isNotBlank() && valor.length <= 200) { "Opção inválida." }
+                        lista.add(valor)
                     }
                     if (tipoAcao in setOf(MotorFluxo.TipoAcao.IMAGEM, MotorFluxo.TipoAcao.AUDIO, MotorFluxo.TipoAcao.VIDEO, MotorFluxo.TipoAcao.DOCUMENTO,
                             MotorFluxo.TipoAcao.STATUS_IMAGEM, MotorFluxo.TipoAcao.STATUS_VIDEO)) {
@@ -372,6 +379,49 @@ object ArmazenamentoFluxos {
                         // sobrecargas do construtor (localizacao x idStatus).
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null,
                             if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR) alvosDoAvatar(paraValidar) else emptyList()))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.BOTOES_INTERATIVOS) {
+                        // Mensagem com botoes (POST /send/buttons): o texto vai em
+                        // `conteudo`, cada botao em `opcoes` no formato
+                        // tipo|titulo|identificador|valor; titulo, rodape e imagem vao
+                        // em campos proprios. A imagem aceita o token da galeria ou
+                        // uma URL http(s), e os destinatarios continuam livres.
+                        require(!paraValidar.has("imagem")) { "Botões não usam tarefa de imagem." }
+                        require(conteudo.isNotBlank() && conteudo.length <= 1024) { "Escreva o texto da mensagem com botões." }
+                        require(lista.size in 1..MotorFluxo.MAX_BOTOES) { "A mensagem aceita de 1 a 3 botões." }
+                        // Cada botao no formato tipo|titulo|identificador|valor; o titulo
+                        // tem 1..20 e os ids de resposta nao podem repetir.
+                        val idsUsados = HashSet<String>()
+                        for (item in lista) {
+                            val partes = item.split("|", limit = 4)
+                            require(partes.size >= 2) { "Botão em formato inválido." }
+                            val tipoBotao = partes[0].trim().lowercase(Locale.ROOT)
+                            val titulo = partes[1].trim()
+                            require(titulo.isNotEmpty() && titulo.length <= MotorFluxo.MAX_TITULO_BOTAO) { "O título do botão deve ter de 1 a 20 caracteres." }
+                            val identificador = partes.getOrNull(2)?.trim().orEmpty()
+                            val valor = partes.getOrNull(3)?.trim().orEmpty()
+                            when (tipoBotao) {
+                                "reply" -> {
+                                    val id = identificador.ifEmpty { titulo }
+                                    require(idsUsados.add(id)) { "Dois botões de resposta com o mesmo identificador." }
+                                }
+                                "cta_url" -> require(valor.matches(Regex("(?i)^https?://\\S{3,}$"))) { "O botão de link precisa de um endereço http(s)." }
+                                "cta_call" -> require(valor.matches(Regex("[0-9]{5,20}"))) { "O botão de telefone usa só dígitos." }
+                                "copy" -> require(valor.isNotEmpty() && valor.length <= 200) { "O botão de copiar precisa do código." }
+                                else -> throw IllegalArgumentException("Tipo de botão inválido: " + tipoBotao)
+                            }
+                        }
+                        val tituloBotoes = texto(a, "tituloBotoes", 60, false)
+                        val rodapeBotoes = texto(a, "rodapeBotoes", 60, false)
+                        val midiaBotoes = if (a.has("midiaBotoes")) {
+                            // Duas formas, escolhidas na tela: token (galeria) ou URL.
+                            val fonte = texto(a, "midiaBotoes", 500, false)
+                            val okToken = fonte.matches(token) && File(midias(c), fonte).isFile
+                            val okUrl = fonte.matches(Regex("(?i)^(https?://)\\S{3,}$"))
+                            require(okToken || okUrl) { "Escolha uma imagem da galeria ou informe um endereço http(s)." }
+                            fonte
+                        } else ""
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
+                            null, 0, null, null, emptyList(), midiaBotoes, tituloBotoes, rodapeBotoes))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.LINK) {
                         // Link: endereco valido em `conteudo`; titulo e descricao do
                         // preview em opcoes[0] e opcoes[1] (podem ficar vazios).
