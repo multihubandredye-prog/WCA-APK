@@ -63,6 +63,15 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
         self.assertIn('if (status == "premium" && expiration.isBefore', corpo)
         self.assertIn('if (status == "expired" && !expiration.isBefore', corpo)
 
+    def test_cartao_so_toca_na_tela_na_thread_principal(self):
+        # Bug 1.0.57: o VERIFICAR PREMIUM chama recebeuPedido de dentro do worker,
+        # e a atualizacao da View fora da thread principal fecha o aplicativo.
+        self.assertIn('Looper.myLooper() != Looper.getMainLooper()', self.cartao)
+        corpo = self.cartao[self.cartao.index('fun recebeuPedido'):]
+        corpo = corpo[:corpo.index('fun cancelamentoConfirmado')]
+        self.assertIn('handler.post', corpo)
+        self.assertNotIn('view.visibility', corpo.split('handler.post')[0])
+
     def test_cartao_nunca_esconde_cobranca_por_erro_de_rede(self):
         corpo = self.cartao[self.cartao.index('private fun aplicar('):]
         corpo = corpo[:corpo.index('fun renovarAgora')]

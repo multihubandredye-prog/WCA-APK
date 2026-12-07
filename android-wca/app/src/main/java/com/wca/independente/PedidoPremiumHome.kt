@@ -59,6 +59,7 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
      */
     fun atualizar(forcar: Boolean = false) {
         if (fechado) return
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) atualizar(forcar) }; return }
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone != numero) { numero = phone; generation++; ultimaConsulta = null; view.visibility = View.GONE; emAndamento = false }
         if (phone.length !in 10..15) return
@@ -69,16 +70,22 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     /** Guarda uma resposta de consulta ja feita para o cartao exibir sem ir a rede. */
     fun recebeuPedido(data: JSONObject) {
         if (fechado) return
-        // O numero pode ter mudado desde a consulta: nao mostra pedido de outro.
-        val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
-        if (numero.isNotBlank() && phone != numero) return
-        numero = phone
-        ultimaConsulta = data
-        atualizar()
+        // Quem chama (VERIFICAR PREMIUM) esta na thread de trabalho: a interface
+        // so pode ser tocada na thread principal, senao o aplicativo fecha.
+        handler.post {
+            if (fechado) return@post
+            // O numero pode ter mudado desde a consulta: nao mostra pedido de outro.
+            val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
+            if (numero.isNotBlank() && phone != numero) return@post
+            numero = phone
+            aplicar(data)
+        }
     }
 
     fun cancelamentoConfirmado() {
-        if (!fechado) { view.visibility = View.GONE; pedidoAtual = null }
+        if (fechado) return
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { cancelamentoConfirmado() }; return }
+        view.visibility = View.GONE; pedidoAtual = null
         // Confirma no servidor que o pedido saiu; o cartao so volta a aparecer se
         // ainda houver algum pedido pendente.
         renovarAgora { }
@@ -86,6 +93,10 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
 
     /** Aplica a resposta recebida (nenhuma requisicao aqui). */
     private fun aplicar(data: JSONObject) {
+        // Rede de seguranca: qualquer View mexida fora da thread principal mata o
+        // aplicativo ("Only the original thread that created a view hierarchy can
+        // touch its views"). Se chegar de outra thread, volta pela thread principal.
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) aplicar(data) }; return }
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone.length !in 10..15) return
         val pending = PremiumOnline.pedidoPendente(data)
