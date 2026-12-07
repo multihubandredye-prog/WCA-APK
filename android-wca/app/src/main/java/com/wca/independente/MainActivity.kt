@@ -761,6 +761,7 @@ class MainActivity : Activity() {
         MenuWca.abrir(this, paused, mapOf(
             "support" to { abrirSuporte() },
             "settings" to { editarConfiguracao() },
+            "console" to { ConsoleApi(this, worker).abrir() },
             "verify" to { confirmarVerificacaoPremium() },
             "review" to { Avaliacoes(this, worker).abrir() },
             "update" to { verificarAtualizacoes(true) },

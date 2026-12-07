@@ -1757,5 +1757,7 @@
   "Vídeo inválido": "Invalid video",
   "WCA está pausado.": "WCA is paused.",
   "Áudio inacessível, vazio ou maior que 20 MB. Use SELECIONAR ÁUDIO.": "Audio inaccessible, empty or larger than 20 MB. Use SELECT AUDIO.",
-  "O WhatsApp não confirmou a nova duração.": "WhatsApp did not confirm the new duration."
+  "O WhatsApp não confirmou a nova duração.": "WhatsApp did not confirm the new duration.",
+  "Console da API": "API console",
+  "Testar pedidos e ver as respostas": "Test requests and see the replies"
 }
