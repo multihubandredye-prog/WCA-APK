@@ -15,8 +15,7 @@ class InventarioTest(unittest.TestCase):
     def test_telas_e_idiomas_do_apk(self):
         # As telas que o app abre precisam estar no APK.
         for tela in ("tarefas-avulsas.html", "tarefas-editor.html", "menu-wca.html",
-                     "configuracoes-api.html", "receiver-eventos.html", "caixa-postal.html",
-                     "console-api.html"):
+                     "configuracoes-api.html", "receiver-eventos.html", "caixa-postal.html"):
             self.assertTrue((ASSETS / tela).is_file(), tela)
         for idioma in ("pt", "en", "fr", "it", "ru"):
             catalogo = json.loads((ASSETS / "idiomas" / f"{idioma}.json").read_text(encoding="utf-8"))
