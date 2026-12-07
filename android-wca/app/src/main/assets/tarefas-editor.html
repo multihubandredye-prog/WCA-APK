@@ -779,7 +779,20 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const bloco=el('sectio
       const campoLida=input(box,tr(window.abaAvulsa?'Identificador da mensagem':'Identificador da mensagem (opcional)'),a.conteudo||'',v=>{a.conteudo=String(v||'').replace(/[^0-9A-Za-z._-]/g,'').slice(0,200)},false);
       vincular(a,'conteudo',campoLida);
       const marca=el('p','','muted');
-      const pintar=()=>{const n=(a.alvos||[]).length;marca.textContent=n?n+' '+tr(n===1?'contato ou grupo escolhido':'contatos ou grupos escolhidos'):tr('Nenhum contato ou grupo escolhido.');marca.hidden=false};
+      // Separa contatos de grupos: "2 contatos ou grupos" nao dizia nada. O JID de
+      // grupo termina em @g.us (inclusive o formato com hifen -1234).
+      const pintar=()=>{
+        const alvos=(a.alvos||[]).filter(Boolean);
+        const grupos=alvos.filter(j=>/@g\.us$/i.test(j)).length;
+        const contatos=alvos.length-grupos;
+        // Rotulo com o total de cada tipo ("Contatos: 5 · Grupos: 2"): evita o
+        // plural quebrado de "contato ou grupo" e vale para os 5 idiomas.
+        const partes=[];
+        if(contatos)partes.push(tr('Contatos')+': '+contatos);
+        if(grupos)partes.push(tr('Grupos')+': '+grupos);
+        marca.textContent=alvos.length?partes.join(' · '):tr('Nenhum contato ou grupo escolhido.');
+        marca.hidden=false
+      };
       const botao=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
         const destino=v=>{a.alvos=v.slice();a.avatarSelecionados=v.slice();botao.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
         if(typeof abrirSeletorDestinos==='function'&&typeof AV!=='undefined'&&AV&&AV.dispositivo){abrirSeletorDestinos((a.alvos||[]).slice(),destino);return}
