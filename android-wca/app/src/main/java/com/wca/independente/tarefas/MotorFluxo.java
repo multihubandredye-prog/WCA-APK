@@ -92,7 +92,11 @@ public final class MotorFluxo {
         public boolean mexeEmConversa() { return tipo==TipoAcao.FIXAR_CONVERSA || tipo==TipoAcao.MENSAGEM_TEMPORARIA; }
         /** Tarefas que agem num grupo que ja existe: foto, nome, modo anuncio e sair. */
         public boolean mexeEmGrupo() { return tipo==TipoAcao.GRUPO_IMAGEM || tipo==TipoAcao.GRUPO_NOME
-            || tipo==TipoAcao.GRUPO_ANUNCIO || tipo==TipoAcao.GRUPO_SAIR; }
+            || tipo==TipoAcao.GRUPO_ANUNCIO || tipo==TipoAcao.GRUPO_SAIR
+            // Restricao e topico tambem mexem num grupo existente. Faltavam aqui: a
+            // acao caia no ramo de ENVIO, o perfil pedia destinatario e a tarefa
+            // nunca rodava (o "noStatus" chegava a mandar para status@broadcast).
+            || tipo==TipoAcao.GRUPO_RESTRICAO || tipo==TipoAcao.GRUPO_TOPICO; }
         /** Grupo alvo: o primeiro alvo que e um JID de grupo (vazio antes do app juntar). */
         public String grupoAlvo() { for (String a : alvos) if (a!=null && a.endsWith("@g.us")) return a; return ""; }
         /** Criar grupo / promover administrador: mexem na conta, nao no status. */
@@ -229,6 +233,9 @@ public final class MotorFluxo {
             } else if (tipo == TipoAcao.GRUPO_ANUNCIO) {
                 // "1" liga (so administradores falam), "0" desliga.
                 if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
+            } else if (tipo == TipoAcao.GRUPO_RESTRICAO) {
+                // 038: "1" bloqueia a edicao, "0" libera.
+                if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha bloquear ou liberar a edição do grupo");
             } else if (tipo == TipoAcao.FIXAR_CONVERSA) {
                 // 047 (pin_conversation): conteudo "1" fixa, "0" desafixa; alvos sao os
                 // contatos/grupos escolhidos na tela.

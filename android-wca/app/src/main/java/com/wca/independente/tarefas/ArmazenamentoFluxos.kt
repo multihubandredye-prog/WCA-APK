@@ -372,6 +372,12 @@ object ArmazenamentoFluxos {
                         // sobrecargas do construtor (localizacao x idStatus).
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null,
                             if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR) alvosDoAvatar(paraValidar) else emptyList()))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.LINK) {
+                        // Link: endereco valido em `conteudo`; titulo e descricao do
+                        // preview em opcoes[0] e opcoes[1] (podem ficar vazios).
+                        require(conteudo.matches(Regex("(?i)^(https?://|www\\.)\\S{3,}$"))) { "Informe um link válido, começando com https://" }
+                        require(lista.size <= 2) { "Link aceita no máximo título e descrição." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "", null, 0, null, null))
                     } else {
                         // Envio de texto: uma tarefa com mensagem vazia salvaria e depois
                         // nao mandaria nada no aparelho. Midia ja' e' barrada pelo token.

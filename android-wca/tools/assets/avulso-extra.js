@@ -1,3 +1,4 @@
+
 /* ===================== ABA DE TAREFAS AVULSAS =====================
    Reaproveita todo o editor (tiles, painéis, mídia, validação) e acrescenta:
    destinatários numa caixa unica (numeros e grupos), conta, intervalo e o disparo. */
@@ -149,7 +150,10 @@ const TIPOS_SEM_DESTINO=['STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','APAGAR_S
   // Conversas escolhidas na PROPRIA tarefa (o cartao tem "Escolher contatos e
   // grupos"). Sem isto a tela pedia a mesma escolha duas vezes -- uma na lista
   // "Quem vai receber" e outra dentro da tarefa, e o envio recusava a lista.
-  'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
+  'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',
+  // Eliminar grupos JA escolhe os grupos dentro do cartao (um por cartao). Sem
+  // isto a aba pedia a mesma coisa duas vezes e o envio recusava a lista do topo.
+  'GRUPO_SAIR',...TIPOS_GRUPO];
 const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 /** A lista de tarefas inteira dispensa destinatario? (status/consulta) */
 function naoUsaDestinos(){
@@ -584,10 +588,18 @@ function paraAcaoAvulsa(a){
   // a lista vai no envio e o Android consulta cada um (contato ou grupo).
   // avatarSelecionados e o campo da tela; alvos e o mesmo dado quando a tarefa veio
   // de um perfil salvo. Sem os dois, o envio da aba perdia a lista escolhida.
-  const escolhidos=a.avatarSelecionados||a.alvos||[];
+  const escolhidos=(a.avatarSelecionados&&a.avatarSelecionados.length?a.avatarSelecionados:a.alvos)||[];
   // Grupo: os participantes/administradores escolhidos viram alvos (sem @) e a
   // opcao ADMIN:<jid> diz quem entra promovido. Gerenciar manda o grupo no alvos[0].
   let alvos=a.tipo==='OBTER_AVATAR'?[...new Set([String(conteudo||''),...escolhidos.map(j=>String(j).replace(/@.*$/,''))])].filter(Boolean):[];
+  // Tarefas que escolhem as conversas dentro do PROPRIO cartao (marcar como lida,
+  // fixar, mensagens temporarias). Os JIDs vao inteiros: o Android compara em
+  // `alvos` e o despachante aceita @s.whatsapp.net, @lid e @g.us.
+  // Sem este ramo o envio chegava sem alvo nenhum: "Escolha ao menos um contato
+  // ou grupo", mesmo com o grupo marcado na tela (print 18:02).
+  if(a.tipo==='MARCAR_LIDA'||a.tipo==='FIXAR_CONVERSA'||a.tipo==='MENSAGEM_TEMPORARIA'){
+    alvos=[...new Set((escolhidos.map(j=>String(j||'').trim()).filter(Boolean)))];
+  }
   let opcoes=a.opcoes||[];
   if(a.tipo==='CRIAR_GRUPO'){
     alvos=(a.participantes||a.alvos||[]).map(paraNumero).filter(Boolean);
