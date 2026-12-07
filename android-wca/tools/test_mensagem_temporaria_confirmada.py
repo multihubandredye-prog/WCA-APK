@@ -64,5 +64,26 @@ class AplicativoConfereARespostaTest(unittest.TestCase):
         self.assertIn('ifBlank { erroApi }', trecho)
 
 
+class NucleoAntigoTest(unittest.TestCase):
+    """Binario 1.3.50 nao devolve timer_seconds: o app nao pode fingir sucesso.
+
+    O usuario testou o mesmo endpoint no Tasker contra um nucleo em que ele
+    funciona. Antes de culpar a requisicao, o app precisa mostrar que o nucleo
+    instalado nao confere nada -- e avisar em vez de dizer "enviado".
+    """
+
+    def test_sucesso_sem_duracao_vira_falha_explicada(self):
+        trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
+        trecho = trecho[:trecho.index("private fun alterarNomeDoPerfil")]
+        self.assertIn("if (segundosNoServidor<0) {", trecho)
+        self.assertIn("O núcleo da API é antigo (não confere o resultado). Reinstale o núcleo da API.", trecho)
+
+    def test_guarda_o_que_foi_pedido_e_o_que_voltou(self):
+        trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
+        trecho = trecho[:trecho.index("private fun alterarNomeDoPerfil")]
+        self.assertIn('put("jid",jid).put("timer_seconds",segundos).put("resposta",r)', trecho)
+        self.assertIn('put("conferencia",conferidos)', trecho)
+
+
 if __name__ == "__main__":
     unittest.main()

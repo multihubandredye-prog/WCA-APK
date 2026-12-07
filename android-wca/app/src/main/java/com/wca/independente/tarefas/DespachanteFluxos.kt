@@ -416,6 +416,7 @@ object DespachanteFluxos {
             "Duração das mensagens temporárias inválida."
         }
         val feito=JSONArray(); var falhas=0; var ultimo=""
+        val conferidos=JSONArray()
         alvos.forEachIndexed { indice, jid ->
             aoMudar("contato|${indice+1}/${alvos.size}|$jid|processando")
             val caminho="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/disappearing"
@@ -427,13 +428,25 @@ object DespachanteFluxos {
                 ApiLocal.requisicao(c,"POST",caminho,dispositivo,
                     JSONObject().put("chat_jid",jid).put("timer_seconds",segundos).toString())
             }.onFailure { erroApi=it.message.orEmpty() }.getOrNull()
+            // Guarda o que foi PEDIDO e o que a API respondeu: se a tarefa "der
+            // certo" e a conversa continuar sem o aviso, este campo diz qual JID o
+            // app usou e o que o servidor respondeu (relato 18:44).
+            if (r != null) conferidos.put(JSONObject()
+                .put("jid",jid).put("timer_seconds",segundos).put("resposta",r))
             if (r?.optString("code")=="SUCCESS") {
                 // A API so' responde SUCCESS depois de conferir o modo efemero no
                 // servidor. Aceitar o "SUCCESS" sem essa conferencia era o que fazia
                 // a tarefa "dar certo" com a conversa ainda sem o aviso de mensagens
                 // temporarias (relato 18:44).
                 val segundosNoServidor=(r.optJSONObject("results") ?: JSONObject()).optInt("timer_seconds",-1)
-                if (segundosNoServidor>=0 && segundosNoServidor.toLong()!=segundos) {
+                if (segundosNoServidor<0) {
+                    // API antiga (binario 1.3.50): ela responde SUCCESS so' porque a
+                    // mensagem foi ENTREGUE ao WhatsApp, sem conferir o modo efemero.
+                    // Nao da' para garantir o resultado, entao a tarefa nao pode
+                    // aparecer como confirmada.
+                    falhas++; ultimo="O núcleo da API é antigo (não confere o resultado). Reinstale o núcleo da API."
+                    aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
+                } else if (segundosNoServidor.toLong()!=segundos) {
                     falhas++; ultimo="O WhatsApp não confirmou a nova duração."
                     aoMudar("contato|${indice+1}/${alvos.size}|$jid|falhou")
                 } else {
@@ -445,7 +458,7 @@ object DespachanteFluxos {
             }
         }
         check(falhas==0) { if(ultimo.isNotBlank()) ultimo else "A API não confirmou a alteração em $falhas de ${alvos.size} conversa(s)." }
-        return JSONObject().put("conversas",feito).put("timer_seconds",segundos).toString()
+        return JSONObject().put("conversas",feito).put("timer_seconds",segundos).put("conferencia",conferidos).toString()
     }
 
     /**

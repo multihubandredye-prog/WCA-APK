@@ -1758,5 +1758,6 @@
   "WCA está pausado.": "WCA is paused.",
   "Áudio inacessível, vazio ou maior que 20 MB. Use SELECIONAR ÁUDIO.": "Audio inaccessible, empty or larger than 20 MB. Use SELECT AUDIO.",
   "O WhatsApp não confirmou a nova duração.": "WhatsApp did not confirm the new duration.",
-  "WhatsApp não ativou as mensagens temporárias neste grupo. Confirme se você é administrador e se o grupo permite a mudança.": "WhatsApp did not turn on temporary messages in this group. Check that you are an administrator and that the group allows the change."
+  "WhatsApp não ativou as mensagens temporárias neste grupo. Confirme se você é administrador e se o grupo permite a mudança.": "WhatsApp did not turn on temporary messages in this group. Check that you are an administrator and that the group allows the change.",
+  "O núcleo da API é antigo (não confere o resultado). Reinstale o núcleo da API.": "The API core is outdated (it does not verify the result). Reinstall the API core."
 }
