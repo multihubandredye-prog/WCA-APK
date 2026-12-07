@@ -81,7 +81,9 @@ class Regras(unittest.TestCase):
 
     def test_anuncio_e_um_ou_zero(self):
         trecho = MOTOR[MOTOR.index("tipo == TipoAcao.GRUPO_ANUNCIO) {"):]
-        trecho = trecho[:700]
+        # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
+        # comentario e as duas tarefas de conversa novas.
+        trecho = trecho[:1400]
         self.assertIn('"1"', trecho)
         self.assertIn('"0"', trecho)
 
@@ -91,7 +93,9 @@ class Regras(unittest.TestCase):
 
     def test_nome_no_limite_da_api(self):
         trecho = MOTOR[MOTOR.index("tipo == TipoAcao.GRUPO_NOME) {"):]
-        trecho = trecho[:700]
+        # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
+        # comentario e as duas tarefas de conversa novas.
+        trecho = trecho[:1400]
         self.assertIn("100", trecho)
 
 
@@ -164,7 +168,9 @@ class Tela(unittest.TestCase):
     def test_grupo_unico_troca_a_escolha(self):
         # editor e aba reescrevem a lista: os dois precisam trocar a escolha.
         trecho = SELETOR[SELETOR.index("check.onchange=()=>{"):]
-        trecho = trecho[:700]
+        # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
+        # comentario e as duas tarefas de conversa novas.
+        trecho = trecho[:1400]
         self.assertIn("s.limite===1", trecho)
         self.assertIn("s.selecionados.clear()", trecho)
 
@@ -274,7 +280,9 @@ class Tela(unittest.TestCase):
     def test_eliminar_nao_usa_destinatarios(self):
         # A lista agora e uma so, no editor; a aba a reaproveita e ela alimenta TIPOS_CONSULTA.
         trecho = EXTRA[EXTRA.index("const TIPOS_SEM_DESTINO"):]
-        trecho = trecho[:700]
+        # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
+        # comentario e as duas tarefas de conversa novas.
+        trecho = trecho[:1400]
         lista = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
         lista = lista[lista.index("const TIPOS_GRUPO=["):][:220]
         for tipo in TIPOS:
@@ -285,7 +293,9 @@ class Tela(unittest.TestCase):
 
     def test_alvos_da_aba_mandam_o_jid_do_grupo(self):
         trecho = EXTRA[EXTRA.index("if(TIPOS_GRUPO.indexOf(a.tipo)>=0)"):]
-        trecho = trecho[:700]
+        # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
+        # comentario e as duas tarefas de conversa novas.
+        trecho = trecho[:1400]
         self.assertIn("@g", trecho)
         self.assertIn(".us", trecho)
         self.assertIn("a.alvos", trecho)

@@ -583,13 +583,16 @@ class MainActivity : Activity() {
         }
         timer.postDelayed(poll, 5000)
     }
+    /**
+     * Fundo das abas. A ativa fica verde-escuro (limao da borda); as demais usam o
+     * dourado escuro que o usuario pediu para enxergar a peca durante o domino.
+     * Antes era #08121c, quase a cor do cartao: a peca sumia e so sobrava a borda.
+     */
+    private val fundoAbaAtiva = 0xff2a2410.toInt()
+    private val fundoAbaComum = 0xff182a1a.toInt()
     private fun fundoAba(ativa: Boolean): GradientDrawable = GradientDrawable().apply {
         cornerRadius = 9f * resources.displayMetrics.density
-        // A aba comum usa o MESMO fundo do botao padrao do tema (botao_wca: #123b43).
-        // Antes era #08121c, quase da cor do cartao: a peca sumia e so sobrava a
-        // borda. Na troca de aba o `background` e' reaplicado e a animacao (escala e
-        // queda) ficava sem preenchimento nenhum visivel -- o print do usuario.
-        setColor(if (ativa) 0xff182a1a.toInt() else 0xff123b43.toInt())
+        setColor(if (ativa) fundoAbaAtiva else fundoAbaComum)
         setStroke((2f * resources.displayMetrics.density).toInt().coerceAtLeast(2), if(ativa) TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()) else if(TemaWca.selecionado(this@MainActivity)=="padrao") 0xff4e8a98.toInt() else TemaWca.paleta(this@MainActivity).borda)
     }
     private fun elementoInterativo(view: View, x: Float, y: Float): Boolean {

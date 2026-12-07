@@ -42,7 +42,8 @@ class StatusSemDestinatario(unittest.TestCase):
     def test_js_nao_pede_destinatario_para_status_nem_apagar(self):
         self.assertIn("const semDestino=TIPOS_SEM_DESTINO", EXTRA)
         # os tipos de conta (nome do perfil / marcar como lida) tambem dispensam destino
-        self.assertIn("'PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO]", EXTRA)
+        self.assertIn("'PERFIL_NOME','MARCAR_LIDA',", EXTRA)
+        self.assertIn("'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO]", EXTRA)
         self.assertIn("if(!soConsulta&&!soNoStatus&&!destinos.length)", EXTRA)
 
     def test_bloqueio_de_apagar_com_outras_tarefas_foi_removido(self):

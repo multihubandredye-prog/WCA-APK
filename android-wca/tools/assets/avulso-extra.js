@@ -145,8 +145,12 @@ function desenharDestinos(box){
 const TIPOS_SEM_DESTINO=['STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','APAGAR_STATUS','APAGAR_STATUS_ID',
   'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',
   // Conta: usam o proprio dispositivo, nao tem conversa de destino.
-  'PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
-const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
+  'PERFIL_NOME','MARCAR_LIDA',
+  // Conversas escolhidas na PROPRIA tarefa (o cartao tem "Escolher contatos e
+  // grupos"). Sem isto a tela pedia a mesma escolha duas vezes -- uma na lista
+  // "Quem vai receber" e outra dentro da tarefa, e o envio recusava a lista.
+  'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
+const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 /** A lista de tarefas inteira dispensa destinatario? (status/consulta) */
 function naoUsaDestinos(){
   const acoes=(atual&&atual.etapas&&atual.etapas[0]&&atual.etapas[0].acoes)||[];
@@ -1537,7 +1541,8 @@ const ROTULO_TIPO={TEXTO:'Texto',IMAGEM:'Imagem',VIDEO:'Vídeo',AUDIO:'Áudio',D
   CRIAR_GRUPO:'Criar grupo',GERENCIAR_ADMIN:'Tornar administradores',
   GRUPO_IMAGEM:'Alterar avatar do grupo',GRUPO_NOME:'Alterar nome do grupo',
   GRUPO_ANUNCIO:'Modo anúncio do grupo',GRUPO_SAIR:'Eliminar grupos',GRUPO_RESTRICAO:'Restrição do grupo',GRUPO_TOPICO:'Tópico do grupo',
-  PERFIL_NOME:'Alterar nome do perfil',MARCAR_LIDA:'Marcar como lida'};
+  PERFIL_NOME:'Alterar nome do perfil',MARCAR_LIDA:'Marcar como lida',
+  FIXAR_CONVERSA:'Fixar conversa',MENSAGEM_TEMPORARIA:'Mensagens temporárias'};
 function resumoTarefa(a){
   const t=a.tarefaTexto||{};
   if(a.tipo==='TEXTO')return (a.conteudo||'').slice(0,60);
