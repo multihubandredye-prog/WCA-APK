@@ -1757,7 +1757,5 @@
   "Vídeo inválido": "Vidéo invalide",
   "WCA está pausado.": "WCA est en pause.",
   "Áudio inacessível, vazio ou maior que 20 MB. Use SELECIONAR ÁUDIO.": "Audio inaccessible, vide ou supérieur à 20 Mo. Utilisez SÉLECTIONNER AUDIO.",
-  "O WhatsApp não confirmou a nova duração.": "WhatsApp n'a pas confirmé la nouvelle durée.",
-  "WhatsApp não ativou as mensagens temporárias neste grupo. Confirme se você é administrador e se o grupo permite a mudança.": "WhatsApp n'a pas activé les messages temporaires dans ce groupe. Vérifiez que vous êtes administrateur et que le groupe autorise le changement.",
-  "O núcleo da API é antigo (não confere o resultado). Reinstale o núcleo da API.": "Le noyau de l'API est ancien (il ne vérifie pas le résultat). Réinstallez le noyau de l'API."
+  "O WhatsApp não confirmou a nova duração.": "WhatsApp n'a pas confirmé la nouvelle durée."
 }

@@ -20,40 +20,36 @@ API = (RAIZ.parent / "api/usecase/chat.go").read_text(encoding="utf-8")
 DESPACHANTE = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/DespachanteFluxos.kt").read_text(encoding="utf-8")
 
 
-class ApiConfirmaNoServidorTest(unittest.TestCase):
-    def test_le_o_estado_do_grupo_depois_de_enviar(self):
+class ApiIntactaTest(unittest.TestCase):
+    """A API em uso funciona como esta' (o usuario confirmou no Tasker e no app).
+
+    A 1.0.76 tentou provar que o problema estava na API; nao estava. Esta trava
+    existe para a alteracao nao voltar: o corpo que a API recebe e' o mesmo que o
+    Tasker manda, e o endpoint nao foi modificado.
+    """
+
+    def test_endpoint_nao_foi_alterado(self):
         trecho = API[API.index("func (service serviceChat) SetDisappearingTimer"):]
         trecho = trecho[:trecho.index("func (service serviceChat) ArchiveChat")]
-        # Enviou e DEPOIS conferiu: as duas coisas no mesmo metodo, nesta ordem.
         self.assertIn("client.SetDisappearingTimer(", trecho)
-        self.assertIn("client.GetGroupInfo(ctx, targetJID)", trecho)
-        self.assertLess(trecho.index("client.SetDisappearingTimer("),
-                        trecho.index("client.GetGroupInfo(ctx, targetJID)"))
-        # A comparacao e' com a duracao pedida, nao com "sem erro".
-        self.assertIn("uint32(info.GroupEphemeral.DisappearingTimer) == request.TimerSeconds", trecho)
-
-    def test_falha_de_confirmacao_nao_responde_sucesso(self):
-        trecho = API[API.index("func (service serviceChat) SetDisappearingTimer"):]
-        trecho = trecho[:trecho.index("func (service serviceChat) ArchiveChat")]
-        self.assertIn("WhatsApp não ativou as mensagens temporárias neste grupo", trecho)
-        self.assertIn("return response, pkgError.InternalServerError", trecho)
-
-    def test_lista_local_so_muda_depois_da_confirmacao(self):
-        trecho = API[API.index("func (service serviceChat) SetDisappearingTimer"):]
-        trecho = trecho[:trecho.index("func (service serviceChat) ArchiveChat")]
-        # A conversa guardada no banco (usada pela lista e pelo resumo) so' recebe o
-        # timer novo quando o servidor confirmou -- senao o app "mentia" para si mesmo.
-        self.assertIn("existingChat.EphemeralExpiration = request.TimerSeconds", trecho)
-        self.assertIn("&& confirmado", trecho)
+        # A releitura do grupo (que a 1.0.76 introduziu) nao deve voltar: ela
+        # transformava um pedido aceito em erro.
+        self.assertNotIn("GetGroupInfo(ctx, targetJID)", trecho)
+        self.assertNotIn("confirmado := false", trecho)
+        # O banco continua sendo atualizado na hora, como sempre foi.
+        self.assertIn("Update local storage immediately for consistency", trecho)
 
 
 class AplicativoConfereARespostaTest(unittest.TestCase):
-    def test_recusa_sucesso_sem_a_duracao_pedida(self):
+    def test_recusa_sucesso_com_duracao_diferente(self):
         trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
         trecho = trecho[:trecho.index("private fun alterarNomeDoPerfil")]
-        self.assertIn("val segundosNoServidor=", trecho)
-        self.assertIn("segundosNoServidor.toLong()!=segundos", trecho)
+        # Quando a API informa a duracao e ela nao e' a pedida, a tarefa falha.
+        self.assertIn("segundosNoServidor>=0 && segundosNoServidor.toLong()!=segundos", trecho)
         self.assertIn("O WhatsApp não confirmou a nova duração.", trecho)
+        # Sem a duracao na resposta vale o SUCCESS (nao exige campo extra).
+        self.assertNotIn("segundosNoServidor<0", trecho)
+        self.assertNotIn("núcleo da API é antigo", trecho)
 
     def test_mostra_o_motivo_da_api(self):
         trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
@@ -62,27 +58,6 @@ class AplicativoConfereARespostaTest(unittest.TestCase):
         self.assertIn("var erroApi=\"\"", trecho)
         self.assertIn(".onFailure { erroApi=it.message.orEmpty() }", trecho)
         self.assertIn('ifBlank { erroApi }', trecho)
-
-
-class NucleoAntigoTest(unittest.TestCase):
-    """Binario 1.3.50 nao devolve timer_seconds: o app nao pode fingir sucesso.
-
-    O usuario testou o mesmo endpoint no Tasker contra um nucleo em que ele
-    funciona. Antes de culpar a requisicao, o app precisa mostrar que o nucleo
-    instalado nao confere nada -- e avisar em vez de dizer "enviado".
-    """
-
-    def test_sucesso_sem_duracao_vira_falha_explicada(self):
-        trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
-        trecho = trecho[:trecho.index("private fun alterarNomeDoPerfil")]
-        self.assertIn("if (segundosNoServidor<0) {", trecho)
-        self.assertIn("O núcleo da API é antigo (não confere o resultado). Reinstale o núcleo da API.", trecho)
-
-    def test_guarda_o_que_foi_pedido_e_o_que_voltou(self):
-        trecho = DESPACHANTE[DESPACHANTE.index("private fun mensagemTemporaria"):]
-        trecho = trecho[:trecho.index("private fun alterarNomeDoPerfil")]
-        self.assertIn('put("jid",jid).put("timer_seconds",segundos).put("resposta",r)', trecho)
-        self.assertIn('put("conferencia",conferidos)', trecho)
 
 
 if __name__ == "__main__":

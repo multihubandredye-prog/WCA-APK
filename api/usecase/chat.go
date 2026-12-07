@@ -13,7 +13,6 @@ import (
 	"github.com/multihubandredye-prog/WCA-APK/api/validations"
 	"github.com/sirupsen/logrus"
 	"go.mau.fi/whatsmeow/appstate"
-	"go.mau.fi/whatsmeow/types"
 )
 
 type serviceChat struct {
@@ -308,39 +307,8 @@ func (service serviceChat) SetDisappearingTimer(ctx context.Context, request dom
 		return response, err
 	}
 
-	// Confere no servidor se o pedido valeu. O SendMessage acima so' CONFIRMA a
-	// entrega (o servidor aceita e responde); quem manda o recado "mensagens
-	// temporarias ativadas" para as outras pessoas do WhatsApp Business e' o modo
-	// efemero da conversa, que vem no estado do servidor. Sem esta conferencia a
-	// API respondia SUCCESS com a conversa ainda sem o modo -- o aplicativo dizia
-	// que deu certo e a tela continuava sem o aviso (relato 18:44).
-	confirmado := false
-	switch targetJID.Server {
-	case types.GroupServer:
-		if info, infoErr := client.GetGroupInfo(ctx, targetJID); infoErr == nil && info != nil {
-			confirmado = uint32(info.GroupEphemeral.DisappearingTimer) == request.TimerSeconds
-			if !confirmado {
-				logrus.WithFields(logrus.Fields{
-					"chat_jid":     request.ChatJID,
-					"pedido":       request.TimerSeconds,
-					"no_servidor":  info.GroupEphemeral.DisappearingTimer,
-					"is_ephemeral": info.GroupEphemeral.IsEphemeral,
-				}).Warn("WhatsApp accepted the disappearing setting but the group did not change")
-				return response, pkgError.InternalServerError("WhatsApp não ativou as mensagens temporárias neste grupo. Confirme se você é administrador e se o grupo permite a mudança.")
-			}
-		}
-		// Sem informacao do grupo (falha de rede momentanea) o pedido ja' foi aceito;
-		// nao transformamos isso em erro de uma acao que pode ter funcionado.
-	default:
-		// Conversa individual: o proprio EPHEMERAL_SETTING e' o recado, e o
-		// whatsmeow so' retorna sem erro quando o envio foi aceito. O modo fica
-		// valido assim que a outra pessoa abrir a conversa.
-		confirmado = true
-	}
-
-	// Update local storage (chat list and the app preview) only after the change
-	// above: before, the local list said "24 h" even when WhatsApp had refused.
-	if existingChat, _ := service.chatStorageRepo.GetChatByDevice(deviceIDFromContext(ctx), request.ChatJID); existingChat != nil && confirmado {
+	// Update local storage immediately for consistency
+	if existingChat, _ := service.chatStorageRepo.GetChatByDevice(deviceIDFromContext(ctx), request.ChatJID); existingChat != nil {
 		existingChat.EphemeralExpiration = request.TimerSeconds
 		_ = service.chatStorageRepo.StoreChat(existingChat)
 	}
