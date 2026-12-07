@@ -101,12 +101,57 @@ object PremiumOnline {
     }
     /** Normalização do pedido mais recente, conforme normalizePremiumPendingData da Central. */
     fun pedidoPendente(data: JSONObject): JSONObject? {
+        // Um pedido que JÁ foi atendido não é pendente, mesmo que o servidor ainda
+        // o devolva na lista: o painel de ativação registra o pagamento e amplia a
+        // validade, mas pode deixar o documento do usuário com o pedido na fila
+        // (era o que acontecia: "Pedido Premium pendente" continuava na tela
+        // depois da aprovação).
+        if (jaAtendido(data)) return null
         val lista = data.optJSONArray("pendingRequests")
         if (lista != null && lista.length() > 0) return lista.optJSONObject(lista.length() - 1)
         val item = data.optJSONObject("pendingRequest")
         if (item != null && item.optString("status") == "pending_activation") return item
         return if (data.optString("status") == "pending_activation") data else null
     }
+
+    /**
+     * True quando o pedido mais recente já foi pago: existe um pagamento criado
+     * DEPOIS do pedido ou com o mesmo plano/valor (o painel grava `fromRequest`).
+     *
+     * É só um filtro de exibição, conservador de propósito: na dúvida (data
+     * ausente ou ilegível) o pedido continua sendo mostrado como pendente, para
+     * o usuário nunca perder de vista uma cobrança em aberto.
+     */
+    fun jaAtendido(data: JSONObject): Boolean {
+        if (data.optString("status").equals("pending_activation", true)) return false
+        val pedido = listaDePedidos(data).lastOrNull() ?: return false
+        val pagamentos = data.optJSONArray("payments") ?: return false
+        val pedidoEm = instante(pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") })
+        val planoPedido = pedido.optString("requestedPlan").trim()
+        val valorPedido = pedido.optString("requestedAmount").trim()
+        for (i in 0 until pagamentos.length()) {
+            val p = pagamentos.optJSONObject(i) ?: continue
+            val pagoEm = instante(p.optString("date"))
+            // >= e nao >: quando o painel ativa no mesmo segundo do pedido (o
+            // caso real tinha 23 s de diferenca, mas o painel pode ser mais rapido).
+            if (pedidoEm > 0L && pagoEm >= pedidoEm) return true
+            // Mesmo instante (o painel grava o pedido e o pagamento no mesmo segundo).
+            val origem = p.optJSONObject("fromRequest")
+            if (origem != null && origem.optString("lastRequestAt") == pedido.optString("lastRequestAt") && pedido.optString("lastRequestAt").isNotBlank()) return true
+            if (planoPedido.isNotBlank() && planoPedido == p.optString("plan").trim() && valorPedido.isNotBlank() && valorPedido == p.optString("amount").trim() && pagoEm > 0L) return true
+        }
+        return false
+    }
+
+    private fun listaDePedidos(data: JSONObject): List<JSONObject> {
+        val lista = data.optJSONArray("pendingRequests")
+        if (lista != null && lista.length() > 0) return (0 until lista.length()).mapNotNull { lista.optJSONObject(it) }
+        val item = data.optJSONObject("pendingRequest")
+        return if (item != null) listOf(item) else emptyList()
+    }
+
+    /** Epoch em ms de uma data ISO-8601; 0 quando não dá para ler. */
+    private fun instante(texto: String): Long = runCatching { java.time.Instant.parse(texto).toEpochMilli() }.getOrDefault(0L)
     fun cancelarPedido(context: Context, telefone: String, requestId: String): JSONObject {
         require(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         return call("/api/premium/cancel-request", JSONObject().put("phone", telefone).put("requestId", requestId))
