@@ -33,6 +33,13 @@ object LeitorFluxos {
             val t=a.getJSONObject("tarefaTexto")
             return TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), t.optString("mensagem",""), false, 0, 0, true)
         }
+        // Tipos sem mensagem que ainda carregam tarefaTexto no rascunho (APAGAR_STATUS
+        // guarda so o statusId; marcar como lida e sair de grupo nao enviam nada):
+        // antes caia tudo em "Campo inválido: conteudo" e o perfil nao salvava.
+        if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR","APAGAR_STATUS","APAGAR_STATUS_ID",
+                "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
+                "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
+                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO")) return null
         require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS"))
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
         require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int)

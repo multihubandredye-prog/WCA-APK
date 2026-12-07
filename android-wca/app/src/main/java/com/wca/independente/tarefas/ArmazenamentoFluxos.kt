@@ -60,9 +60,12 @@ object ArmazenamentoFluxos {
         return pares
     }
     private fun texto(o: JSONObject, key: String, max: Int, obrigatorio: Boolean = true): String {
-        require(o.has(key) && o.opt(key) is String) { "Campo inválido: $key" }
+        // Mensagens diferentes para cada motivo: "Campo inválido: conteudo" sozinho
+        // nao dizia se a chave faltou, veio com outro tipo ou passou do limite.
+        require(o.has(key) && o.opt(key) is String) { "Campo inválido: $key (ausente)" }
         val value = o.getString(key)
-        require(value.length <= max && (!obrigatorio || value.isNotBlank())) { "Campo inválido: $key" }
+        require(value.length <= max) { "Campo inválido: $key (longo demais)" }
+        require(!obrigatorio || value.isNotBlank()) { "Campo inválido: $key (vazio)" }
         return value
     }
     private fun array(o: JSONObject, key: String, max: Int): JSONArray {
@@ -146,8 +149,17 @@ object ArmazenamentoFluxos {
                 if(e.has("posicaoMenu")) require(e.opt("posicaoMenu") is Int && e.getInt("posicaoMenu") in 0..acoesJson.length()) { "Ordem inválida." }
                 val acoes = ArrayList<MotorFluxo.Acao>(); val opcoes = ArrayList<MotorFluxo.Opcao>()
                 for (k in 0 until acoesJson.length()) {
-                    val a = acoesJson.getJSONObject(k); val tipoAcao = MotorFluxo.TipoAcao.valueOf(texto(a, "tipo", 20))
-                    val conteudo = texto(a, "conteudo", 5000)
+                    val a = acoesJson.getJSONObject(k)
+                    // Dizer QUAL tarefa do perfil falhou: o aviso so mostrava o nome do
+                    // campo, sem indicar em qual tarefa do caminho ele estava.
+                    val tipoAcao = try { MotorFluxo.TipoAcao.valueOf(texto(a, "tipo", 20)) }
+                        catch (erro: Exception) { throw IllegalArgumentException("Tarefa ${k + 1}: ${erro.message}") }
+                    // "conteudo" e' opcional na leitura: varios tipos (marcar como lida,
+                    // sair de grupos, status) usam a chave VAZIA de proposito, e cada tipo
+                    // decide abaixo se aceita vazio. Exigir aqui recusava perfis validos
+                    // com "Campo inválido: conteudo" antes de chegar na regra do tipo.
+                    val conteudo = try { texto(a, "conteudo", 5000, false) }
+                        catch (erro: Exception) { throw IllegalArgumentException("Tarefa ${k + 1}: ${erro.message}") }
                     val escolhas = array(a, "opcoes", 20); val lista = ArrayList<String>()
                     for (n in 0 until escolhas.length()) {
                         require(escolhas.opt(n) is String); val valor = escolhas.getString(n)
@@ -346,6 +358,10 @@ object ArmazenamentoFluxos {
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null,
                             if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR) alvosDoAvatar(paraValidar) else emptyList()))
                     } else {
+                        // Envio de texto: uma tarefa com mensagem vazia salvaria e depois
+                        // nao mandaria nada no aparelho. Midia ja' e' barrada pelo token.
+                        if (tipoAcao == MotorFluxo.TipoAcao.TEXTO || tipoAcao == MotorFluxo.TipoAcao.STATUS_TEXTO)
+                            require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "", LeitorFluxos.lerImagem(paraValidar), encerramento as Int, localizacao))
                     }
                 }

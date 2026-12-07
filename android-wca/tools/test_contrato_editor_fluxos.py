@@ -45,6 +45,34 @@ class ContratoEditorFluxosTest(unittest.TestCase):
             texto = (TAREFAS / arquivo).read_text(encoding='utf-8')
             self.assertNotIn('MotorFluxo.TarefaTexto', texto, f'{arquivo} usa TarefaTexto qualificado')
 
+
+    def test_marcar_como_lida_vai_completa_para_o_android(self):
+        """O rascunho de "marcar como lida" precisa ter tudo o que o Android exige.
+
+        O relato de 07/12/2026 (prints 15:32) mostrou "Campo inválido: conteudo"
+        ao salvar o perfil. O Android exigia a chave `conteudo` em TODA tarefa, mas
+        no editor ela é opcional em "marcar como lida" (vazio = mensagem recebida).
+        """
+        # 1) a tarefa nasce com as chaves que o Android lê
+        self.assertIn("const tarefa={tipo:TIPOS_DE_TAREFA.includes(tipo)?tipo:'TEXTO',conteudo:'',alvos:[],opcoes:[]", self.html)
+        # 2) o painel garante o tipo texto mesmo em rascunho antigo
+        self.assertIn("if(typeof a.conteudo!=='string')a.conteudo='';", self.html)
+        # 3) a validação da tela nunca quebra com campo ausente
+        self.assertIn("if(!String(a.conteudo||'').trim()", self.html)
+        self.assertNotIn("if(!a.conteudo.trim()", self.html)
+        # 4) o Android aceita a chave ausente e cada tipo decide (o texto é cobrado no ramo de texto)
+        trecho = self.armazenamento[self.armazenamento.index('val tipoAcao = try'):]
+        self.assertIn('texto(a, "conteudo", 5000, false)', trecho)
+        self.assertIn('require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', self.armazenamento)
+        # 5) lerTarefaTexto não pode recusar tipos que não enviam mensagem
+        self.assertIn('if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR"', self.leitor)
+        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO")) return null', self.leitor)
+
+    def test_marcar_como_lida_sem_mensagem_de_origem_exige_id(self):
+        """Perfil por horário/faixa não tem mensagem recebida para marcar como lida."""
+        self.assertIn("const semMensagem=window.abaAvulsa||f.tipoGatilho==='HORARIO'||f.horarioAtivo||ivFaixaOk(f.intervaloFaixaMin);", self.html)
+        self.assertIn("if(semMensagem&&!String(a.conteudo||'').trim())erroCampo('Informe o identificador da mensagem.'", self.html)
+
     def test_localizacao_do_editor_casa_com_a_validacao(self):
         # Campos gravados pelo painel de localização.
         self.assertIn("localizacao={atual:true,latitude:'',longitude:''}", self.html)
