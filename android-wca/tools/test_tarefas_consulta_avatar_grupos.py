@@ -187,7 +187,7 @@ class Interface(unittest.TestCase):
 
     def test_aba_avulsa_sem_destinatario_para_consulta(self):
         self.assertIn("const consulta=TIPOS_CONSULTA", EXTRA)
-        self.assertIn("const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',...TIPOS_GRUPO]", EXTRA)
+        self.assertIn("const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO]", EXTRA)
 
 
 class Permissoes(unittest.TestCase):

@@ -24,7 +24,9 @@ public final class ExecucaoTarefas {
         /** Grupo existente: foto, nome, modo anuncio e sair do grupo (eliminar). */
         GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
         /** 038 e 039: bloqueio de edicao e topico (descricao) do grupo. */
-        GRUPO_RESTRICAO, GRUPO_TOPICO }
+        GRUPO_RESTRICAO, GRUPO_TOPICO,
+        /** Conta: nome exibido no WhatsApp e marcar mensagem como lida. */
+        PERFIL_NOME, MARCAR_LIDA }
 
     /** Limite de contatos/grupos numa consulta de avatar (a lista da aba aceita 100). */
     public static final int MAX_ALVOS_AVATAR = 100;
@@ -241,6 +243,19 @@ public final class ExecucaoTarefas {
                     if (this.opcoes.size() > 1) throw new IllegalArgumentException("Opções demais para eliminar grupos");
                     if (!this.opcoes.isEmpty() && !this.opcoes.get(0).equals("APAGAR_HISTORICO")) throw new IllegalArgumentException("Opção de eliminar grupo inválida");
                     break;
+                case PERFIL_NOME:
+                    // Nome exibido no WhatsApp: usa a conta do proprio dispositivo.
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 139) throw new IllegalArgumentException("Informe o novo nome do perfil");
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("Nome do perfil sem opções");
+                    if (!this.alvos.isEmpty()) throw new IllegalArgumentException("Nome do perfil sem alvos");
+                    break;
+                case MARCAR_LIDA:
+                    // O identificador e opcional: vazio usa a mensagem que acionou o perfil.
+                    // Os alvos podem chegar depois (o app junta as listas antes de chamar).
+                    if (!this.conteudo.isEmpty() && !this.conteudo.matches("[0-9A-Za-z._-]{3,200}")) throw new IllegalArgumentException("Identificador da mensagem inválido");
+                    if (this.alvos.size() > MAX_ALVOS_AVATAR) throw new IllegalArgumentException("Contatos demais para marcar como lida");
+                    for (String alvo : this.alvos) requireJid(alvo);
+                    break;
                 default: throw new IllegalArgumentException("Tipo não suportado");
             }
             // Só estes tipos usam destinatários; os demais agem sobre algo já existente.
@@ -269,6 +284,7 @@ public final class ExecucaoTarefas {
         /** Consultas e acoes na agenda nao tem destinatario. */
         public boolean usaDestinatarios() {
             return tipo != Tipo.APAGAR && tipo != Tipo.APAGAR_STATUS && tipo != Tipo.APAGAR_STATUS_ID
+                && tipo != Tipo.PERFIL_NOME && tipo != Tipo.MARCAR_LIDA
                 && !consulta() && !publicaStatus();
         }
 
@@ -277,10 +293,17 @@ public final class ExecucaoTarefas {
             return tipo == Tipo.STATUS_TEXTO || tipo == Tipo.STATUS_IMAGEM || tipo == Tipo.STATUS_VIDEO;
         }
 
+        /**
+         * Tarefa de conta: roda uma vez, sem destinatario e com o numero do proprio
+         * dispositivo (alterar o nome do perfil, marcar mensagem como lida).
+         */
+        public boolean tarefaDaConta() { return tipo == Tipo.PERFIL_NOME || tipo == Tipo.MARCAR_LIDA; }
+
         /** Publica ou apaga status: mexe no status do proprio numero, nao numa conversa. */
         /** Consulta ou acao na agenda: roda uma vez, sem destinatario e sem envio. */
         public boolean consulta() {
-            return tipo == Tipo.OBTER_AVATAR || tipo == Tipo.ADICIONAR_AVATAR_AGENDA
+            return tipo == Tipo.PERFIL_NOME || tipo == Tipo.MARCAR_LIDA
+                || tipo == Tipo.OBTER_AVATAR || tipo == Tipo.ADICIONAR_AVATAR_AGENDA
                 || tipo == Tipo.REMOVER_AVATAR_AGENDA || tipo == Tipo.CRIAR_GRUPO || tipo == Tipo.GERENCIAR_ADMIN
                 || mexeEmGrupo();
         }
@@ -296,7 +319,7 @@ public final class ExecucaoTarefas {
         public boolean noStatus() {
             // Grupo nao publica nada no status: a consulta dele e na conta, nao no broadcast.
             return publicaStatus() || tipo == Tipo.APAGAR_STATUS || tipo == Tipo.APAGAR_STATUS_ID
-                || (consulta() && !grupo());
+                || (consulta() && !grupo() && !tarefaDaConta());
         }
     }
 
@@ -310,6 +333,8 @@ public final class ExecucaoTarefas {
         return t == Tipo.STATUS_TEXTO || t == Tipo.STATUS_IMAGEM || t == Tipo.STATUS_VIDEO
             || t == Tipo.APAGAR_STATUS || t == Tipo.APAGAR_STATUS_ID
             || t == Tipo.OBTER_AVATAR || t == Tipo.ADICIONAR_AVATAR_AGENDA || t == Tipo.REMOVER_AVATAR_AGENDA
+            // Conta: nome do perfil e marcar como lida nao vao para uma conversa.
+            || t == Tipo.PERFIL_NOME || t == Tipo.MARCAR_LIDA
             // Grupo cria/promove na conta: nao passa pela lista de destinatarios nem conta
             // na pausa entre envios.
             || t == Tipo.CRIAR_GRUPO || t == Tipo.GERENCIAR_ADMIN

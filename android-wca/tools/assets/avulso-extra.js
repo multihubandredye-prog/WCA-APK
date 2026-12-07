@@ -143,8 +143,10 @@ function desenharDestinos(box){
 // TIPOS_GRUPO vem do editor (lista unica, logo acima); o gerador falha se ela
 // nao estiver la. Duplicar aqui deixava a aba com dois arrays diferentes.
 const TIPOS_SEM_DESTINO=['STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','APAGAR_STATUS','APAGAR_STATUS_ID',
-  'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',...TIPOS_GRUPO];
-const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',...TIPOS_GRUPO];
+  'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',
+  // Conta: usam o proprio dispositivo, nao tem conversa de destino.
+  'PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
+const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO];
 /** A lista de tarefas inteira dispensa destinatario? (status/consulta) */
 function naoUsaDestinos(){
   const acoes=(atual&&atual.etapas&&atual.etapas[0]&&atual.etapas[0].acoes)||[];
@@ -1534,7 +1536,8 @@ const ROTULO_TIPO={TEXTO:'Texto',IMAGEM:'Imagem',VIDEO:'Vídeo',AUDIO:'Áudio',D
   ADICIONAR_AVATAR_AGENDA:'Atualizar fotos da agenda',REMOVER_AVATAR_AGENDA:'Remover fotos da agenda',
   CRIAR_GRUPO:'Criar grupo',GERENCIAR_ADMIN:'Tornar administradores',
   GRUPO_IMAGEM:'Alterar avatar do grupo',GRUPO_NOME:'Alterar nome do grupo',
-  GRUPO_ANUNCIO:'Modo anúncio do grupo',GRUPO_SAIR:'Eliminar grupos',GRUPO_RESTRICAO:'Restrição do grupo',GRUPO_TOPICO:'Tópico do grupo'};
+  GRUPO_ANUNCIO:'Modo anúncio do grupo',GRUPO_SAIR:'Eliminar grupos',GRUPO_RESTRICAO:'Restrição do grupo',GRUPO_TOPICO:'Tópico do grupo',
+  PERFIL_NOME:'Alterar nome do perfil',MARCAR_LIDA:'Marcar como lida'};
 function resumoTarefa(a){
   const t=a.tarefaTexto||{};
   if(a.tipo==='TEXTO')return (a.conteudo||'').slice(0,60);
@@ -1560,6 +1563,10 @@ function resumoTarefa(a){
     return quantos?quantos+' '+tr(quantos===1?'contato ou grupo':'contatos ou grupos'):tr('Escolha o número ou os contatos');}
   if(a.tipo==='ADICIONAR_AVATAR_AGENDA')return tr(a.conteudo==='SO_SEM_FOTO'?'Só os contatos sem foto':'Todos os contatos');
   if(a.tipo==='REMOVER_AVATAR_AGENDA')return tr('Apaga as fotos da agenda');
+  if(a.tipo==='PERFIL_NOME')return (a.conteudo||'').slice(0,60)||tr('Nome do perfil');
+  if(a.tipo==='MARCAR_LIDA'){
+    const n=(a.alvos||a.avatarSelecionados||[]).length;
+    return (a.conteudo||tr('A mensagem recebida'))+' · '+(n?n+' '+tr(n===1?'contato ou grupo':'contatos ou grupos'):tr('Escolha os contatos ou grupos'));}
   if(a.tipo==='CRIAR_GRUPO'){
     const n=(a.participantes||a.alvos||[]).length,adm=(a.admins||[]).length;
     return (a.conteudo||tr('Sem nome'))+' · '+n+' '+tr(n===1?'participante':'participantes')+(adm?' · '+adm+' ADM':'');}

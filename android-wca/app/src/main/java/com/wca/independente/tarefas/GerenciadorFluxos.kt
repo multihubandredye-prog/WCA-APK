@@ -139,6 +139,13 @@ object GerenciadorFluxos {
                         require(idStatusResposta.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Status respondido indisponível." }
                         MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,idStatusResposta,null,0,null,acao.idStatus)
                     }
+                    acao.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA && acao.conteudo.isBlank() -> {
+                        // Sem identificador na tarefa, vale a mensagem que acionou o perfil.
+                        // O ID vai em `conteudo` (o construtor com respostaId exigiria
+                        // citação e recusaria a acao). Sem evento, o erro e' explicito.
+                        require(e.id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Esta tarefa precisa da mensagem recebida que acionou o perfil para saber o que marcar como lido. Informe o identificador na tarefa." }
+                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",null,0,null,null,acao.alvos)
+                    }
                     acao.tarefaTexto?.citarMensagem==true -> {
                         require(e.id.isNotBlank() && e.id.length<=200 && destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
                         MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,e.id)
@@ -154,7 +161,9 @@ object GerenciadorFluxos {
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado
                         // fica no diagnostico, sem reserva de envio e sem marcar mensagem.
                         fase="ENVIO"
-                        transporte.consultar(c,config.dispositivo,enviada);ultimaAcao=SystemClock.elapsedRealtime()
+                        // Consulta nao envia nada: uma falha aqui (ex.: tarefa sem a mensagem
+                        // de origem) fica registrada, mas nao bloqueia o perfil.
+                        runCatching { transporte.consultar(c,config.dispositivo,enviada) };ultimaAcao=SystemClock.elapsedRealtime()
                     } else if (enviada.tipo==MotorFluxo.TipoAcao.APAGAR || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"

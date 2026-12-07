@@ -57,6 +57,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.GRUPO_SAIR -> MotorFluxo.TipoAcao.GRUPO_SAIR
             ExecucaoTarefas.Tipo.GRUPO_RESTRICAO -> MotorFluxo.TipoAcao.GRUPO_RESTRICAO
             ExecucaoTarefas.Tipo.GRUPO_TOPICO -> MotorFluxo.TipoAcao.GRUPO_TOPICO
+            ExecucaoTarefas.Tipo.PERFIL_NOME -> MotorFluxo.TipoAcao.PERFIL_NOME
+            ExecucaoTarefas.Tipo.MARCAR_LIDA -> MotorFluxo.TipoAcao.MARCAR_LIDA
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
@@ -164,8 +166,10 @@ object ExecutorAvulso {
             // Grupo que ja existe (foto/nome/anuncio/sair) tambem e UMA chamada por
             // tarefa: em GRUPO_SAIR a lista de grupos roda de uma vez, com uma linha
             // por grupo emitida pelo Despachante.
+            // Nome do perfil e marcar como lida tambem sao UMA chamada por tarefa: nao
+            // tem conversa (o alvo e o dispositivo) e os alvos vao dentro da propria acao.
             if (acao.tipo==ExecucaoTarefas.Tipo.CRIAR_GRUPO || acao.tipo==ExecucaoTarefas.Tipo.GERENCIAR_ADMIN
-                || acao.mexeEmGrupo()) {
+                || acao.mexeEmGrupo() || acao.tarefaDaConta()) {
                 runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar) }
                     .onSuccess { partes.put(JSONObject().put(acao.tipo.name, it)) }
                     .onFailure { falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${it.message ?: "falhou"}") }
@@ -246,10 +250,14 @@ object ExecutorAvulso {
         val efetiva = if (acao.tipo==ExecucaoTarefas.Tipo.APAGAR && acao.conteudo!="ID")
             throw IllegalArgumentException("Este alvo precisa de um perfil: a mensagem do evento ou a última enviada não existem em tarefa avulsa.")
         else acao
-        // Avatar/agenda: le a API e devolve o JSON na hora, sem chat e sem envio.
+        // Avatar/agenda/conta: le a API e devolve o JSON na hora, sem chat e sem envio.
         if (acao.consulta()) {
             aoMudar("enviando")
-            val json=DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar)
+            // Tarefa de conta nao tem conversa: o chat e o proprio numero conectado.
+            // A acao leva os alvos escolhidos (marcar como lida age em cada um deles).
+            val contaNumero = conta.substringBefore('@').substringBefore(':')
+            val json=DespachanteFluxos.consultar(c, dispositivo,
+                paraMotor(acao, if (acao.tarefaDaConta()) contaNumero else ""), aoMudar)
             if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
             return json
         }

@@ -17,7 +17,9 @@ public final class MotorFluxo {
                            /** Grupo existente: foto, nome, modo anuncio e sair (eliminar). */
                            GRUPO_IMAGEM, GRUPO_NOME, GRUPO_ANUNCIO, GRUPO_SAIR,
                            /** Configurações do grupo: bloquear edição e definir o tópico. */
-                           GRUPO_RESTRICAO, GRUPO_TOPICO }
+                           GRUPO_RESTRICAO, GRUPO_TOPICO,
+                           /** Conta: nome exibido no WhatsApp e conversas marcadas como lidas. */
+                           PERFIL_NOME, MARCAR_LIDA }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -69,10 +71,14 @@ public final class MotorFluxo {
         public String idExclusao() { return tarefaTexto==null ? "" : tarefaTexto.mensagem; }
         /** Publicar status: sobe para o status do proprio numero, sem destinatarios. */
         public boolean publicaStatus() { return tipo==TipoAcao.STATUS_TEXTO || tipo==TipoAcao.STATUS_IMAGEM || tipo==TipoAcao.STATUS_VIDEO; }
+        /** Leitura: age em contatos/grupos escolhidos, sem enviar mensagem. */
+        public boolean marcaLida() { return tipo==TipoAcao.MARCAR_LIDA; }
+        /** Nome do perfil: mexe na conta, sem chat e sem destinatario. */
+        public boolean nomeDoPerfil() { return tipo==TipoAcao.PERFIL_NOME; }
         /** Consulta, acao na agenda ou grupo: sem destinatario, sem chat e sem mensagem. */
         public boolean consulta() { return tipo==TipoAcao.OBTER_AVATAR || tipo==TipoAcao.ADICIONAR_AVATAR_AGENDA
             || tipo==TipoAcao.REMOVER_AVATAR_AGENDA || tipo==TipoAcao.CRIAR_GRUPO || tipo==TipoAcao.GERENCIAR_ADMIN
-            || mexeEmGrupo(); }
+            || mexeEmGrupo() || marcaLida() || nomeDoPerfil(); }
         /** Tarefas que agem num grupo que ja existe: foto, nome, modo anuncio e sair. */
         public boolean mexeEmGrupo() { return tipo==TipoAcao.GRUPO_IMAGEM || tipo==TipoAcao.GRUPO_NOME
             || tipo==TipoAcao.GRUPO_ANUNCIO || tipo==TipoAcao.GRUPO_SAIR; }

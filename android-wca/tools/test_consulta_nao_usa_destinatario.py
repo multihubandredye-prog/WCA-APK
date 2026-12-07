@@ -70,7 +70,7 @@ class AbaNaoPedeDestinatario(unittest.TestCase):
         extra = (RAIZ / "tools/assets/avulso-extra.js").read_text(encoding="utf-8")
         self.assertIn("function naoUsaDestinos()", extra)
         self.assertIn("if(naoUsaDestinos())return;", extra)
-        self.assertIn("'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN',...TIPOS_GRUPO]", extra)
+        self.assertIn("'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',...TIPOS_GRUPO]", extra)
 
     def test_foto_do_avatar_abre_na_tela_e_pode_ser_salva(self):
         extra = (RAIZ / "tools/assets/avulso-extra.js").read_text(encoding="utf-8")

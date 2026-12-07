@@ -219,7 +219,24 @@ object ArmazenamentoFluxos {
                         if (conteudo == "ID") require(tarefaApagar.mensagem.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe o identificador da mensagem." }
                         else require(tarefaApagar.mensagem.isEmpty()) { "Alvo sem identificador." }
                     }
-                    if (tipoAcao == MotorFluxo.TipoAcao.RESPONDER_STATUS) {
+                    if (tipoAcao == MotorFluxo.TipoAcao.PERFIL_NOME) {
+                        // Nome exibido no WhatsApp: usa o numero da propria conta, sem
+                        // pedir dispositivo. O limite e' o mesmo do campo push_name.
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Nome do perfil não usa tarefa de envio." }
+                        require(conteudo.isNotBlank() && conteudo.length <= 139) { "Informe o novo nome do perfil." }
+                        require(lista.isEmpty()) { "Nome do perfil não usa opções." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, ""))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.MARCAR_LIDA) {
+                        // Contatos/grupos escolhidos ficam em "alvos"; o identificador e'
+                        // opcional (vazio = usa a mensagem que acionou o perfil).
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Marcar como lida não usa tarefa de envio." }
+                        val alvos=alvosDoAvatar(paraValidar)
+                        require(alvos.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+                        require(alvos.size <= 100) { "Escolha menos contatos ou grupos." }
+                        require(alvos.all { it.matches(Regex("[0-9]{5,20}(@(s\\.whatsapp\\.net|lid))?|[0-9]{5,20}(-[0-9]{1,20})?@g\\.us")) }) { "Contato ou grupo inválido." }
+                        if (conteudo.isNotBlank()) require(conteudo.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe um identificador de mensagem válido." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.RESPONDER_STATUS) {
                         // Responder status: texto normal, sem citar mensagem; o identificador do
                         // status respondido e obrigatorio e vai no campo statusId do rascunho.
                         require(conteudo.isNotBlank()) { "Resposta vazia." }

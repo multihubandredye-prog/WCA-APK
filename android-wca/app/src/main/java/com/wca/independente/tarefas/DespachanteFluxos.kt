@@ -186,6 +186,8 @@ object DespachanteFluxos {
         MotorFluxo.TipoAcao.GRUPO_SAIR -> sairDeGrupos(c, dispositivo, acao.alvos, aoMudar)
         MotorFluxo.TipoAcao.GRUPO_RESTRICAO -> bloquearEdicao(c, dispositivo, acao.grupoAlvo(), acao.conteudo=="1", aoMudar)
         MotorFluxo.TipoAcao.GRUPO_TOPICO -> alterarTopico(c, dispositivo, acao.grupoAlvo(), acao.conteudo, aoMudar)
+        MotorFluxo.TipoAcao.PERFIL_NOME -> alterarNomeDoPerfil(c, dispositivo, acao.conteudo, aoMudar)
+        MotorFluxo.TipoAcao.MARCAR_LIDA -> marcarComoLida(c, dispositivo, acao, aoMudar)
         else -> error("Esta tarefa não é uma consulta.")
     }
     fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao): String {
@@ -363,6 +365,64 @@ object DespachanteFluxos {
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do grupo." } }
         aoMudar("contato|1/1|$grupo|ok")
         return JSONObject().put("grupo",grupo).put("nome",novo).toString()
+    }
+
+    /**
+     * Nome exibido no WhatsApp (POST /user/pushname).
+     *
+     * O numero vem do proprio dispositivo da tarefa -- e' a conta conectada, nao um
+     * destinatario. Mesmo contrato da tarefa do Tasker: {"push_name": "..."}.
+     */
+    private fun alterarNomeDoPerfil(c: Context, dispositivo: String, nome: String,
+                                    aoMudar: (String) -> Unit): String {
+        require(nome.isNotBlank() && nome.length <= 139) { "Informe o novo nome do perfil." }
+        aoMudar("contato|1/1|perfil|processando")
+        val resposta=ApiLocal.requisicao(c,"POST","/user/pushname",dispositivo,
+            JSONObject().put("push_name",nome).toString())
+        require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do perfil." } }
+        aoMudar("contato|1/1|perfil|ok")
+        return JSONObject().put("perfil",nome).toString()
+    }
+
+    /**
+     * Marca como lida a mensagem em cada contato/grupo escolhido.
+     *
+     * A API so aceita um identificador por chamada (POST /message/{id}/read), entao
+     * a tarefa repete a chamada para cada alvo. O identificador vem do campo opcional
+     * da tarefa; quando ele esta vazio, usa a mensagem que acionou o perfil.
+     */
+    private fun marcarComoLida(c: Context, dispositivo: String, acao: MotorFluxo.Acao,
+                               aoMudar: (String) -> Unit): String {
+        val alvos=acao.alvos.filter { it.isNotBlank() }
+        require(alvos.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val id=acao.conteudo.ifBlank { acao.respostaId }
+        // Sem identificador e sem mensagem de origem (tarefa avulsa, por exemplo) a
+        // falha diz o que falta, em vez de recorrer a um "indisponível" generico.
+        require(id.isNotBlank()) { "Informe o identificador da mensagem: esta tarefa não tem uma mensagem recebida de origem." }
+        require(id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Identificador da mensagem inválido." }
+        // Contato so com digitos: a tela manda o JID inteiro, mas um perfil antigo
+        // pode ter guardado so o numero (o editor aceita os dois).
+        fun jid(v: String) = if (v.matches(Regex("[0-9]{5,20}"))) "$v@s.whatsapp.net" else v
+        val feito=org.json.JSONArray(); var falhas=0; var ultimo=""
+        alvos.forEachIndexed { indice, alvoBruto ->
+            val alvo=jid(alvoBruto)
+            aoMudar("contato|${indice+1}/${alvos.size}|$alvo|processando")
+            val caminho="/message/"+java.net.URLEncoder.encode(id,"UTF-8")+"/read"
+            val r: JSONObject? = runCatching {
+                ApiLocal.requisicao(c,"POST",caminho,dispositivo,JSONObject().put("phone",alvo).toString())
+            }.getOrNull()
+            if (r!=null && r.optString("code")=="SUCCESS") {
+                feito.put(alvo); aoMudar("contato|${indice+1}/${alvos.size}|$alvo|ok")
+            } else {
+                falhas++; ultimo=(r?.optString("message").orEmpty()).ifBlank { "A API não marcou como lida." }
+                aoMudar("contato|${indice+1}/${alvos.size}|$alvo|falhou")
+            }
+        }
+        // Se nenhum alvo foi marcado, o erro sobe com o motivo real da API. Se parte
+        // falhou, a tarefa tambem falha, mas o texto diz quantos ficaram de fora.
+        require(feito.length()>0) { ultimo.ifBlank { "A API não marcou como lida." } }
+        if (falhas>0) error("$falhas de ${alvos.size} contatos/grupos não foram marcados: $ultimo")
+        return JSONObject().put("mensagem",id).put("alvos",feito).toString()
     }
 
     /** Modo anúncio: POST /group/announce com announce=true (ligar) ou false (desligar). */
