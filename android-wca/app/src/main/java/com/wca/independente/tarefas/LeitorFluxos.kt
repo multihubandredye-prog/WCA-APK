@@ -9,14 +9,28 @@ import java.security.MessageDigest
 object LeitorFluxos {
     data class Config(val fluxo: MotorFluxo.Fluxo, val dispositivo: String, val revisao: String,
                       val horarioAtivo: Boolean, val inicio: String, val fim: String, val dias: Set<Int>, val origens: Set<String>, val horasInatividade: Int = 24, val intervaloFaixaMin: Int = 0) {
+        /**
+         * Tarefas que a execucao automatica do perfil sabe rodar.
+         *
+         * O nome ficou de quando so' existia texto. Hoje ele governa QUALQUER acao
+         * do caminho: uma tarefa fora desta lista (marcar como lida, por exemplo)
+         * fazia o perfil inteiro ser ignorado -- sem aviso nenhum na tela.
+         * PERFIL_NOME e MARCAR_LIDA ja' tem ramo proprio em Acao e em
+         * GerenciadorFluxos/DespachanteFluxos.
+         */
         fun textoSomente(): Boolean {
-            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
+            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.PERFIL_NOME || it.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
             if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO) return acoesOk
             if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.tipo in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS) } && acoesOk
             return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS) && acoesOk
         }
         fun origemPermite(e: MotorFluxo.Evento): Boolean = FiltroOrigens.permite(origens,e.conversa)
         fun horarioPermite(instante: Long): Boolean = !horarioAtivo || JanelaHorario.permite(instante,java.time.ZoneId.systemDefault(),inicio,fim,dias)
+    }
+    /** Contatos/grupos escolhidos na tarefa (marcar como lida, grupos, avatar). */
+    private fun lerAlvos(a: JSONObject): List<String> {
+        val arr=a.optJSONArray("alvos") ?: return emptyList()
+        return (0 until arr.length()).map { require(arr.opt(it) is String); arr.getString(it) }
     }
     private fun canonical(v: Any?): String = when (v) {
         is JSONObject -> v.keys().asSequence().toList().sorted().joinToString(",", "{", "}") { JSONObject.quote(it)+":"+canonical(v.get(it)) }
@@ -83,11 +97,16 @@ object LeitorFluxos {
                         for(z in 0 until imagens.length()) {
                             val item=imagens.getJSONObject(z);val copia=JSONObject(a.toString());copia.put("conteudo",item.getString("token"));copia.getJSONObject(chaveMidia).put("legenda",if(im.optBoolean("usarLegendaComum",false)) im.getString("legendaComum") else item.getString("legenda"))
                             val opts=copia.getJSONArray("opcoes")
-                            acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia)))
+                            acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia)))
                         }
                     } else {
                         val copia=if(im?.optBoolean("usarLegendaComum",false)==true) JSONObject(a.toString()).also { it.getJSONObject(chaveMidia).put("legenda",im.getString("legendaComum")) } else a
-                        val opts=copia.getJSONArray("opcoes");acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia)))
+                        val opts=copia.getJSONArray("opcoes")
+                        // `conteudo` pode faltar (opcional em marcar como lida) e os
+                        // contatos/grupos ficam em `alvos`: sem passar alvos aqui, o
+                        // MotorFluxo recusava o perfil ja' salvo com "Escolha ao menos
+                        // um contato ou grupo", mesmo com o grupo escolhido na tela.
+                        acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.optString("conteudo",""),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia)))
                     }
                 }
                 val opcoes=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("destino"),o.optString("descricao","")) }

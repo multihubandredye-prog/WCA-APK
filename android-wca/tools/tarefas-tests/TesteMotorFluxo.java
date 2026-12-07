@@ -188,6 +188,9 @@ public class TesteMotorFluxo {
   // Tarefas que nao enviam mensagem nao podem cair no "Conteudo vazio" (relato 15:57).
   Acao marcarLida=new Acao(TipoAcao.MARCAR_LIDA,"",List.of(),null,"",null,0,null,null,List.of("120363413254799783@g.us"));
   ok(marcarLida.alvos.size()==1 && marcarLida.conteudo.isEmpty());
+  // O disparo troca o identificador vazio pelo id da mensagem recebida e mantem os alvos.
+  Acao lidaResolvida=new Acao(TipoAcao.MARCAR_LIDA,"ABCDEF123456",List.of(),null,"",null,0,null,null,marcarLida.alvos);
+  ok("ABCDEF123456".equals(lidaResolvida.conteudo) && lidaResolvida.alvos.size()==1);
   ok(new Acao(TipoAcao.GRUPO_TOPICO,"",List.of(),null,"",null,0,null,null,List.of("120363413254799783@g.us")).conteudo.isEmpty());
   ok("Novo nome".equals(new Acao(TipoAcao.PERFIL_NOME,"Novo nome",List.of()).conteudo));
   rejeitado=false;try {new Acao(TipoAcao.PERFIL_NOME,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);

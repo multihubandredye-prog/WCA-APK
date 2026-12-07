@@ -74,3 +74,26 @@ class AlvosDaTarefa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExecucaoDaTarefa(unittest.TestCase):
+    """O perfil so' roda se a tarefa estiver na lista de acoes executaveis."""
+
+    def test_textoSomente_inclui_marcar_como_lida(self):
+        leitor = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/LeitorFluxos.kt").read_text(encoding="utf-8")
+        inicio = leitor.index("fun textoSomente()")
+        lista = leitor[inicio:leitor.index("if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO)", inicio)]
+        self.assertIn("TipoAcao.MARCAR_LIDA", lista,
+                      "sem isso o perfil com a tarefa e' ignorado no disparo, sem aviso")
+
+    def test_leitor_passa_os_alvos_para_o_motor(self):
+        leitor = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/LeitorFluxos.kt").read_text(encoding="utf-8")
+        # Sem alvos, o MotorFluxo recusa a acao com "Escolha ao menos um contato ou grupo"
+        # mesmo com o grupo escolhido na tela.
+        self.assertIn('private fun lerAlvos(a: JSONObject)', leitor)
+        self.assertEqual(leitor.count("lerAlvos(copia)"), 2, "as duas construcoes de Acao precisam passar os alvos")
+
+    def test_motor_tem_ramo_proprio(self):
+        motor = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java").read_text(encoding="utf-8")
+        trecho = motor[motor.index("tipo == TipoAcao.MARCAR_LIDA"):]
+        self.assertIn("Escolha ao menos um contato ou grupo", trecho)
