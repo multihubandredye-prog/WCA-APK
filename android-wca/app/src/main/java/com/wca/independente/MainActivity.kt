@@ -786,7 +786,7 @@ class MainActivity : Activity() {
                     // e escondia a versão recém-publicada.
                     if (n.falhou) {
                         DialogoWca.Builder(this).setTitle("Não foi possível verificar")
-                            .setMessage("O repositório não respondeu agora.\n\nAplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação concluída: ${quando.ifBlank { "nenhuma" }}")
+                            .setMessage("O repositório não respondeu agora.\n\nMotivo: ${n.motivo.ifBlank { "a rede não completou a consulta." }}\n\nAplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação concluída: ${quando.ifBlank { "nenhuma" }}")
                             .setNegativeButton("FECHAR", null)
                             .setPositiveButton("TENTAR DE NOVO") { _, _ -> verificarAtualizacoes(true) }
                             .show()

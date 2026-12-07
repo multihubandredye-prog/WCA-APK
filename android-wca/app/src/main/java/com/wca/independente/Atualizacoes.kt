@@ -40,6 +40,12 @@ object Atualizacoes {
 
     private val tagValida = Regex("^[0-9]+(\\.[0-9]+){1,3}$")
 
+    /** Falha de cada tentativa (API, /latest, feed), na ordem em que foram feitas. */
+    private val falhas = java.util.Collections.synchronizedList(mutableListOf<String>())
+
+    /** Motivo da ultima falha de consulta, lido por verificar() e mostrado na tela. */
+    @Volatile private var motivoFalha: String = ""
+
     /** Uma release já classificada pelo conteúdo: o que ela traz e a versão. */
     private data class Release(val versao: String, val app: Boolean, val api: Boolean,
                                val apkUrl: String = "", val apkTamanho: Long = 0L)
@@ -53,6 +59,15 @@ object Atualizacoes {
          * sido consultado — o usuário ficava sem saber que a release nova existia.
          */
         var falhou: Boolean = false
+            internal set
+        /**
+         * Por que a consulta falhou, em texto curto para a tela.
+         *
+         * Antes a janela dizia so "o repositorio nao respondeu": no wi-fi de casa o
+         * GitHub responde com 403 de limite por IP, e o usuario ficava sem saber se
+         * era rede, limite ou bloqueio.
+         */
+        var motivo: String = ""
             internal set
     }
 
@@ -117,8 +132,11 @@ object Atualizacoes {
             // try/catch direto: `break` dentro de lambda inline nao compila no Kotlin.
             val lista = try { listarPagina(endereco) } catch (erro: Exception) {
                 // Erro de rede na primeira pagina nao e "nao ha atualizacao": manter
-                // o estado anterior e tentar de novo na proxima hora.
-                if (pagina == 1) return emptyList()
+                // o estado anterior, guardar o motivo e tentar de novo na proxima hora.
+                if (pagina == 1) {
+                    motivoFalha = descrever(erro)
+                    return emptyList()
+                }
                 break
             }
             if (lista.length() == 0) break // acabaram as paginas
@@ -126,6 +144,28 @@ object Atualizacoes {
             if (saida.any { it.api }) break // ja achou a release da API
         }
         return saida
+    }
+
+    /**
+     * Traduz o erro em algo que o usuario entenda.
+     *
+     * 403/429 na API do GitHub quase sempre e limite por IP (60 consultas por hora,
+     * compartilhadas por TODO aparelho que sai pelo mesmo wi-fi, mesmo com o app
+     * fechado). Rede sem saida para a api.github.com vira "sem conexao".
+     */
+    private fun descrever(erro: Exception): String {
+        val texto = (erro.message ?: "").lowercase(Locale.ROOT)
+        val codigo = Regex("\\b(4[0-9]{2}|5[0-9]{2})\\b").find(texto)?.groupValues?.get(1)
+        return when {
+            codigo == "403" || codigo == "429" || texto.contains("rate limit") || texto.contains("limite") ->
+                "o GitHub recusou por limite de consultas deste wi-fi (erro ${codigo ?: "403"})."
+            texto.contains("timed out") || texto.contains("timeout") ->
+                "a consulta demorou demais (tempo esgotado)."
+            texto.contains("unable to resolve") || texto.contains("unknownhost") || texto.contains("failed to connect") ->
+                "o aparelho está sem acesso à internet por esta rede."
+            erro is java.io.IOException -> "a rede recusou ou interrompeu a conexão."
+            else -> (erro.message ?: "erro desconhecido").take(160)
+        }
     }
 
     /**
@@ -147,14 +187,72 @@ object Atualizacoes {
                 conexao.readTimeout = 15000
                 conexao.setRequestProperty("Accept", "application/vnd.github+json")
                 conexao.setRequestProperty("User-Agent", "WCA-APK")
-                if (conexao.responseCode !in 200..299) return null
+                check(conexao.responseCode in 200..299) { "HTTP ${conexao.responseCode}" }
                 JSONObject(conexao.inputStream.bufferedReader().use { it.readText() })
             } finally { conexao.disconnect() }
-        } catch (erro: Exception) { return null }
+        } catch (erro: Exception) { anotarFalha("releases/latest", erro); return null }
         val saida = mutableListOf<Release>()
         lerLista(JSONArray().put(objeto), saida)
         return saida.ifEmpty { null }
     }
+
+    /**
+     * Terceiro caminho: o feed Atom das releases.
+     *
+     * Nao passa pela API `api.github.com` (que aceita 60 consultas por hora por IP,
+     * contando TODOS os aparelhos que saem pelo mesmo wi-fi, com o app fechado) nem
+     * pelo `/releases/latest`. O feed e' servido pelo proprio site e continua
+     * respondendo quando a API ja' negou. Traz as 10 releases mais recentes com a
+     * nota de cada uma; o nome do asset aparece na nota como `<code>WCA-X.Y.Z.apk</code>`.
+     */
+    private fun consultarFeed(): List<Release>? {
+        val conexao = URL("https://github.com/multihubandredye-prog/WCA-APK/releases.atom").openConnection() as HttpURLConnection
+        val xml = try {
+            try {
+                conexao.connectTimeout = 10000
+                conexao.readTimeout = 15000
+                conexao.setRequestProperty("Accept", "application/atom+xml")
+                conexao.setRequestProperty("User-Agent", "WCA-APK")
+                check(conexao.responseCode in 200..299) { "HTTP ${conexao.responseCode}" }
+                val texto = conexao.inputStream.bufferedReader().use { it.readText() }
+                check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
+                texto
+            } finally { conexao.disconnect() }
+        } catch (erro: Exception) { anotarFalha("feed", erro); return null }
+        val saida = mutableListOf<Release>()
+        // Sem parser de XML no projeto: cada <entry> e' lido por expressao regular,
+        // com o mesmo cuidado dos outros leitores de resposta.
+        for (entrada in Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).findAll(xml)) {
+            val corpo = entrada.groupValues[1]
+            val tag = Regex("<link[^>]*rel=\"alternate\"[^>]*href=\"[^\"]*?/releases/tag/([^\"/]+)\"")
+                .find(corpo)?.groupValues?.get(1)?.removePrefix("api-")?.trim() ?: continue
+            if (!tagValida.matches(tag)) continue
+            val titulo = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
+                .find(corpo)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
+            if (!titulo.contains(tag, true)) continue   // tag de teste/draft no titulo
+            val nota = Regex("<content[^>]*>(.*?)</content>", RegexOption.DOT_MATCHES_ALL)
+                .find(corpo)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
+            // A nota lista o nome de cada arquivo (<code>WCA-1.0.62.apk</code>):
+            // e' o mesmo criterio da API (asset .apk = app, .bin = API).
+            val apk = Regex("([A-Za-z0-9._-]+\\.apk)", RegexOption.IGNORE_CASE).find(nota)?.groupValues?.get(1).orEmpty()
+            val api = Regex("([A-Za-z0-9._-]+\\.bin)", RegexOption.IGNORE_CASE).findAll(nota).count() >= 2
+            if (apk.isBlank() && !api) continue
+            saida.add(Release(tag, app = apk.isNotBlank(), api = api,
+                apkUrl = if (apk.isBlank()) "" else "https://github.com/multihubandredye-prog/WCA-APK/releases/download/$tag/$apk"))
+        }
+        return saida.ifEmpty { null }
+    }
+
+    /** Anota a falha de um caminho alternativo sem apagar o motivo do principal. */
+    private fun anotarFalha(caminho: String, erro: Exception) {
+        if (motivoFalha.isBlank()) motivoFalha = descrever(erro)
+        falhas.add(caminho + ": " + descrever(erro))
+    }
+
+    /** Volta &amp;, &lt;, &gt;, &quot; e &#39; ao texto normal. */
+    private fun desescaparXml(texto: String): String = texto
+        .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+        .replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&")
 
     /** Le uma pagina da listagem de releases. */
     private fun listarPagina(endereco: String): JSONArray {
@@ -164,6 +262,9 @@ object Atualizacoes {
             conexao.readTimeout = 15000
             conexao.setRequestProperty("Accept", "application/vnd.github+json")
             conexao.setRequestProperty("User-Agent", "WCA-APK")
+            // 403/429 vem antes do corpo: sem esta checagem o erro sairia como
+            // "JSON invalido" e a tela nao teria como dizer que foi limite do GitHub.
+            check(conexao.responseCode in 200..299) { "HTTP ${conexao.responseCode}" }
             val texto = conexao.inputStream.bufferedReader().use { it.readText() }
             check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
             return JSONArray(texto)
@@ -242,17 +343,30 @@ object Atualizacoes {
         val ultima = p.getLong("ultima_ms", 0L)
         if (!forcar && ultima > 0 && agora - ultima in 0 until INTERVALO_MS) return null
 
+        motivoFalha = ""
+        falhas.clear()
         val consulta = runCatching { consultar() }
         val releases = consulta.getOrNull()
         // Sem nem uma release legivel, gravar "app=" e "api=" vazios apagaria o aviso
         // de uma atualizacao conhecida so porque o GitHub truncou a resposta. Mantem.
         if (releases.isNullOrEmpty()) {
+            if (motivoFalha.isBlank()) {
+                falhas.add("lista: " + descrever(consulta.exceptionOrNull() as? Exception ?: Exception("resposta vazia")))
+            } else falhas.add("lista: " + motivoFalha)
+            // A listagem e' o alvo preferido do limite por IP. Antes de desistir:
+            //  1) /releases/latest, servido a parte pela API;
+            //  2) o feed da pagina de releases, que nem passa pela api.github.com.
             val alternativa = consultarUltima()
             if (alternativa != null) return registrar(context, p, alternativa)
+            consultarFeed()?.let { return registrar(context, p, it) }
             // Falha de rede/bloqueio NAO e "esta tudo atualizado": devolve o que ja
             // estava guardado, marcado como inconclusivo, para a tela avisar.
             val guardado = novidades(context)
             guardado.falhou = true
+            // Os tres caminhos falharam, cada um por um motivo. Mostrar o motivo da
+            // LISTA (o principal) e listar os outros evita o "nao respondeu" vago.
+            guardado.motivo = (falhas.firstOrNull() ?: motivoFalha.ifBlank { "a rede não completou a consulta." }) +
+                falhas.drop(1).joinToString("") { "\n- " + it }
             return guardado
         }
 
