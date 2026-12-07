@@ -45,6 +45,14 @@ object Atualizacoes {
 
     data class Novidades(val app: String?, val api: String?) {
         val temAlgo: Boolean get() = app != null || api != null
+        /**
+         * A consulta ao GitHub falhou (rede, bloqueio ou limite de requisições).
+         *
+         * Sem isso a tela dizia "Tudo atualizado" quando na verdade nada tinha
+         * sido consultado — o usuário ficava sem saber que a release nova existia.
+         */
+        var falhou: Boolean = false
+            internal set
     }
 
     /** Versão instalada do aplicativo (versionName do build). */
@@ -117,6 +125,34 @@ object Atualizacoes {
             if (saida.any { it.api }) break // ja achou a release da API
         }
         return saida
+    }
+
+    /**
+     * Caminho alternativo quando a LISTAGEM falha.
+     *
+     * A listagem de releases é o endereço mais visado por limite de requisições:
+     * sem token o GitHub libera poucas consultas por hora por IP, e o aplicativo
+     * caía em "Tudo atualizado" com a release nova publicada. O endereço de UMA
+     * release (`/releases/latest`) é servido à parte e continua respondendo.
+     *
+     * Devolve null quando também não foi possível — aí sim é falha de verdade.
+     */
+    private fun consultarUltima(): List<Release>? {
+        val endereco = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases/latest"
+        val objeto = try {
+            val conexao = URL(endereco).openConnection() as HttpURLConnection
+            try {
+                conexao.connectTimeout = 10000
+                conexao.readTimeout = 15000
+                conexao.setRequestProperty("Accept", "application/vnd.github+json")
+                conexao.setRequestProperty("User-Agent", "WCA-APK")
+                if (conexao.responseCode !in 200..299) return null
+                JSONObject(conexao.inputStream.bufferedReader().use { it.readText() })
+            } finally { conexao.disconnect() }
+        } catch (erro: Exception) { return null }
+        val saida = mutableListOf<Release>()
+        lerLista(JSONArray().put(objeto), saida)
+        return saida.ifEmpty { null }
     }
 
     /** Le uma pagina da listagem de releases. */
@@ -205,11 +241,31 @@ object Atualizacoes {
         val ultima = p.getLong("ultima_ms", 0L)
         if (!forcar && ultima > 0 && agora - ultima in 0 until INTERVALO_MS) return null
 
-        val releases = runCatching { consultar() }.getOrNull() ?: return null
+        val consulta = runCatching { consultar() }
+        val releases = consulta.getOrNull()
         // Sem nem uma release legivel, gravar "app=" e "api=" vazios apagaria o aviso
         // de uma atualizacao conhecida so porque o GitHub truncou a resposta. Mantem.
-        if (releases.isEmpty()) return null
+        if (releases.isNullOrEmpty()) {
+            val alternativa = consultarUltima()
+            if (alternativa != null) return registrar(context, p, alternativa)
+            // Falha de rede/bloqueio NAO e "esta tudo atualizado": devolve o que ja
+            // estava guardado, marcado como inconclusivo, para a tela avisar.
+            val guardado = novidades(context)
+            guardado.falhou = true
+            return guardado
+        }
 
+        return registrar(context, p, releases)
+    }
+
+    /**
+     * Grava o resultado de uma consulta bem-sucedida e devolve o que há de novo.
+     *
+     * Fica separado de `verificar()` porque o caminho alternativo
+     * (`consultarUltima`) também precisa gravar — inclusive a "Última verificação",
+     * que é o que prova ao usuário que a consulta realmente aconteceu.
+     */
+    private fun registrar(context: Context, p: android.content.SharedPreferences, releases: List<Release>): Novidades {
         fun remota(tipo: (Release) -> Boolean): String? = releases
             .filter(tipo).map { it.versao }
             .maxWithOrNull { a, b -> when { maisNova(a, b) -> 1; maisNova(b, a) -> -1; else -> 0 } }
@@ -227,7 +283,7 @@ object Atualizacoes {
         // e a gravacao, a versao ja nao e novidade.
         val appGuardar = appNova?.takeIf { versaoDoApp(context).let { l -> l.isBlank() || maisNova(it, l) } }
         val apiGuardar = apiNova?.takeIf { versaoDaApi(context).let { l -> l.isBlank() || maisNova(it, l) } }
-        p.edit().putLong("ultima_ms", agora)
+        p.edit().putLong("ultima_ms", System.currentTimeMillis())
             .putString("ultima", LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM HH:mm")))
             .putString("app", appGuardar ?: "").putString("api", apiGuardar ?: "")
             .putString("app_url", if (appGuardar != null) releaseApp.apkUrl else "")
@@ -311,6 +367,9 @@ object Atualizacoes {
 
     /** Avisa uma única vez por versão nova; repetir a cada hora seria ruído. */
     fun avisarSeNovo(context: Context, n: Novidades) {
+        // Falha de consulta nao muda nada: o aviso pendente continua valendo e a
+        // notificacao nao e' cancelada por causa de um erro de rede.
+        if (n.falhou) return
         // Atualizou (ou a versao sumiu do servidor): o aviso pendente nao vale mais.
         // Antes ele ficava na gaveta dizendo "Atualizacao disponivel" depois de instalar.
         if (!n.temAlgo) { runCatching { NotificacaoAtualizacao.cancelar(context) }; return }

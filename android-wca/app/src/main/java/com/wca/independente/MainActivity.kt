@@ -801,6 +801,17 @@ class MainActivity : Activity() {
                     if (estadoApi.startsWith("API ONLINE")) "em execução" else "não instalada"
                 }
                 if (!n.temAlgo) {
+                    // Falha de consulta NAO e "tudo atualizado": antes, um erro de rede
+                    // (ou o limite de requisições do GitHub) mostrava esta mesma janela
+                    // e escondia a versão recém-publicada.
+                    if (n.falhou) {
+                        DialogoWca.Builder(this).setTitle("Não foi possível verificar")
+                            .setMessage("O repositório não respondeu agora.\n\nAplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação concluída: ${quando.ifBlank { "nenhuma" }}")
+                            .setNegativeButton("FECHAR", null)
+                            .setPositiveButton("TENTAR DE NOVO") { _, _ -> verificarAtualizacoes(true) }
+                            .show()
+                        return@ui
+                    }
                     DialogoWca.Builder(this).setTitle("Tudo atualizado")
                         .setMessage("Aplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação: ${quando.ifBlank { "agora" }}")
                         .setPositiveButton("OK", null).show()
