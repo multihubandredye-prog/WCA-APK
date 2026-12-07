@@ -184,6 +184,21 @@ class TarefaNasDuasAbas(unittest.TestCase):
         # O save zerava o texto de tudo que nao fosse TEXTO.
         self.assertIn("(g.tipo==='TEXTO'||g.tipo==='BOTAO')?String(g.texto||'')", self.editor)
 
+    def test_miniatura_do_cabecalho(self):
+        # A imagem escolhida aparece pequena ao lado dos botoes, para o usuario
+        # conferir sem sair do painel; a mesma ponte de miniatura das tarefas
+        # de imagem e reaproveitada.
+        trecho = self.editor[self.editor.index("const imgBox=el('div',undefined,'sub')"):]
+        trecho = trecho[:trecho.index("box.append(vincular(a,'midiaBotoes',imgBox))")]
+        self.assertIn("cabecalho-img-mini", trecho)
+        self.assertIn("cacheMiniaturas[a.midiaBotoes]", trecho)
+        self.assertIn("window.FluxosBridge.miniatura(a.midiaBotoes)", trecho)
+        self.assertIn("image-view-button", trecho)
+        # URL http(s) tambem tem previa (a WebView carrega direto).
+        self.assertIn("foto.src=a.midiaBotoes", trecho)
+        # Estilo: a miniatura e' pequena e nao empurra o painel.
+        self.assertIn(".cabecalho-img-mini{width:5.6rem;height:5.6rem", self.editor)
+
     def test_imagem_do_cabecalho_tem_destino_proprio(self):
         # midiasRecebidas grava o token no campo da tarefa, nao no corpo.
         self.assertIn("a.tipo==='BOTOES_INTERATIVOS'&&itens.length)a.midiaBotoes=itens[0]", self.editor)
