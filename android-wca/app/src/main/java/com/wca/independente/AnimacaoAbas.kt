@@ -18,23 +18,56 @@ import kotlin.math.min
 /**
  * Aba do topo com o brilho do efeito dominó.
  *
- * O desenho normal continua sendo o do Button (fundo, borda e texto do tema); por cima
- * entra uma faixa diagonal clara quando `brilho > 0`. O resto do efeito (escala, giro e
- * cor do texto) e aplicado por [AnimacaoAbas], que anima todas as abas em sequencia.
+ * O desenho normal continua sendo o do Button (borda e texto do tema). Quando
+ * `brilho > 0` acontecem DUAS coisas juntas: o fundo inteiro caminha da cor de
+ * repouso para o dourado (efeito de acender) e uma faixa diagonal clara atravessa a
+ * peca. Escala, queda e cor do texto vem de [AnimacaoAbas].
  */
 class AbaAnimada @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : Button(context, attrs) {
+    companion object {
+        /** Dourado claro que a peca assume no auge da onda (fundo, nao so a faixa). */
+        val COR_DO_BRILHO = 0xff6a5a22.toInt()
+    }
     private val tinta = Paint(Paint.ANTI_ALIAS_FLAG)
     private val retangulo = RectF()
+    private val avaliador = ArgbEvaluator()
+
+    /** Fundo em uso e a cor de repouso dele (a que vale com brilho = 0). */
+    private var fundo: GradientDrawable? = null
+    private var corRepouso: Int = 0xff182a1a.toInt()
+
     var brilho: Float = 0f
         set(valor) {
             val novo = valor.coerceIn(0f, 1f)
             if (novo == field) return
             field = novo
+            // A COR DE FUNDO acompanha a animacao: o mesmo valor que desenha a faixa
+            // clareia a peca inteira, do tom de repouso ate o dourado do brilho.
+            // Antes so a faixa diagonal aparecia e o fundo ficava parado -- o relato
+            // "a cor do fundo da aba nao acompanha a animacao".
+            pintarFundo()
             invalidate()
         }
+
+    /**
+     * Troca o fundo da aba mantendo a cor de repouso conhecida.
+     *
+     * O mesmo GradientDrawable fica guardado: mudar a cor dele a cada quadro nao
+     * realoca nada e a peca nao pisca.
+     */
+    fun usarFundo(novo: GradientDrawable, cor: Int) {
+        fundo = novo
+        corRepouso = cor
+        background = novo
+        pintarFundo()
+    }
+
+    private fun pintarFundo() {
+        fundo?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)
+    }
 
     init {
         // Vazio de proposito: nenhuma animacao nativa compete com a nossa.
@@ -81,7 +114,11 @@ class AnimacaoAbas(
     private val botoes: List<AbaAnimada>,
     private val fundoAba: (Boolean) -> GradientDrawable,
     private val corAtiva: Int,
-    private val corInativa: Int
+    private val corInativa: Int,
+    /** Cor de fundo da aba ativa (dourado escuro). */
+    private val fundoAtivo: Int = 0xff2a2410.toInt(),
+    /** Cor de fundo das demais abas (verde escuro). */
+    private val fundoInativo: Int = 0xff182a1a.toInt()
 ) {
     private val density = activity.resources.displayMetrics.density
     private val avaliador = ArgbEvaluator()
@@ -219,10 +256,24 @@ class AnimacaoAbas(
         }
     }
 
-    /** O brilho some sozinho; sem isso a peca ficaria clara para sempre. */
+    /**
+     * O brilho some sozinho -- agora em rampa, nao em corte seco.
+     *
+     * O corte fazia o fundo pular do dourado para o verde de uma vez, e a cor
+     * parecia nao acompanhar a animacao. Com a rampa, o mesmo valor que move a
+     * peca tambem apaga a cor.
+     */
     private fun desvanecerBrilho(indice: Int, duracao: Long) {
         val b = botoes[indice]
-        b.postDelayed({ if (b.brilho > 0f) b.brilho = 0f }, duracao)
+        b.postDelayed({
+            if (b.brilho <= 0f) return@postDelayed
+            val inicio = b.brilho
+            val animacao = android.animation.ValueAnimator.ofFloat(inicio, 0f)
+            animacao.duration = duracao
+            animacao.interpolator = android.view.animation.DecelerateInterpolator()
+            animacao.addUpdateListener { b.brilho = it.animatedValue as Float }
+            animacao.start()
+        }, duracao)
     }
 
     /**
@@ -234,7 +285,9 @@ class AnimacaoAbas(
     fun definirAtiva(indice: Int, repetir: Boolean = true) {
         ativo = indice
         botoes.forEachIndexed { i, b ->
-            b.background = fundoAba(i == indice)
+            // O fundo guarda a cor de repouso deste estado; o brilho da onda clareia
+            // a partir dela (mesma cor que o botao tem parado).
+            b.usarFundo(fundoAba(i == indice), if (i == indice) fundoAtivo else fundoInativo)
             if (!ligada()) b.setTextColor(if (i == indice) corAtiva else corInativa)
         }
         if (ligada() && repetir) iniciarMotor()

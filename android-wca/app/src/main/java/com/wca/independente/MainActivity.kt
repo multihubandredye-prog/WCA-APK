@@ -345,7 +345,7 @@ class MainActivity : Activity() {
         EscalaTela.ajustarAbas(tabs, abasTexto)
         // Efeito dominó nas cinco abas (desligável em Configurações > animações).
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
-            ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt())
+            ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
         tabs.post { if (isFinishing || isDestroyed) return@post; abas.repousar(); abas.onda() }
         // O dominó das abas passa de novo a cada 1 segundo enquanto o app estiver na frente.

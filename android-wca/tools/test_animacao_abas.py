@@ -40,6 +40,19 @@ class AnimacaoAbasTest(unittest.TestCase):
         # Sem animacao, o texto assume a cor final na hora (visual de antes).
         self.assertIn("if (!ligada()) b.setTextColor", ANIMACAO)
 
+    def test_cor_do_fundo_acompanha_a_animacao(self):
+        # Relato 18:00 -- a peca se movia, mas o fundo ficava parado. O mesmo valor
+        # de brilho que desenha a faixa agora tinge o GradientDrawable inteiro.
+        self.assertIn("fun usarFundo(novo: GradientDrawable, cor: Int)", ANIMACAO)
+        self.assertIn("fundo?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)", ANIMACAO)
+        # A cor de repouso e a mesma que o botao tem parado (a do tema), nao um tom fixo.
+        self.assertIn("b.usarFundo(fundoAba(i == indice), if (i == indice) fundoAtivo else fundoInativo)", ANIMACAO)
+        # O brilho apaga em rampa: o corte seco fazia o fundo pular de dourado para verde.
+        self.assertIn("ValueAnimator.ofFloat(inicio, 0f)", ANIMACAO)
+        self.assertIn("b.brilho = it.animatedValue as Float", ANIMACAO)
+        # As cores de fundo passam pela MainActivity ate a animacao.
+        self.assertIn("fundoAbaAtiva, fundoAbaComum", PRINCIPAL)
+
     def test_cinco_abas_usam_a_classe_nova(self):
         self.assertEqual(PRINCIPAL.count("AbaAnimada(this)"), 5)
         self.assertIn("AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab)", PRINCIPAL)
@@ -67,7 +80,9 @@ class AnimacaoAbasTest(unittest.TestCase):
         """O brilho precisa terminar: sem isso a aba ficaria clara para sempre."""
         self.assertIn("private fun desvanecerBrilho(", ANIMACAO)
         trecho = ANIMACAO[ANIMACAO.index("private fun desvanecerBrilho("):]
-        self.assertIn("b.brilho = 0f", trecho[:300])
+        # O brilho termina em rampa (ValueAnimator ate 0f), nao em corte seco.
+        self.assertIn("if (b.brilho <= 0f) return@postDelayed", trecho[:400])
+        self.assertIn("ValueAnimator.ofFloat(inicio, 0f)", trecho[:700])
 
     def test_peca_nao_sai_da_folga_reservada(self):
         """A aba nunca desce além do espaço vazio reservado para o dominó.
