@@ -262,7 +262,11 @@ class Tela(unittest.TestCase):
 
     def test_resultado_do_grupo_sem_json_cru(self):
         """Depois de enviar, o cartao diz o que mudou em vez de "Fotos removidas"."""
-        self.assertIn("const resumoGrupo=", EXTRA)
+        # 1.0.80: o resumo de grupo entrou no resumoConsulta (um por tipo) e o
+        # cartao mostra o titulo da propria tarefa. Antes, todo tipo sem frase
+        # propria caia em "Fotos removidas" -- foi o que apareceu na tarefa de
+        # mensagens temporarias.
+        self.assertIn("if(tipo==='GRUPO_IMAGEM')return {titulo:titulo", EXTRA)
         for rotulo in ("Foto do grupo alterada", "Foto do grupo removida", "Nome do grupo alterado",
                        "Modo anúncio ativado", "Modo anúncio desativado", "Saída dos grupos"):
             self.assertIn(rotulo, EXTRA)

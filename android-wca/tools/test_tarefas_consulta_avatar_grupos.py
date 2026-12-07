@@ -180,7 +180,10 @@ class Interface(unittest.TestCase):
 
     def test_js_mostra_o_resultado_da_consulta(self):
         self.assertIn("function envioConsultas(json,falhas,tipoUnico)", EXTRA)
-        self.assertIn("Resultado da consulta", EXTRA)
+        # 1.0.80: o cartao passou a dizer "Resultado das tarefas" (o titulo da
+        # tarefa aparece em cada bloco). O texto antigo sugeria que toda tarefa
+        # era uma consulta.
+        self.assertIn("Resultado das tarefas", EXTRA)
         self.assertIn("function resumoConsulta(tipo,bruto)", EXTRA)
         self.assertIn("consulta-avatar", EXTRA)
         self.assertIn("Consulta não se mistura com tarefas de envio", EXTRA)

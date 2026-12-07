@@ -862,7 +862,11 @@ function envioResultado(ok,erro,enviados,total,falhas){
   AV.rotuloAtual='';
   const card=el('div',undefined,'card');
   card.append(el('h2',ok?tr('Envio concluído'):tr('Envio interrompido')));
-  card.append(el('p',tr('Enviados: ')+enviados+'/'+total));
+  // "Enviados: 0/0" nao dizia nada: quando o pedido foi recusado antes de sair,
+  // o cartao mostra o motivo (que antes ia so para o toast e desaparecia).
+  if(!ok&&total===0&&erro)card.append(el('p',String(erro),'muted'));
+  else if(total>0)card.append(el('p',tr('Enviados: ')+enviados+'/'+total,'muted'));
+  else card.append(el('p',tr('Nenhum envio realizado.'),'muted'));
   // O card guarda so o resumo. Erro mora no toast do topo (mesmo padrao do aviso
   // de API conectada): inline ele ficava preso na tela depois de remover a tarefa.
   const falhou=[];
@@ -873,17 +877,41 @@ function envioResultado(ok,erro,enviados,total,falhas){
   else if(!ok)toast(tr('Envio interrompido'),'erro');
 }
 /**
- * Resultado das consultas (Obter avatar / Listar grupos). Nao ha "enviados": o
- * cartao mostra o JSON que a API devolveu, para o usuario conferir a resposta.
+ * Le o JSON de UMA consulta e devolve uma FRASE para o usuario.
+ *
+ * Cada item chega como {"<TIPO>":"<json da API>"}, e o JSON muda conforme o tipo:
+ * avatar devolve {url,...}, agenda devolve contagens, mensagens temporarias
+ * devolvem {conversas,timer_seconds}. Antes, todo tipo desconhecido caia no mesmo
+ * rotulo ("Fotos removidas"), e a tarefa de mensagens temporarias aparecia com o
+ * JSON cru embaixo desse titulo (relato 19:25).
+ *
+ * Devolve {titulo, texto} sempre; e {extra} quando ha fotos para mostrar.
  */
-/**
- * Le o JSON de UMA consulta. Cada item chega como {"<TIPO>":"<json da API>"}, e o
- * JSON da API muda conforme o tipo: avatar devolve {url,...}, a agenda devolve as
- * contagens. Devolve algo simples para a tela mostrar sem o usuario ler JSON cru.
- */
+const TITULO_CONSULTA={
+  OBTER_AVATAR:'Obter avatar',
+  ADICIONAR_AVATAR_AGENDA:'Atualizar fotos da agenda',
+  REMOVER_AVATAR_AGENDA:'Remover fotos da agenda',
+  CRIAR_GRUPO:'Criar grupo',GERENCIAR_ADMIN:'Tornar administradores',
+  GRUPO_IMAGEM:'Alterar avatar do grupo',GRUPO_NOME:'Alterar nome do grupo',
+  GRUPO_ANUNCIO:'Modo anúncio do grupo',GRUPO_RESTRICAO:'Restrição do grupo',
+  GRUPO_TOPICO:'Tópico do grupo',GRUPO_SAIR:'Eliminar grupos',
+  PERFIL_NOME:'Alterar nome do perfil',
+  MARCAR_LIDA:'Marcar como lida',
+  FIXAR_CONVERSA:'Fixar conversa',
+  MENSAGEM_TEMPORARIA:'Mensagens temporárias'};
+/** "7 dias" / "24 horas" / "90 dias" — o valor que o usuario escolheu na tarefa. */
+function duracaoTemporaria(segundos){
+  const s=Number(segundos);
+  if(s===0)return tr('desligadas');
+  if(s===86400)return tr('24 horas');
+  if(s===604800)return tr('7 dias');
+  if(s===7776000)return tr('90 dias');
+  return s+' s';
+}
 function resumoConsulta(tipo,bruto){
   let dados=null;try{dados=JSON.parse(bruto)}catch(e){}
-  if(!dados||typeof dados!=='object')return {texto:String(bruto||'').slice(0,400)};
+  const titulo=TITULO_CONSULTA[tipo]?tr(TITULO_CONSULTA[tipo]):tr(ROTULO_TIPO[tipo]||tipo);
+  if(!dados||typeof dados!=='object')return {titulo:titulo,texto:String(bruto||'').slice(0,400)};
   if(tipo==='OBTER_AVATAR'){
     // Vários contatos/grupos: a lista vem em {avatares:[...]}.
     if(Array.isArray(dados.avatares)){
@@ -893,7 +921,7 @@ function resumoConsulta(tipo,bruto){
           numero:String(d.numero||''),tipo:String(d.tipo||''),alvo:String(d.alvo||'')};
       });
       const comFoto=lista.filter(x=>x.url).length;
-      return {extra:lista,texto:comFoto+'/'+lista.length+' '+tr('fotos encontradas.')};
+      return {titulo:titulo,extra:lista,texto:comFoto+'/'+lista.length+' '+tr('fotos encontradas.')};
     }
     const url=String(dados.url||'');
     // local_url e a foto ja baixada pelo app (consulta.wca.invalid). O WebView nao
@@ -906,88 +934,107 @@ function resumoConsulta(tipo,bruto){
     const tipoAlvo=String(dados.tipo||'');
     // alvo e o JID completo (contato ou grupo): com ele a tela acha o NOME no catalogo.
     const alvo=String(dados.alvo||'');
-    return {url:url,local:local,id:id,arquivo:arquivo,numero:numero,tipo:tipoAlvo,alvo:alvo,
+    return {titulo:titulo,url:url,local:local,id:id,arquivo:arquivo,numero:numero,tipo:tipoAlvo,alvo:alvo,
       texto:url?(arquivo?tr('Foto salva em ')+arquivo:tr('Foto encontrada.')):tr('Este número não tem foto visível.')};
   }
   if(tipo==='ADICIONAR_AVATAR_AGENDA'){
-    return {texto:tr('Contatos: ')+(dados.total_contatos??'?')+' · '+tr('atualizados: ')+(dados.atualizados??0)
+    return {titulo:titulo,texto:tr('Contatos: ')+(dados.total_contatos??'?')+' · '+tr('atualizados: ')+(dados.atualizados??0)
       +' · '+tr('já tinham foto: ')+(dados.pulados??0)+' · '+tr('sem foto no WhatsApp: ')+(dados.sem_foto??0)};
   }
   if(tipo==='REMOVER_AVATAR_AGENDA'){
-    return {texto:tr('Fotos removidas: ')+(dados.removidos??0)+(dados.falhas?(' · '+tr('falhas: ')+dados.falhas):'')};
+    return {titulo:titulo,texto:tr('Fotos removidas: ')+(dados.removidos??0)+(dados.falhas?(' · '+tr('falhas: ')+dados.falhas):'')};
   }
-  return {texto:String(bruto||'').slice(0,400)};
+  /* ---- conversas: mensagens temporarias e fixar ---- */
+  if(tipo==='MENSAGEM_TEMPORARIA'){
+    const n=Array.isArray(dados.conversas)?dados.conversas.length:0;
+    const dur=duracaoTemporaria(dados.timer_seconds);
+    return {titulo:titulo,texto:n
+      ? (n===1?tr('Conversa alterada: '):tr('Conversas alteradas: ')+n+' · ')+dur
+      : tr('Nenhuma conversa alterada.')};
+  }
+  if(tipo==='FIXAR_CONVERSA'){
+    const n=Array.isArray(dados.fixadas)?dados.fixadas.length:0;
+    const acao=dados.pinned?tr('Conversa fixada'):tr('Conversa desafixada');
+    return {titulo:titulo,texto:n?acao+(n>1?' ('+n+')':''):tr('Nenhuma conversa alterada.')};
+  }
+  /* ---- grupos ---- */
+  if(tipo==='CRIAR_GRUPO'){
+    const admins=Array.isArray(dados.admins)?dados.admins.length:0;
+    return {titulo:titulo,detalhe:(dados.nome?dados.nome+' · ':'')+String(dados.grupo||''),
+      texto:tr('Participantes: ')+(dados.participantes??0)+' · '+tr('administradores: ')+admins,
+      aviso:String(dados.aviso||''),grupo:String(dados.grupo||'')};
+  }
+  if(tipo==='GERENCIAR_ADMIN'){
+    const admins=Array.isArray(dados.admins)?dados.admins:null;
+    return {titulo:titulo,detalhe:String(dados.grupo||''),
+      texto:admins?(admins.length+'/'+admins.length+' '+tr('promovidos')):tr('Administradores promovidos'),
+      grupo:String(dados.grupo||'')};
+  }
+  if(tipo==='GRUPO_IMAGEM')return {titulo:titulo,texto:dados.foto?tr('Foto do grupo alterada'):tr('Foto do grupo removida'),detalhe:String(dados.grupo||''),grupo:String(dados.grupo||'')};
+  if(tipo==='GRUPO_NOME')return {titulo:titulo,texto:tr('Nome do grupo alterado'),detalhe:(dados.nome?dados.nome+' · ':'')+String(dados.grupo||'')};
+  if(tipo==='GRUPO_ANUNCIO')return {titulo:titulo,texto:dados.announce?tr('Modo anúncio ativado'):tr('Modo anúncio desativado'),detalhe:String(dados.grupo||'')};
+  if(tipo==='GRUPO_RESTRICAO')return {titulo:titulo,texto:dados.locked?tr('Só administradores podem editar as informações do grupo.'):tr('Todos os participantes podem editar as informações do grupo.'),detalhe:String(dados.grupo||'')};
+  if(tipo==='GRUPO_TOPICO'){
+    const t=String(dados.topico||'');
+    return {titulo:titulo,texto:t?tr('Novo tópico: ')+'"'+t+'"':tr('Tópico do grupo removido.'),detalhe:String(dados.grupo||'')};
+  }
+  if(tipo==='GRUPO_SAIR'){
+    const saiu=dados.saiu??0, total=dados.grupos??0;
+    return {titulo:titulo,texto:tr('Saída dos grupos'),detalhe:saiu+'/'+total,aviso:String(dados.aviso||'')};
+  }
+  if(tipo==='PERFIL_NOME')return {titulo:titulo,texto:tr('O nome do perfil agora é ')+(dados.perfil||'')+'.'};
+  if(tipo==='MARCAR_LIDA'){
+    const n=Array.isArray(dados.alvos)?dados.alvos.length:0;
+    return {titulo:titulo,texto:n?tr('Conversas marcadas como lidas: ')+n:tr('Nenhuma conversa marcada.')};
+  }
+  // Tipo sem frase propria: mostra o JSON curto como ultimo recurso, mas com o
+  // titulo certo (nunca um rotulo de outra tarefa).
+  return {titulo:titulo,texto:String(bruto||'').slice(0,400)};
 }
-/**
- * Resultado das consultas (Obter avatar / fotos da agenda). Nao ha "enviados": o
- * cartao mostra o que a API devolveu, com a foto quando existir, e um toast diz o
- * resultado — o usuario pediu o resultado em toast e nao no lugar de "Envio".
- */
 function envioConsultas(json,falhas,tipoUnico){
   AV.fase='';let lista=[];try{lista=JSON.parse(falhas||'[]')}catch(e){}
   let consultas=[];try{consultas=JSON.parse(json||'{}').consultas||[]}catch(e){}
   if(AV.painelResumo)AV.painelResumo.textContent=tr(lista.length?'Consulta com falhas':'Consulta concluída');
   AV.emConsulta=false;
   AV.rotuloAtual='';
-  // Foto/nome/anuncio/sair de grupo: o cartao precisa dizer o que mudou em cada
-  // grupo, nao o JSON cru da API (que parecia "Fotos removidas").
-  const resumoGrupo=(tipo,bruto)=>{
-    let d=null;try{d=JSON.parse(bruto)}catch(e){}
-    if(!d||typeof d!=='object')return null;
-    if(tipo==='GRUPO_IMAGEM')return {rotulo:d.foto?tr('Foto do grupo alterada'):tr('Foto do grupo removida'),detalhe:String(d.grupo||'')};
-    if(tipo==='GRUPO_NOME')return {rotulo:tr('Nome do grupo alterado'),detalhe:(d.nome?d.nome+' · ':'')+String(d.grupo||'')};
-    if(tipo==='GRUPO_ANUNCIO')return {rotulo:d.announce?tr('Modo anúncio ativado'):tr('Modo anúncio desativado'),detalhe:String(d.grupo||'')};
-    if(tipo==='GRUPO_SAIR')return {rotulo:tr('Saída dos grupos'),detalhe:(d.saiu??0)+'/'+(d.grupos??0)};
-    return null
-  };
   const avisos=[];
   const card=el('div',undefined,'card');
-  card.append(el('h2',tr('Resultado da consulta')));
-  const titulo=tipoUnico?String(tipoUnico).split(',')[0]:'';
+  card.append(el('h2',tr('Resultado das tarefas')));
   const avatares=[];
+  // Uma caixa por TAREFA (nao por tipo): o titulo e' o da propria tarefa e embaixo
+  // aparece a frase com o que a API devolveu. Fotos (avatar) ficam juntas no fim,
+  // para a tarefa de avatar nao perder a galeria.
   consultas.forEach(c=>{
     Object.keys(c).forEach(tipo=>{
       const r=resumoConsulta(tipo,c[tipo]);
       if(tipo==='OBTER_AVATAR'){
         // Um alvo devolve uma foto; varios devolvem {avatares:[...]}. Antes so o
         // primeiro formato aparecia e os contatos escolhidos ficavam invisiveis.
-        const lista=Array.isArray(r.extra)?r.extra:[r];
-        lista.forEach(um=>{
+        const listaFotos=Array.isArray(r.extra)?r.extra:[r];
+        listaFotos.forEach(um=>{
           const foto=um.local||um.url;   // local primeiro: o WebView nao abre 127.0.0.1
           avatares.push({numero:um.numero||'',alvo:um.alvo||'',url:foto,remota:um.url||'',local:um.local||'',id:um.id||'',arquivo:um.arquivo||'',tipo:um.tipo||''});
         });
-        return
-      }
-      // Grupo: mostra o JID criado e quantos entraram como administrador.
-      if(tipo==='CRIAR_GRUPO'||tipo==='GERENCIAR_ADMIN'){
         const caixa=el('div',undefined,'consulta-saida');
-        caixa.append(el('strong',tipo==='CRIAR_GRUPO'?tr('Grupo criado'):tr('Administradores promovidos')),
-          el('p',(r.nome?r.nome+' · ':'')+(r.grupo||'')+' · '+(r.admins&&r.admins.length?r.admins.length+' ADM':tr('sem administrador')),'muted'));
-        if(r.aviso)caixa.append(el('p',r.aviso,'notice'));
+        caixa.append(el('strong',r.titulo),el('p',r.texto,'muted'));
         card.append(caixa);
-        if(r.grupo)avisos.push(tr(tipo==='CRIAR_GRUPO'?'Grupo criado: ':'Administradores promovidos: ')+r.grupo);
+        avisos.push(r.titulo+': '+r.texto);
         return
       }
-      const grupo=resumoGrupo(tipo,c[tipo]);
-      if(grupo){
-        // Depois de enviar, o quadro "Foto atual do grupo" precisa buscar de novo:
-        // sem isto a tela seguia mostrando a foto velha e parecia que nada mudou.
-        if(tipo==='GRUPO_IMAGEM'){
-          let d=null;try{d=JSON.parse(c[tipo])}catch(e){}
-          const jid=d&&d.grupo?String(d.grupo):'';
-          if(jid){delete fotosDeGrupo[jid];delete pedidosDeGrupo[jid];
-            if(typeof pedirFotoDoGrupo==='function')setTimeout(()=>pedirFotoDoGrupo(jid),600);}
-        }
-        const caixa=el('div',undefined,'consulta-saida');
-        caixa.append(el('strong',grupo.rotulo),el('p',grupo.detalhe,'muted'));
-        card.append(caixa);
-        avisos.push(grupo.rotulo+(grupo.detalhe?' · '+grupo.detalhe:''));
-        return
+      // Depois de trocar a foto do grupo, o quadro "Foto atual do grupo" precisa
+      // buscar de novo: sem isto a tela seguia mostrando a foto velha.
+      if(tipo==='GRUPO_IMAGEM'&&r.grupo){
+        delete fotosDeGrupo[r.grupo];delete pedidosDeGrupo[r.grupo];
+        if(typeof pedirFotoDoGrupo==='function')setTimeout(()=>pedirFotoDoGrupo(r.grupo),600);
       }
-      // Agenda nao tem foto para ver: uma linha por resultado basta.
       const caixa=el('div',undefined,'consulta-saida');
-      caixa.append(el('strong',tipo==='ADICIONAR_AVATAR_AGENDA'?tr('Fotos da agenda'):tr('Fotos removidas')),el('p',r.texto,'muted'));
+      caixa.append(el('strong',r.titulo));
+      // detalhe = identificador (grupo/conversa): fica discreto, acima da frase.
+      if(r.detalhe)caixa.append(el('p',r.detalhe,'muted'));
+      caixa.append(el('p',r.texto,'muted'));
+      if(r.aviso)caixa.append(el('p',r.aviso,'notice'));
       card.append(caixa);
+      avisos.push(r.titulo+(r.texto?': '+r.texto:''));
     });
   });
   if(avatares.length){
