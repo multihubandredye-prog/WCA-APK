@@ -149,7 +149,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                                         require(value.startsWith("/") && value.length <= 200 &&
                                             !value.startsWith("//") && !value.contains('?') &&
                                             !value.contains('#') && !value.contains(' ') &&
-                                            !value.contains('\\t')) { IdiomaWca.t(activity, "Use um caminho como /Tasker:") + " ${f.titulo}." }
+                                            !value.contains('\t')) { IdiomaWca.t(activity, "Use um caminho como /Tasker:") + " ${f.titulo}." }
                                         value
                                     }
                                 }
