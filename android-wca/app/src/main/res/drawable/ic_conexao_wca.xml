@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- CONEXAO PRINCIPAL: celular ligado. Mesma linguagem visual do icone da API. -->
+    <path android:fillColor="#B5FB2A" android:pathData="M7,1h10a2,2 0 0 1 2,2v18a2,2 0 0 1 -2,2H7a2,2 0 0 1 -2,-2V3a2,2 0 0 1 2,-2zM7,3v16h10V3zM9,5h6v10H9zM12,19.8a1.2,1.2 0 1 0 0,2.4a1.2,1.2 0 0 0 0,-2.4z"/>
+</vector>

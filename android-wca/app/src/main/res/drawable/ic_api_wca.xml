@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- API WCA: servidor. Desenhado chapado, como os outros icones do cartao. -->
+    <path android:fillColor="#B5FB2A" android:pathData="M4,3h16a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2H4a2,2 0 0 1 -2,-2V5a2,2 0 0 1 2,-2zM5.5,6.5a1.5,1.5 0 1 0 0,3a1.5,1.5 0 0 0 0,-3zM10,7.2h8v1.6h-8zM4,13h16a2,2 0 0 1 2,2v4a2,2 0 0 1 -2,2H4a2,2 0 0 1 -2,-2v-4a2,2 0 0 1 2,-2zM5.5,16.5a1.5,1.5 0 1 0 0,3a1.5,1.5 0 0 0 0,-3zM10,17.2h8v1.6h-8z"/>
+</vector>

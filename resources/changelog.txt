@@ -1,4 +1,7 @@
 [17/09/2026]
+➪ Cartão de estado da tela principal: as letras "A" (API WCA) e "C" (Conexão principal) viraram ícones — um servidor para a API e um celular para a conexão, no mesmo traço dos ícones usados nas tarefas. O rótulo, o estado, o número e o ponto de "online" continuam iguais.
+
+[17/09/2026]
 ➪ Janela de atualização: o botão de novidades ficou só "VER TUDO", sem contagem. O número aparecia como "$count" na tela — o texto era montado dentro de uma string de script com aspas simples, que não interpola — e de todo modo não acrescentava nada.
 
 [17/09/2026]

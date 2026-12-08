@@ -239,6 +239,13 @@ class ConexoesTest(unittest.TestCase):
         self.assertNotIn('text = "VER CONEXÕES"', src)
         for token in ('API WCA', 'CONEXÃO PRINCIPAL', 'Typeface.BOLD', 'GradientDrawable', 'ValueAnimator', 'onDetachedFromWindow'):
             self.assertIn(token, card)
+        # A marca de cada linha e' um icone do projeto, nao a inicial do rotulo:
+        # "A"/"C" nao diziam nada (print 22:56).
+        self.assertIn('row(R.drawable.ic_api_wca, "API WCA")', card)
+        self.assertIn('row(R.drawable.ic_conexao_wca, "CONEXÃO PRINCIPAL")', card)
+        self.assertNotIn('row("A"', card)
+        self.assertNotIn('row("C"', card)
+        self.assertIn('ImageView(context)', card)
         self.assertIn('apiOnlineReported && listaVerificada', src)
         self.assertIn('resumoInstalacao.atualizar(api, state, phone', src)
 

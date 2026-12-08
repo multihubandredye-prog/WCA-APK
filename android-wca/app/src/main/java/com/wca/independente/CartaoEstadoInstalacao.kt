@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -30,11 +31,17 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xff102831.toInt(), 0xff08141d.toInt())).apply {
             cornerRadius = dp(18).toFloat(); setStroke(dp(1).coerceAtLeast(1), 0xff28505a.toInt())
         }
-        fun row(icon: String, label: String): Pair<LinearLayout, TextView> {
+        // A marca de cada linha e' um ICONE, como no resto do app (o editor de
+        // tarefas desenha tudo em SVG com o mesmo traco). Antes eram as letras
+        // "A" e "C" -- ninguem ligava "A" a API nem "C" a Conexao (print 22:56).
+        fun row(icone: Int, label: String): Pair<LinearLayout, TextView> {
             val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val mark = TextView(context).apply {
-                text = icon; textSize = 19f; gravity = Gravity.CENTER; setTextColor(0xff9ee836.toInt())
+            val mark = ImageView(context).apply {
+                setImageResource(icone)
+                scaleType = ImageView.ScaleType.CENTER_INSIDE
+                contentDescription = IdiomaWca.t(context, label)
                 background = shape(0xff142d2b.toInt(), 0xff315a45.toInt(), 12)
+                setPadding(dp(9), dp(9), dp(9), dp(9))
             }
             row.addView(mark, LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
             val column = LinearLayout(context).apply { orientation = VERTICAL }
@@ -45,12 +52,12 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             return column to value
         }
-        val (apiCol, api) = row("A", "API WCA")
+        val (apiCol, api) = row(R.drawable.ic_api_wca, "API WCA")
         apiValor = api
         indicador = View(context).apply { background = shape(0xff8eb6bb.toInt(), 0xff8eb6bb.toInt(), 20); contentDescription = IdiomaWca.t(context, "Estado da API") }
         (apiCol.parent as LinearLayout).addView(indicador, LayoutParams(dp(9), dp(9)).apply { marginStart = dp(8) })
         addView(View(context).apply { setBackgroundColor(0xff25404a.toInt()) }, LayoutParams(LayoutParams.MATCH_PARENT, dp(1).coerceAtLeast(1)).apply { topMargin = dp(14); bottomMargin = dp(14) })
-        val (connectionCol, connection) = row("C", "CONEXÃO PRINCIPAL")
+        val (connectionCol, connection) = row(R.drawable.ic_conexao_wca, "CONEXÃO PRINCIPAL")
         conexaoValor = connection
         telefone = TextView(context).apply { textSize = 12f; setTextColor(0xff99b8ba.toInt()); setPadding(0, dp(4), 0, 0) }
         connectionCol.addView(telefone)
