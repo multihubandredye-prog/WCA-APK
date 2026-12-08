@@ -69,4 +69,36 @@ function rotulos(w) {
   w.close();
 }
 
-console.log('test_botoes_interativos_dom: 3 cenarios OK');
+
+// 4) a imagem do cabecalho escolhida na galeria vai para midiaBotoes (nao para o corpo)
+//    e o corpo digitado continua sendo o texto da mensagem
+{
+  const w = abrir();
+  adicionar(w, 'Botões interativos');
+  // No editor de perfis o corpo e' o unico textarea do painel (a caixa de
+  // destinatarios so' existe na aba ENVIOS).
+  const corpo = [...w.document.querySelectorAll('#app textarea')].pop();
+  corpo.value = 'texto digitado'; corpo.dispatchEvent(new w.Event('input', {bubbles: true}));
+  const escolher = [...w.document.querySelectorAll('#app button')].find(b => /ESCOLHER DA GALERIA/.test(b.textContent));
+  escolher.click();
+  w.eval("midiasRecebidas(JSON.stringify(['0123456789abcdef0123456789abcdef']),'')");
+  const a = w.eval('JSON.stringify(atual.etapas[0].acoes[0])');
+  const acao = JSON.parse(a);
+  assert.equal(acao.midiaBotoes, '0123456789abcdef0123456789abcdef', 'a imagem precisa ir para o cabecalho');
+  assert.equal(acao.conteudo, 'texto digitado', 'o corpo nao pode virar o codigo da imagem');
+  const mini = w.document.querySelector('#app .cabecalho-img-mini');
+  assert(mini && mini.dataset.token === acao.midiaBotoes, 'a miniatura precisa aparecer depois de escolher');
+  w.close();
+}
+
+// 5) rascunho salvo pela 1.0.83 (imagem caiu no corpo) e' reparado ao abrir o painel
+{
+  const w = abrir();
+  w.eval("atual.etapas[0].acoes=[{tipo:'BOTOES_INTERATIVOS',conteudo:'0123456789abcdef0123456789abcdef',opcoes:['reply|Confirmar|confirmar|'],tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[]}}];render();");
+  const acao = JSON.parse(w.eval('JSON.stringify(atual.etapas[0].acoes[0])'));
+  assert.equal(acao.midiaBotoes, '0123456789abcdef0123456789abcdef', 'o token preso no corpo vira imagem do cabecalho');
+  assert.equal(acao.conteudo, '', 'o corpo volta a ficar vazio para o texto');
+  w.close();
+}
+
+console.log('test_botoes_interativos_dom: 5 cenarios OK');

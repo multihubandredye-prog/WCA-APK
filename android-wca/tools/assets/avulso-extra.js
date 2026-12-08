@@ -1213,6 +1213,13 @@ function midiasRecebidas(lista,msg){
     // GRUPO_IMAGEM le `conteudo`; cair aqui gravaria em tarefaImagem e a foto
     // escolhida se perderia (a tela nunca mudava da primeira imagem).
     if(a&&a.tipo==='GRUPO_IMAGEM'){if(itens.length){a.conteudo=String(itens[0])}pendente=null;if(msg)aviso(msg);desenharAvulso();return}
+    // Imagem do CABECALHO dos botoes interativos: guarda em midiaBotoes. Sem este
+    // ramo o token caia no generico abaixo e ia para `conteudo`, trocando o texto
+    // da mensagem pelo codigo da imagem (e a foto nunca aparecia no envio).
+    if(a&&a.tipo==='BOTOES_INTERATIVOS'){
+      if(itens.length)a.midiaBotoes=String(itens[0]);
+      pendente=null;if(msg)aviso(msg);desenharAvulso();return
+    }
     const chave=a.tipo==='IMAGEM'?'tarefaImagem':a.tipo==='VIDEO'?'tarefaVideo':a.tipo==='AUDIO'?'tarefaAudio':'tarefaDocumento';
     const nome=a.tipo==='IMAGEM'?'imagens':a.tipo==='VIDEO'?'videos':a.tipo==='AUDIO'?'audios':'documentos';
     a[chave]=a[chave]||{legenda:'',visualizacaoUnica:false,comprimir:false};

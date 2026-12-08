@@ -1,4 +1,10 @@
 [17/09/2026]
+➪ Mensagem com botões: a imagem escolhida da galeria estava indo para o TEXTO da mensagem — por isso o corpo saía como aquele código de 32 letras e a foto não aparecia. Agora a imagem vai para o cabeçalho e o texto que você digita continua sendo o texto.
+➪ Rascunho já salvo com o código no lugar do texto é corrigido ao abrir o painel: o código volta a ser a imagem do cabeçalho e o campo do texto fica livre para você escrever.
+➪ Título e rodapé do cabeçalho seguem indo para o WhatsApp como antes; o envio pela aba ENVIOS foi conferido com os três campos (texto, título, rodapé) e a imagem da galeria.
+➪ O botão da galeria e a miniatura do cabeçalho passaram a usar a ponte certa também na aba ENVIOS (antes só funcionavam no editor de perfis).
+
+[17/09/2026]
 ➪ Painel de Botões interativos: o segundo campo "Enviar texto para" era uma duplicata do "Enviar mensagem para" e foi removido — a tarefa passa a pedir o destino uma única vez, com os mesmos botões de escolha (Conversa que acionou o perfil, Usuários escolhidos, Grupos escolhidos) e ESCOLHER DESTINATÁRIOS.
 ➪ O resumo da tarefa deixou de dizer "Tarefa anterior indisponível": agora mostra "Botões interativos".
 ➪ Os ajustes de encaminhada, expiração e "mostrar digitando" continuam no painel, no mesmo lugar.
