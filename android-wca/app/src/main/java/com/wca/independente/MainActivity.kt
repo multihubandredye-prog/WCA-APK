@@ -1247,6 +1247,24 @@ class MainActivity : Activity() {
         }.abrir()
     }
     /** Atualiza so a API, partindo da janela de novidades (app ja em dia). */
+    /**
+     * Reinicia a API e espera o resultado antes de mostrar a mensagem.
+     *
+     * A atualização respondia "API atualizada" logo depois de disparar o
+     * reinício; quando a porta ainda não tinha sido liberada, o start desistia
+     * e a API ficava offline. Aqui há uma segunda tentativa e a mensagem só sai
+     * com o estado real.
+     */
+    private fun reiniciarApiComEspera(): String {
+        val primeira = runCatching { ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
+            .getOrElse { "API OFFLINE — ${it.message.orEmpty()}" }
+        if (primeira.startsWith("API ONLINE")) return primeira
+        // Segunda tentativa depois de garantir a porta livre (troca de binário).
+        val dono = ApiLocal.encerrarEsperando()
+        if (dono != null) runCatching { android.os.Process.killProcess(dono.name.toInt()) }
+        return runCatching { ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
+            .getOrElse { "API OFFLINE — ${it.message.orEmpty()}" }
+    }
     private fun atualizarApiPelaJanela() {
         DialogoWca.Builder(this).setTitle("Atualizar a API?")
             .setMessage("Só a API é atualizada: os binários são baixados e verificados pelo SHA-256. As sessões do WhatsApp, a configuração e a licença continuam neste aparelho. A API é reiniciada ao final.")
@@ -1260,7 +1278,7 @@ class MainActivity : Activity() {
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
                         ui { runCatching { ServicoApi.iniciar(this) } }
-                        val result = ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } }
+                        val result = reiniciarApiComEspera()
                         ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result").setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível atualizar a API: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
@@ -1281,7 +1299,7 @@ class MainActivity : Activity() {
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
                         ui { runCatching { ServicoApi.iniciar(this) } }
-                        val result = ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } }
+                        val result = reiniciarApiComEspera()
                         ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result").setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível reinstalar: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
@@ -1308,8 +1326,15 @@ class MainActivity : Activity() {
             else {
                 val result = runCatching { ApiLocal.reiniciar(applicationContext, report) }
                     .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
-                ui { setApiStatus(result); if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true) }
-                result
+                // Se a porta ainda estava presa (binário recém-trocado), tenta uma vez
+                // mais com a porta livre, em vez de deixar a API offline.
+                val depois = if (result.startsWith("API ONLINE")) result else {
+                    ApiLocal.encerrarEsperando()?.let { dono -> runCatching { android.os.Process.killProcess(dono.name.toInt()) } }
+                    runCatching { ApiLocal.reiniciar(applicationContext, report) }
+                        .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
+                }
+                ui { setApiStatus(depois); if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true) }
+                depois
             }
         }.abrir()
     }

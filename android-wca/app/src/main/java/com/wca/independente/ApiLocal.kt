@@ -224,9 +224,50 @@ object ApiLocal {
         val with = responseCode("/devices", credential(context))
         without == 401 && with in 200..299
     } catch (_: Exception) { false }
+    /** A porta da API está em uso? (usado pela preparação, que roda antes do start) */
+    fun portaOcupada(): Boolean = isOccupied()
+    /** Marca que houve uma parada para troca: o próximo iniciar não é o primeiro. */
+    private var paradaParaTroca = false
+    fun registrarApiParada() { paradaParaTroca = true }
+    fun apiParou(): Boolean = paradaParaTroca
     private fun isOccupied(): Boolean = try {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", PORT), 500) }; true
     } catch (_: Exception) { false }
+
+    /**
+     * Quem está ocupando a porta 3000, se for a API local.
+     *
+     * Quando o Android encerra o aplicativo, o processo do binário sobrevive e
+     * a porta continua em uso por um processo que este código não controla mais.
+     * Nesse caso o único caminho é encerrar aquele processo pelo /proc — sem
+     * isso a API só voltava depois de sair e entrar no aplicativo. Só age em
+     * processo do próprio aplicativo e do binário preparado; qualquer outra
+     * coisa fica intocada.
+     */
+    private fun donoDaPorta(): File? = runCatching {
+        val inodes = mutableSetOf<String>()
+        for (arquivo in listOf("/proc/net/tcp", "/proc/net/tcp6")) {
+            val linhas = File(arquivo).takeIf { it.canRead() }?.readLines() ?: continue
+            for (linha in linhas.drop(1)) {
+                val campos = linha.trim().split(Regex("\\s+"))
+                val local = campos.getOrNull(1) ?: continue
+                val porta = local.substringAfterLast(':').toIntOrNull(16) ?: continue
+                if (porta == PORT) campos.getOrNull(9)?.let { inodes.add(it) }
+            }
+        }
+        if (inodes.isEmpty()) return@runCatching null
+        for (pid in File("/proc").list()?.filter { it.all(Char::isDigit) } ?: emptyList()) {
+            val fds = File("/proc/$pid/fd").listFiles() ?: continue
+            val ouvinte = fds.any { fd ->
+                runCatching { java.nio.file.Files.readSymbolicLink(fd.toPath()).toString() }
+                    .getOrNull()?.let { alvo -> inodes.any { alvo == "socket:[$it]" } } == true
+            }
+            if (!ouvinte) continue
+            val cmdline = runCatching { File("/proc/$pid/cmdline").readBytes().toString(Charsets.UTF_8) }.getOrDefault("")
+            if (cmdline.contains("whatsapp-wca")) return@runCatching File("/proc/$pid")
+        }
+        null
+    }.getOrNull()
     fun status(context: Context): String = synchronized(lock) {
         val p = process ?: return@synchronized (
             if (startupCode != null || startupCause != null) falhaInicial(context)
@@ -236,18 +277,40 @@ object ApiLocal {
         if (responding(context)) "API ONLINE — processo local respondeu autenticado."
         else "API INICIANDO ou indisponível — aguardando resposta."
     }
-    fun pararParaTroca(): Boolean = synchronized(lock) {
-        val p = process
-        if (p != null && p.isAlive) {
-            p.destroy()
-            if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) {
-                p.destroyForcibly()
-                if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) return@synchronized false
+    /**
+     * Encerra o processo da API e ESPERA a porta 3000 ficar livre.
+     *
+     * É a etapa que faltava antes de trocar os binários. O processo antigo era
+     * morto, mas a porta continuava aceitando conexão por alguns instantes (o
+     * sistema só libera depois que o processo realmente termina). O `iniciar`
+     * então via "porta em uso", desistia com "Nenhum processo foi alterado" e
+     * a API ficava offline — só reiniciava saindo e voltando ao aplicativo.
+     *
+     * `waitFor` só diz que o processo terminou, não que a porta foi liberada;
+     * por isso a espera aqui é medida na porta, que é o que o próximo start usa.
+     * Retorna o processo que já ocupava a porta (de uma execução anterior do
+     * aplicativo, por exemplo) para o chamador encerrá-lo e tentar de novo.
+     */
+    fun encerrarEsperando(limiteMs: Long = 8_000): java.io.File? {
+        val inicio = android.os.SystemClock.elapsedRealtime()
+        synchronized(lock) {
+            val p = process
+            if (p != null && p.isAlive) {
+                p.destroy()
+                if (!p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                    p.destroyForcibly()
+                    p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)
+                }
             }
+            process = null
         }
-        process = null
-        true
+        while (android.os.SystemClock.elapsedRealtime() - inicio < limiteMs) {
+            if (!isOccupied()) return null
+            try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
+        }
+        return if (isOccupied()) donoDaPorta() else null
     }
+    fun pararParaTroca(): Boolean = encerrarEsperando() == null
     const val NOME_SESSAO_PADRAO = "WhatsConnectApi - Tasker"
     fun nomeSessaoValido(value: String): Boolean = value.length <= 80 && value.none {
         it == '\"' || it == '\\' || it == '$' || it.code < 32 || it.code == 127
@@ -323,7 +386,21 @@ object ApiLocal {
         if (existing != null && existing.isAlive) return@synchronized status(context)
         process = null
         lastStartupFailure = null; startupCode = null; startupCause = null
-        if (isOccupied()) return@synchronized "API OFFLINE — porta 3000 já está em uso. Nenhum processo foi alterado."
+        if (isOccupied()) {
+            // Não desiste de imediato: espera a porta ser liberada (troca de
+            // binário, processo antigo terminando). Se quem está na porta for a
+            // própria API local, encerra o processo e tenta uma vez de novo;
+            // outra coisa na 3000 continua intocada.
+            val dono = encerrarEsperando()
+            if (dono != null) {
+                runCatching { android.os.Process.killProcess(dono.name.toInt()) }
+                val inicio = android.os.SystemClock.elapsedRealtime()
+                while (isOccupied() && android.os.SystemClock.elapsedRealtime() - inicio < 3_000) {
+                    try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
+                }
+            }
+            if (isOccupied()) return@synchronized "API OFFLINE — porta 3000 já está em uso. Nenhum processo foi alterado."
+        }
         report("Verificando arquivos preparados…")
         val binDir = Preparacao.pastaPreparada(context) ?: return@synchronized "API OFFLINE — prepare os arquivos primeiro."
         val bin = Preparacao.nucleoIndependente(context, binDir, report)
@@ -394,7 +471,7 @@ object ApiLocal {
                 val message = falhaInicial(context)
                 return@synchronized message
             }
-            if (responding(context)) return@synchronized "API ONLINE — processo local respondeu autenticado."
+            if (responding(context)) { paradaParaTroca = false; return@synchronized "API ONLINE — processo local respondeu autenticado." }
             try { Thread.sleep(750) } catch (_: InterruptedException) {
                 p.destroy(); process = null; Thread.currentThread().interrupt()
                 return@synchronized "API OFFLINE — inicialização interrompida."

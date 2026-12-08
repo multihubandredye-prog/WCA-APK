@@ -250,6 +250,20 @@ object Preparacao {
         require(Build.SUPPORTED_ABIS.contains("arm64-v8a")) { "Este pacote de API exige Android arm64-v8a." }
         progress(ProgressoBaixado(ETAPA_CONSULTA, "Consultando a versão mais recente…"))
         val r = latestRelease()
+        // A API em execução segura o binário aberto ("text file busy") e a porta
+        // 3000: sem encerrá-la ANTES da cópia, a troca do núcleo falha ou o
+        // reinício no fim encontra a porta ocupada. Era isso que obrigava a sair
+        // e voltar ao aplicativo para conseguir reiniciar.
+        progress(ProgressoBaixado(ETAPA_BINARIO, "Encerrando a API para trocar os arquivos…"))
+        ApiLocal.registrarApiParada()
+        val donoDaPorta = ApiLocal.encerrarEsperando()
+        if (donoDaPorta != null) {
+            runCatching { android.os.Process.killProcess(donoDaPorta.name.toInt()) }
+            val inicio = android.os.SystemClock.elapsedRealtime()
+            while (android.os.SystemClock.elapsedRealtime() - inicio < 3_000 && ApiLocal.portaOcupada()) {
+                try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
+            }
+        }
         val parent = File(raiz(context), "wca-core"); check(parent.isDirectory || parent.mkdirs())
         val dest = File(parent, "release-${r.id}")
         if (dest.exists() && !reinstalar) {
