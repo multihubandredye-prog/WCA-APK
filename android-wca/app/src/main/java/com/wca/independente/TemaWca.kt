@@ -29,7 +29,11 @@ object TemaWca {
         // acento azul-claro. A paleta antiga (verde-limão sobre verde) pesava.
         Paleta("noite","Noite profunda",cor("#0b0f17"),cor("#121826"),cor("#182031"),cor("#e6ecf5"),cor("#9aa8bd"),cor("#2a3752"),cor("#7dd3fc"),cor("#07202e")),
         Paleta("grafite","Grafite",cor("#101214"),cor("#17191d"),cor("#1f2227"),cor("#eceff3"),cor("#a3abb7"),cor("#333941"),cor("#e2e8f0"),cor("#14181c")),
-        Paleta("menta","Menta escura",cor("#0a1512"),cor("#10211c"),cor("#152a24"),cor("#e4f5ee"),cor("#a4c9bb"),cor("#2c5044"),cor("#5eead4"),cor("#03211c"))
+        Paleta("menta","Menta escura",cor("#0a1512"),cor("#10211c"),cor("#152a24"),cor("#e4f5ee"),cor("#a4c9bb"),cor("#2c5044"),cor("#5eead4"),cor("#03211c")),
+        // Musgo: fundo verde-mar quase preto, cartoes grafite esverdeados e acento
+        // verde-menta (os tons do painel de projetos do print). O texto do acento
+        // fica escuro porque o verde e' claro.
+        Paleta("musgo","Musgo",cor("#061313"),cor("#101c19"),cor("#16241f"),cor("#e6f2ec"),cor("#9fb9ae"),cor("#1e3a30"),cor("#9fe5c2"),cor("#06251a"))
     )
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }
