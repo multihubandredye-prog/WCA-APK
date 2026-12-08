@@ -480,16 +480,16 @@ object ArmazenamentoFluxos {
                         // Tres origens: token da galeria, caminho absoluto do celular ou
                         // URL. O envio da galeria sobe os arquivos em multipart.
                         val daGaleria = caminhos.count { it.matches(token) }
-                        require(daGaleria == 0 || daGaleria == caminhos.size) { "Escolha todas as imagens da galeria ou todas por caminho/URL." }
+                        require(daGaleria == 0 || daGaleria == caminhos.size) { "Escolha todas as imagens da galeria ou todas por caminho do celular." }
                         for (caminho in caminhos) {
                             if (caminho.matches(token)) {
                                 require(File(midias(c), caminho).isFile) { "Imagem do carrossel não encontrada na galeria." }
                                 continue
                             }
+                            // A API do carrossel nao baixa link: so' caminho absoluto.
                             val baixo = caminho.lowercase(java.util.Locale.ROOT)
-                            val ok = caminho.matches(Regex("(?i)^https?://\\S{3,}$")) ||
-                                (caminho.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg")))
-                            require(ok) { "As imagens do carrossel precisam ser PNG ou JPEG da galeria, um caminho do celular ou uma URL." }
+                            val ok = caminho.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg"))
+                            require(ok) { "As imagens do carrossel precisam ser PNG ou JPEG da galeria ou um caminho do celular." }
                         }
                         val titulos = if (a.has("carrosselTitulos")) {
                             val arr = a.getJSONArray("carrosselTitulos")

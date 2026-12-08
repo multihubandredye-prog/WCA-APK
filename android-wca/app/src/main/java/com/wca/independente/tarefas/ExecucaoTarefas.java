@@ -470,14 +470,14 @@ public final class ExecucaoTarefas {
                     int daGaleria = 0;
                     for (String c : caminhos) {
                         if (c.matches("[a-f0-9]{32}")) { daGaleria++; continue; }
-                        boolean url = c.matches("(?i)^https?://\\S{3,}$");
+                        // A API do carrossel nao baixa link: so' caminho do celular.
                         String baixo = c.toLowerCase(java.util.Locale.ROOT);
                         boolean caminho = c.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg"));
-                        if (!url && !caminho)
-                            throw new IllegalArgumentException("As imagens do carrossel precisam ser PNG ou JPEG da galeria, um caminho do celular ou uma URL");
+                        if (!caminho)
+                            throw new IllegalArgumentException("As imagens do carrossel precisam ser PNG ou JPEG da galeria ou um caminho do celular");
                     }
                     if (daGaleria > 0 && daGaleria != caminhos.size())
-                        throw new IllegalArgumentException("Escolha todas as imagens da galeria ou todas por caminho/URL");
+                        throw new IllegalArgumentException("Escolha todas as imagens da galeria ou todas por caminho do celular");
                     if (daGaleria == caminhos.size() && this.carrosselTitulos.isEmpty())
                         throw new IllegalArgumentException("Informe o título de cada imagem do carrossel");
                     if (!this.carrosselTitulos.isEmpty() && this.carrosselTitulos.size() != caminhos.size())

@@ -148,6 +148,10 @@ object DespachanteFluxos {
                 // enviarCarrossel): a API so' aceita arquivo que ela consegue abrir.
                 val caminhos = acao.carrosselImagens.split(",").map { it.trim() }.filter { it.isNotEmpty() }
                 require(caminhos.size in 2..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "O carrossel precisa de 2 a 10 imagens." }
+                // Nesta rota a API abre o arquivo direto: cada caminho tem de existir e
+                // ser absoluto. Imagem da galeria do app vai por multipart (enviarCarrossel).
+                for (caminho in caminhos)
+                    require(caminho.startsWith("/") && java.io.File(caminho).isFile) { "Arquivo do carrossel não encontrado no celular: $caminho" }
                 body.put("body", acao.conteudo)
                 body.put("image_paths", caminhos.joinToString(","))
                 if (acao.carrosselBotao.isNotEmpty()) body.put("button_text", acao.carrosselBotao)
@@ -382,6 +386,11 @@ object DespachanteFluxos {
         val caminhos = acao.carrosselImagens.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         require(caminhos.size in 2..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "O carrossel precisa de 2 a 10 imagens." }
         val daGaleria = caminhos.all { it.matches(Regex("[a-f0-9]{32}")) }
+        // Misturar token da galeria com caminho absoluto nao tem envio possivel: o
+        // multipart sobe arquivos e o JSON so' aceita caminho. Recusa antes de sair.
+        require(daGaleria || caminhos.none { it.matches(Regex("[a-f0-9]{32}")) }) {
+            "Escolha todas as imagens da galeria ou todas por caminho do celular."
+        }
         if (!daGaleria) {
             val (rota, corpo) = montar(c, chat, acao)
             val r = ApiLocal.requisicao(c, "POST", rota, dispositivo, corpo.toString())

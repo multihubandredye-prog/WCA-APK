@@ -118,6 +118,17 @@ class ContratoDoCarrossel(unittest.TestCase):
         rest = ler(API / "ui/rest/send_carousel.go")
         self.assertIn('form.File["images"]', rest)
 
+    def test_nao_aceita_url(self):
+        # O /send/carousel em JSON so' abre caminho do celular (filepath.IsAbs);
+        # nao ha' download de link nessa rota, entao URL e' recusada antes de sair.
+        motor = ler(TAREFAS / "MotorFluxo.java")
+        trecho = motor[motor.index("tipo == TipoAcao.CARROSSEL"):]
+        trecho = trecho[:trecho.index("tipo == TipoAcao.GRUPO_SAIR")]
+        self.assertNotIn("https?", trecho)
+        self.assertIn("um caminho do celular", trecho)
+        api = ler(API / "usecase/send_carousel.go")
+        self.assertIn("filepath.IsAbs", api)
+
     def test_limites_da_api(self):
         self.assertIn("MAX_IMAGENS_CARROSSEL = 10", ler(TAREFAS / "MotorFluxo.java"))
         self.assertIn("MaxButtonTitleLength = 20", ler(API / "domains/send/buttons.go"))
