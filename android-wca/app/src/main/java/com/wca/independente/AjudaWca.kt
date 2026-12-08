@@ -52,10 +52,13 @@ object AjudaWca {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener {
+            // Mesma medida das outras janelas (Avaliacoes): quase toda a largura e
+            // quase toda a altura. Com largura pequena e altura cheia, o quadro
+            // esticava e sobrava a faixa do gradiente no rodape.
             val d = activity.resources.displayMetrics
             dialog.window?.setLayout(
-                (d.widthPixels - (32 * d.density).toInt()).coerceAtMost((440 * d.density).toInt()),
-                ViewGroup.LayoutParams.MATCH_PARENT
+                (d.widthPixels - (20 * d.density).toInt()).coerceAtMost((600 * d.density).toInt()),
+                (d.heightPixels * .92f).toInt()
             )
         }
         // Mesma base das outras janelas: sem origem externa e com a moldura aplicada.

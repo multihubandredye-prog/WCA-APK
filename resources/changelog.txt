@@ -1,4 +1,8 @@
 [17/09/2026]
+➪ Guia de Ajuda no tamanho certo: a janela agora ocupa a tela de verdade (quase toda a largura e 92% da altura), como as Avaliações e o editor. Antes o quadro esticava até o rodapé e o conteúdo parava em 88% da altura, deixando a faixa do gradiente aparecendo no fim; essa faixa sumiu.
+➪ A página inteira acompanha o quadro: o rodapé escuro vai até o fim da janela e só o conteúdo rola por dentro, com o cabeçalho fixo.
+
+[17/09/2026]
 ➪ Guia de Ajuda no menu: o primeiro item agora é "Guia de Ajuda" e abre, dentro do app, o passo a passo de tudo o que o projeto faz. São 18 seções com busca e atalhos: instalar a API, conectar por QR Code ou código, criar um perfil do zero, os 16 gatilhos, blocos e menus, as 31 tarefas uma por uma, agendamento, ENVIOS, RECEBIMENTOS, caixa postal, Configurações da API, atualizações, Premium, suporte, limites e problemas comuns.
 ➪ A lista de tarefas não tem imagem no cabeçalho, os status não usam destinatários e as mensagens temporárias aceitam 0, 24 h, 7 dias e 90 dias — cada regra dessas está escrita no lugar onde ela é usada, com os limites (3 botões, 30 linhas, 100 destinatários, 50 participantes) na mesma tabela.
 ➪ O guia é local: abre sem internet, no idioma escolhido (português, inglês, francês, italiano e russo), e fecha pelo ×.
