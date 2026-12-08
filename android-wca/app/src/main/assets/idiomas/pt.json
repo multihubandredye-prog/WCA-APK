@@ -3630,5 +3630,16 @@
   "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o",
   ", byte a byte — o mesmo que o botão": ", byte a byte — o mesmo que o botão",
   "e a": "e a",
-  "da aba RECEBIMENTOS.": "da aba RECEBIMENTOS."
+  "da aba RECEBIMENTOS.": "da aba RECEBIMENTOS.",
+  "VOLTAR AO TEMA": "VOLTAR AO TEMA",
+  "Cor atual": "Cor atual",
+  "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.": "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.",
+  "TESTAR FLASH": "TESTAR FLASH",
+  "paleta completa": "paleta completa",
+  "na mesma tela há três linhas —": "na mesma tela há três linhas —",
+  ". Em cada uma, toque no quadradinho para abrir a": ". Em cada uma, toque no quadradinho para abrir a",
+  "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão",
+  "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.": "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.",
+  "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.": "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.",
+  "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.": "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo."
 }

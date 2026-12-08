@@ -3630,5 +3630,16 @@
   "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copia negli appunti), comodo da incollare in una segnalazione di test. Nel modo globale il JSON è l'",
   ", byte a byte — o mesmo que o botão": ", byte per byte — lo stesso del pulsante",
   "e a": "e la",
-  "da aba RECEBIMENTOS.": "della scheda RICEVUTI."
+  "da aba RECEBIMENTOS.": "della scheda RICEVUTI.",
+  "VOLTAR AO TEMA": "TORNA AL TEMA",
+  "Cor atual": "Colore attuale",
+  "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.": "Tocca il quadratino per aprire la tavolozza. Senza scelta, la scheda usa il tema dell'app.",
+  "TESTAR FLASH": "PROVA FLASH",
+  "paleta completa": "tavolozza completa",
+  "na mesma tela há três linhas —": "nella stessa schermata ci sono tre righe —",
+  ". Em cada uma, toque no quadradinho para abrir a": ". In ognuna, tocca il quadratino per aprire la",
+  "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(ruota dei colori); scegli e tocca USA. Valgono per il modo globale; l'attività Flash di un profilo usa i colori scelti nell'attività. Il pulsante",
+  "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.": "Impostazioni: le caselle sono ora proporzionate (cerchio di 24dp, testo allineato) e con spazio tra le opzioni.",
+  "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.": "Colori del Flash: niente campioni fissi né \"USA IL TEMA\" — tocca il quadratino del colore e si apre la tavolozza completa. Per tornare al tema c'è il pulsante nella tavolozza.",
+  "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.": "Il permesso \"Finestra sopra altre app\" è uscito dalle Impostazioni: viene già chiesto nella schermata principale all'apertura."
 }

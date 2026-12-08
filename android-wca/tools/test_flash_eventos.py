@@ -280,7 +280,7 @@ class DesligarFlashTest(unittest.TestCase):
 
     def test_configuracoes_chamam_desligar(self):
         trecho = self.config[self.config.index('Mostrar todo evento recebido'):]
-        trecho = trecho[:trecho.index('setOnCheckedChangeListener')+600]
+        trecho = trecho[:trecho.index('else com.wca.independente.flash.FlashEventos.desligar')+80]
         self.assertIn('desligar', trecho)
 
     def test_cartao_na_tela_fecha_ao_desligar(self):
@@ -302,13 +302,10 @@ class CoresDoFlashTest(unittest.TestCase):
             self.assertIn(funcao, self.fila)
             self.assertIn(funcao, self.config, 'a tela precisa gravar a cor')
 
-    def test_paleta_igual_a_do_editor(self):
-        do_editor = re.search(r"const PALETA_FLASH=\[([^\]]+)\]", self.editor).group(1)
-        cores_editor = re.findall(r"'#([0-9A-Fa-f]{6})'", do_editor)
-        trecho = self.config[self.config.index('private val PALETA_FLASH'):]
-        trecho = trecho[trecho.index('listOf('):trecho.index(')\n')]
-        cores_config = re.findall(r'"#([0-9A-Fa-f]{6})"', trecho)
-        self.assertEqual([c.upper() for c in cores_config], [c.upper() for c in cores_editor])
+    def test_sem_amostras_fixas_nas_configuracoes(self):
+        # Pedido: sem as 14 amostras; so' a roda (paleta completa).
+        self.assertNotIn('PALETA_FLASH.forEach', self.config)
+        self.assertNotIn('USAR O TEMA', self.config)
 
     def test_tarefa_do_perfil_tem_cor_de_fundo(self):
         self.assertIn("campoAparencia('fundo'", self.editor)
@@ -338,9 +335,9 @@ class CorPersonalizadaTest(unittest.TestCase):
 
     def test_configuracoes_abrem_a_roda(self):
         self.assertIn('CirculoDeCores(activity)', self.config)
-        self.assertIn('Escolher uma cor', self.config)
-        # O hex livre continua: quem sabe a cor exata digita.
-        self.assertIn('#RRGGBB', self.config)
+        self.assertIn('Cor atual', self.config)
+        # Sem amostras e sem campo hex: o pedido e' so' tocar e abrir a paleta.
+        self.assertNotIn('PALETA_FLASH', self.config)
 
     def test_tres_cores_com_roda(self):
         self.assertEqual(self.config.count('campoCor(t('), 3)

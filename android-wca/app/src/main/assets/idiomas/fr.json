@@ -3630,5 +3630,16 @@
   "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copie dans le presse-papiers), pratique pour coller dans un rapport de test. En mode global, le JSON est l'",
   ", byte a byte — o mesmo que o botão": ", octet par octet — le même que le bouton",
   "e a": "et la",
-  "da aba RECEBIMENTOS.": "de l'onglet RÉCEPTIONS."
+  "da aba RECEBIMENTOS.": "de l'onglet RÉCEPTIONS.",
+  "VOLTAR AO TEMA": "REVENIR AU THÈME",
+  "Cor atual": "Couleur actuelle",
+  "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.": "Touchez le petit carré pour ouvrir la palette. Sans choix, la carte utilise le thème de l'application.",
+  "TESTAR FLASH": "TESTER LE FLASH",
+  "paleta completa": "palette complète",
+  "na mesma tela há três linhas —": "sur le même écran il y a trois lignes —",
+  ". Em cada uma, toque no quadradinho para abrir a": ". Dans chacune, touchez le petit carré pour ouvrir la",
+  "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(roue chromatique) ; choisissez et touchez UTILISER. Elles s'appliquent au mode global ; la tâche Flash d'un profil utilise les couleurs choisies dans la tâche. Le bouton",
+  "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.": "Réglages : les cases à cocher sont proportionnées (cercle de 24dp, texte aligné) avec de l'espace entre les options.",
+  "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.": "Couleurs du Flash : plus d'échantillons fixes ni de « UTILISER LE THÈME » — touchez le carré de couleur et la palette complète s'ouvre. Pour revenir au thème, le bouton est dans la palette.",
+  "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.": "L'autorisation « Fenêtre au-dessus des autres apps » a quitté les réglages : elle est déjà demandée sur l'écran principal à l'ouverture."
 }

@@ -1,4 +1,8 @@
 [08/12/2026]
+➪ Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.
+➪ Cores do Flash: sem as amostras fixas e sem "USAR O TEMA" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.
+➪ A permissão "Janela sobre outros apps" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.
+[08/12/2026]
 ➪ JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que "Copiar original" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.
 ➪ O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.
 ➪ Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.

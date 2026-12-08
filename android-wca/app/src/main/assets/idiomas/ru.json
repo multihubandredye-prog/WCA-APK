@@ -3630,5 +3630,16 @@
   "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(копирует в буфер обмена) — удобно вставить в отчёт о тесте. В глобальном режиме JSON — это",
   ", byte a byte — o mesmo que o botão": ", байт в байт — та же, что кнопка",
   "e a": "и",
-  "da aba RECEBIMENTOS.": "во вкладке «Полученные»."
+  "da aba RECEBIMENTOS.": "во вкладке «Полученные».",
+  "VOLTAR AO TEMA": "ВЕРНУТЬ ТЕМУ",
+  "Cor atual": "Текущий цвет",
+  "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.": "Коснитесь квадратика, чтобы открыть палитру. Без выбора карточка использует тему приложения.",
+  "TESTAR FLASH": "ПРОВЕРИТЬ ФЛЭШ",
+  "paleta completa": "полная палитра",
+  "na mesma tela há três linhas —": "на том же экране есть три строки —",
+  ". Em cada uma, toque no quadradinho para abrir a": ". В каждой коснитесь квадратика, чтобы открыть",
+  "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(цветовое колесо); выберите и нажмите «ИСПОЛЬЗОВАТЬ». Действуют для глобального режима; задача «Флэш» профиля использует цвета из самой задачи. Кнопка",
+  "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.": "Настройки: флажки стали соразмерными (круг 24dp, выровненный текст) и с отступами между пунктами.",
+  "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.": "Цвета Флэша: без фиксированных образцов и без «ИСПОЛЬЗОВАТЬ ТЕМУ» — коснитесь квадратика цвета, и откроется полная палитра. Вернуть тему можно кнопкой в самой палитре.",
+  "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.": "Разрешение «Окно поверх других приложений» убрано из настроек: оно уже запрашивается на главном экране при открытии приложения."
 }

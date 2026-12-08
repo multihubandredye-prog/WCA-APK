@@ -3630,5 +3630,16 @@
   "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copies to the clipboard), handy to paste into a test report. In the global mode the JSON is the",
   ", byte a byte — o mesmo que o botão": ", byte for byte — the same as the",
   "e a": "and the",
-  "da aba RECEBIMENTOS.": "in the RECEIPTS tab."
+  "da aba RECEBIMENTOS.": "in the RECEIPTS tab.",
+  "VOLTAR AO TEMA": "BACK TO THEME",
+  "Cor atual": "Current colour",
+  "Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.": "Tap the little square to open the palette. With no choice, the card uses the app theme.",
+  "TESTAR FLASH": "TEST FLASH",
+  "paleta completa": "full palette",
+  "na mesma tela há três linhas —": "on the same screen there are three rows —",
+  ". Em cada uma, toque no quadradinho para abrir a": ". In each one, tap the little square to open the",
+  "(roda de cores); é só escolher e tocar em USAR. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(colour wheel); just pick and tap USE. They apply to the global mode; a profile's Flash task uses the colours chosen in the task itself. The button",
+  "Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.": "Settings: the checkboxes are now proportional (24dp circle, aligned text) with space between the options.",
+  "Cores do Flash: sem as amostras fixas e sem \"USAR O TEMA\" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.": "Flash colours: no fixed swatches and no \"USE THEME\" — tap the colour square and the full palette opens. To go back to the theme, the button is inside the palette itself.",
+  "A permissão \"Janela sobre outros apps\" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.": "The \"Window over other apps\" permission left Settings: it is already requested on the main screen when the app opens."
 }
