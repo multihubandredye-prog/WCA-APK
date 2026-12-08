@@ -3019,5 +3019,7 @@
   "DEPOIS": "ПОЗЖЕ",
   "BAIXAR E INSTALAR": "СКАЧАТЬ И УСТАНОВИТЬ",
   "ATUALIZAR API": "ОБНОВИТЬ API",
-  "Esta versão não trouxe lista de mudanças.": "В этой версии список изменений отсутствует."
+  "Esta versão não trouxe lista de mudanças.": "В этой версии список изменений отсутствует.",
+  "Janela de atualização traduzida: ela monta a página direto no código e por isso não recebia a tradução automática — os títulos \"Atualização disponível\", \"O QUE MUDOU\", \"VER TUDO\", \"DEPOIS\" e \"BAIXAR E INSTALAR\" apareciam sempre em português. Agora todos os rótulos passam pelo catálogo do idioma escolhido.": "Переведенное окно обновления: оно собирает страницу прямо в коде и поэтому не получило автоматического перевода — заголовки «Доступно обновление», «ЧТО ИЗМЕНЕНО», «ПОСМОТРЕТЬ ВСЕ», «ПОСЛЕ» и «СКАЧАТЬ И УСТАНОВИТЬ» всегда появлялись на португальском языке. Теперь все ярлыки проходят через каталог выбранного языка.",
+  "As notas do changelog também são traduzidas: cada item publicado aqui aparece no idioma do aparelho (as 88 notas das versões anteriores já estão nos cinco idiomas). Sem tradução cadastrada, a nota sai no original em vez de sumir.": "Примечания к журналу изменений также переведены: каждый опубликованный здесь элемент отображается на языке устройства (88 примечаний из предыдущих версий уже переведены на пять языков). Без зарегистрированного перевода примечание появляется в оригинале, а не исчезает."
 }

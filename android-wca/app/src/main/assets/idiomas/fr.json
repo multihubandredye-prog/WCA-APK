@@ -3019,5 +3019,7 @@
   "DEPOIS": "PLUS TARD",
   "BAIXAR E INSTALAR": "TÉLÉCHARGER ET INSTALLER",
   "ATUALIZAR API": "METTRE À JOUR L'API",
-  "Esta versão não trouxe lista de mudanças.": "Cette version n'apporte pas de liste de changements."
+  "Esta versão não trouxe lista de mudanças.": "Cette version n'apporte pas de liste de changements.",
+  "Janela de atualização traduzida: ela monta a página direto no código e por isso não recebia a tradução automática — os títulos \"Atualização disponível\", \"O QUE MUDOU\", \"VER TUDO\", \"DEPOIS\" e \"BAIXAR E INSTALAR\" apareciam sempre em português. Agora todos os rótulos passam pelo catálogo do idioma escolhido.": "Fenêtre de mise à jour traduite : elle assemble la page directement dans le code et n'a donc pas reçu de traduction automatique — les titres \"Mise à jour disponible\", \"CE QUI A CHANGÉ\", \"VOIR TOUT\", \"APRÈS\" et \"TÉLÉCHARGER ET INSTALLER\" apparaissaient toujours en portugais. Désormais toutes les étiquettes parcourent le catalogue de la langue choisie.",
+  "As notas do changelog também são traduzidas: cada item publicado aqui aparece no idioma do aparelho (as 88 notas das versões anteriores já estão nos cinco idiomas). Sem tradução cadastrada, a nota sai no original em vez de sumir.": "Les notes du changelog sont également traduites : chaque élément publié ici apparaît dans la langue de l'appareil (les 88 notes des versions précédentes sont déjà dans les cinq langues). Sans traduction enregistrée, la note apparaît dans l'original au lieu de disparaître."
 }

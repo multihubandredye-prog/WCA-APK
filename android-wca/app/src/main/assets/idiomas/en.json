@@ -3019,5 +3019,7 @@
   "DEPOIS": "LATER",
   "BAIXAR E INSTALAR": "DOWNLOAD AND INSTALL",
   "ATUALIZAR API": "UPDATE API",
-  "Esta versão não trouxe lista de mudanças.": "This version brought no list of changes."
+  "Esta versão não trouxe lista de mudanças.": "This version brought no list of changes.",
+  "Janela de atualização traduzida: ela monta a página direto no código e por isso não recebia a tradução automática — os títulos \"Atualização disponível\", \"O QUE MUDOU\", \"VER TUDO\", \"DEPOIS\" e \"BAIXAR E INSTALAR\" apareciam sempre em português. Agora todos os rótulos passam pelo catálogo do idioma escolhido.": "Translated update window: it assembles the page directly in the code and therefore did not receive automatic translation — the titles \"Update available\", \"WHAT CHANGED\", \"SEE ALL\", \"AFTER\" and \"DOWNLOAD AND INSTALL\" always appeared in Portuguese. Now all labels go through the catalog of the chosen language.",
+  "As notas do changelog também são traduzidas: cada item publicado aqui aparece no idioma do aparelho (as 88 notas das versões anteriores já estão nos cinco idiomas). Sem tradução cadastrada, a nota sai no original em vez de sumir.": "The changelog notes are also translated: each item published here appears in the device's language (the 88 notes from previous versions are already in the five languages). Without a registered translation, the note appears in the original instead of disappearing."
 }
