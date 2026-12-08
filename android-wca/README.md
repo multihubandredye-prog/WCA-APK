@@ -83,3 +83,17 @@ Nenhuma das duas consome a lista "Quem vai receber" nem entra na pausa de envio 
 O botão **VER PROGRESSO** saiu da aba: a janela se reabre sozinha ao voltar para a tela, e o botão era um terceiro caminho para a mesma coisa. A retomada continua pela ponte `retomarProgresso`, e `reabrirProgresso()` deixou de existir no JavaScript.
 
 Testes: `tools/test_criar_grupo_e_admins.py` (fonte Java/Kotlin, tela, idiomas) e `tools/test_criar_grupo_dom.cjs` (fluxo real em jsdom: nome, toggle ADM, envio e promoção).
+
+## Menção fantasma, carrossel e cartão Pix com titular (1.1.01)
+
+Três tarefas do export do Tasker (`id_3129.prj.xml`, tasks 061, 062 e 063) entraram no app. As duas primeiras são tipos novos; o cartão Pix já existia desde a 1.0.9x e só ganhou dois campos.
+
+**Menção fantasma (061).** Envia a mensagem normal e notifica quem foi marcado sem que o `@número` apareça no texto. Na API é `POST /send/message` com o array `mentions`: `["@everyone"]` para o grupo inteiro (a API expande para todos os participantes) ou um telefone em formato internacional por alvo. Funciona em grupo; em conversa individual a mensagem sai, mas a menção não tem efeito. Sem nenhum alvo a tarefa não é salva — não existe "menção vazia".
+
+**Carrossel de imagens (063).** `POST /send/carousel` com corpo (até 1024), 2 a 10 imagens, um título por cartão (até 60) e um rótulo de botão único (até 20, o mesmo limite de `MaxButtonTitleLength`). A API aceita duas formas: JSON com `image_paths` (caminhos absolutos do celular, abertos sob `/storage/emulated/0`) ou multipart com os arquivos no campo `images`. Como as imagens do app ficam no armazenamento privado, o envio da galeria usa multipart (`ApiLocal.requisicaoMultipartVarios`); caminho absoluto e URL seguem em JSON. Não se mistura origem: ou todas da galeria (e aí o título de cada cartão é obrigatório, porque o token não tem nome de arquivo) ou todas por caminho/URL.
+
+**Cartão Pix (062).** Continua exigindo imagem e chave (até 200): o `conteudo` é a chave, que é o que o botão "Copiar chave Pix" copia. O que mudou foi o texto do cartão: nome do titular (até 60) e tipo da chave (CPF, CNPJ, e-mail, telefone, chave aleatória — até 40). Quando a mensagem que acompanha está vazia, o corpo vira `Titular · Tipo`; nada disso entra na chave copiada.
+
+As três passam pelas mesmas camadas das outras tarefas: `MotorFluxo` (validação pura), `ExecucaoTarefas` (aba avulsa), `ArmazenamentoFluxos` (rascunho), `LeitorFluxos` (releitura do JSON salvo — sem os helpers `lerMencoes`/`lerCarrosselTitulos`/`lerPix` o perfil reaberto perdia os campos), `DespachanteFluxos` (rota e corpo) e `ExecutorAvulso`.
+
+Testes: `tools/test_tarefas_referencia.py` (contrato das três nas quatro camadas, nas duas abas, no guia e nos cinco idiomas). O núcleo Java foi compilado com `javac` na máquina de desenvolvimento e exercitado com um probe que confere os aceites e as recusas (menção sem alvo, carrossel com 1 ou 11 imagens, mistura de origens, Pix sem imagem).
