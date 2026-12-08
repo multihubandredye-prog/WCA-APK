@@ -1,5 +1,12 @@
+/* Linha de destinatario: bolinha a' esquerda, nome no meio e avatar a' direita,
+   igual ao seletor de contatos e grupos do projeto. */
+.destino-linha{display:flex;align-items:center;gap:1rem;padding:.7rem .9rem}
 .destino-linha.marcado{background:#1b3521}
 .destino-linha input{width:2.5rem;height:2.5rem;margin:0;flex:none}
+.destino-linha .destino-info{flex:1;min-width:0}
+.destino-linha .destino-info strong{display:block}
+.destino-linha .destino-info small{display:block;color:#a8bdc1;overflow-wrap:anywhere}
+.destino-linha .picker-avatar{flex:none}
 .destino-barra{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin:.4rem 0}
 .destino-marcar-tudo{display:flex;align-items:center;gap:.6rem;margin:0;flex:1 1 12rem;min-width:0}
 .destino-marcar-tudo input{width:2.2rem;height:2.2rem;margin:0;flex:none}

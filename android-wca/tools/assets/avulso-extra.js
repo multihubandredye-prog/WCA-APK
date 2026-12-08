@@ -151,9 +151,13 @@ function desenharDestinos(box){
           else AV.marcados=AV.marcados.filter(x=>x!==d.jid);
           desenharAvulso();
         };
+        // Mesma logica do seletor de contatos e grupos: a bolinha fica a' ESQUERDA,
+        // o nome no meio e o avatar a' direita. Antes o checkbox vinha solto em cima
+        // da linha, sem o avatar e desalinhado do resto do projeto (print 22:41).
         const info=el('div',undefined,'destino-info');
         info.append(el('strong',d.rotulo||d.jid),el('small',d.jid));
-        linha.append(check,info);
+        const avatar=el('span',(d.rotulo||d.jid||'?').slice(0,1).toUpperCase(),'picker-avatar');
+        linha.append(check,info,avatar);
         lista.append(linha);
       });
       if(!mostrar.length)lista.append(el('p',tr('Nenhum destinatário com esse nome ou número.'),'muted'));

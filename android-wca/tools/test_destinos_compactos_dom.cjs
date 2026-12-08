@@ -70,6 +70,20 @@ const doc = w => w.document;
   w.close();
 }
 
+// 3b) a linha segue a logica do seletor: checkbox, nome e avatar na mesma linha
+{
+  const w = abrir(); escolher(w, 3);
+  const linha = doc(w).querySelector('.destino-linha');
+  const filhos = [...linha.children].map(e => e.tagName.toLowerCase());
+  assert.deepEqual(filhos, ['input','div','span'], 'ordem: bolinha, texto, avatar — como no seletor');
+  assert(linha.querySelector('.picker-avatar'), 'a linha precisa do avatar do seletor');
+  assert.equal(linha.querySelector('.picker-avatar').textContent.length, 1, 'avatar com a inicial');
+  assert(linha.querySelector('.destino-info strong') && linha.querySelector('.destino-info small'), 'nome e jid no meio');
+  const css = fs.readFileSync(path.join(RAIZ, '..', '..', '..', '..', 'tools', 'assets', 'avulso.css'), 'utf8');
+  assert(/\.destino-linha\{display:flex;align-items:center/.test(css), 'a linha precisa ser flex (lado a lado)');
+  w.close();
+}
+
 // 4) marcar todos continua marcando os 50, mesmo com a lista recolhida
 {
   const w = abrir(); escolher(w, 50);
@@ -80,4 +94,4 @@ const doc = w => w.document;
   w.close();
 }
 
-console.log('test_destinos_compactos_dom: 4 cenarios OK');
+console.log('test_destinos_compactos_dom: 5 cenarios OK');

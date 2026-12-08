@@ -1,4 +1,7 @@
 [17/09/2026]
+➪ Linha de destinatário no mesmo padrão do seletor de contatos e grupos: bolinha de seleção à esquerda, nome e número no meio e avatar com a inicial à direita. O checkbox não fica mais solto em cima de cada nome.
+
+[17/09/2026]
 ➪ O botão VER TODOS saiu de dentro da lista de destinatários. Ele nascia no fim da caixa que rola e aparecia cortado — só surgia arrastando a lista para cima. Agora a contagem "e mais N destinatário(s)" e os botões VER TODOS / RECOLHER LISTA ficam logo abaixo da caixa, sempre visíveis.
 ➪ Com a lista aberta, o RECOLHER LISTA ocupa o mesmo lugar, sem pular de posição.
 
