@@ -47,6 +47,8 @@ public class TesteInterpretadorEvento {
   rev.put("RevokedMessageID","");ok(InterpretadorEvento.ler(wrev).isEmpty());
   rev.put("RevokedMessageID","inválido com espaço");ok(InterpretadorEvento.ler(wrev).isEmpty());
   rev.put("RevokedMessageID","ok-1");rev.put("IsGroup",true);rev.put("ChatID","999@g.us");ok(InterpretadorEvento.ler(wrev).orElseThrow().tipo==MotorFluxo.TipoEvento.APAGADA);
+  // A API 1.3.52 passou a mandar Type "RevokedMessage"; a anterior mandava "Unknown".
+  rev.put("Type","RevokedMessage");ok(InterpretadorEvento.ler(wrev).orElseThrow().tipo==MotorFluxo.TipoEvento.APAGADA);
   rev.put("Type","Message");ok(InterpretadorEvento.ler(wrev).isEmpty());rev.put("Type","Unknown");
   // Clique em cartao de carrossel: a API manda Type proprio e o numero do cartao.
   JSONObject car=new JSONObject().put("Timestamp","2026-09-16T12:00:00Z").put("Type","CarouselResponseMessage").put("ID","car1")

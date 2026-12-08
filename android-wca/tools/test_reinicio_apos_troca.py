@@ -37,7 +37,9 @@ class ApiLocalTest(unittest.TestCase):
         self.assertIn('encerrarEsperando()', trecho)
         self.assertIn('killProcess', trecho)
         # O aviso de porta em uso continua existindo, mas depois da tentativa.
-        self.assertLess(trecho.index('encerrarEsperando()'), trecho.index('porta 3000 já está em uso'))
+        # A porta e' configuravel desde a 1.1.16: a frase nao cita mais o 3000
+        # (o numero vai entre parenteses, fora da frase traduzivel).
+        self.assertLess(trecho.index('encerrarEsperando()'), trecho.index('a porta da API já está em uso'))
 
     def test_so_mata_processo_do_proprio_binario(self):
         trecho = self.api[self.api.index('fun donoDaPorta'):]

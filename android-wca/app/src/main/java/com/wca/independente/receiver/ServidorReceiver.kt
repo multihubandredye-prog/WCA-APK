@@ -71,6 +71,12 @@ object ServidorReceiver {
                 // Responde 200 (a API não deve reenviar) e descarta aqui, antes do
                 // histórico, do Flash e dos perfis: nem o JSON original é gravado.
                 if (!RegistroEvento.util(event)) { resposta("200 OK"); return }
+                // O MESMO evento chegou varias vezes em 08/12 (seis vezes em meio
+                // minuto, mesmo identificador, mensagem que nem existia no grupo).
+                // Repetido = ja' esta' no historico: responde 200 (a API nao deve
+                // reenviar) e nao repete no historico, no Flash nem nos perfis.
+                // A primeira copia continua valendo do mesmo jeito.
+                if (HistoricoReceiver.jaExiste(context, event)) { resposta("200 OK"); return }
                 event.put("variaveis", ParserTasker.parse(event.getJSONObject("dados").toString()))
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")

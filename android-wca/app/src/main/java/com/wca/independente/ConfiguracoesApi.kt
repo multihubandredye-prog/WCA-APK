@@ -22,6 +22,7 @@ import java.util.concurrent.ExecutorService
 class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
     private data class Campo(val key: String, val titulo: String, val grupo: String, val tipo: String, val ajuda: String, val opcoes: String = "")
     private val fields = listOf(
+        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar."),
         Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "texto", "Nome exibido pelo WhatsApp para o aparelho conectado."),
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
         Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
@@ -33,6 +34,8 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         Campo("WHATSAPP_MAX_IMAGE_SIZE", "Tamanho máximo de imagem (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para imagens."),
         Campo("WHATSAPP_MAX_FILE_SIZE", "Tamanho máximo de arquivo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para documentos."),
         Campo("WHATSAPP_MAX_VIDEO_SIZE", "Tamanho máximo de vídeo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para vídeos."),
+        Campo("WCA_REDIRECIONAMENTO_PORTA", "Porta do redirecionamento", "Redirecionamento do webhook", "porta", "Porta do aparelho que recebe o redirecionamento (o Tasker escuta em 3129). O endereço é sempre 127.0.0.1."),
+        Campo("WCA_REDIRECIONAMENTO_CAMINHO", "Caminho do redirecionamento", "Redirecionamento do webhook", "caminho", "Caminho usado no redirecionamento, como /Tasker. Vazio remove o redirecionamento."),
         Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do envio; pode ficar vazio."),
         Campo("WHATSAPP_WEBHOOK_MAX_ATTEMPTS", "Tentativas de envio do webhook", "Webhook", "inteiro", "Quantidade de tentativas, no mínimo 1."),
         Campo("WHATSAPP_WEBHOOK_INCLUDE_OUTGOING", "Incluir mensagens enviadas", "Webhook", "booleano", "Inclui mensagens enviadas por você."),
@@ -69,7 +72,12 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         }
     }
     private fun mostrar(file: File, original: String) {
-        val state = values(original)
+        val state = values(original).toMutableMap()
+        // Chaves novas (porta/redirecionamento) podem nao existir num .env antigo:
+        // aparecem com o padrao em vez de vazio, e salvar grava a linha.
+        if (state["APP_PORT"].isNullOrBlank()) state["APP_PORT"] = ApiLocal.portaValida(state["APP_PORT"])?.toString() ?: ApiLocal.PORTA_PADRAO.toString()
+        if (state["WCA_REDIRECIONAMENTO_PORTA"].isNullOrBlank()) state["WCA_REDIRECIONAMENTO_PORTA"] = "3129"
+        if (state["WCA_REDIRECIONAMENTO_CAMINHO"].isNullOrBlank()) state["WCA_REDIRECIONAMENTO_CAMINHO"] = "/Tasker"
         val definition = JSONArray()
         fields.forEach { f ->
             val raw = state[f.key].orEmpty()
@@ -127,6 +135,24 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                                 }
                                 "inteiro", "segundos" -> { val n = value.toLongOrNull() ?: error("Informe um número válido para ${f.titulo}."); require(n in 1..2147483647); n.toString() }
                                 "delay" -> { require(value.isEmpty() || (value.toLongOrNull() ?: -1) in 0..2147483647); value }
+                                "porta" -> {
+                                    // A porta fica neste aparelho; abaixo de 1024 o Android
+                                    // nao deixa um aplicativo comum escutar.
+                                    val n = value.toIntOrNull() ?: error(IdiomaWca.t(activity, "Informe uma porta válida para") + " ${f.titulo}.")
+                                    require(n in 1024..65535) { IdiomaWca.t(activity, "Porta fora da faixa de 1024 a 65535:") + " ${f.titulo}." }
+                                    n.toString()
+                                }
+                                "caminho" -> {
+                                    // Vazio desliga o redirecionamento; com valor, e' um caminho
+                                    // simples (sem esquema, sem host, sem espacos).
+                                    if (value.isEmpty()) "" else {
+                                        require(value.startsWith("/") && value.length <= 200 &&
+                                            !value.startsWith("//") && !value.contains('?') &&
+                                            !value.contains('#') && !value.contains(' ') &&
+                                            !value.contains('\\t')) { IdiomaWca.t(activity, "Use um caminho como /Tasker:") + " ${f.titulo}." }
+                                        value
+                                    }
+                                }
                                 else -> { require(!value.contains('"') && !value.contains('\\')); "\"$value\"" }
                             }
                             edits[key] = normalized
@@ -155,6 +181,11 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                         val atomic = AtomicFile(file); val out = atomic.startWrite()
                         try { out.write(text.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) } catch (e: Exception) { atomic.failWrite(out); throw e }
                         check(file.readText() == text) { "Não foi possível confirmar a gravação." }
+                        // A porta efetiva passa a ser a do .env assim que o arquivo e'
+                        // gravado: sem isso o reinicio perguntaria a porta errada
+                        // (a antiga) e a API nao voltaria.
+                        ApiLocal.portaValida(edits["APP_PORT"] ?: values(file.readText())["APP_PORT"])
+                            ?.let { ApiLocal.definirPorta(it) }
                         if (restartNow) {
                             ui { if (dialog.isShowing) { progresso = ProgressoReinicio(activity); progresso?.mostrar() } }
                             "Configurações salvas. ${restart { update -> ui { progresso?.etapa(update) } }}"

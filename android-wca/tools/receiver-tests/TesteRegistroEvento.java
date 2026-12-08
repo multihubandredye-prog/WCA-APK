@@ -9,5 +9,16 @@ public class TesteRegistroEvento {
   if (!RegistroEvento.preparar(JSONObject.quote(in.toString())).getJSONObject("dados").has("body")) throw new AssertionError();
   try { RegistroEvento.preparar("texto"); throw new AssertionError("inválido aceito"); } catch (org.json.JSONException | IllegalArgumentException expected) { }
   System.out.println("Normalização: campos desconhecidos preservados, miniaturas omitidas e JSON inválido rejeitado.");
+  // Deduplicacao: mesma mensagem repetida tem a MESMA chave; eventos
+  // diferentes da mesma mensagem (editada/apagada) e eventos sem ID nao tem.
+  JSONObject m=RegistroEvento.preparar("{\"body\":{\"Event\":\"message\",\"Payload\":{\"ID\":\"3EB056\",\"Type\":\"ExtendedTextMessage\"}}}");
+  JSONObject m2=RegistroEvento.preparar("{\"body\":{\"Event\":\"message\",\"Payload\":{\"ID\":\"3EB056\",\"Type\":\"ExtendedTextMessage\"}}}");
+  String k1=RegistroEvento.chaveRepetida(m), k2=RegistroEvento.chaveRepetida(m2);
+  if (k1==null || !k1.equals(k2)) throw new AssertionError("repeticao sem chave igual: "+k1+" / "+k2);
+  JSONObject ed=RegistroEvento.preparar("{\"body\":{\"Event\":\"message.edited\",\"Payload\":{\"ID\":\"3EB056\",\"Type\":\"ExtendedTextMessage\"}}}");
+  if (k1.equals(RegistroEvento.chaveRepetida(ed))) throw new AssertionError("edicao tratada como repeticao");
+  JSONObject semId=RegistroEvento.preparar("{\"body\":{\"Event\":\"message.ack\",\"Payload\":{\"Type\":\"Unknown\"}}}");
+  if (RegistroEvento.chaveRepetida(semId)!=null) throw new AssertionError("evento sem ID ganhou chave");
+  System.out.println("Deduplicacao: mesma mensagem repetida tem a mesma chave; edicao e evento sem ID ficam de fora.");
  }
 }

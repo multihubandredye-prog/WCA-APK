@@ -11,7 +11,38 @@ import java.security.SecureRandom
 
 /** Experimento: controla somente o processo iniciado por este aplicativo. */
 object ApiLocal {
-    private const val PORT = 3000
+    /** Porta usada quando o .env nao define APP_PORT (ou define um valor invalido). */
+    const val PORTA_PADRAO = 3000
+    /**
+     * Porta onde a API escuta NESTE aparelho.
+     *
+     * O .env guarda tudo o mais; a porta vem de APP_PORT e o padrao continua
+     * 3000. Fica em memoria para as chamadas internas (status, requisicoes,
+     * QR code) nao precisarem reler o arquivo a cada uso; [definirPorta] troca
+     * o valor quando a configuracao e' salva e [portaDe] le o que esta no .env.
+     */
+    @Volatile private var porta = PORTA_PADRAO
+    fun portaAtual(): Int = porta
+    fun portaValida(valor: String?): Int? = valor?.trim()?.toIntOrNull()?.takeIf { it in 1024..65535 }
+    fun portaDe(context: Context): Int {
+        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
+        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull().orEmpty()
+        return portaValida(Regex("(?m)^[ \\t]*APP_PORT[ \\t]*=([^\\r\\n]*)").find(texto)?.groupValues?.get(1)) ?: PORTA_PADRAO
+    }
+    fun definirPorta(valor: Int) { if (valor in 1024..65535) porta = valor }
+    /** Redirecionamento opcional configurado no .env (vazio = nenhum). */
+    fun redirecionamentoDe(context: Context): String {
+        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
+        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull().orEmpty()
+        fun ler(chave: String) = Regex("(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)")
+            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
+        val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
+        val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
+        if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
+        return "http://127.0.0.1:$p$caminho"
+    }
+    /** Recarrega a porta do .env (chamado antes de iniciar). */
+    fun sincronizarPorta(context: Context) { porta = portaDe(context) }
     private var process: Process? = null
     private var lastStartupFailure: String? = null
     /** Codigo de saida e causa diagnosticada da ultima falha de inicializacao. */
@@ -61,6 +92,23 @@ object ApiLocal {
             try { out.write(updated.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
             catch (e: Exception) { atomic.failWrite(out); throw e }
         }
+        // Redirecionamento do webhook: as configuracoes antigas nao tem as duas
+        // chaves. Entram com o padrao uma unica vez, para o estado ficar visivel
+        // (e editavel) nas Configuracoes da API; depois disso quem manda e' o
+        // arquivo -- caminho vazio desliga de verdade.
+        run {
+            val texto = config.readText()
+            val faltando = buildList {
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_PORTA[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_PORTA=3129")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_CAMINHO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_CAMINHO=/Tasker")
+            }
+            if (faltando.isNotEmpty()) {
+                val atomic = android.util.AtomicFile(config)
+                val out = atomic.startWrite()
+                try { out.write((texto.trimEnd() + "\n" + faltando.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
+                catch (e: Exception) { atomic.failWrite(out); throw e }
+            }
+        }
         val auth = config.readLines().firstOrNull { it.trim().startsWith("APP_BASIC_AUTH=") }
             ?.substringAfter('=')?.trim()?.trim('"', '\'') ?: ""
         // A credencial interna continua privada; as do .env permitem Tasker local.
@@ -74,7 +122,7 @@ object ApiLocal {
         synchronized(lock) {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
         }
-        val url = URL("http://127.0.0.1:$PORT$path")
+        val url = URL("http://127.0.0.1:$porta$path")
         val c = url.openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
         c.requestMethod = method
@@ -111,7 +159,7 @@ object ApiLocal {
         val limite = 16L * 1024L * 1024L
         for (arquivo in arquivos) require(arquivo.length() in 1..limite) { "Imagem inválida ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credential(context).toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -164,7 +212,7 @@ object ApiLocal {
         val limite = 16L * 1024L * 1024L
         require(arquivo == null || arquivo.length() in 1..limite) { "Imagem do grupo inválida ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credential(context).toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -211,7 +259,7 @@ object ApiLocal {
     }
 
     private fun responseCode(path: String, cred: String?): Int {
-        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 1200; c.readTimeout = 1200
         c.instanceFollowRedirects = false
         if (cred != null) c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(cred.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -231,7 +279,7 @@ object ApiLocal {
     fun registrarApiParada() { paradaParaTroca = true }
     fun apiParou(): Boolean = paradaParaTroca
     private fun isOccupied(): Boolean = try {
-        Socket().use { it.connect(InetSocketAddress("127.0.0.1", PORT), 500) }; true
+        Socket().use { it.connect(InetSocketAddress("127.0.0.1", porta), 500) }; true
     } catch (_: Exception) { false }
 
     /**
@@ -251,8 +299,8 @@ object ApiLocal {
             for (linha in linhas.drop(1)) {
                 val campos = linha.trim().split(Regex("\\s+"))
                 val local = campos.getOrNull(1) ?: continue
-                val porta = local.substringAfterLast(':').toIntOrNull(16) ?: continue
-                if (porta == PORT) campos.getOrNull(9)?.let { inodes.add(it) }
+                val numero = local.substringAfterLast(':').toIntOrNull(16) ?: continue
+                if (numero == porta) campos.getOrNull(9)?.let { inodes.add(it) }
             }
         }
         if (inodes.isEmpty()) return@runCatching null
@@ -347,7 +395,21 @@ object ApiLocal {
         status
     }
     fun reiniciar(context: Context, report: (String) -> Unit): String = synchronized(lock) {
+        // Se a porta foi trocada nas configuracoes, o processo em execucao ainda
+        // esta' na porta antiga: encerra-lo por [encerrarEsperando] (que olha a
+        // porta ATUAL) nao o alcancaria. Guarda a porta anterior para nao deixar
+        // duas instancias da API rodando ao mesmo tempo.
+        val portaAnterior = porta
+        sincronizarPorta(context)
         val p = process
+        if (porta != portaAnterior) {
+            if (p != null && p.isAlive) {
+                p.destroy()
+                if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()
+            }
+            process = null
+            return@synchronized iniciar(context, report)
+        }
         if (p != null && p.isAlive) {
             report("Encerrando somente a API iniciada pelo aplicativo…")
             p.destroy()
@@ -364,10 +426,10 @@ object ApiLocal {
         val parsed = android.net.Uri.parse(url)
         val path = parsed.path ?: ""
         require(parsed.scheme == "http" && parsed.host in listOf("127.0.0.1", "localhost") &&
-            (parsed.port == -1 || parsed.port == PORT) && path.matches(Regex("/statics/qrcode/scan-qr-[A-Za-z0-9-]+\\.png"))) {
+            (parsed.port == -1 || parsed.port == porta) && path.matches(Regex("/statics/qrcode/scan-qr-[A-Za-z0-9-]+\\.png"))) {
             "Endereço de QR Code inválido."
         }
-        val c = URL("http://127.0.0.1:$PORT$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 5000; c.readTimeout = 15000; c.instanceFollowRedirects = false
         return try {
             check(c.responseCode == 200) { "QR Code indisponível." }
@@ -385,6 +447,10 @@ object ApiLocal {
         val existing = process
         if (existing != null && existing.isAlive) return@synchronized status(context)
         process = null
+        // A porta pode ter sido trocada nas Configuracoes da API: vale a do .env.
+        // Precisa ser lida ANTES da checagem de ocupacao, senao o app olharia a
+        // porta antiga (e desistiria, ou acharia livre uma porta que nao esta').
+        sincronizarPorta(context)
         lastStartupFailure = null; startupCode = null; startupCause = null
         if (isOccupied()) {
             // Não desiste de imediato: espera a porta ser liberada (troca de
@@ -399,7 +465,9 @@ object ApiLocal {
                     try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
                 }
             }
-            if (isOccupied()) return@synchronized "API OFFLINE — porta 3000 já está em uso. Nenhum processo foi alterado."
+            // O numero da porta fica entre parenteses para a frase continuar
+            // traduzivel (o catalogo guarda a parte fixa, sem interpolacao).
+            if (isOccupied()) return@synchronized IdiomaWca.t(context, "API OFFLINE — a porta da API já está em uso. Nenhum processo foi alterado.") + " (porta $porta)"
         }
         report("Verificando arquivos preparados…")
         val binDir = Preparacao.pastaPreparada(context) ?: return@synchronized "API OFFLINE — prepare os arquivos primeiro."
@@ -408,7 +476,7 @@ object ApiLocal {
         check(runtime.isDirectory || runtime.mkdirs()) { "Não foi possível preparar a pasta da API." }
         // Não copiamos banco de dados e jamais acessamos o diretório privado do Tasker.
         report("Tentando iniciar a API no armazenamento privado…")
-        val builder = ProcessBuilder("/system/bin/linker64", bin.absolutePath, "rest", "--port", PORT.toString(), "--host", "127.0.0.1")
+        val builder = ProcessBuilder("/system/bin/linker64", bin.absolutePath, "rest", "--port", porta.toString(), "--host", "127.0.0.1")
             .directory(runtime).redirectErrorStream(true)
         builder.environment()["APP_BASIC_AUTH"] = prepararConfiguracao(context, runtime)
         // Adiciona destino interno sem alterar o .env ou os destinos externos.
@@ -420,7 +488,11 @@ object ApiLocal {
         }
         val webhookSecret = envValue("WHATSAPP_WEBHOOK_SECRET").ifEmpty { "secret" }
         val receiver = com.wca.independente.receiver.ServidorReceiver.iniciar(context, webhookSecret)
-        val externos = envValue("WHATSAPP_WEBHOOK").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        // Destinos: o redirecionamento configurado nas Configuracoes da API (ex.:
+        // http://127.0.0.1:3129/Tasker), qualquer endereco que ja' esteja no
+        // WHATSAPP_WEBHOOK do .env e o receptor interno do proprio aplicativo.
+        val externos = (listOf(redirecionamentoDe(context)) + envValue("WHATSAPP_WEBHOOK").split(','))
+            .map { it.trim() }.filter { it.isNotEmpty() }
         builder.environment()["WHATSAPP_WEBHOOK"] = (externos + receiver).distinct().joinToString(",")
         builder.environment()["APP_HOST"] = "127.0.0.1"
         // Compatível com o núcleo independente futuro; binários antigos ignoram esta variável.

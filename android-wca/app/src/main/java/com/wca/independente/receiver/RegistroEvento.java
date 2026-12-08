@@ -41,6 +41,32 @@ public final class RegistroEvento {
         return "message.revoked".equals(body.optString("Event", ""));
     }
 
+    /**
+     * Chave de deduplicacao do evento, ou null quando o evento pode repetir.
+     *
+     * O mesmo aviso chegou 6 vezes no Flash/Recebimentos em 08/12 (16:14:58 a
+     * 16:15:27), com o MESMO identificador da mensagem e a mensagem sem existir
+     * no grupo. A origem nao esta' confirmada (a API anunciou uma vez e o APK
+     * recebeu varias), entao o aplicativo passa a nao repetir o que ja' mostrou.
+     *
+     * A chave e' (Event, ID): a mesma mensagem pode gerar eventos diferentes
+     * (editada, apagada), e esses tem de continuar chegando. Eventos sem ID
+     * (recibos, presenca, chamadas) devolvem null e seguem o fluxo normal.
+     */
+    public static String chaveRepetida(JSONObject event) {
+        if (event == null) return null;
+        JSONObject dados = event.optJSONObject("dados");
+        if (dados == null) return null;
+        JSONObject body = dados.optJSONObject("body");
+        if (body == null) return null;
+        String evento = body.optString("Event", "").trim();
+        JSONObject payload = body.optJSONObject("Payload");
+        if (payload == null) return null;
+        String id = payload.optString("ID", "").trim();
+        if (id.isEmpty() || id.length() > 200 || evento.isEmpty()) return null;
+        return evento + "|" + id;
+    }
+
     private static Object limpar(Object value, int depth) throws Exception {
         if (depth > MAX_DEPTH) throw new IllegalArgumentException("JSON aninhado demais");
         if (value instanceof JSONObject) {

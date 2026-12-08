@@ -419,9 +419,22 @@ class AvisosSemTipoTest(unittest.TestCase):
         self.assertLess(trecho.index('RegistroEvento.util(event)'), trecho.index('HistoricoReceiver.adicionar'))
 
     def test_mensagem_apagada_continua_valendo(self):
-        # A API tambem manda Type "Unknown" em message.revoked; esse e' um evento real.
+        # Na API antiga o message.revoked vinha com Type "Unknown" (o corpo do
+        # protocolo nao tem campo de conteudo); era um evento real e nao podia
+        # ser descartado. Continua valendo para quem ainda usa a API antiga.
         trecho = self.registro[self.registro.index('public static boolean util'):]
         self.assertIn('"message.revoked".equals', trecho)
+
+    def test_apagada_com_tipo_proprio_na_api(self):
+        # A API 1.3.52 da um tipo proprio ao apagado ("RevokedMessage") e deixa
+        # de mandar "Unknown". O aplicativo aceita os dois nomes.
+        interpretador = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/InterpretadorEvento.java').read_text(encoding='utf-8')
+        trecho = interpretador[interpretador.index('else if ("message.revoked".equals(evento))'):]
+        trecho = trecho[:trecho.index('else if ("message".equals(evento)')]
+        self.assertIn('"RevokedMessage".equals(tipo)', trecho)
+        self.assertIn('"Unknown".equals(tipo)', trecho)
+        # O campo RevokedMessageID continua sendo o mesmo.
+        self.assertIn('RevokedMessageID', interpretador)
 
     def test_historico_nao_mostra_os_antigos(self):
         # O que ja estava gravado some da lista (o arquivo se limpa na proxima chegada).
@@ -512,6 +525,31 @@ class CaixasProporcionaisTest(unittest.TestCase):
         self.assertIn('val lado=dp(22)', trecho)
         self.assertIn('val recuo=dp(5)', trecho)
         self.assertNotIn('dp(7)', trecho)
+
+    def test_marcado_nao_cresce(self):
+        # Print de 08/12 (16:14:20): no aparelho o marcado tinha 58 px e o
+        # vazio 40 px (22dp). O marcado era
+        # LayerDrawable[anel, InsetDrawable(ponto, 5dp)]: o Inset somava o
+        # recuo no tamanho intrinseco e o botao reservava 32dp para ele.
+        #
+        # Agora os dois estados sao o MESMO LayerDrawable de 22dp, com o ponto
+        # recuado por setLayerInset; o InsetDrawable nao pode voltar.
+        trecho = self.config[self.config.index('fun redondo('):self.config.index('fun caixaRedonda(')]
+        self.assertNotIn('InsetDrawable(', trecho,
+                         'InsetDrawable dentro do LayerDrawable cresce o desenho marcado')
+        self.assertIn('setLayerInset(1,recuo,recuo,recuo,recuo)', trecho)
+        self.assertIn('setLayerSize(0,lado,lado)', trecho)
+        self.assertIn('setLayerSize(1,lado-2*recuo,lado-2*recuo)', trecho)
+        self.assertIn('camadas.setBounds(0,0,lado,lado)', trecho)
+        # O circulo e o ponto existem nos dois estados (sem "if(!marcado) return").
+        self.assertNotIn('if(!marcado) return', trecho)
+
+    def test_botoes_reservam_o_mesmo_espaco(self):
+        # CheckBox e RadioButton usam o mesmo desenho e a mesma largura de 22dp,
+        # entao marcar/desmarcar nao muda a altura da linha.
+        self.assertEqual(self.config.count("buttonDrawable=caixaRedonda()"), 2)
+        self.assertEqual(self.config.count("buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)"), 2)
+        self.assertIn('val larguraCaixa=dp(22)', self.config)
 
     def test_caixa_no_padrao_do_painel_da_api(self):
         # O "box" da tela Configurações da API não tem altura mínima e usa

@@ -69,6 +69,19 @@ object HistoricoReceiver {
         val a=AtomicFile(file(context));val out=a.startWrite()
         try { out.write(bytes);a.finishWrite(out) } catch (e:Exception) { a.failWrite(out);throw e }
     }
+    /**
+     * O evento ja' esta' no historico? (mesmo Event + identificador da mensagem)
+     *
+     * O historico guarda os 50 ultimos eventos; e' essa a janela de deduplicacao.
+     * Evento sem identificador nunca e' considerado repetido.
+     */
+    fun jaExiste(context: Context, event: JSONObject): Boolean {
+        val chave = RegistroEvento.chaveRepetida(event) ?: return false
+        return synchronized(lock) {
+            val atual = listar(context)
+            (0 until atual.length()).any { RegistroEvento.chaveRepetida(atual.optJSONObject(it)) == chave }
+        }
+    }
     fun adicionar(context: Context, event: JSONObject, original: ByteArray? = null) = synchronized(lock) {
         val current = listar(context)   // ja' sem os avisos sem tipo antigos
         val next = JSONArray()

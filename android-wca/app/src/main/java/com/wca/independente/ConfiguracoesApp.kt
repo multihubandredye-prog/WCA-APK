@@ -17,7 +17,6 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.graphics.drawable.StateListDrawable
-import android.graphics.drawable.InsetDrawable
 
 /** Preferências visuais locais, independentes da API e do Tasker. */
 object ConfiguracoesApp {
@@ -90,23 +89,45 @@ object ConfiguracoesApp {
         // O desenho tem que casar com o espaco do botao: 24dp de circulo num
         // botao de 24dp. Antes o circulo era 22dp dentro de 24dp e o "ponto"
         // central ficava deslocado, o que deixava as caixas tortas na tela.
+        //
+        // O marcar NAO pode mudar o tamanho do desenho. Antes o desmarcado era um
+        // circulo simples (22dp) e o marcado um LayerDrawable com o mesmo circulo
+        // mais um ponto por cima: o CompoundButton mede o desenho pelo que o
+        // drawable "diz" ter, e o LayerDrawable (com o ponto dentro de um
+        // InsetDrawable) devolvia uma medida maior que o circulo -- no aparelho o
+        // marcado aparecia como um anel grosso, visivelmente maior que os vazios
+        // (print de 08/12, 16:14:20). Agora os DOIS estados sao o mesmo
+        // LayerDrawable de 22dp, sempre com o ponto no centro; o que muda e' so' a
+        // cor: desmarcado = fundo interno + borda secundaria (ponto da cor do
+        // fundo, isto e', invisivel), marcado = anel de acento com o ponto do bg.
         fun redondo(marcado:Boolean):android.graphics.drawable.Drawable {
             val lado=dp(22)
             val circulo=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
                 setColor(if(marcado) p.acento else p.interno)
                 setStroke(dp(2).coerceAtLeast(2), if(marcado) p.acento else p.secundario)
+                // O tamanho vai no LayerDrawable; aqui so' a forma.
                 setSize(lado,lado)
             }
-            if(!marcado) return circulo
-            // O ponto central tinha 7dp de recuo fixo: ficava com 10dp num circulo
-            // de 24dp, e a borda de 2dp "comia" mais um pouco -- o resultado era um
-            // miolo grande, encostado no anel, e o conjunto parecia torto. Agora o
-            // recuo e' proporcional (anel de 24dp, folga de 6dp, ponto de 12dp).
-            val ponto=GradientDrawable().apply { shape=GradientDrawable.OVAL;setColor(p.bg);setSize(lado,lado) }
+            val ponto=GradientDrawable().apply {
+                shape=GradientDrawable.OVAL
+                setColor(if(marcado) p.bg else p.interno)
+                setSize(lado,lado)
+            }
+            // Recuo proporcional: anel de 22dp, folga de 5dp, ponto de 12dp.
             val recuo=dp(5)
-            return android.graphics.drawable.LayerDrawable(arrayOf(circulo,InsetDrawable(ponto,recuo,recuo,recuo,recuo)))
+            val camadas=android.graphics.drawable.LayerDrawable(arrayOf(circulo,ponto))
+            // O tamanho intrinseco e' fixo e igual nos dois estados: e' ele que o
+            // botao usa para reservar o espaco do circulo ao lado do texto. O
+            // recuo do ponto vai no LayerDrawable (um InsetDrawable por dentro
+            // aplicaria o recuo DUAS vezes, encolhendo o miolo).
+            camadas.setLayerSize(0,lado,lado)
+            camadas.setLayerSize(1,lado-2*recuo,lado-2*recuo)
+            camadas.setLayerInset(1,recuo,recuo,recuo,recuo)
+            camadas.setBounds(0,0,lado,lado)
+            return camadas
         }
+        // O mesmo desenho nos dois estados (22dp); nenhum deles "cresce" ao marcar.
         fun caixaRedonda():StateListDrawable = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_checked), redondo(true))
             addState(intArrayOf(), redondo(false))
