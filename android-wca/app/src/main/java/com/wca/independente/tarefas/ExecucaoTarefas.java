@@ -360,6 +360,9 @@ public final class ExecucaoTarefas {
                         throw new IllegalArgumentException("Escreva o texto da mensagem da lista");
                     if (this.opcoes.isEmpty())
                         throw new IllegalArgumentException("A lista precisa do botão que abre as opções");
+                    // O ListMessage do WhatsApp nao tem imagem de cabecalho.
+                    if (!this.imagemBotoes.isEmpty())
+                        throw new IllegalArgumentException("A lista não tem imagem de cabeçalho");
                     int linhas = 0;
                     Set<String> ids = new LinkedHashSet<>();
                     for (int i = 0; i < this.opcoes.size(); i++) {

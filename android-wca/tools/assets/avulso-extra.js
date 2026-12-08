@@ -687,7 +687,7 @@ function paraAcaoAvulsa(a){
     // So' vai o que existir, para nao poluir as outras tarefas.
     // Lista e cartao Pix reaproveitam o mesmo cabecalho dos botoes, e no Pix a
     // mensagem que acompanha a chave vai em `mensagem` (a chave e' o conteudo).
-    ...(['BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD'].indexOf(a.tipo)>=0
+    ...(['BOTOES_INTERATIVOS','PIX_CARD'].indexOf(a.tipo)>=0
       ?{imagemBotoes:String(a.midiaBotoes||''),tituloBotoes:String(a.tituloBotoes||''),rodapeBotoes:String(a.rodapeBotoes||''),
         ...(a.tipo==='PIX_CARD'?{mensagem:String((a.tarefaTexto||{}).mensagem||'')}:{})}:{})};
 }
@@ -1280,7 +1280,7 @@ function midiasRecebidas(lista,msg){
     // Imagem do CABECALHO dos botoes interativos: guarda em midiaBotoes. Sem este
     // ramo o token caia no generico abaixo e ia para `conteudo`, trocando o texto
     // da mensagem pelo codigo da imagem (e a foto nunca aparecia no envio).
-    if(a&&(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD')){
+    if(a&&(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD')){
       if(itens.length)a.midiaBotoes=String(itens[0]);
       pendente=null;if(msg)aviso(msg);desenharAvulso();return
     }

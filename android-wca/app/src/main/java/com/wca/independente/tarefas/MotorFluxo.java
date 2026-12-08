@@ -372,6 +372,9 @@ public final class MotorFluxo {
                 if (linhasReais < 1) throw new IllegalArgumentException("A lista precisa de ao menos uma linha");
                 if (linhasReais > MAX_LINHAS_LISTA && !paginaLista(opcoes))
                     throw new IllegalArgumentException("Acima de 30 linhas ative a paginação");
+                // ListMessage so' tem titulo, mensagem, rodape, botao e secoes.
+                if (!imagemBotoes.isEmpty())
+                    throw new IllegalArgumentException("A lista não tem imagem de cabeçalho");
             } else if (tipo == TipoAcao.PIX_CARD) {
                 // Cartao Pix: `conteudo` e' a chave Pix (o codigo do botao copiar) e
                 // a imagem do cabecalho e' obrigatoria.

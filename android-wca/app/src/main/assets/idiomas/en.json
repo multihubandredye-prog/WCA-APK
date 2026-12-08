@@ -1897,5 +1897,7 @@
   "Informe o texto do botão que abre a lista.": "Enter the text of the button that opens the list.",
   "Preencha o título da linha ": "Fill in the title of row ",
   "Informe a chave Pix.": "Enter the Pix key.",
-  "A lista precisa do botão que abre as opções": "The list needs the button that opens the options"
+  "A lista precisa do botão que abre as opções": "The list needs the button that opens the options",
+  "A lista não tem imagem de cabeçalho": "A list has no header image",
+  "A lista não tem imagem de cabeçalho.": "A list has no header image."
 }

@@ -1897,5 +1897,7 @@
   "Informe o texto do botão que abre a lista.": "Saisissez le texte du bouton qui ouvre la liste.",
   "Preencha o título da linha ": "Renseignez le titre de la ligne ",
   "Informe a chave Pix.": "Saisissez la clé Pix.",
-  "A lista precisa do botão que abre as opções": "La liste a besoin du bouton qui ouvre les options"
+  "A lista precisa do botão que abre as opções": "La liste a besoin du bouton qui ouvre les options",
+  "A lista não tem imagem de cabeçalho": "Une liste n'a pas d'image d'en-tête",
+  "A lista não tem imagem de cabeçalho.": "Une liste n'a pas d'image d'en-tête."
 }

@@ -75,9 +75,17 @@ class ContratoDaLista(unittest.TestCase):
         # 9 linhas por pagina: uma das 10 vagas fica para "Ver mais".
         self.assertIn("LINHAS_POR_PAGINA = 9", ler(TAREFAS / "MotorFluxo.java"))
 
-    def test_imagem_de_cabecalho_reaproveitada(self):
-        # A lista usa a mesma imagem de cabecalho dos botoes (galeria ou URL).
-        self.assertIn("anexarImagemCabecalho(c,body,acao)", self.montar)
+    def test_lista_nao_tem_imagem(self):
+        # O ListMessage do WhatsApp so' tem titulo, mensagem, rodape, botao e
+        # secoes: nao existe campo de imagem. O app nao pode mandar image_url
+        # nem oferecer o campo na tela (print 00:50).
+        self.assertNotIn("anexarImagemCabecalho", self.montar)
+        # (o comentario cita image_url para explicar por que ele nao vai)
+        self.assertNotIn('body.put("image_url"', self.montar)
+        api = ler(API / "usecase/send_interactive.go")
+        trecho = api[api.index("func (service serviceSend) SendList("):]
+        trecho = trecho[:trecho.index("proto.String(request.Description)")]
+        self.assertNotIn("ImageURL", trecho)
 
     def test_limites_da_api(self):
         motor = ler(TAREFAS / "MotorFluxo.java")
@@ -164,7 +172,8 @@ class NasDuasAbas(unittest.TestCase):
         self.assertIn("Texto da mensagem da lista", trecho)
         self.assertIn("+ ADICIONAR LINHA", trecho)
         self.assertIn("Paginação", trecho)
-        self.assertIn("escolherMidia('IMAGEM')", trecho)
+        self.assertNotIn("escolherMidia", trecho)
+        self.assertNotIn("Imagem do cabeçalho", trecho)
         self.assertIn("Enviar lista para", trecho)
         # O botao que abre a lista ocupa opcoes[0]; as linhas vem depois.
         self.assertIn("escreverBotao", trecho)
@@ -178,11 +187,12 @@ class NasDuasAbas(unittest.TestCase):
         self.assertIn("escolherMidia('IMAGEM')", trecho)
 
     def test_aba_avulsa_manda_os_campos(self):
-        self.assertIn("'BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD'", self.extras)
+        self.assertIn("'BOTOES_INTERATIVOS','PIX_CARD'", self.extras)
         # No Pix a mensagem que acompanha a chave vai separada.
         self.assertIn("mensagem:String((a.tarefaTexto||{}).mensagem||'')", self.extras)
         # A imagem escolhida na galeria vai para midiaBotoes, nao para o texto.
-        self.assertIn("a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'", self.extras)
+        # A lista nao tem imagem: a galeria dela nao entra em midiaBotoes.
+        self.assertIn("a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD'", self.extras)
 
     def test_leitor_aceita_os_dois(self):
         leitor = ler(TAREFAS / "LeitorFluxos.kt")
@@ -275,9 +285,34 @@ class FormularioDaLista(unittest.TestCase):
         self.assertIn("erroCampo('Informe a chave Pix.',a,'conteudo',e,a)", pix)
         self.assertIn("erroCampo('O cartão Pix precisa de uma imagem.',a,'midiaBotoes',e,a)", pix)
 
-    def test_galeria_do_cabecalho_nos_tres_tipos(self):
+    def test_galeria_do_cabecalho_so_nos_tipos_que_tem_imagem(self):
         # Sem este ramo a foto escolhida caia em `conteudo` e trocava o texto.
-        self.assertIn("if(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'){if(itens.length)a.midiaBotoes=String(itens[0]);pendente=null;if(msg)$('status').textContent=tr(msg);render();return}", self.editor)
+        # A lista fica de fora: ela nao tem imagem de cabecalho.
+        self.assertIn("if(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD'){if(itens.length)a.midiaBotoes=String(itens[0])", self.editor)
+        self.assertNotIn("a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD')", self.editor)
+
+
+class ListaSemImagem(unittest.TestCase):
+    """Nenhuma camada pode aceitar (nem mandar) imagem numa lista."""
+
+    def test_camadas_recusam(self):
+        for arquivo, mensagem in (("ExecucaoTarefas.java", "A lista não tem imagem de cabeçalho"),
+                                  ("MotorFluxo.java", "A lista não tem imagem de cabeçalho"),
+                                  ("ArmazenamentoFluxos.kt", "A lista não tem imagem de cabeçalho.")):
+            texto = ler(TAREFAS / arquivo)
+            self.assertIn(mensagem, texto, arquivo)
+
+    def test_aba_avulsa_nao_manda_imagem_na_lista(self):
+        extras = ler(RAIZ / "tools/assets/avulso-extra.js")
+        self.assertIn("['BOTOES_INTERATIVOS','PIX_CARD'].indexOf(a.tipo)>=0", extras)
+        self.assertIn("a&&(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD')", extras)
+        self.assertNotIn("LISTA_INTERATIVA','PIX_CARD'", extras)
+
+    def test_cartao_pix_continua_com_imagem(self):
+        # A remocao vale so' para a lista: o /send/pix-card exige image_url.
+        self.assertIn('"/send/pix-card"', ler(TAREFAS / "DespachanteFluxos.kt"))
+        api = ler(API / "domains/send/pix_card.go")
+        self.assertIn('json:"image_url"', api)
 
 
 if __name__ == "__main__":

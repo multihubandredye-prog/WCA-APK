@@ -244,7 +244,8 @@ object DespachanteFluxos {
         if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)
         if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)
         acao.tarefaTexto?.let { if(it.encaminhada) body.put("is_forwarded",true) }
-        anexarImagemCabecalho(c,body,acao)
+        // Nada de imagem: /send/list monta um ListMessage, que nao tem cabecalho
+        // com foto. Mandar image_url aqui nao teria efeito nenhum.
     }
 
     /** Imagem de cabeçalho: 5 MB, o mesmo limite da API. */

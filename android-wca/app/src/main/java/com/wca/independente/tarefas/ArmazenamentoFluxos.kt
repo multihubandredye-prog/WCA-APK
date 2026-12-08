@@ -438,6 +438,9 @@ object ArmazenamentoFluxos {
                             fonte
                         } else ""
                         if (tipoAcao == MotorFluxo.TipoAcao.LISTA_INTERATIVA) {
+                            // A lista nao tem imagem de cabecalho (o ListMessage do
+                            // WhatsApp nao tem esse campo).
+                            require(midiaBotoes.isEmpty()) { "A lista não tem imagem de cabeçalho." }
                             require(conteudo.isNotBlank() && conteudo.length <= 1024) { "Escreva o texto da mensagem da lista." }
                             require(lista.size >= 2) { "A lista precisa do botão e de ao menos uma linha." }
                             val ids = HashSet<String>()

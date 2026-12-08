@@ -1,4 +1,8 @@
 [17/09/2026]
+➪ Lista sem imagem: o campo de imagem do cabeçalho saiu da lista. A mensagem de lista do WhatsApp não tem imagem — só título, mensagem, rodapé, botão e as linhas —, então a foto escolhida ali não ia para lugar nenhum. Continuam com imagem os botões interativos e o cartão Pix.
+➪ O texto de ajuda da lista agora diz isso: "é uma mensagem própria do WhatsApp, separada dos botões, e sem imagem".
+
+[17/09/2026]
 ➪ Correção do envio de lista: a aba ENVIOS recusava a tarefa com "Tipo não suportado" porque a lista e o cartão Pix não estavam no validador das tarefas avulsas. Agora enviam normalmente, e o teto de opções da aba subiu para 31 (1 botão + 30 linhas).
 ➪ Lista de opções com formulário mais claro: o botão de paginação mostra Ativada/Desativada (saiu a caixa repetida "Paginação"), o × de remover linha ficou no topo de cada linha e o título, único campo obrigatório, aparece marcado quando falta.
 ➪ Ao enviar, o aviso aponta o campo certo ("Preencha o título da linha 1") em vez de "Preencha todas as tarefas".

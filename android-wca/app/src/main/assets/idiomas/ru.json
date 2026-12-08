@@ -1897,5 +1897,7 @@
   "Informe o texto do botão que abre a lista.": "Укажите текст кнопки, открывающей список.",
   "Preencha o título da linha ": "Заполните заголовок строки ",
   "Informe a chave Pix.": "Укажите ключ Pix.",
-  "A lista precisa do botão que abre as opções": "Списку нужна кнопка, открывающая варианты"
+  "A lista precisa do botão que abre as opções": "Списку нужна кнопка, открывающая варианты",
+  "A lista não tem imagem de cabeçalho": "У списка нет изображения в заголовке",
+  "A lista não tem imagem de cabeçalho.": "У списка нет изображения в заголовке."
 }
