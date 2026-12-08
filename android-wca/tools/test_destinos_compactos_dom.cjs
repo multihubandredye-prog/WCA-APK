@@ -31,6 +31,7 @@ const doc = w => w.document;
   assert.equal(doc(w).querySelector('.destinos-faixa input'), null, 'com 4 nao precisa de busca');
   assert(![...doc(w).querySelectorAll('#app button')].some(b => /VER TODOS/.test(b.textContent)),
     'com 4 nao precisa de VER TODOS');
+  assert(!doc(w).querySelector('.destino-acoes-lista button'), 'sem botao extra com 4 escolhidos');
   w.close();
 }
 
@@ -42,9 +43,15 @@ const doc = w => w.document;
   assert(/e mais 47/.test(doc(w).body.textContent), 'precisa dizer quantos ficaram fora da tela');
   const ver = [...doc(w).querySelectorAll('#app button')].find(b => /VER TODOS/.test(b.textContent));
   assert(ver, 'precisa do botao VER TODOS');
+  // O botao nao pode nascer dentro da caixa que rola: era ela que o cortava.
+  assert(ver.parentElement.classList.contains('destino-acoes-lista'), 'VER TODOS fora da lista que rola');
+  assert(!doc(w).querySelector('.destino-lista button'), 'nada de botao dentro da caixa que rola');
+  assert(doc(w).querySelector('.destino-resto').textContent.includes('e mais 47'), 'a contagem fica fora da caixa');
   ver.click();
   assert.equal(doc(w).querySelectorAll('.destino-linha').length, 50, 'VER TODOS mostra a lista inteira');
-  assert([...doc(w).querySelectorAll('#app button')].some(b => /RECOLHER LISTA/.test(b.textContent)));
+  const recolher = [...doc(w).querySelectorAll('#app button')].find(b => /RECOLHER LISTA/.test(b.textContent));
+  assert(recolher && recolher.parentElement.classList.contains('destino-acoes-lista'), 'RECOLHER tambem fica fora da caixa');
+  assert.equal(doc(w).querySelector('.destino-resto').textContent.trim(), '', 'aberta, a contagem some');
   w.close();
 }
 

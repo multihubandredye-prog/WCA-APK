@@ -166,5 +166,9 @@ button.adm.ativo{background:#b5fb2a;border-color:#b5fb2a;color:#102516;font-weig
 .destinos-faixa{display:flex;gap:.8rem;align-items:center;margin:.2rem 0 .6rem}
 .destinos-faixa input{margin:0;flex:1 1 auto;min-width:0}
 .destino-lista{display:grid;gap:.4rem;max-height:34rem;overflow-y:auto;padding-right:.2rem}
-/* Aberta, a lista rola dentro dela: 100 linhas nao saem mais descendo a pagina. */
-.destino-lista>button{width:100%;margin:.2rem 0 0}
+/* O texto "e mais N" e os botoes (VER TODOS/RECOLHER) ficam FORA da caixa que
+   rola: antes o botao nascia no fim da lista e so' aparecia arrastando. */
+.destino-resto{margin:.5rem 0 0}
+.destino-resto:empty{display:none}
+.destino-acoes-lista>button{width:100%;margin:.4rem 0 0}
+.destino-acoes-lista:empty{display:none}

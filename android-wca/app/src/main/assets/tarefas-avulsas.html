@@ -210,8 +210,12 @@ button.adm.ativo{background:#b5fb2a;border-color:#b5fb2a;color:#102516;font-weig
 .destinos-faixa{display:flex;gap:.8rem;align-items:center;margin:.2rem 0 .6rem}
 .destinos-faixa input{margin:0;flex:1 1 auto;min-width:0}
 .destino-lista{display:grid;gap:.4rem;max-height:34rem;overflow-y:auto;padding-right:.2rem}
-/* Aberta, a lista rola dentro dela: 100 linhas nao saem mais descendo a pagina. */
-.destino-lista>button{width:100%;margin:.2rem 0 0}
+/* O texto "e mais N" e os botoes (VER TODOS/RECOLHER) ficam FORA da caixa que
+   rola: antes o botao nascia no fim da lista e so' aparecia arrastando. */
+.destino-resto{margin:.5rem 0 0}
+.destino-resto:empty{display:none}
+.destino-acoes-lista>button{width:100%;margin:.4rem 0 0}
+.destino-acoes-lista:empty{display:none}
 </style></head><body><div id="area-contas"></div><div id="app"></div><p class="status" id="status" role="status"></p><div id="editor-footer" hidden></div>
 <script>
 'use strict';
@@ -1386,7 +1390,11 @@ function desenharDestinos(box){
     }
     card.append(barra);
     const lista=el('div',undefined,'destino-lista');
-    card.append(lista);
+    // A caixa rola por dentro. Antes o "VER TODOS" ficava DENTRO dela: aparecia
+    // cortado no fim da caixa e so' surgia arrastando a lista (print 22:25).
+    const resumo=el('p',tr(''),'muted destino-resto');
+    const acoesLista=el('div',undefined,'destino-acoes-lista');
+    card.append(lista,resumo,acoesLista);
     // Quantos ficam a vista: com poucos, todos; com muitos, os 3 primeiros ate' abrir.
     const abertos=()=>!compacto||AV.destinosAbertos||(AV.filtroDestinos||'').trim();
     const desenhar=()=>{
@@ -1409,12 +1417,13 @@ function desenharDestinos(box){
         lista.append(linha);
       });
       if(!mostrar.length)lista.append(el('p',tr('Nenhum destinatário com esse nome ou número.'),'muted'));
+      resumo.textContent='';
+      acoesLista.replaceChildren();
       if(compacto&&!abertos()&&visiveis.length>3){
-        const resto=visiveis.length-3;
-        lista.append(el('p',tr('e mais ')+resto+' '+tr('destinatário(s)'),'muted'));
-        lista.append(button(tr('VER TODOS')+' ('+visiveis.length+')',()=>{AV.destinosAbertos=true;desenhar()},''));
+        resumo.textContent=tr('e mais ')+(visiveis.length-3)+' '+tr('destinatário(s)');
+        acoesLista.append(button(tr('VER TODOS')+' ('+visiveis.length+')',()=>{AV.destinosAbertos=true;desenhar()},''));
       }else if(compacto&&abertos()&&!((AV.filtroDestinos||'').trim())&&visiveis.length>3){
-        lista.append(button(tr('RECOLHER LISTA'),()=>{AV.destinosAbertos=false;desenhar()},''));
+        acoesLista.append(button(tr('RECOLHER LISTA'),()=>{AV.destinosAbertos=false;desenhar()},''));
       }
     };
     desenhar();

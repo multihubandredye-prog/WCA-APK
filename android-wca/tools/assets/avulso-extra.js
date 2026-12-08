@@ -130,7 +130,11 @@ function desenharDestinos(box){
     }
     card.append(barra);
     const lista=el('div',undefined,'destino-lista');
-    card.append(lista);
+    // A caixa rola por dentro. Antes o "VER TODOS" ficava DENTRO dela: aparecia
+    // cortado no fim da caixa e so' surgia arrastando a lista (print 22:25).
+    const resumo=el('p',tr(''),'muted destino-resto');
+    const acoesLista=el('div',undefined,'destino-acoes-lista');
+    card.append(lista,resumo,acoesLista);
     // Quantos ficam a vista: com poucos, todos; com muitos, os 3 primeiros ate' abrir.
     const abertos=()=>!compacto||AV.destinosAbertos||(AV.filtroDestinos||'').trim();
     const desenhar=()=>{
@@ -153,12 +157,13 @@ function desenharDestinos(box){
         lista.append(linha);
       });
       if(!mostrar.length)lista.append(el('p',tr('Nenhum destinatário com esse nome ou número.'),'muted'));
+      resumo.textContent='';
+      acoesLista.replaceChildren();
       if(compacto&&!abertos()&&visiveis.length>3){
-        const resto=visiveis.length-3;
-        lista.append(el('p',tr('e mais ')+resto+' '+tr('destinatário(s)'),'muted'));
-        lista.append(button(tr('VER TODOS')+' ('+visiveis.length+')',()=>{AV.destinosAbertos=true;desenhar()},''));
+        resumo.textContent=tr('e mais ')+(visiveis.length-3)+' '+tr('destinatário(s)');
+        acoesLista.append(button(tr('VER TODOS')+' ('+visiveis.length+')',()=>{AV.destinosAbertos=true;desenhar()},''));
       }else if(compacto&&abertos()&&!((AV.filtroDestinos||'').trim())&&visiveis.length>3){
-        lista.append(button(tr('RECOLHER LISTA'),()=>{AV.destinosAbertos=false;desenhar()},''));
+        acoesLista.append(button(tr('RECOLHER LISTA'),()=>{AV.destinosAbertos=false;desenhar()},''));
       }
     };
     desenhar();

@@ -1,4 +1,8 @@
 [17/09/2026]
+➪ O botão VER TODOS saiu de dentro da lista de destinatários. Ele nascia no fim da caixa que rola e aparecia cortado — só surgia arrastando a lista para cima. Agora a contagem "e mais N destinatário(s)" e os botões VER TODOS / RECOLHER LISTA ficam logo abaixo da caixa, sempre visíveis.
+➪ Com a lista aberta, o RECOLHER LISTA ocupa o mesmo lugar, sem pular de posição.
+
+[17/09/2026]
 ➪ Lista "Quem vai receber": com muitos contatos escolhidos ela não vira mais um mural. Até 6 pessoas tudo continua à vista; acima disso aparecem só as 3 primeiras, a contagem "e mais N destinatário(s)" e o botão VER TODOS.
 ➪ Busca na própria lista de destinatários, por nome ou número, sem perder a seleção já feita. Marcar todos e REMOVER continuam valendo para a lista inteira, mesmo com ela recolhida.
 ➪ Aberta, a lista rola dentro dela mesma (altura máxima), então o formulário e o botão de envio não descem mais com 50 ou 100 contatos.
