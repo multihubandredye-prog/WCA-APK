@@ -1839,5 +1839,12 @@
   "Use o formato tipo|título|identificador|valor em cada botão": "Utilisez le format type|titre|identifiant|valeur dans chaque bouton",
   "Botão longo demais.": "Bouton trop long.",
   "Opção inválida.": "Option invalide.",
-  "Ver imagem do cabeçalho": "Voir l’image de l’en-tête"
+  "Ver imagem do cabeçalho": "Voir l’image de l’en-tête",
+  "Buscar por nome ou número": "Rechercher par nom ou numéro",
+  "Buscar destinatário": "Rechercher un destinataire",
+  "Nenhum destinatário com esse nome ou número.": "Aucun destinataire avec ce nom ou numéro.",
+  "destinatário(s)": "destinataire(s)",
+  "VER TODOS": "VOIR TOUS",
+  "RECOLHER LISTA": "RÉDUIRE LA LISTE",
+  "e mais ": "et "
 }

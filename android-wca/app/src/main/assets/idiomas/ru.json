@@ -1839,5 +1839,12 @@
   "Use o formato tipo|título|identificador|valor em cada botão": "Используйте формат тип|заголовок|id|значение в каждой кнопке",
   "Botão longo demais.": "Кнопка слишком длинная.",
   "Opção inválida.": "Неверный вариант.",
-  "Ver imagem do cabeçalho": "Открыть изображение-заголовок"
+  "Ver imagem do cabeçalho": "Открыть изображение-заголовок",
+  "Buscar por nome ou número": "Поиск по имени или номеру",
+  "Buscar destinatário": "Поиск получателя",
+  "Nenhum destinatário com esse nome ou número.": "Нет получателя с таким именем или номером.",
+  "destinatário(s)": "получател(ей)",
+  "VER TODOS": "ПОКАЗАТЬ ВСЕ",
+  "RECOLHER LISTA": "СВЕРНУТЬ СПИСОК",
+  "e mais ": "и ещё "
 }

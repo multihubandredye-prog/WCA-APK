@@ -1839,5 +1839,12 @@
   "Use o formato tipo|título|identificador|valor em cada botão": "Use o formato tipo|título|identificador|valor em cada botão",
   "Botão longo demais.": "Botão longo demais.",
   "Opção inválida.": "Opção inválida.",
-  "Ver imagem do cabeçalho": "Ver imagem do cabeçalho"
+  "Ver imagem do cabeçalho": "Ver imagem do cabeçalho",
+  "destinatário(s)": "destinatário(s)",
+  "Buscar por nome ou número": "Pesquisar por nome ou número",
+  "Buscar destinatário": "Pesquisar destinatário",
+  "Nenhum destinatário com esse nome ou número.": "Nenhum destinatário com esse nome ou número.",
+  "VER TODOS": "VER TODOS",
+  "RECOLHER LISTA": "RECOLHER LISTA",
+  "e mais ": "e mais "
 }

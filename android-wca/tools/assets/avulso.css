@@ -161,3 +161,10 @@ button.adm.ativo{background:#b5fb2a;border-color:#b5fb2a;color:#102516;font-weig
 .grupo-foto-rotulo{color:#8fb3c1;font-size:1.3rem;letter-spacing:.03em;text-transform:uppercase}
 .grupo-foto-seta{color:#b5fb2a;font-size:2.2rem;line-height:1;flex:none}
 .grupo-foto-pendente{font-size:2rem;color:#8fb3c1}
+/* Lista de destinatarios: com muitos escolhidos ela vira uma FAIXA (3 linhas,
+   busca e "e mais N"), em vez de empurrar o formulario inteiro para baixo. */
+.destinos-faixa{display:flex;gap:.8rem;align-items:center;margin:.2rem 0 .6rem}
+.destinos-faixa input{margin:0;flex:1 1 auto;min-width:0}
+.destino-lista{display:grid;gap:.4rem;max-height:34rem;overflow-y:auto;padding-right:.2rem}
+/* Aberta, a lista rola dentro dela: 100 linhas nao saem mais descendo a pagina. */
+.destino-lista>button{width:100%;margin:.2rem 0 0}

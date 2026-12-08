@@ -65,6 +65,17 @@ function destinosFinais(){
   for(const j of AV.escolhidos)mapa.set(j,{jid:j,rotulo:rotuloDestino(j)});
   return [...mapa.values()];
 }
+/**
+ * Como a lista de destinatarios aparece na tela:
+ *
+ *  - ate 6 escolhidos: como sempre foi, todos visiveis para conferir;
+ *  - mais que isso: a lista vira uma FAIXA (os 3 primeiros + "e mais N") com o botao
+ *    EDITAR, e o campo de busca aparece para achar um nome no meio de 100.
+ *
+ * Antes, escolher 50 contatos deixava 50 linhas empurrando o formulario inteiro para
+ * baixo, e com 100 a tela virava um mural (print 22:09).
+ */
+const DESTINOS_VISIVEIS=6;
 function desenharDestinos(box){
   // Consulta (avatar/agenda) e status nao usam lista de destinatarios: mostrar a lista
   // "Quem vai receber" so confundia ("Envio sem destinatários" x "Obter avatar").
@@ -75,6 +86,29 @@ function desenharDestinos(box){
   const finais=destinosFinais();
   // Marcados que sairam da lista nao podem continuar contando.
   AV.marcados=AV.marcados.filter(j=>finais.some(d=>d.jid===j));
+  // Busca so' faz sentido quando ha' gente demais para ler de uma vez.
+  const compacto=finais.length>DESTINOS_VISIVEIS;
+  // Quem casa com a busca de agora (a funcao e' chamada de novo a cada tecla).
+  const filtrar=()=>{
+    const q=String(AV.filtroDestinos||'').trim().toLocaleLowerCase();
+    return q?finais.filter(d=>((d.rotulo||'')+' '+d.jid).toLocaleLowerCase().includes(q)):finais;
+  };
+  let visiveis=filtrar();
+  if(compacto){
+    const campo=el('input');
+    campo.type='search';
+    campo.value=AV.filtroDestinos||'';
+    campo.placeholder=tr('Buscar por nome ou número');
+    campo.setAttribute('aria-label',tr('Buscar destinatário'));
+    campo.oninput=()=>{
+      AV.filtroDestinos=campo.value;
+      const atualizar=AV.renderListaDestinos;
+      if(atualizar)atualizar();
+    };
+    const faixa=el('div',undefined,'destinos-faixa');
+    faixa.append(campo);
+    card.append(faixa);
+  }
   card.append(el('h3',tr('Lista')+' ('+finais.length+')'));
   if(finais.length){
     const removerMarcados=()=>{
@@ -95,23 +129,40 @@ function desenharDestinos(box){
       barra.append(button(tr('REMOVER')+' ('+AV.marcados.length+')',removerMarcados,'danger'));
     }
     card.append(barra);
-    const lista=el('div');
-    finais.forEach(d=>{
-      const marcado=AV.marcados.includes(d.jid);
-      const linha=el('label',undefined,'destino-linha'+(marcado?' marcado':''));
-      const check=el('input');check.type='checkbox';check.checked=marcado;
-      check.setAttribute('aria-label',tr('Selecionar')+' '+(d.rotulo||d.jid));
-      check.onchange=()=>{
-        if(check.checked){if(!AV.marcados.includes(d.jid))AV.marcados.push(d.jid)}
-        else AV.marcados=AV.marcados.filter(x=>x!==d.jid);
-        desenharAvulso();
-      };
-      const info=el('div',undefined,'destino-info');
-      info.append(el('strong',d.rotulo||d.jid),el('small',d.jid));
-      linha.append(check,info);
-      lista.append(linha);
-    });
+    const lista=el('div',undefined,'destino-lista');
     card.append(lista);
+    // Quantos ficam a vista: com poucos, todos; com muitos, os 3 primeiros ate' abrir.
+    const abertos=()=>!compacto||AV.destinosAbertos||(AV.filtroDestinos||'').trim();
+    const desenhar=()=>{
+      lista.replaceChildren();
+      visiveis=filtrar();
+      const mostrar=abertos()?visiveis:visiveis.slice(0,3);
+      mostrar.forEach(d=>{
+        const marcado=AV.marcados.includes(d.jid);
+        const linha=el('label',undefined,'destino-linha'+(marcado?' marcado':''));
+        const check=el('input');check.type='checkbox';check.checked=marcado;
+        check.setAttribute('aria-label',tr('Selecionar')+' '+(d.rotulo||d.jid));
+        check.onchange=()=>{
+          if(check.checked){if(!AV.marcados.includes(d.jid))AV.marcados.push(d.jid)}
+          else AV.marcados=AV.marcados.filter(x=>x!==d.jid);
+          desenharAvulso();
+        };
+        const info=el('div',undefined,'destino-info');
+        info.append(el('strong',d.rotulo||d.jid),el('small',d.jid));
+        linha.append(check,info);
+        lista.append(linha);
+      });
+      if(!mostrar.length)lista.append(el('p',tr('Nenhum destinatário com esse nome ou número.'),'muted'));
+      if(compacto&&!abertos()&&visiveis.length>3){
+        const resto=visiveis.length-3;
+        lista.append(el('p',tr('e mais ')+resto+' '+tr('destinatário(s)'),'muted'));
+        lista.append(button(tr('VER TODOS')+' ('+visiveis.length+')',()=>{AV.destinosAbertos=true;desenhar()},''));
+      }else if(compacto&&abertos()&&!((AV.filtroDestinos||'').trim())&&visiveis.length>3){
+        lista.append(button(tr('RECOLHER LISTA'),()=>{AV.destinosAbertos=false;desenhar()},''));
+      }
+    };
+    desenhar();
+    AV.renderListaDestinos=desenhar;
   } else card.append(el('p',tr('Nenhum destinatário na lista.'),'muted'));
   const pronta=!!(AV.contas.find(c=>c.dispositivo===AV.dispositivo)||{}).estado&&AV.contas.find(c=>c.dispositivo===AV.dispositivo).estado==='CONECTADO';
   const escolher=button(finais.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS'),()=>abrirSeletorDestinos(),'primary');

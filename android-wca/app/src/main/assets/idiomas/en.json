@@ -1839,5 +1839,12 @@
   "Use o formato tipo|título|identificador|valor em cada botão": "Use the type|title|id|value format in each button",
   "Botão longo demais.": "Button too long.",
   "Opção inválida.": "Invalid option.",
-  "Ver imagem do cabeçalho": "View header image"
+  "Ver imagem do cabeçalho": "View header image",
+  "Buscar por nome ou número": "Search by name or number",
+  "Buscar destinatário": "Search recipient",
+  "Nenhum destinatário com esse nome ou número.": "No recipient with that name or number.",
+  "destinatário(s)": "recipient(s)",
+  "VER TODOS": "SHOW ALL",
+  "RECOLHER LISTA": "COLLAPSE LIST",
+  "e mais ": "and "
 }

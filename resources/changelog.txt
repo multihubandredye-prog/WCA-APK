@@ -1,4 +1,9 @@
 [17/09/2026]
+➪ Lista "Quem vai receber": com muitos contatos escolhidos ela não vira mais um mural. Até 6 pessoas tudo continua à vista; acima disso aparecem só as 3 primeiras, a contagem "e mais N destinatário(s)" e o botão VER TODOS.
+➪ Busca na própria lista de destinatários, por nome ou número, sem perder a seleção já feita. Marcar todos e REMOVER continuam valendo para a lista inteira, mesmo com ela recolhida.
+➪ Aberta, a lista rola dentro dela mesma (altura máxima), então o formulário e o botão de envio não descem mais com 50 ou 100 contatos.
+
+[17/09/2026]
 ➪ Mensagem com botões: a imagem escolhida da galeria estava indo para o TEXTO da mensagem — por isso o corpo saía como aquele código de 32 letras e a foto não aparecia. Agora a imagem vai para o cabeçalho e o texto que você digita continua sendo o texto.
 ➪ Rascunho já salvo com o código no lugar do texto é corrigido ao abrir o painel: o código volta a ser a imagem do cabeçalho e o campo do texto fica livre para você escrever.
 ➪ Título e rodapé do cabeçalho seguem indo para o WhatsApp como antes; o envio pela aba ENVIOS foi conferido com os três campos (texto, título, rodapé) e a imagem da galeria.
