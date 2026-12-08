@@ -1,4 +1,7 @@
 [17/09/2026]
+➪ Janela de atualização: o botão de novidades ficou só "VER TUDO", sem contagem. O número aparecia como "$count" na tela — o texto era montado dentro de uma string de script com aspas simples, que não interpola — e de todo modo não acrescentava nada.
+
+[17/09/2026]
 ➪ Linha de destinatário no mesmo padrão do seletor de contatos e grupos: bolinha de seleção à esquerda, nome e número no meio e avatar com a inicial à direita. O checkbox não fica mais solto em cima de cada nome.
 
 [17/09/2026]

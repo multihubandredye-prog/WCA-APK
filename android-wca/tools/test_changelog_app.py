@@ -64,7 +64,11 @@ class ChangelogTest(unittest.TestCase):
         # a area rolavel tem altura limitada e os botoes ficam fora dela
         self.assertIn('max-height:calc(100vh', janela)
         self.assertIn('display:flex;flex-direction:column;overflow:hidden', janela)
-        self.assertIn('VER TUDO (${notas.size})', janela)
+        # Botao sem contagem: o numero aparecia como "$count" na tela.
+        self.assertIn('id=\'botaoMais\' onclick=\'alternar()\'>VER TUDO</button>', janela)
+        self.assertNotIn('VER TUDO (', janela)
+        self.assertNotIn('$count', janela)
+        self.assertIn("aberta ? 'MOSTRAR MENOS' : 'VER TUDO'", janela)
         # nunca ocupa a tela inteira
         self.assertIn('display.heightPixels * 0.72f', janela)
         # texto de fora nao entra como HTML

@@ -77,18 +77,20 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 <div class="resumo" id="resumo"><div class="rotulo">O QUE MUDOU</div>${if (notas.isEmpty()) "<p class='vazio'>Esta versão não trouxe lista de mudanças.</p>"
     else "<ul>" + itens(notas, false) + "</ul>"}</div>
 <div class="rolagem" id="rolagem"><div class="rotulo">TODAS AS MUDANÇAS</div><ul>${itens(notas, true)}</ul></div>
-${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO (${notas.size})</button>" else ""}
+${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO</button>" else ""}
 <div class="actions">
 <button class="action secondary" type="button" onclick="WcaNovidades.fechar()">DEPOIS</button>
 <button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) "ATUALIZAR API" else "BAIXAR E INSTALAR"}</button>
 </div></main></div>
 <script>
-const count = ${notas.size};
 function alternar(){
   const r=document.getElementById('resumo'), c=document.getElementById('rolagem'), b=document.getElementById('botaoMais');
   const aberta=c.classList.toggle('aberta');
   r.classList.toggle('escondido', aberta);
-  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO (${'$'}count)';
+  // Botao sem numero: antes a contagem dependia de interpolacao dentro de uma
+  // string JS com aspas simples, que nao interpola -- e o texto saia literal
+  // na tela. A contagem nao acrescentava nada; o botao basta.
+  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO';
 }
 </script></body></html>"""
 
