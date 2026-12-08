@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Flash de teste: janela sobre outros aplicativos (o usuário libera nas Configurações). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -46,6 +48,10 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Executa mensagens agendadas pelo usuário" />
         </service>
         <service android:name=".MonitorLicencaJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
+        <!-- Flash de teste: mantém o cartão flutuante na tela e conta o tempo. -->
+        <service android:name=".flash.ServicoFlash" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mostra na tela os eventos recebidos no modo de teste" />
+        </service>
         <service android:name=".ServicoApi" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantém ativa a API local de integração WhatsApp iniciada pelo usuário" />
         </service>

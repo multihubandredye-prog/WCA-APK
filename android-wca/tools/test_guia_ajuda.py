@@ -22,7 +22,9 @@ TIPOS = {
     "TEXTO": "Texto", "CITACAO": "Texto com citação", "IMAGEM": "Imagem", "VIDEO": "Vídeo",
     "AUDIO": "Áudio", "DOCUMENTO": "Arquivo", "BOTOES_INTERATIVOS": "Botões interativos",
     "LISTA_INTERATIVA": "Lista de opções", "PIX_CARD": "Cartão Pix",
-    "MENCAO_FANTASMA": "Menção fantasma", "CARROSSEL": "Carrossel de imagens", "LINK": "Link",
+    "MENCAO_FANTASMA": "Menção fantasma", "CARROSSEL": "Carrossel de imagens",
+    # O Flash agora aparece no seletor de tarefas do perfil.
+    "FLASH": "Flash de teste", "LINK": "Link",
     "LOCALIZACAO": "Localização", "APAGAR": "Apagar mensagem",
     "APAGAR_STATUS": "Apagar todos os status", "APAGAR_STATUS_ID": "Apagar status por ID",
     "STATUS_TEXTO": "Status de texto", "STATUS_IMAGEM": "Status com imagem",

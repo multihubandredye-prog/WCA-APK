@@ -501,6 +501,10 @@ function abrirSeletorTarefa(e){
   opcao('Cartão Pix','pix','PIX_CARD','Imagem com a chave Pix e botão de copiar');
   opcao('Menção fantasma','mencao','MENCAO_FANTASMA','Notifica todos do grupo ou números escolhidos sem mostrar @ no texto');
   opcao('Carrossel de imagens','carrossel','CARROSSEL','De 2 a 10 imagens com botão, no formato de cartões');
+  // Flash e' diagnostico: mostra na tela o evento que acionou o perfil. Nao
+  // envia nada, entao so' aparece no editor de perfil (na aba ENVIOS nao ha
+  // evento que acione).
+  if(!window.abaAvulsa)opcao('Flash de teste','flash','FLASH','Mostra na tela os dados do evento que acionou o perfil');
   opcao('Link','link','LINK','Compartilhar um link');
   opcao('Localização','pin','LOCALIZACAO','Enviar a localização atual ou fixa');
   if(!window.abaAvulsa&&atual.tipoGatilho!=='HORARIO')opcao('Apagar mensagem','lixeira','APAGAR','Apagar uma mensagem para todos');

@@ -2,7 +2,10 @@
 ➪ Gatilho "Clique no carrossel": o toque no botão de um cartão do carrossel enviado agora aciona perfis. Dá para escolher o cartão (1 a 10) e/ou o texto do botão; vazio vale qualquer cartão. Antes esse clique era descartado pelo receptor.
 ➪ Tarefa "Flash de teste": mostra na tela os dados do evento que acionou o perfil — tipo, conversa, remetente, identificador e o texto, voto ou botão clicado. O cartão cobre cerca de 80% da tela, tem cores opcionais e tempo de 1 a 300 segundos; vários eventos seguidos aparecem em fila, um após o outro.
 ➪ Configurações → "Flash de teste": a opção "Mostrar todo evento recebido" exibe qualquer evento do receptor, mesmo sem perfil, para conferir o que a API manda. Fica desligada por padrão.
-➪ O cartão do Flash pode ser redimensionado: segure a alça ⤡ no canto e arraste. O tamanho escolhido fica salvo para os próximos flashes — útil quando o teste é feito dentro do WhatsApp e o cartão grande atrapalha.
+➪ O cartão do Flash agora é uma janela sobre os outros aplicativos: aparece por cima do WhatsApp mesmo com o WCA fechado, com contagem regressiva na tela e fechamento no tempo definido. É preciso liberar "Janela sobre outros apps" em Configurações → Flash de teste.
+➪ Mover e redimensionar: segure o título do cartão para arrastar para qualquer lado e a alça ⤡ para mudar largura e altura juntas. Tamanho e posição ficam salvos para os próximos flashes.
+➪ "Flash de teste" entrou no seletor de tarefas do perfil (antes só existia no motor). Assim dá para montar o perfil de teste pelo editor.
+➪ A barra de notificações não acumula mais avisos do Flash: um aviso por vez, que sai sozinho no tempo do cartão ou quando você toca nele.
 ➪ A fila do Flash aguenta sequências longas: até 200 eventos seguidos (30, 50 ou mais) aparecem um após o outro, cada um pelo tempo definido — com o WCA aberto ou fechado. Com o aplicativo fechado, cada aviso espera o tempo do anterior antes do próximo entrar na barra.
 ➪ Com o WCA fechado, o Android não deixa abrir janelas a partir do segundo plano: o mesmo conteúdo vai para a barra de notificações, e a opção de avisar pode ser desligada.
 ➪ Guia de Ajuda ganhou a seção "Flash de teste" e a explicação do clique no carrossel, nos cinco idiomas.

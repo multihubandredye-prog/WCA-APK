@@ -690,13 +690,47 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(16), dp(18), dp(14))
         }
 
-        cartaoView.addView(TextView(this).apply {
+        // Cabeçalho: segurar e arrastar move o cartão pela tela.
+        val tituloFlash = TextView(this).apply {
             text = cartao.titulo
             textSize = 17f
             setTextColor(corDestaque)
             setTypeface(null, android.graphics.Typeface.BOLD)
             maxLines = 2
-        })
+            isClickable = true
+        }
+        var deslocX = 0f
+        var deslocY = 0f
+        tituloFlash.setOnTouchListener { _, evento ->
+            val caixa = flashCaixa ?: return@setOnTouchListener false
+            val params = caixa.layoutParams as? FrameLayout.LayoutParams ?: return@setOnTouchListener false
+            when (evento.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    deslocX = evento.rawX - params.leftMargin
+                    deslocY = evento.rawY - params.topMargin
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    // Convergência: a gravidade vira TOP|START para o arrasto valer.
+                    params.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                    params.leftMargin = (evento.rawX - deslocX).toInt()
+                    params.topMargin = (evento.rawY - deslocY).toInt()
+                    caixa.layoutParams = params
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    val dm = resources.displayMetrics
+                    com.wca.independente.flash.FlashEventos.definirPosicao(
+                        applicationContext,
+                        (params.leftMargin + caixa.width / 2f) / dm.widthPixels,
+                        (params.topMargin + caixa.height / 2f) / dm.heightPixels
+                    )
+                    true
+                }
+                else -> false
+            }
+        }
+        cartaoView.addView(tituloFlash)
         cartaoView.addView(TextView(this).apply {
             text = t("Flash de teste")
             textSize = 11f
@@ -761,19 +795,24 @@ class MainActivity : Activity() {
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        // Arrastar para baixo aumenta: a distância é medida do
-                        // topo do cartão até o dedo, em fração da tela.
-                        val topo = IntArray(2).also { cartaoView.getLocationOnScreen(it) }[1]
-                        val fracao = (evento.rawY - topo) / resources.displayMetrics.heightPixels
-                        aplicarAlturaFlash(fracao)
+                        // Arrastar para baixo e/ou para a direita aumenta: largura
+                        // e altura mudam juntas (dois eixos).
+                        val canto = IntArray(2).also { cartaoView.getLocationOnScreen(it) }
+                        val dm = resources.displayMetrics
+                        aplicarTamanhoFlash(
+                            (evento.rawX - canto[0]) / dm.widthPixels,
+                            (evento.rawY - canto[1]) / dm.heightPixels
+                        )
                         true
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
                         flashCaixa?.let { caixa ->
-                            com.wca.independente.flash.FlashEventos.definirAltura(
+                            val dm = resources.displayMetrics
+                            com.wca.independente.flash.FlashEventos.definirTamanho(
                                 applicationContext,
-                                caixa.layoutParams.height.toFloat() / resources.displayMetrics.heightPixels
+                                caixa.layoutParams.width.toFloat() / dm.widthPixels,
+                                caixa.layoutParams.height.toFloat() / dm.heightPixels
                             )
                         }
                         true
@@ -788,12 +827,19 @@ class MainActivity : Activity() {
 
         // O tamanho vem do que o usuário deixou da última vez (80% na primeira).
         val fracao = com.wca.independente.flash.FlashEventos.altura(this)
+        val fracaoLargura = com.wca.independente.flash.FlashEventos.largura(this)
+        val dmFlash = resources.displayMetrics
+        val larguraFlash = (dmFlash.widthPixels * fracaoLargura).toInt()
+        val alturaFlash = (dmFlash.heightPixels * fracao).toInt()
+        // Posição salva: o centro do cartão, como no arrasto.
+        val centroX = dmFlash.widthPixels * com.wca.independente.flash.FlashEventos.posicaoX(this)
+        val centroY = dmFlash.heightPixels * com.wca.independente.flash.FlashEventos.posicaoY(this)
         val params = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            (resources.displayMetrics.heightPixels * fracao).toInt(),
-            android.view.Gravity.CENTER
+            larguraFlash, alturaFlash,
+            android.view.Gravity.TOP or android.view.Gravity.START
         )
-        params.setMargins(dp(14), dp(14), dp(14), dp(14))
+        params.leftMargin = (centroX - larguraFlash / 2f).toInt().coerceIn(0, maxOf(0, dmFlash.widthPixels - larguraFlash))
+        params.topMargin = (centroY - alturaFlash / 2f).toInt().coerceIn(0, maxOf(0, dmFlash.heightPixels - alturaFlash))
         fundo.addView(cartaoView, params)
         overlay.addView(fundo, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
@@ -806,13 +852,21 @@ class MainActivity : Activity() {
         return true
     }
 
-    /** Aplica a altura arrastada, dentro dos limites de FlashEventos. */
-    private fun aplicarAlturaFlash(fracao: Float) {
+    /** Aplica o tamanho arrastado na alça, nos dois eixos, dentro dos limites. */
+    private fun aplicarTamanhoFlash(fracaoLargura: Float, fracaoAltura: Float) {
         val caixa = flashCaixa ?: return
-        val limite = com.wca.independente.flash.FlashEventos.let { it.ALTURA_MINIMA..it.ALTURA_MAXIMA }
-        val altura = (resources.displayMetrics.heightPixels * fracao.coerceIn(limite)).toInt()
-        val params = caixa.layoutParams
-        if (params.height == altura) return
+        val dm = resources.displayMetrics
+        val largura = (dm.widthPixels * fracaoLargura).toInt().coerceIn(
+            (dm.widthPixels * com.wca.independente.flash.FlashEventos.LARGURA_MINIMA).toInt(),
+            (dm.widthPixels * com.wca.independente.flash.FlashEventos.LARGURA_MAXIMA).toInt()
+        )
+        val altura = (dm.heightPixels * fracaoAltura).toInt().coerceIn(
+            (dm.heightPixels * com.wca.independente.flash.FlashEventos.ALTURA_MINIMA).toInt(),
+            (dm.heightPixels * com.wca.independente.flash.FlashEventos.ALTURA_MAXIMA).toInt()
+        )
+        val params = caixa.layoutParams as? FrameLayout.LayoutParams ?: return
+        if (params.width == largura && params.height == altura) return
+        params.width = largura
         params.height = altura
         caixa.layoutParams = params
     }
@@ -1290,12 +1344,17 @@ class MainActivity : Activity() {
         val localizacaoMissing = LocalizacaoDispositivo.usadaEmAlgumPerfil(this) && (!LocalizacaoDispositivo.permitida(this) || !LocalizacaoDispositivo.ligada(this))
         // Só aparece quando alguma tarefa mexe nas fotos da agenda (029/030).
         val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
+        // Só reclama da janela flutuante quando o Flash está em uso (tarefa no
+        // perfil ou modo global): sem isso seria mais um aviso na abertura.
+        val flashUsado = com.wca.independente.flash.FlashEventos.ligado(this) ||
+            com.wca.independente.flash.FlashEventos.emAlgumPerfil(this)
+        val flashSemSobreposicao = flashUsado && !com.wca.independente.flash.JanelaFlash.disponivel(this)
         atualizarPrimeiraTela()
         // Instalar atualização baixada pelo próprio app: o Android nomeia a tela como
         // "Instalar apps desconhecidos". Fica junto das outras, desde a primeira abertura.
         val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)
         if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing &&
-            !localizacaoMissing && !agendaMissing && !instalacaoFaltando) return
+            !localizacaoMissing && !agendaMissing && !instalacaoFaltando && !flashSemSobreposicao) return
         // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
         // a caixa postal reproduzir um audio escolhido pelo usuario.
         if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
@@ -1324,6 +1383,11 @@ class MainActivity : Activity() {
                 openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
         }
+        if (flashSemSobreposicao) shortcut("PERMITIR JANELA SOBRE OUTROS APPS", "O Flash de teste fica configurado. Sem esta permissão, com o WCA fechado ele só aparece na barra de notificações.") {
+            runCatching {
+                openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+        }
         if (batteryRestricted) shortcut("AJUSTAR BATERIA", "Pode ajudar a reduzir interrupções. O Android ainda pode encerrar o processo; esta opção pode aumentar o consumo de bateria.") {
             openSettings(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }
@@ -1346,6 +1410,20 @@ class MainActivity : Activity() {
         // notificação quando ninguém está registrado).
         com.wca.independente.flash.FlashEventos.registrar { cartao -> exibirFlashDaFila(cartao) }
         com.wca.independente.flash.FlashEventos.retomar(applicationContext)
+        // O cartão aparece na tela do WCA agora; o aviso da barra sairia repetido.
+        runCatching {
+            getSystemService(android.app.NotificationManager::class.java)?.cancel(
+                com.wca.independente.flash.FlashEventos.ID_AVISO
+            )
+        }
+        // A janela flutuante, se estava aberta, sai de cena para não duplicar.
+        runCatching {
+            if (com.wca.independente.flash.JanelaFlash.ativa()) {
+                // avisando = true: o cartão flutuante conta como visto e o
+                // próximo da fila apareceria já na tela do WCA.
+                com.wca.independente.flash.JanelaFlash.fechar(applicationContext, avisando = true)
+            }
+        }
         // Toque na notificação com o app já aberto: o cartão guardado reaparece.
         if (intent?.getIntExtra(EXTRA_FLASH, 0) == 1) {
             intent?.removeExtra(EXTRA_FLASH)

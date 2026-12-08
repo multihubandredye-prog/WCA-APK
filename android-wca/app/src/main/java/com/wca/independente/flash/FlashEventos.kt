@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import com.wca.independente.MainActivity
+import com.wca.independente.tarefas.LeitorFluxos
 import com.wca.independente.tarefas.MotorFluxo
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -24,10 +25,11 @@ import java.util.Locale
  *
  * O perfil roda no serviço, longe de qualquer Activity. Por isso a exibição tem
  * dois caminhos e usa sempre o mais discreto que funciona:
- *  - WCA na tela  -> a MainActivity mostra o cartão na hora (ela se registra aqui);
- *  - WCA fechado  -> notificação do sistema. O Android 10+ proíbe abrir Activity
- *     a partir do segundo plano, e pedir "aparecer por cima de outros apps" só
- *     para um recurso de teste não se paga.
+ *  - com a permissão de sobreposição -> janela flutuante por cima de qualquer
+ *    aplicativo (arrasta, redimensiona nos dois eixos e conta o tempo);
+ *  - sem ela e com o WCA na tela   -> a MainActivity mostra o cartão na hora;
+ *  - sem ela e com o WCA fechado   -> notificação do sistema (o Android 10+
+ *    proíbe abrir Activity a partir do segundo plano).
  *
  * A fila aguenta uma sequência longa (30, 50 mensagens seguidas): os cartões
  * aparecem um após o outro, cada um pelo tempo configurado. O teto existe só
@@ -38,10 +40,15 @@ object FlashEventos {
     const val CANAL = "wca_flash"
     /** Tempo padrão quando a tarefa não informa os segundos. */
     const val SEGUNDOS_PADRAO = 5
-    /** Tamanho do cartão: começa em 80% da tela e pode ser reduzido até 25%. */
+    /** Tamanho do cartão: começa em 80% da altura e 92% da largura. */
     const val ALTURA_PADRAO = .8f
-    const val ALTURA_MINIMA = .25f
+    const val ALTURA_MINIMA = .12f
     const val ALTURA_MAXIMA = .95f
+    const val LARGURA_PADRAO = .92f
+    const val LARGURA_MINIMA = .2f
+    const val LARGURA_MAXIMA = 1f
+    /** Id do aviso do cartão (um só; nunca acumula na barra). */
+    const val ID_AVISO = 1990
     /** Mantém no máximo esta quantidade de cartões na fila (ficam os mais novos). */
     private const val FILA_MAXIMA = 200
     /** Id do aviso que mantém o processo vivo enquanto a fila não esvazia. */
@@ -69,10 +76,16 @@ object FlashEventos {
                 canal.setShowBadge(false)
                 nm.createNotificationChannel(canal)
             }
+            val intent = Intent(c, ServicoFlash::class.java).setAction(ACAO_FLUTUANTE)
+            val pendente = PendingIntent.getService(
+                c, 3, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             val aviso = android.app.Notification.Builder(c, CANAL_FILA)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("Flash de teste")
                 .setContentText("Aguardando eventos da fila.")
+                .setContentIntent(pendente)
+                .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .build()
             nm.notify(AVISO_FILA, aviso)
@@ -92,6 +105,12 @@ object FlashEventos {
     @Volatile private var ocupado = false
     /** Chave do cartão que já está na barra de avisos (não repetir o mesmo aviso). */
     @Volatile private var emAviso: String? = null
+
+    /** Ação do PendingIntent da notificação: abrir o cartão flutuante (sem UI). */
+    const val ACAO_FLUTUANTE = "com.wca.independente.flash.ABRIR"
+    /** Extras usados pelo ServicoFlash. */
+    const val EXTRA_CHAVE = "flash_chave"
+    const val EXTRA_DISPENSADO = "flash_dispensado"
 
     fun interface Exibidor {
         /** Devolve false quando a tela não pode exibir (Activity fechando). */
@@ -140,22 +159,56 @@ object FlashEventos {
     // ------------------------------------------------------------------- fila
 
     /**
-     * Altura do cartão em fração da tela, escolhida pelo usuário segurando a
-     * borda e arrastando. Fica salva para os próximos flashes.
+     * Tamanho do cartão em fração da tela, escolhido arrastando a alça (largura
+     * e altura) ou a borda. Fica salvo para os próximos flashes.
      */
     fun altura(c: Context): Float =
         prefs(c).getFloat("altura", ALTURA_PADRAO).coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)
 
+    fun largura(c: Context): Float =
+        prefs(c).getFloat("largura", LARGURA_PADRAO).coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)
+
     fun definirAltura(c: Context, fracao: Float) {
         prefs(c).edit().putFloat("altura", fracao.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)).apply()
     }
+
+    fun definirLargura(c: Context, fracao: Float) {
+        prefs(c).edit().putFloat("largura", fracao.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)).apply()
+    }
+
+    fun definirTamanho(c: Context, largura: Float, altura: Float) {
+        prefs(c).edit()
+            .putFloat("largura", largura.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA))
+            .putFloat("altura", altura.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA))
+            .apply()
+    }
+
+    /** Posição do centro do cartão em fração da tela (0..1 em cada eixo). */
+    fun posicaoX(c: Context): Float = prefs(c).getFloat("posicao_x", .5f).coerceIn(0f, 1f)
+    fun posicaoY(c: Context): Float = prefs(c).getFloat("posicao_y", .5f).coerceIn(0f, 1f)
+
+    fun definirPosicao(c: Context, x: Float, y: Float) {
+        prefs(c).edit()
+            .putFloat("posicao_x", x.coerceIn(0f, 1f))
+            .putFloat("posicao_y", y.coerceIn(0f, 1f))
+            .apply()
+    }
+
+    /** Algum perfil tem a tarefa Flash (para pedir a permissão só quando é usada). */
+    fun emAlgumPerfil(c: Context): Boolean = runCatching {
+        LeitorFluxos.ler(c).any { cfg ->
+            cfg.fluxo.etapas.values.any { e -> e.acoes.any { it.tipo == MotorFluxo.TipoAcao.FLASH } }
+        }
+    }.getOrDefault(false)
 
     /** Chamado pela MainActivity enquanto ela está visível. */
     fun registrar(exibidor: Exibidor?) {
         this.exibidor = exibidor
         // Sem tela não há cartão visível; a fila volta a andar pela notificação.
         // O marcador do aviso também cai: é ele que libera a próxima entrega.
-        if (exibidor == null) {
+        // A janela flutuante não depende da tela do WCA: se ela está aberta, quem
+        // está segurando a fila é ela.
+        if (exibidor == null && !JanelaFlash.ativa()) {
             ocupado = false
             emAviso = null
         }
@@ -235,11 +288,23 @@ object FlashEventos {
         }
     }
 
+    /** Um cartão está na janela flutuante (usado pelo ServicoFlash e pela tela). */
+    fun flutuanteAberta(): Boolean = JanelaFlash.ativa()
+
     /** Tenta exibir o primeiro da fila: na tela, se ela estiver visível; senão, notifica. */
     private fun entregar(c: Context) {
         val cartao = synchronized(lock) { fila.firstOrNull() } ?: return
         if (ocupado) return // o cartão atual avisa quando sair (concluido)
         if (emAviso == cartao.chave) return // já está na barra, esperando o tempo
+        // A janela flutuante vale com o WCA aberto ou fechado: é o único caminho
+        // que arrasta e redimensiona nos dois eixos e mostra a contagem. Sem a
+        // permissão de sobreposição, cai na tela do app (se visível).
+        if (JanelaFlash.disponivel(c)) {
+            val abriu = runCatching {
+                JanelaFlash.abrir(c, cartao) { concluido(c.applicationContext, cartao) }
+            }.getOrDefault(false)
+            if (abriu) { ocupado = true; return }
+        }
         val atual = exibidor
         if (atual != null && runCatching { atual.exibir(cartao) }.getOrDefault(false)) {
             ocupado = true
@@ -281,19 +346,7 @@ object FlashEventos {
         var maisNovo = -1L
         for ((chave, valor) in todas) {
             if (!chave.startsWith("atual_") || valor !is String) continue
-            val json = JSONObject(valor)
-            val linhas = mutableListOf<Pair<String, String>>()
-            val arr = json.optJSONArray("linhas") ?: org.json.JSONArray()
-            for (i in 0 until arr.length()) {
-                val par = arr.optJSONArray(i) ?: continue
-                linhas += par.optString(0) to par.optString(1)
-            }
-            val cartao = Cartao(
-                tipo = json.optString("tipo"), titulo = json.optString("titulo"),
-                linhas = linhas, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
-                cor = json.optString("cor"), texto = json.optString("texto"),
-                fundo = json.optString("fundo"), chave = json.optString("chave")
-            )
+            val cartao = lerCartao(JSONObject(valor)) ?: continue
             // O guardado mais recente é o que a notificação visível está mostrando.
             val quando = prefs(c).getLong("quando_" + cartao.chave, 0L)
             if (quando >= maisNovo) { maisNovo = quando; escolhido = cartao }
@@ -308,6 +361,38 @@ object FlashEventos {
         runCatching {
             c.getSystemService(NotificationManager::class.java)?.cancel(AVISO_FILA)
         }
+    }
+
+    private fun lerCartao(json: JSONObject): Cartao? {
+        val chave = json.optString("chave")
+        if (chave.isBlank()) return null
+        val linhas = mutableListOf<Pair<String, String>>()
+        val arr = json.optJSONArray("linhas") ?: org.json.JSONArray()
+        for (i in 0 until arr.length()) {
+            val par = arr.optJSONArray(i) ?: continue
+            linhas += par.optString(0) to par.optString(1)
+        }
+        return Cartao(
+            tipo = json.optString("tipo"), titulo = json.optString("titulo"),
+            linhas = linhas, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
+            cor = json.optString("cor"), texto = json.optString("texto"),
+            fundo = json.optString("fundo"), chave = chave
+        )
+    }
+
+    /** Cartão salvo em disco com esta chave (usado pelo ServicoFlash). */
+    fun cartaoGuardado(c: Context, chave: String): Cartao? = runCatching {
+        val texto = prefs(c).getString("atual_" + chave, null) ?: return null
+        lerCartao(JSONObject(texto))
+    }.getOrNull()
+
+    /** O usuário dispensou o aviso: o cartão conta como visto e a fila segue. */
+    fun avisoDispensado(c: Context, chave: String) {
+        if (emAviso == chave) emAviso = null
+        if (ocupado) ocupado = false
+        val cartao = synchronized(lock) { fila.firstOrNull { it.chave == chave } }
+        if (cartao != null) concluido(c, cartao)
+        else entregar(c.applicationContext)
     }
 
     /** Usado pela tela quando nasceu de um toque na notificação. */
@@ -454,11 +539,15 @@ object FlashEventos {
     private fun notificar(c: Context, cartao: Cartao, aoFechar: () -> Unit): Boolean {
         val gerenciador = c.getSystemService(NotificationManager::class.java) ?: return false
         val resumo = cartao.linhas.joinToString("\n") { "${it.first}: ${it.second}" }.take(3500)
-        val intent = Intent(c, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // Tocar no aviso abre a janela flutuante sem passar pela tela do WCA:
+        // com o app fechado, abrir a Activity a partir do segundo plano é
+        // bloqueado no Android 10+; o serviço não sofre essa restrição.
+        val intent = Intent(c, ServicoFlash::class.java)
+            .setAction(ACAO_FLUTUANTE)
+            .putExtra(EXTRA_CHAVE, cartao.chave)
             .putExtra(MainActivity.EXTRA_FLASH, 1)
-        val pendente = PendingIntent.getActivity(
-            c, cartao.chave.hashCode(), intent,
+        val pendente = PendingIntent.getService(
+            c, 1, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val construtor = if (Build.VERSION.SDK_INT >= 26)
@@ -473,9 +562,18 @@ object FlashEventos {
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .build()
+        // Dispensar antes do tempo também libera a fila (o PendingIntent precisa
+        // ser criado antes de publicar; por isso fica fora do runCatching).
+        notificacao.deleteIntent = PendingIntent.getBroadcast(
+            c, 2,
+            Intent(c, ServicoFlash::class.java).setAction(ACAO_FLUTUANTE)
+                .putExtra(EXTRA_CHAVE, cartao.chave).putExtra(EXTRA_DISPENSADO, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return runCatching {
             guardar(c, cartao)
-            gerenciador.notify(cartao.chave.hashCode(), notificacao)
+            // Id fixo: um aviso por vez na barra, sem o "3" acumulado.
+            gerenciador.notify(ID_AVISO, notificacao)
             // Some no tempo do cartão (ou quando o usuário dispensar); então a
             // fila segue, como na tela.
             fechamento.removeCallbacksAndMessages(null)

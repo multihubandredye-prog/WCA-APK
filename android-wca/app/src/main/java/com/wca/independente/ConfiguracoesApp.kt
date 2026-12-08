@@ -74,9 +74,26 @@ object ConfiguracoesApp {
             isChecked=com.wca.independente.flash.FlashEventos.ligado(activity)
             setOnCheckedChangeListener { _, marcado -> com.wca.independente.flash.FlashEventos.definirLigado(activity,marcado) }
         })
+        // Permissão da janela flutuante: é ela que faz o cartão aparecer por cima
+        // do WhatsApp, com contagem regressiva, arrastável e redimensionável.
+        val sobrepor = android.provider.Settings.canDrawOverlays(activity)
+        box.addView(Button(activity).apply {
+            text=t(if(sobrepor) "Janela sobre outros apps: liberada" else "PERMITIR JANELA SOBRE OUTROS APPS")
+            textSize=13f;setTextColor(p.texto);background=shape(p.interno,p.borda)
+            setOnClickListener {
+                runCatching {
+                    activity.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + activity.packageName))
+                    )
+                }
+            }
+        })
         box.addView(TextView(activity).apply {
-            text=t("Com o WCA fechado, o flash aparece na barra de notificações: o Android bloqueia abrir janelas a partir do segundo plano.")
-            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,0)
+            text=t(if(sobrepor)
+                "Com o WCA fechado, o cartão aparece por cima de qualquer aplicativo e fecha sozinho no tempo definido."
+                else "Sem esta permissão, com o WCA fechado o flash só aparece na barra de notificações (o Android bloqueia abrir janelas a partir do segundo plano).")
+            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6))
         })
         box.addView(CheckBox(activity).apply {
             text=t("Avisar pela notificação com o WCA fechado")

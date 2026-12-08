@@ -64,22 +64,113 @@ class TamanhoTest(unittest.TestCase):
         self.assertIn('putFloat("altura"', trecho)
 
     def test_limites_do_redimensionamento(self):
-        self.assertIn('ALTURA_MINIMA = .25f', self.flash)
+        # Vertical e horizontal, cada um com o seu limite.
+        self.assertIn('ALTURA_MINIMA = .12f', self.flash)
         self.assertIn('ALTURA_MAXIMA = .95f', self.flash)
+        self.assertIn('LARGURA_MINIMA = .2f', self.flash)
+        self.assertIn('LARGURA_MAXIMA = 1f', self.flash)
         self.assertIn('coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)', self.flash)
+        self.assertIn('coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)', self.flash)
+
+    def test_posicao_salva(self):
+        # Mover a janela para cima/para baixo também fica guardado.
+        self.assertIn('fun posicaoX(', self.flash)
+        self.assertIn('fun definirPosicao(', self.flash)
 
     def test_tela_usa_o_tamanho_salvo(self):
         trecho = self.tela[self.tela.index('private fun exibirFlash('):self.tela.index('private fun encerrarFlash')]
         self.assertIn('FlashEventos.altura(this)', trecho)
         self.assertNotIn('heightPixels * .8f', trecho)
 
-    def test_alca_segura_e_arrasta(self):
+    def test_alca_segura_e_arrasta_nos_dois_eixos(self):
         trecho = self.tela[self.tela.index('private fun exibirFlash('):self.tela.index('private fun encerrarFlash')]
         self.assertIn('ACTION_MOVE', trecho)
-        self.assertIn('aplicarAlturaFlash', trecho)
-        self.assertIn('definirAltura', trecho)
+        # Largura e altura juntas, e o tamanho salvo nos dois eixos.
+        self.assertIn('aplicarTamanhoFlash', trecho)
+        self.assertIn('definirTamanho', trecho)
+        metodo = self.tela[self.tela.index('private fun aplicarTamanhoFlash'):][:900]
+        self.assertIn('params.width', metodo)
+        self.assertIn('params.height', metodo)
         # Arrastar não pode fechar o cartão no meio do gesto.
         self.assertIn('setOnTouchListener', trecho)
+
+    def test_titulo_move_o_cartao(self):
+        trecho = self.tela[self.tela.index('private fun exibirFlash('):self.tela.index('private fun encerrarFlash')]
+        self.assertIn('tituloFlash.setOnTouchListener', trecho)
+        self.assertIn('definirPosicao', trecho)
+        # Sem mudar a gravidade o arrasto não anda (o cartão fica centrado).
+        self.assertIn('Gravity.TOP or android.view.Gravity.START', trecho)
+
+
+class JanelaFlutuanteTest(unittest.TestCase):
+    """Fora do app: janela sobre outros aplicativos, e nao notificacao acumulada."""
+
+    def setUp(self):
+        self.flash = FLASH.read_text(encoding='utf-8')
+        self.janela = (ROOT / 'app/src/main/java/com/wca/independente/flash/JanelaFlash.kt').read_text(encoding='utf-8')
+        self.servico = (ROOT / 'app/src/main/java/com/wca/independente/flash/ServicoFlash.kt').read_text(encoding='utf-8')
+        self.manifesto = (ROOT / 'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+
+    def test_permissao_de_sobreposicao(self):
+        self.assertIn('SYSTEM_ALERT_WINDOW', self.manifesto)
+        self.assertIn('Settings.canDrawOverlays', self.janela)
+        self.assertIn('TYPE_APPLICATION_OVERLAY', self.janela)
+
+    def test_janela_vem_antes_da_notificacao(self):
+        trecho = self.flash[self.flash.index('private fun entregar'):self.flash.index('fun concluido')]
+        antes = trecho.index('JanelaFlash.abrir')
+        depois = trecho.index('notificar(')
+        self.assertLess(antes, depois, 'a janela deve ser tentada antes do aviso')
+
+    def test_contagem_regressiva_fecha_sozinha(self):
+        self.assertIn('iniciarContagem', self.janela)
+        self.assertIn('restante -= 1', self.janela)
+        self.assertIn('fechar(c)', self.janela)
+
+    def test_arrasta_pelo_titulo(self):
+        self.assertIn('titulo.setOnTouchListener', self.janela)
+        self.assertIn('updateViewLayout', self.janela)
+        self.assertIn('definirPosicao', self.janela)
+
+    def test_redimensiona_nos_dois_eixos(self):
+        self.assertIn('larguraInicial', self.janela)
+        self.assertIn('alturaInicial', self.janela)
+        self.assertIn('definirTamanho', self.janela)
+
+    def test_toque_abre_pelo_servico(self):
+        # Activity a partir do segundo plano e' bloqueada no Android 10+.
+        self.assertIn('PendingIntent.getService', self.flash)
+        self.assertIn('ServicoFlash::class.java', self.flash)
+        self.assertIn('startForeground', self.servico)
+
+    def test_aviso_nao_acumula(self):
+        # Id fixo: um aviso por vez na barra (o "3" do print era isso).
+        self.assertIn('gerenciador.notify(ID_AVISO', self.flash)
+        self.assertIn('const val ID_AVISO', self.flash)
+
+    def test_fechar_libera_a_fila(self):
+        self.assertIn('FlashEventos.concluido(this, cartao)', self.servico)
+        # Sem tela do WCA, a janela aberta continua segurando a fila.
+        trecho = self.flash[self.flash.index('fun registrar('):][:900]
+        self.assertIn('!JanelaFlash.ativa()', trecho)
+
+
+class SeletorDeTarefasTest(unittest.TestCase):
+    """Sem entrar no seletor, o Flash não existia para o usuário."""
+
+    def test_flash_esta_no_seletor_do_editor(self):
+        html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+        trecho = html[html.index('function abrirSeletorTarefa'):]
+        self.assertIn("opcao('Flash de teste','flash','FLASH'", trecho)
+        # Só no editor de perfil: na aba ENVIOS não há evento que acione.
+        # A condição fica na linha anterior ao opcao(...).
+        antes = trecho[:trecho.index("opcao('Flash de teste'")].rstrip().splitlines()[-1]
+        self.assertIn('!window.abaAvulsa', antes)
+
+    def test_flash_sem_tarefa_de_envio(self):
+        # É diagnóstico: não envia, não tem destinatário.
+        html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+        self.assertIn("tipo==='FLASH')delete tarefa.tarefaTexto", html)
 
 
 class LigacaoTest(unittest.TestCase):
