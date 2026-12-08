@@ -35,7 +35,7 @@ object ArmazenamentoFluxos {
         require(paresNomesRepetidos(json).all { it in antigos }) { "Já existe um perfil com este nome." }
         val dir = pasta(c); check(dir.isDirectory || dir.mkdirs()) { "Pasta de tarefas indisponível." }
         val a = AtomicFile(arquivo(c)); val out = a.startWrite()
-        try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out) }
+        try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out); LeitorFluxos.invalidar() }
         catch (e: Exception) { a.failWrite(out); throw e }
     }
 

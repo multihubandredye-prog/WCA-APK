@@ -4,6 +4,16 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 JAR=pathlib.Path(os.environ.get("WCA_JSON_JAR", pathlib.Path.home()/".cache/wca-java/json.jar"))
 class MotorFluxoTest(unittest.TestCase):
  @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_ordem_da_agenda(self):
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteOrdemAgenda.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"MotorFluxo.java"),str(base/"TarefaTexto.java"),
+                   str(base/"FiltroOrigens.java"),str(base/"OrdemAgenda.java"),str(test)],check=True,capture_output=True)
+   r=subprocess.run(["java","-cp",out,"TesteOrdemAgenda"],check=True,capture_output=True,text=True)
+   self.assertIn("grupo-por-grupo",r.stdout)
+
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
  def test_motor_puro(self):
   with tempfile.TemporaryDirectory() as out:
    source=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java"

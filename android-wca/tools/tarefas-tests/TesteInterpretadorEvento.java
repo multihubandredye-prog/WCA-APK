@@ -78,6 +78,17 @@ public class TesteInterpretadorEvento {
   // Botao comum continua BOTAO (o gatilho de botao depende disso).
   car.put("CarouselReply",new JSONObject().put("SelectedID","btn-sim").put("SelectedText","Sim"));
   ok(InterpretadorEvento.ler(wcar).orElseThrow().tipo==MotorFluxo.TipoEvento.BOTAO);
+  // Lista interativa: o toque chega como ListResponseMessage/ListReply e vale
+  // para o mesmo gatilho de botao (SelectedID = row_id, Title = rotulo).
+  JSONObject lst=new JSONObject().put("Timestamp","2026-09-16T12:00:00Z").put("Type","ListResponseMessage").put("ID","li1").put("IsFromMe",false).put("IsGroup",false)
+      .put("ChatID","123@s.whatsapp.net").put("From","123@s.whatsapp.net").put("Body","")
+      .put("ListReply",new JSONObject().put("Type","list").put("SelectedID","plano_ouro").put("Title","Plano Ouro"));
+  MotorFluxo.Evento eLista=InterpretadorEvento.ler(new JSONObject().put("Event","message").put("DeviceID","5511999999999@s.whatsapp.net").put("Payload",lst)).orElseThrow();
+  ok(eLista.tipo==MotorFluxo.TipoEvento.BOTAO);
+  ok(eLista.texto.equals("plano_ouro\nPlano Ouro"));
+  // Sem ListReply nao da' para saber o que foi escolhido: descarta.
+  lst.remove("ListReply");
+  ok(InterpretadorEvento.ler(new JSONObject().put("Event","message").put("DeviceID","5511999999999@s.whatsapp.net").put("Payload",lst)).isEmpty());
   System.out.println("Webhook: votos, identidade da enquete e validação de origem OK");
  }
 }

@@ -134,12 +134,15 @@ class GatilhoDeClique(unittest.TestCase):
         self.assertIn('case "ButtonsResponseMessage": t=tipoDoInterativo(p)', interpretador)
         self.assertIn('private static MotorFluxo.TipoEvento tipoDoInterativo', interpretador)
         self.assertIn('case "CarouselResponseMessage": t=MotorFluxo.TipoEvento.CARROSSEL', interpretador)
+        # Selecao em lista interativa: vira BOTAO e le ListReply.
+        self.assertIn('case "ListResponseMessage": t=tipoDoInterativo(p)', interpretador)
         trecho = interpretador[interpretador.index("if (t==MotorFluxo.TipoEvento.BOTAO"):]
         self.assertIn('optJSONObject("InteractiveReply")', trecho)
         self.assertIn('optString("SelectedID"', trecho)
         self.assertIn('optString("SelectedText"', trecho)
         # O legado (ButtonsReply) continua aceito.
         self.assertIn('optJSONObject("ButtonsReply")', trecho)
+        self.assertIn('optJSONObject("ListReply")', trecho)
 
     def test_registro_nao_apaga_o_clique(self):
         # O filtro de miniaturas nao pode engolir SelectedID/SelectedText.

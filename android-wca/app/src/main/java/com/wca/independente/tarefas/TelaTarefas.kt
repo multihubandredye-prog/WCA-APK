@@ -40,6 +40,24 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private fun erro(t: Throwable) = IdiomaWca.t(activity, t.message?.take(240) ?: "Não foi possível concluir a operação.")
     private val bridge = object {
         @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
+        /**
+         * Rascunhos e contas numa resposta so'. Antes eram duas chamadas da
+         * ponte, cada uma refazendo a tela inteira: a lista de contas aparecia
+         * depois, apagava o formulario recem-aberto e quem ia criar o perfil
+         * perdia o que tinha digitado. [carregar] e [atualizarContas] continuam
+         * valendo para o botao "Tentar novamente" e para o modo de teste.
+         */
+        @JavascriptInterface fun carregarTudo() {
+            worker.execute {
+                val fluxos=runCatching { ArmazenamentoFluxos.listar(activity.applicationContext) }.getOrNull()
+                val contas=runCatching { contasJson() }.getOrNull()
+                if (fluxos==null) { js("erroEditor(${JSONObject.quote(erro(RuntimeException("Não foi possível ler os rascunhos.")))})"); return@execute }
+                val pacote=JSONObject().put("fluxos",JSONObject(fluxos).optJSONArray("fluxos") ?: org.json.JSONArray())
+                    .put("versao",JSONObject(fluxos).optInt("versao",1))
+                if (contas!=null) pacote.put("contas",org.json.JSONArray(contas))
+                js("carregarTudo(${JSONObject.quote(pacote.toString())})")
+            }
+        }
         @JavascriptInterface fun carregar() {
             worker.execute {
                 runCatching { ArmazenamentoFluxos.listar(activity.applicationContext) }
@@ -48,22 +66,25 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             }
             atualizarContas()
         }
+        /** GET /devices + avatares: o JSON que a tela desenha. */
+        private fun contasJson(): String {
+            val result=ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext,"GET","/devices"))
+            val items=CatalogoTarefas.contas(result)
+            val principal=RegistroDispositivos.principalNaApi(activity.applicationContext,result)?.optString("id").orEmpty()
+            for (i in 0 until items.length()) {
+                val item=items.getJSONObject(i);item.put("principal",item.optString("dispositivo")==principal && principal.isNotEmpty())
+                val bitmap=AvatarCache.ler(activity.applicationContext,item.optString("conta"))
+                if (bitmap!=null) {
+                    val out=java.io.ByteArrayOutputStream();bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,65,out)
+                    if(out.size()<=300_000)item.put("avatar","data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP))
+                }
+            }
+            return items.toString()
+        }
         @JavascriptInterface fun atualizarContas() {
             consultas.execute {
-                runCatching {
-                    val result=ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext,"GET","/devices"))
-                    val items=CatalogoTarefas.contas(result)
-                    val principal=RegistroDispositivos.principalNaApi(activity.applicationContext,result)?.optString("id").orEmpty()
-                    for (i in 0 until items.length()) {
-                        val item=items.getJSONObject(i);item.put("principal",item.optString("dispositivo")==principal && principal.isNotEmpty())
-                        val bitmap=AvatarCache.ler(activity.applicationContext,item.optString("conta"))
-                        if (bitmap!=null) {
-                            val out=java.io.ByteArrayOutputStream();bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,65,out)
-                            if(out.size()<=300_000)item.put("avatar","data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP))
-                        }
-                    }
-                    items.toString()
-                }.onSuccess { js("carregarContas(${JSONObject.quote(it)})") }
+                runCatching { contasJson() }
+                    .onSuccess { js("carregarContas(${JSONObject.quote(it)})") }
                     .onFailure { js("erroContas()") }
             }
         }

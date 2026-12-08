@@ -43,7 +43,10 @@ object ArmazenamentoEnvios {
 
     /** Salva um envio pronto. O mesmo id substitui o anterior (reenvio atualizado). */
     fun salvar(c: Context, json: String): String = synchronized(lock) {
-        require(json.length <= MAX_JSON) { "Envio grande demais para guardar." }
+        // Bytes, nao caracteres: o mesmo limite que a leitura aplica ao arquivo
+        // (f.length()). Medir `json.length` deixava passar um envio cheio de
+        // acentos com o dobro do tamanho e a leitura o descartava depois.
+        require(json.toByteArray(Charsets.UTF_8).size <= MAX_JSON) { "Envio grande demais para guardar." }
         val novo = JSONObject(json)
         val id = novo.optString("id").ifBlank { java.util.UUID.randomUUID().toString().replace("-", "").take(16) }
         novo.put("id", id)

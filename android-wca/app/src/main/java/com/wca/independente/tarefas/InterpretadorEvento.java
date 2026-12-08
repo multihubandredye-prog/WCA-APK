@@ -72,6 +72,12 @@ public final class InterpretadorEvento {
                 // Este Type tambem chega do carrossel em versoes antigas da API
                 // (que reservava carousel_N no ID): o tipoDoInterativo separa os dois.
                 case "ButtonsResponseMessage": t=tipoDoInterativo(p); break;
+                // Escolha de uma linha da lista interativa (POST /send/list): o
+                // Type vem como ListResponseMessage e o toque chega em ListReply
+                // (SelectedID = row_id, Title = titulo da linha). Antes este Type
+                // caia no default e o evento era descartado: um gatilho de botao
+                // nunca disparava depois de uma lista.
+                case "ListResponseMessage": t=tipoDoInterativo(p); break;
                 // Clique em cartao de carrossel: a API marca o toque com um Type
                 // proprio (os IDs reservados carousel_1..10 identificam a origem)
                 // e manda CardIndex no InteractiveReply/CarouselReply.
@@ -152,6 +158,9 @@ public final class InterpretadorEvento {
             JSONObject resposta=p.optJSONObject("CarouselReply");
             if (resposta==null) resposta=p.optJSONObject("InteractiveReply");
             if (resposta==null) resposta=p.optJSONObject("ButtonsReply");
+            // Lista interativa: a API manda o toque em ListReply (Title e' o
+            // rotulo da linha escolhida, como SelectedText nos botoes).
+            if (resposta==null) resposta=p.optJSONObject("ListReply");
             String idBotao=resposta==null ? "" : resposta.optString("SelectedID", "").trim();
             String textoBotao=resposta==null ? "" : resposta.optString("SelectedText", "").trim();
             if (textoBotao.isEmpty() && resposta!=null) textoBotao=resposta.optString("Title", "").trim();
