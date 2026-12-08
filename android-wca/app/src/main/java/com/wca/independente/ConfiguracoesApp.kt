@@ -108,24 +108,23 @@ object ConfiguracoesApp {
                 else com.wca.independente.flash.FlashEventos.desligar(activity)
             }
         })
-        // ---- Cores do Flash (as mesmas amostras do editor de perfis).
+        // ---- Cores do Flash (as mesmas do editor de perfis).
         box.addView(heading("Cores do Flash"))
+        // Três seletores na mesma linha de amostras, um embaixo do outro:
+        //   Título e borda -> cor
+        //   Texto          -> texto
+        //   Fundo          -> fundo
+        // A amostra escolhida ganha a borda de acento. O quadradinho colorido abre
+        // o seletor do sistema (a roda de cores), porque 14 amostras fixas não
+        // cobrem "uma cor personalizada"; a roda abre já no tom atual.
         fun campoCor(rotulo:String, atual:String, guardar:(String)->Unit) {
             val campo=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
-            campo.addView(TextView(activity).apply { text=rotulo;textSize=14f;setTextColor(p.texto);setPadding(0,dp(6),0,dp(4)) })
-            val amostras=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL }
-            // A amostra escolhida fica marcada com o fundo do tema e a borda de acento.
+            val linha=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL }
+            linha.addView(TextView(activity).apply { text=rotulo;textSize=14f;setTextColor(p.texto) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
             var marcada = if(atual.isBlank()) "" else atual.uppercase()
-            val botoes=ArrayList<TextView>()
-            fun pintar() {
-                botoes.forEach { b ->
-                    val escolhida = b.text.toString()==marcada
-                    b.background=shape(if(escolhida) p.bg else (b.tag as Int), if(escolhida) p.acento else p.borda)
-                }
-            }
             val livre=EditText(activity).apply {
                 hint="#RRGGBB";textSize=13f;setTextColor(p.texto);setHintTextColor(p.secundario)
-                setText(atual)
+                setText(atual);setSingleLine(true)
                 addTextChangedListener(object:android.text.TextWatcher {
                     override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int) {}
                     override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int) {}
@@ -135,9 +134,38 @@ object ConfiguracoesApp {
                     }
                 })
             }
+            val botoes=ArrayList<TextView>()
+            fun pintar() {
+                botoes.forEach { b ->
+                    val escolhida = b.text.toString()==marcada
+                    b.background=shape(if(escolhida) p.bg else (b.tag as Int), if(escolhida) p.acento else p.borda)
+                }
+            }
+            // Quadradinho livre: abre o seletor do sistema já na cor atual.
+            val roda=TextView(activity).apply {
+                text="";textSize=1f
+                background=shape(0x00000000,p.acento)
+                contentDescription=t("Escolher uma cor")
+            }
+            roda.setOnClickListener {
+                val atualCor=runCatching { Color.parseColor(marcada.ifBlank { "#B5FB2A" }) }.getOrDefault(0xFFB5FB2A.toInt())
+                val cores=android.app.AlertDialog.Builder(activity)
+                val vista=CirculoDeCores(activity) { argb ->
+                    val hex=String.format("#%06X",argb and 0xFFFFFF)
+                    marcada=hex;guardar(hex);livre.setText(hex);pintar()
+                }
+                vista.definir(atualCor)
+                cores.setView(vista)
+                    .setPositiveButton(t("USAR"),null)
+                    .setNegativeButton(t("CANCELAR"),null)
+                    .show()
+            }
+            linha.addView(roda,LinearLayout.LayoutParams(dp(34),dp(34)))
+            campo.addView(linha)
+            val amostras=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL }
             PALETA_FLASH.forEach { cor ->
                 val amostra=TextView(activity).apply {
-                    text=cor;textSize=1f;tag=android.graphics.Color.parseColor(cor)
+                    text=cor;textSize=1f;tag=Color.parseColor(cor)
                     background=shape(tag as Int,p.borda)
                     contentDescription=cor
                 }
@@ -148,8 +176,8 @@ object ConfiguracoesApp {
                 }
                 botoes+=amostra
             }
-            campo.addView(amostras,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(26)).apply { topMargin=dp(2) })
-            campo.addView(livre)
+            campo.addView(amostras,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(26)).apply { topMargin=dp(6) })
+            campo.addView(livre,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=dp(4) })
             campo.addView(Button(activity).apply {
                 text=t("USAR O TEMA");textSize=12f;setTextColor(p.secundario);background=shape(p.interno,p.borda)
                 setOnClickListener { marcada="";guardar("");livre.setText("");pintar() }

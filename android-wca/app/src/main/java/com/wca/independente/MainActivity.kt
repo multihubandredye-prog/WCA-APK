@@ -764,6 +764,25 @@ class MainActivity : Activity() {
         })
 
         val corpo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        // ---- prévia da mídia (mesma miniatura da aba RECEBIMENTOS)
+        val previa = com.wca.independente.flash.FlashEventos.miniatura(this, cartao.imagem)
+        if (previa != null) {
+            val imagem = android.widget.ImageView(this).apply {
+                setImageBitmap(previa)
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                background = GradientDrawable().apply { setColor(0x22000000); cornerRadius = dp(10).toFloat() }
+                contentDescription = t("Miniatura da mídia")
+            }
+            val quadro = FrameLayout(this).apply { addView(imagem) }
+            if (cartao.midia == "Video" || cartao.midia == "VideoNote") {
+                quadro.addView(com.wca.independente.PlayMarcador(this, corDestaque),
+                    FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER))
+            }
+            corpo.addView(quadro, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(if (cartao.midia == "Video" || cartao.midia == "VideoNote") 132 else 150)
+            ).apply { bottomMargin = dp(8) })
+        }
         for ((rotulo, valor) in cartao.linhas) {
             val linha = TextView(this).apply {
                 text = "$rotulo: $valor"

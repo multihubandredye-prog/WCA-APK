@@ -3615,5 +3615,20 @@
   "Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.": "Flash colours in Settings: fields for Title and border, Text and Background, with the same swatches as the profile editor plus a #RRGGBB code. A profile's Flash task keeps using the colours chosen in the task itself.",
   "A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.": "The Flash task now has a background colour for the card, in the same swatch picker as the title and text colours.",
   "Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.": "SHOW A TEST FLASH button in Settings: shows a card right away, without waiting for an event, to check colours, size and position.",
-  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "The checkboxes and radio buttons in Settings are now round, like the ones in the profile editor (they used to be square)."
+  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "The checkboxes and radio buttons in Settings are now round, like the ones in the profile editor (they used to be square).",
+  "Escolher uma cor": "Pick a colour",
+  "JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que \"Copiar original\" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.": "The Flash JSON is now the API ORIGINAL, byte for byte (the same as \"Copy original\" in the RECEIPTS tab), without the app's internal wrapper.",
+  "O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.": "The Flash card shows a preview of the image, video and sticker, using the same thumbnail as the RECEIPTS tab; videos get a play marker.",
+  "Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.": "Flash colours: besides the swatches and #RRGGBB, each colour has a full colour wheel to pick any shade.",
+  "As seções Cores do Flash e MOSTRAR UM FLASH DE TESTE ficam no mesmo lugar do \"Mostrar todo evento recebido\", em Configurações.": "The Flash colours and SHOW A TEST FLASH sections sit together with \"Show every received event\", in Settings.",
+  "Copiar original": "Copy original",
+  "original da API": "original from the API",
+  "— com as mesmas amostras do editor de perfis, um campo livre": "— with the same swatches as the profile editor, a free field",
+  "(o quadradinho ao lado do nome), para escolher qualquer tom. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(the little square next to the name), to pick any shade. They apply to the global mode; a profile's Flash task uses the colours chosen in the task itself. The button",
+  "quando o evento traz imagem, vídeo ou figurinha, o cartão mostra a mesma miniatura da aba RECEBIMENTOS (no vídeo, com a marca de reprodução).": "when the event carries an image, video or sticker, the card shows the same thumbnail as the RECEIPTS tab (for video, with the play marker).",
+  "roda de cores": "colour wheel",
+  "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copies to the clipboard), handy to paste into a test report. In the global mode the JSON is the",
+  ", byte a byte — o mesmo que o botão": ", byte for byte — the same as the",
+  "e a": "and the",
+  "da aba RECEBIMENTOS.": "in the RECEIPTS tab."
 }

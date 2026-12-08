@@ -192,6 +192,32 @@ object JanelaFlash {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, dp(22))
         }
+        // ---- prévia da mídia: a mesma miniatura da aba RECEBIMENTOS
+        // (imagem, figurinha ou quadro do vídeo). Sem miniatura o cartão não
+        // muda: só o evento sem mídia é que fica só com as linhas.
+        val previa = FlashEventos.miniatura(c, cartao.imagem)
+        if (previa != null) {
+            val alturaPrevia = dp(if (cartao.midia == "Video" || cartao.midia == "VideoNote") 132 else 150)
+            val imagem = android.widget.ImageView(c).apply {
+                setImageBitmap(previa)
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                background = GradientDrawable().apply {
+                    setColor(0x22000000)
+                    cornerRadius = dp(10).toFloat()
+                }
+                contentDescription = t(c, "Miniatura da mídia")
+            }
+            val quadro = FrameLayout(c).apply { addView(imagem) }
+            if (cartao.midia == "Video" || cartao.midia == "VideoNote") {
+                // Marca de vídeo: sem ela a prévia parece uma foto parada. O
+                // triângulo é desenhado (View), não é o caractere de play.
+                quadro.addView(com.wca.independente.PlayMarcador(c, corDestaque),
+                    FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+            }
+            corpo.addView(quadro, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, alturaPrevia
+            ).apply { bottomMargin = dp(8) })
+        }
         for ((rotulo, valor) in cartao.linhas) {
             corpo.addView(TextView(c).apply {
                 text = "$rotulo: $valor"

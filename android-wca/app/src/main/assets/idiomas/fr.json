@@ -3615,5 +3615,20 @@
   "Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.": "Couleurs du Flash dans les réglages : champs pour Titre et bordure, Texte et Fond, avec les mêmes échantillons que l'éditeur de profils et le code #RRGGBB. La tâche Flash d'un profil garde les couleurs choisies dans la tâche.",
   "A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.": "La tâche Flash a désormais la couleur de fond de la carte, dans le même sélecteur d'échantillons que le titre et le texte.",
   "Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.": "Bouton AFFICHER UN FLASH DE TEST dans les réglages : affiche une carte tout de suite, sans attendre un événement, pour vérifier couleurs, taille et position.",
-  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "Les cases à cocher et les boutons radio des réglages sont maintenant ronds, comme ceux de l'éditeur de profils (ils étaient carrés)."
+  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "Les cases à cocher et les boutons radio des réglages sont maintenant ronds, comme ceux de l'éditeur de profils (ils étaient carrés).",
+  "Escolher uma cor": "Choisir une couleur",
+  "JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que \"Copiar original\" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.": "Le JSON du Flash est désormais l'ORIGINAL de l'API, octet par octet (le même que « Copier l'original » de l'onglet RÉCEPTIONS), sans l'enveloppe interne de l'application.",
+  "O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.": "La carte Flash montre un aperçu de l'image, de la vidéo et de l'autocollant, avec la même miniature que l'onglet RÉCEPTIONS ; les vidéos ont une marque de lecture.",
+  "Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.": "Couleurs du Flash : en plus des échantillons et du #RRGGBB, chaque couleur dispose d'une roue chromatique complète.",
+  "As seções Cores do Flash e MOSTRAR UM FLASH DE TESTE ficam no mesmo lugar do \"Mostrar todo evento recebido\", em Configurações.": "Les sections Couleurs du Flash et AFFICHER UN FLASH DE TEST sont au même endroit que « Afficher tous les événements reçus », dans les réglages.",
+  "Copiar original": "Copier l'original",
+  "original da API": "original de l'API",
+  "— com as mesmas amostras do editor de perfis, um campo livre": "— avec les mêmes échantillons que l'éditeur de profils, un champ libre",
+  "(o quadradinho ao lado do nome), para escolher qualquer tom. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(le petit carré à côté du nom), pour choisir n'importe quelle teinte. Elles s'appliquent au mode global ; la tâche Flash d'un profil utilise les couleurs choisies dans la tâche. Le bouton",
+  "quando o evento traz imagem, vídeo ou figurinha, o cartão mostra a mesma miniatura da aba RECEBIMENTOS (no vídeo, com a marca de reprodução).": "quand l'événement contient une image, une vidéo ou un autocollant, la carte montre la même miniature que l'onglet RÉCEPTIONS (pour la vidéo, avec la marque de lecture).",
+  "roda de cores": "roue chromatique",
+  "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copie dans le presse-papiers), pratique pour coller dans un rapport de test. En mode global, le JSON est l'",
+  ", byte a byte — o mesmo que o botão": ", octet par octet — le même que le bouton",
+  "e a": "et la",
+  "da aba RECEBIMENTOS.": "de l'onglet RÉCEPTIONS."
 }

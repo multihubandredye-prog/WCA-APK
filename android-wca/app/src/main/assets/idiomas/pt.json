@@ -3615,5 +3615,20 @@
   "Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.": "Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.",
   "A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.": "A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.",
   "Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.": "Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.",
-  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados)."
+  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).",
+  "Escolher uma cor": "Escolher uma cor",
+  "JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que \"Copiar original\" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.": "JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que \"Copiar original\" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.",
+  "O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.": "O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.",
+  "Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.": "Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.",
+  "As seções Cores do Flash e MOSTRAR UM FLASH DE TESTE ficam no mesmo lugar do \"Mostrar todo evento recebido\", em Configurações.": "As seções Cores do Flash e MOSTRAR UM FLASH DE TESTE ficam no mesmo lugar do \"Mostrar todo evento recebido\", em Configurações.",
+  "Copiar original": "Copiar original",
+  "original da API": "original da API",
+  "— com as mesmas amostras do editor de perfis, um campo livre": "— com as mesmas amostras do editor de perfis, um campo livre",
+  "(o quadradinho ao lado do nome), para escolher qualquer tom. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(o quadradinho ao lado do nome), para escolher qualquer tom. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão",
+  "quando o evento traz imagem, vídeo ou figurinha, o cartão mostra a mesma miniatura da aba RECEBIMENTOS (no vídeo, com a marca de reprodução).": "quando o evento traz imagem, vídeo ou figurinha, o cartão mostra a mesma miniatura da aba RECEBIMENTOS (no vídeo, com a marca de reprodução).",
+  "roda de cores": "roda de cores",
+  "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o",
+  ", byte a byte — o mesmo que o botão": ", byte a byte — o mesmo que o botão",
+  "e a": "e a",
+  "da aba RECEBIMENTOS.": "da aba RECEBIMENTOS."
 }

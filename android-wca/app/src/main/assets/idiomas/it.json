@@ -3615,5 +3615,20 @@
   "Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.": "Colori del Flash nelle Impostazioni: campi per Titolo e bordo, Testo e Sfondo, con gli stessi campioni dell'editor dei profili e il codice #RRGGBB. L'attività Flash di un profilo usa i colori scelti nell'attività.",
   "A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.": "L'attività Flash ha ora il colore di sfondo della scheda, nello stesso selettore di campioni di titolo e testo.",
   "Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.": "Pulsante MOSTRA UN FLASH DI PROVA nelle Impostazioni: mostra subito una scheda, senza aspettare un evento, per controllare colori, dimensione e posizione.",
-  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "Le caselle di spunta e i pulsanti di opzione delle Impostazioni sono ora rotondi, come quelli dell'editor dei profili (prima erano quadrati)."
+  "As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).": "Le caselle di spunta e i pulsanti di opzione delle Impostazioni sono ora rotondi, come quelli dell'editor dei profili (prima erano quadrati).",
+  "Escolher uma cor": "Scegli un colore",
+  "JSON do Flash agora é o ORIGINAL da API, byte a byte (o mesmo que \"Copiar original\" da aba RECEBIMENTOS), sem o embrulho interno do aplicativo.": "Il JSON del Flash ora è l'ORIGINALE dell'API, byte per byte (lo stesso di \"Copia originale\" nella scheda RICEVUTI), senza l'involucro interno dell'app.",
+  "O cartão do Flash mostra a prévia da imagem, do vídeo e da figurinha, com a mesma miniatura da aba RECEBIMENTOS; vídeo leva a marca de reprodução.": "La scheda Flash mostra l'anteprima di immagine, video e adesivo, con la stessa miniatura della scheda RICEVUTI; i video hanno il segno di riproduzione.",
+  "Cores do Flash: além das amostras e do #RRGGBB, cada cor tem a roda de cores completa para escolher qualquer tom.": "Colori del Flash: oltre ai campioni e al #RRGGBB, ogni colore ha la ruota completa per scegliere qualsiasi tonalità.",
+  "As seções Cores do Flash e MOSTRAR UM FLASH DE TESTE ficam no mesmo lugar do \"Mostrar todo evento recebido\", em Configurações.": "Le sezioni Colori del Flash e MOSTRA UN FLASH DI PROVA sono nello stesso punto di \"Mostra ogni evento ricevuto\", nelle Impostazioni.",
+  "Copiar original": "Copia originale",
+  "original da API": "originale dell'API",
+  "— com as mesmas amostras do editor de perfis, um campo livre": "— con gli stessi campioni dell'editor dei profili, un campo libero",
+  "(o quadradinho ao lado do nome), para escolher qualquer tom. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão": "(il quadratino accanto al nome), per scegliere qualsiasi tonalità. Valgono per il modo globale; l'attività Flash di un profilo usa i colori scelti nell'attività. Il pulsante",
+  "quando o evento traz imagem, vídeo ou figurinha, o cartão mostra a mesma miniatura da aba RECEBIMENTOS (no vídeo, com a marca de reprodução).": "quando l'evento porta immagine, video o adesivo, la scheda mostra la stessa miniatura della scheda RICEVUTI (per il video, con il segno di riproduzione).",
+  "roda de cores": "ruota dei colori",
+  "(copia para a área de transferência), útil para colar num relato de teste. No modo global o JSON é o": "(copia negli appunti), comodo da incollare in una segnalazione di test. Nel modo globale il JSON è l'",
+  ", byte a byte — o mesmo que o botão": ", byte per byte — lo stesso del pulsante",
+  "e a": "e la",
+  "da aba RECEBIMENTOS.": "della scheda RICEVUTI."
 }

@@ -137,7 +137,15 @@ object FlashEventos {
         val fundo: String,
         val chave: String,
         /** JSON completo do evento, para copiar/expandir na tela do Flash. */
-        val json: String = ""
+        val json: String = "",
+        /**
+         * Miniatura da mídia (arquivo privado em receiver/miniaturas), como no
+         * histórico da aba RECEBIMENTOS: imagem, figurinha ou quadro do vídeo.
+         * Vazio quando o evento não trouxe mídia.
+         */
+        val imagem: String = "",
+        /** Formato da mídia (Image, Video, VideoNote, Sticker) para o rótulo. */
+        val midia: String = ""
     )
 
     // ------------------------------------------------------------ preferências
@@ -300,9 +308,9 @@ object FlashEventos {
      * Recebe o registro do [com.wca.independente.receiver.HistoricoReceiver]
      * (o mesmo da aba RECEBIMENTOS), o único lugar com o payload inteiro.
      */
-    fun mostrarDoRecebimento(c: Context, registro: JSONObject) {
+    fun mostrarDoRecebimento(c: Context, registro: JSONObject, original: String? = null) {
         if (!ligado(c)) return
-        val cartao = montarDoRegistro(registro, segundosGlobais(c)).copy(
+        val cartao = montarDoRegistro(registro, segundosGlobais(c), original).copy(
             cor = corGlobal(c), texto = textoGlobal(c), fundo = fundoGlobal(c)
         )
         enfileirar(c, cartao)
@@ -332,6 +340,7 @@ object FlashEventos {
                 .put("segundos", cartao.segundos).put("cor", cartao.cor)
                 .put("texto", cartao.texto).put("fundo", cartao.fundo)
                 .put("chave", cartao.chave).put("json", cartao.json)
+                .put("imagem", cartao.imagem).put("midia", cartao.midia)
             val linhas = org.json.JSONArray()
             cartao.linhas.forEach { linhas.put(org.json.JSONArray().put(it.first).put(it.second)) }
             json.put("linhas", linhas)
@@ -448,7 +457,8 @@ object FlashEventos {
             linhas = linhas, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
             cor = json.optString("cor"), texto = json.optString("texto"),
             fundo = json.optString("fundo"), chave = chave,
-            json = json.optString("json")
+            json = json.optString("json"),
+            imagem = json.optString("imagem"), midia = json.optString("midia")
         )
     }
 
@@ -559,13 +569,15 @@ object FlashEventos {
      * O objetivo é descobrir o que a API mandou: por isso mostra o Event e o Type
      * exatamente como vieram, sem traduzir.
      */
-    fun montarDoRegistro(registro: JSONObject, segundos: Int): Cartao {
+    fun montarDoRegistro(registro: JSONObject, segundos: Int, original: String? = null): Cartao {
         val dados = registro.optJSONObject("dados") ?: JSONObject()
         val body = dados.optJSONObject("body") ?: JSONObject()
         val p = body.optJSONObject("Payload") ?: JSONObject()
         val v = registro.optJSONObject("variaveis") ?: JSONObject()
         val evento = body.optString("Event")
         val tipo = p.optString("Type")
+        // A mesma lista de chaves de mídia do MiniaturasReceiver (histórico).
+        val keysMidia = listOf("Image", "Video", "VideoNote", "Sticker")
         val linhas = mutableListOf<Pair<String, String>>()
         fun add(rotulo: String, valor: String) { if (valor.isNotBlank()) linhas += rotulo to valor }
         add("Evento", evento)
@@ -597,10 +609,29 @@ object FlashEventos {
             texto = "",
             fundo = "",
             chave = "evento:" + registro.optLong("recebido_no_apk") + ":" + p.optString("ID"),
-            // O JSON completo e' o que se copia para colar num chamado de teste.
-            json = runCatching { registro.toString(2) }.getOrDefault(registro.toString())
+            // O JSON e' o ORIGINAL da API, byte a byte: o histórico guarda os bytes
+            // exatos em receiver/originais e o cartão passa a usar esses, sem o
+            // embrulho do APK (recebido_no_apk/dados/variaveis/diagnóstico).
+            json = original ?: runCatching { registro.toString(2) }.getOrDefault(registro.toString()),
+            // A mesma miniatura que a aba RECEBIMENTOS mostra (imagem, vídeo, figurinha).
+            imagem = registro.optString("miniatura"),
+            midia = keysMidia.firstOrNull { p.has(it) } ?: ""
         )
     }
+
+    /**
+     * Miniatura da mídia do cartão, lida do diretório privado do histórico.
+     *
+     * O nome do arquivo vem do próprio registro (UUID.jpg), como na aba
+     * RECEBIMENTOS; qualquer coisa fora desse formato é ignorada. Devolve null
+     * quando não há mídia ou o arquivo já foi limpo.
+     */
+    fun miniatura(c: Context, id: String): android.graphics.Bitmap? = runCatching {
+        if (!id.matches(Regex("[0-9a-f-]{36}\\.jpg"))) return null
+        val f = java.io.File(c.filesDir, "receiver/miniaturas/$id")
+        if (!f.isFile || f.length() !in 1..200_000L) return null
+        android.graphics.BitmapFactory.decodeFile(f.absolutePath)
+    }.getOrNull()
 
     fun tipoLegivel(tipo: String): String = when (tipo) {
         "TEXTO" -> "Texto"

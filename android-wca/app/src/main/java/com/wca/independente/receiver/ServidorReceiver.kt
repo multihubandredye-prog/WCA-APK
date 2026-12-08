@@ -71,7 +71,10 @@ object ServidorReceiver {
                 HistoricoReceiver.adicionar(context,event,data)
                 // Modo de diagnóstico do Flash: mostra TODO evento recebido, sem
                 // depender de perfil. Desligado por padrão; só age quando ligado.
-                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoRecebimento(context, event) }
+                // O JSON do Flash e' o ORIGINAL da API (os mesmos bytes que a aba
+                // RECEBIMENTOS copia em "Copiar original"), nao o registro interno.
+                val original = runCatching { event.optString("original_id").takeIf { it.isNotBlank() }?.let { HistoricoReceiver.lerOriginal(context, it) } }.getOrNull()
+                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoRecebimento(context, event, original) }
                 com.wca.independente.tarefas.GerenciadorFluxos.receber(context,event) { codigo ->
                     runCatching { HistoricoReceiver.diagnostico(context,diagnosticoId,codigo) }
                 }

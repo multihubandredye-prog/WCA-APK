@@ -165,7 +165,8 @@ class JsonDoCartaoTest(unittest.TestCase):
 
     def test_cartao_guarda_o_json(self):
         self.assertIn('val json: String = ""', self.flash)
-        self.assertIn('json = runCatching { registro.toString(2) }', self.flash)
+        # O JSON do modo global usa o ORIGINAL da API quando o receiver o entrega.
+        self.assertIn('json = original ?: runCatching { registro.toString(2) }', self.flash)
         self.assertIn('jsonDoEvento(e)', self.flash)
 
     def test_janela_tem_copiar_e_expandir(self):
@@ -320,3 +321,58 @@ class CoresDoFlashTest(unittest.TestCase):
     def test_modo_global_usa_as_cores_configuradas(self):
         trecho = self.fila[self.fila.index('fun mostrarDoRecebimento'):self.fila.index('fun enfileirar')]
         self.assertIn('fundoGlobal(c)', trecho)
+
+
+class CorPersonalizadaTest(unittest.TestCase):
+    """A paleta fixa não cobre "cor personalizada": tem que existir a roda."""
+
+    def setUp(self):
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.roda = (ROOT / 'app/src/main/java/com/wca/independente/CirculoDeCores.kt').read_text(encoding='utf-8')
+
+    def test_roda_de_cores_existe_e_e_desenhada(self):
+        self.assertIn('SweepGradient', self.roda, 'a roda precisa do matiz completo')
+        self.assertIn('HSVToColor', self.roda)
+        self.assertIn('onTouchEvent', self.roda)
+        self.assertIn('aoEscolher', self.roda)
+
+    def test_configuracoes_abrem_a_roda(self):
+        self.assertIn('CirculoDeCores(activity)', self.config)
+        self.assertIn('Escolher uma cor', self.config)
+        # O hex livre continua: quem sabe a cor exata digita.
+        self.assertIn('#RRGGBB', self.config)
+
+    def test_tres_cores_com_roda(self):
+        self.assertEqual(self.config.count('campoCor(t('), 3)
+        self.assertEqual(self.config.count('CirculoDeCores(activity)'), 1)
+
+
+class PreviaDeMidiaTest(unittest.TestCase):
+    """Imagem/vídeo no cartão do Flash, com a mesma miniatura do RECEBIMENTOS."""
+
+    def setUp(self):
+        self.flash = FLASH.read_text(encoding='utf-8')
+        self.janela = (ROOT / 'app/src/main/java/com/wca/independente/flash/JanelaFlash.kt').read_text(encoding='utf-8')
+        self.tela = TELA.read_text(encoding='utf-8')
+
+    def test_cartao_carrega_a_miniatura(self):
+        self.assertIn('val imagem: String = ""', self.flash)
+        self.assertIn('val midia: String = ""', self.flash)
+        self.assertIn('imagem = registro.optString("miniatura")', self.flash)
+
+    def test_miniatura_vem_do_mesmo_diretorio_do_recebimentos(self):
+        trecho = self.flash[self.flash.index('fun miniatura'):]
+        self.assertIn('receiver/miniaturas/', trecho)
+
+    def test_janela_e_cartao_mostram_a_previa(self):
+        for fonte in (self.janela, self.tela):
+            self.assertIn('FlashEventos.miniatura', fonte)
+            self.assertIn('ImageView', fonte)
+            # Video recebe a marca de reprodução desenhada.
+            self.assertIn('PlayMarcador', fonte)
+
+    def test_json_do_flash_e_o_original_da_api(self):
+        trecho = self.flash[self.flash.index('fun montarDoRegistro'):self.flash.index('fun miniatura')]
+        self.assertIn('original ?: runCatching { registro.toString(2) }', trecho)
+        servidor = (ROOT / 'app/src/main/java/com/wca/independente/receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
+        self.assertIn('lerOriginal(context, it)', servidor)
