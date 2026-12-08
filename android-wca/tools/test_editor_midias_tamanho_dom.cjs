@@ -15,6 +15,30 @@ const html = fs.readFileSync(path.join(RAIZ, 'app/src/main/assets/tarefas-editor
 const css = html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 
 // 1) Janelas de trabalho grandes (quase a tela toda) e sem teto de 46rem.
+// 1a) TAREFAS SALVAS tambem acompanha a tela (era 46rem x 82vh: cabiam duas
+// linhas). A conta e feita no arquivo da aba ENVIOS, onde a janela existe.
+const avulsasCss = (() => {
+  const a = fs.readFileSync(path.join(RAIZ, 'app/src/main/assets/tarefas-avulsas.html'), 'utf8');
+  return a.slice(a.indexOf('<style>'), a.indexOf('</style>'));
+})();
+const salvos = /\.salvos-dialog\{\s*width:min\(100%,([0-9]+)rem\);\s*max-width:([0-9]+)vw;\s*(?:min-height:([0-9]+)vh;\s*)?max-height:([0-9]+)vh/.exec(avulsasCss);
+assert.ok(salvos, 'faltou o bloco de tamanho de .salvos-dialog');
+assert.ok(Number(salvos[1]) >= 90, 'TAREFAS SALVAS ainda estreita: ' + salvos[1] + 'rem');
+assert.ok(Number(salvos[2]) >= 94, 'TAREFAS SALVAS ainda nao usa a largura da tela: ' + salvos[2] + 'vw');
+assert.ok(Number(salvos[3] || 0) >= 60, 'TAREFAS SALVAS pode encolher demais com poucos envios: ' + salvos[3] + 'vh');
+assert.ok(Number(salvos[4]) >= 88, 'TAREFAS SALVAS ainda baixa: ' + salvos[4] + 'vh');
+assert.ok(/\.salvos-lista\{[^}]*flex:1/.test(avulsasCss), 'a lista de envios precisa rolar dentro da janela');
+
+// 1b) O seletor de tarefas com 2 colunas (3 colunas quebravam o texto) e com a
+// barra de rolagem desenhada fora da grade -- ela encostava nos cartoes da direita.
+assert.ok(/\.task-picker-grid\{display:grid;grid-template-columns:repeat\(2,/.test(css), 'o seletor de tarefas ficou com 3 colunas de novo');
+assert.ok(/\.task-picker-corpo\{[^}]*overflow-y:auto/.test(css), 'a lista do seletor precisa rolar dentro da janela');
+assert.ok(/\.task-picker-corpo\{[^}]*scrollbar-gutter:stable/.test(css), 'a barra de rolagem precisa ter canaleta propria');
+assert.ok(/\[hidden\]\{display:none!important\}/.test(css), 'item escondido continua ocupando lugar na grade');
+assert.ok(/\.task-picker-dialog\{[^}]*overflow:hidden/.test(css), 'quem rola e o corpo do seletor, nao a janela');
+// A janela do seletor abre por cima das outras e o texto novo fica visivel.
+assert.ok(/\.task-picker-overlay\{position:fixed;inset:0;z-index:1500/.test(css), 'seletor precisa abrir acima das outras janelas');
+
 for (const seletor of ['.galeria-overlay>.galeria-dialog', '.catalog-dialog', '.select-dialog', '.task-picker-dialog']) {
   const re = new RegExp(seletor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{[^}]*\\}');
   // O seletor pode ter mais de um bloco (tema, animacao...): vale o de tamanho.
@@ -38,13 +62,13 @@ assert.ok(/\.image-view-overlay \.image-view-media\{[^}]*flex:1/.test(css), 'pre
 assert.ok(/\.image-view-overlay img\{[^}]*max-height:100%/.test(css), 'previa limitada a 72vh');
 
 // 2) Comportamento no DOM.
-let salvos = [];
+let salvosJson = [];
 const dom = new JSDOM(html, {
   runScripts: 'dangerously',
   beforeParse(w) {
     const previas = [];
     w.FluxosBridge = {
-      carregar() {}, salvar(x) { salvos.push(JSON.parse(x)); },
+      carregar() {}, salvar(x) { salvosJson.push(JSON.parse(x)); },
       miniatura() {}, previa(token) { previas.push(token); },
     };
     w.__previas = previas;

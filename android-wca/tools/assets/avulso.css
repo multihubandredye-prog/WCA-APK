@@ -51,14 +51,21 @@ body.aba-avulsa #status{display:none!important}
 .envio-acoes button{margin:0;flex:1 1 auto;min-width:0}
 /* Tarefas salvas: mesma linguagem da galeria. */
 .salvos-overlay{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa;animation:wca-janela-entrada .2s ease-out}
-.salvos-dialog{width:min(100%,46rem);max-height:82vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
+/* A janela de TAREFAS SALVAS era 46rem x 82vh e cabiam duas linhas: os envios
+   longos ficavam escondidos embaixo (print de 08/12 17:42). Agora ela acompanha
+   a do seletor de tarefas -- quase a tela toda -- e a lista rola por dentro,
+   com os botoes USAR/APAGAR sempre visiveis. */
+.salvos-dialog{width:min(100%,90rem);max-width:94vw;min-height:64vh;max-height:88vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
 .salvos-dialog h2{margin:.5rem 0;flex:1}
 /* Borda animada nos modais da aba avulsa: TAREFAS SALVAS e progresso. */
 .mesclar-repetidas{flex:1}
 .salvos-dialog,.progresso-dialog{--wca-fundo:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-fundo),var(--wca-fundo)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}
 @media(prefers-reduced-motion:no-preference){.salvos-dialog,.progresso-dialog{animation:perfil-borda 6s linear infinite}@keyframes perfil-borda{to{background-position:0 0,250% 250%}}}
-.salvos-lista{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0}
-.salvo-item{display:flex;align-items:center;gap:.8rem;padding:1rem;border:.14rem solid #285464;border-radius:1rem;background:#07151e}
+.salvos-lista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0;padding-right:.4rem;scrollbar-width:thin;scrollbar-color:#3b6b78 transparent}
+.salvos-lista::-webkit-scrollbar{width:.8rem}
+.salvos-lista::-webkit-scrollbar-thumb{background:#3b6b78;border-radius:.4rem}
+.salvo-item{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem;padding:1rem;border:.14rem solid #285464;border-radius:1rem;background:#07151e}
+.salvo-item .salvo-info{flex:1 1 22rem}
 .salvo-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:.2rem}
 .salvo-info strong{display:block;color:#eaffda;overflow-wrap:anywhere}
 .salvo-info small{display:block;color:#a8bdc1}

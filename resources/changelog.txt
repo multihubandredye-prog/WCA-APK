@@ -1,3 +1,7 @@
+[17/09/2026]
+➪ No seletor "Adicionar tarefa" os cartões voltaram a duas colunas: com três, o texto da descrição quebrava no meio das palavras. A lista agora rola dentro da janela, com barra própria fora dos cartões — a barra cinza não encosta mais nas tarefas da direita.
+➪ O fim da lista não aparece mais cortado atrás do CANCELAR: o rodapé tem um degradê que mostra que há mais opções abaixo.
+➪ A janela TAREFAS SALVAS passou de 46rem por 82vh para quase a tela toda (94% da largura, 88% da altura, com no mínimo 64%): os envios longos ficam visíveis e a lista rola por dentro, com USAR, APAGAR e os botões de baixo sempre à vista.
 [16/09/2026]
 ➪ Dá para agendar um horário só, sem o "A cada": no catálogo de gatilhos entrou "Horário marcado" — um horário por dia, como um alarme, com os dias da semana. Quem já tem o perfil aberto escolhe ele no catálogo e os gatilhos de mensagem saem, com aviso antes.
 ➪ A faixa de horário também aceita um horário só: com Início e Fim iguais (ex.: 09:00 e 09:00) e sem o "A cada", o perfil envia uma vez por dia naquele horário. Antes o SALVAR recusava esse caso e obrigava a repetir.
