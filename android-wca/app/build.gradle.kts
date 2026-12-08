@@ -38,12 +38,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-        // `continue` dentro de runCatching {} (retomada da agenda) e' aceito pelo
-        // compilador da IDE, mas o compilador do CI recusa sem esta opcao.
-        freeCompilerArgs += "-Xinline-lambdas-continue-break"
-    }
+    kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 

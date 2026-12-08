@@ -67,10 +67,9 @@ object AgendaAndroid {
         for((id,rev,quando) in dbh.ocorrenciasPendentes()) {
             val agora=System.currentTimeMillis()
             // Muito antiga (mais de 1 h) nao vale mais: fecha para nao repetir envio velho.
-            if(agora-quando>3_600_000L) { runCatching { dbh.finalizarOcorrencia(id,rev,quando,false) }; continue }
-            val cfg=LeitorFluxos.ler(app).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.revisao==rev } ?: run {
-                runCatching { dbh.finalizarOcorrencia(id,rev,quando,false) }; continue
-            }
+            val vencida=agora-quando>3_600_000L
+            val cfg=if(vencida) null else LeitorFluxos.ler(app).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.revisao==rev }
+            if(cfg==null) { runCatching { dbh.finalizarOcorrencia(id,rev,quando,false) }; continue }
             ServicoAgenda.iniciar(app,id,rev,quando)
             return  // um por vez: o servico e' fila unica
         }
