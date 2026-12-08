@@ -31,7 +31,10 @@ object AjudaWca {
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.javaScriptEnabled = true
-        WebViewEscala.dialogo(web)
+        // Tela cheia (como o editor): com useWideViewPort a largura em CSS passa a
+        // ser a largura real desta janela -- sem isso a pagina pode medir mais que
+        // o quadro e o guia aparece estreito, com folga dos lados.
+        WebViewEscala.telaCheia(web)
         web.settings.allowFileAccess = false
         web.settings.allowContentAccess = false
         // O guia e' local: nada de rede, nem para carregar imagem ou fonte.
@@ -52,13 +55,17 @@ object AjudaWca {
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener {
-            // Mesma medida das outras janelas (Avaliacoes): quase toda a largura e
-            // quase toda a altura. Com largura pequena e altura cheia, o quadro
-            // esticava e sobrava a faixa do gradiente no rodape.
+            // O guia e' texto longo: ocupa a tela. O teto em dp que existia aqui
+            // (600) era o que deixava a janela estreita no aparelho; agora sobram
+            // apenas 8dp de cada lado, o suficiente para a borda animada.
             val d = activity.resources.displayMetrics
+            val margem = (8 * d.density).toInt()
+            // Altura: 94% da tela, centralizada. A janela nao encosta nas barras
+            // do sistema (o app desenha em tela cheia, entao os 3% de cada lado
+            // fazem o papel da area segura) e o conteudo nao fica espremido.
             dialog.window?.setLayout(
-                (d.widthPixels - (20 * d.density).toInt()).coerceAtMost((600 * d.density).toInt()),
-                (d.heightPixels * .92f).toInt()
+                d.widthPixels - margem * 2,
+                (d.heightPixels * .94f).toInt()
             )
         }
         // Mesma base das outras janelas: sem origem externa e com a moldura aplicada.

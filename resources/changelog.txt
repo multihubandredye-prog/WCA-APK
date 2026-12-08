@@ -1,4 +1,9 @@
 [17/09/2026]
+➪ Guia de Ajuda na largura da tela: saíram os dois limites que espremiam a janela — o teto de 600 dp do diálogo e o teto de largura da própria página. Agora o quadro usa a tela inteira, com 8 dp de cada lado.
+➪ O quadro passou a ser fixado na janela (antes era centralizado e sobrava folga dos lados) e o WebView mede exatamente o tamanho do diálogo, então a página não é mais desenhada numa largura maior que a caixa.
+➪ Altura em 94% da tela, com o cabeçalho fixo e só o conteúdo rolando por dentro.
+
+[17/09/2026]
 ➪ Guia de Ajuda no tamanho certo: a janela agora ocupa a tela de verdade (quase toda a largura e 92% da altura), como as Avaliações e o editor. Antes o quadro esticava até o rodapé e o conteúdo parava em 88% da altura, deixando a faixa do gradiente aparecendo no fim; essa faixa sumiu.
 ➪ A página inteira acompanha o quadro: o rodapé escuro vai até o fim da janela e só o conteúdo rola por dentro, com o cabeçalho fixo.
 

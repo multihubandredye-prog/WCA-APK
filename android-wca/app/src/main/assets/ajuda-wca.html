@@ -3,9 +3,9 @@
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:transparent;color:#deefed;font:1.8rem system-ui,sans-serif;display:flex;justify-content:center;align-items:stretch;padding:.6rem}
-.border{position:relative;width:100%;height:100%;max-width:64rem;display:flex;flex-direction:column;border-radius:3rem;padding:.28rem;overflow:hidden;isolation:isolate;box-shadow:0 0 3.4rem #40c78b40;animation:entrar .32s ease-out both}
+html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:transparent}
+body{color:#deefed;font:1.8rem system-ui,sans-serif;position:relative}
+.border{position:absolute;inset:.5rem;display:flex;flex-direction:column;border-radius:3rem;padding:.28rem;overflow:hidden;isolation:isolate;box-shadow:0 0 3.4rem #40c78b40;animation:entrar .32s ease-out both}
 .border:before{content:"";position:absolute;inset:-80%;background:conic-gradient(transparent 0deg,#0f9dcb 50deg,#b5fb2a 110deg,transparent 170deg,transparent 360deg);animation:girar 5s linear infinite;z-index:-1}
 @keyframes girar{to{transform:rotate(360deg)}}
 @keyframes entrar{from{opacity:0;transform:translateY(1.6rem) scale(.97)}to{opacity:1;transform:none}}
