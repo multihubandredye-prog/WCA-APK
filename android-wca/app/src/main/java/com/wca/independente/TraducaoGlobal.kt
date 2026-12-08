@@ -49,9 +49,13 @@ object TraducaoGlobal {
         for (i in 0 until raiz.childCount) visitar(raiz.getChildAt(i))
     }
 
+    // A assinatura do Android usa View nos DOIS lados (nao ViewGroup).
     private val observador = object : ViewGroup.OnHierarchyChangeListener {
-        override fun onChildViewAdded(pai: ViewGroup, filho: View) = proteger { visitar(filho) }
-        override fun onChildViewRemoved(pai: ViewGroup, filho: View) {}
+        override fun onChildViewAdded(pai: View?, filho: View?) {
+            val novo = filho ?: return
+            proteger { visitar(novo) }
+        }
+        override fun onChildViewRemoved(pai: View?, filho: View?) {}
     }
 
     private fun traduzir(v: View, contexto: Context) {
