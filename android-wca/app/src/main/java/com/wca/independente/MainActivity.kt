@@ -46,6 +46,8 @@ class MainActivity : Activity() {
     private val MIDIA_TAREFA_REQUEST = 27052
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
     private var dialogoEditorPerfil: android.app.Dialog? = null
+    /** WebView do editor de perfil aberto em [dialogoEditorPerfil]. */
+    private var telaEditor: com.wca.independente.tarefas.TelaTarefas? = null
     private var dialogoListaPerfis: android.app.Dialog? = null
     private var telaTarefas: com.wca.independente.tarefas.TelaTarefas? = null
     private var telaEnvios: com.wca.independente.tarefas.TelaEnvioAvulso? = null
@@ -669,6 +671,8 @@ class MainActivity : Activity() {
         if (isFinishing || isDestroyed || !::overlay.isInitialized) return false
         if (flashAtual != null) return false
         flashAtual = cartao
+        // A fila usa isto para saber se desligar o modo global deve fechar ESTE cartão.
+        com.wca.independente.flash.FlashEventos.marcarCartaoNaTela(cartao.chave)
         val densidade = resources.displayMetrics.density
         fun dp(v: Int) = (v * densidade).toInt()
 
@@ -1488,6 +1492,9 @@ class MainActivity : Activity() {
         // A tela passa a ser o lugar onde o Flash aparece (o FlashEventos usa a
         // notificação quando ninguém está registrado).
         com.wca.independente.flash.FlashEventos.registrar { cartao -> exibirFlashDaFila(cartao) }
+        // Desligar o Flash de teste nas Configurações precisa tirar da tela o
+        // cartão que já está aparecendo; para isso a fila chama este fechamento.
+        com.wca.independente.flash.FlashEventos.registrarFechamento { runOnUiThread { encerrarFlash() } }
         com.wca.independente.flash.FlashEventos.retomar(applicationContext)
         // O cartão aparece na tela do WCA agora; o aviso da barra sairia repetido.
         runCatching {
@@ -1590,7 +1597,11 @@ class MainActivity : Activity() {
         timer.postDelayed({ voltarEmAndamento = false }, 600)
         val editor = dialogoEditorPerfil
         if (editor != null && editor.isShowing) {
-            telaTarefas?.voltar { editor.dismiss() } ?: editor.dismiss()
+            // A tela do editor e a telaEditor: telaTarefas e a da lista atras dela.
+            // Antes o voltar chamava voltarEditor() na lista, que devolvia false e
+            // fechava a janela na hora, sem passar por SALVAR E SAIR.
+            val tela = telaEditor
+            if (tela != null) tela.voltar { editor.dismiss() } else editor.dismiss()
             return true
         }
         val envios = dialogoEnvios
@@ -1686,7 +1697,8 @@ class MainActivity : Activity() {
             fecharEditor={ _ -> dialog.dismiss() })
         fechar.setOnClickListener { tela.voltar { dialog.dismiss() } }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar();if(dialogoEditorPerfil===dialog)dialogoEditorPerfil=null;telaTarefas?.atualizar() }
+        dialog.setOnDismissListener { tela.encerrar();if(telaEditor===tela)telaEditor=null;if(dialogoEditorPerfil===dialog)dialogoEditorPerfil=null;telaTarefas?.atualizar() }
+        telaEditor=tela
         dialogoEditorPerfil=dialog;janelaModal(dialog);dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),ViewGroup.LayoutParams.MATCH_PARENT);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
     }
@@ -1754,6 +1766,7 @@ class MainActivity : Activity() {
         // O cartão que estava na tela conta como visto (senão ele voltaria em
         // laço: fechar sem consumir a fila a faz reaparecer).
         com.wca.independente.flash.FlashEventos.registrar(null)
+        com.wca.independente.flash.FlashEventos.registrarFechamento(null)
         flashAtual?.let { com.wca.independente.flash.FlashEventos.concluido(applicationContext, it) }
         flashTimer.removeCallbacksAndMessages(null); fecharFlash()
         com.wca.independente.flash.FlashEventos.retomar(applicationContext)
@@ -1810,5 +1823,5 @@ class MainActivity : Activity() {
             if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
         }
     }
-    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
 }

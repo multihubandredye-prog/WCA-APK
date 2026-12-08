@@ -611,7 +611,7 @@ function ajuda(parent,texto){const d=el('details',undefined,'help');const sum=el
 document.addEventListener('click',e=>document.querySelectorAll('.help[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.help[open]').forEach(d=>d.open=false)});
 window.addEventListener('scroll',()=>document.querySelectorAll('.help[open]').forEach(posicionarAjuda),{passive:true});window.addEventListener('resize',()=>document.querySelectorAll('.help[open]').forEach(posicionarAjuda));
 function ajudaAo(parent,rotulo,texto){const row=el('div',undefined,'option-line');row.append(parent.lastChild);ajuda(row,texto);parent.append(row)}
-function descartarEditor(){const fechar=()=>{atual=null;$('status').textContent='';if(typeof window.editorInicial==='string'&&window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(false);else render()};trocarTela('editor',fechar)}
+function descartarEditor(){const fechar=()=>{atual=null;$('status').textContent='';if(typeof window.editorInicial==='string'){if(window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(false);else render()}else render()};trocarTela('editor',fechar)}
 function escolhaSaida(){if(document.querySelector('.exit-overlay'))return;const overlay=el('div',undefined,'exit-overlay'),box=el('div',undefined,'exit-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('Alterações no perfil'));box.append(el('h2',tr('Alterações no perfil')),el('p',tr('Deseja salvar antes de sair?')));const actions=el('div',undefined,'exit-actions');actions.append(button(tr('DESCARTAR'),()=>{fecharJanela(overlay);descartarEditor()},'danger'),button(tr('CANCELAR'),()=>fecharJanela(overlay)),button(tr('SALVAR E SAIR'),()=>{fecharJanela(overlay);salvar()},'primary'));box.append(actions);overlay.append(box);document.body.append(overlay);animarEntrada(overlay,'janela');actions.querySelector('button').focus()}
 /**
  * Abre uma imagem vinda de URL (consulta de avatar) no MESMO visualizador da midia.
@@ -891,6 +891,8 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const bloco=el('sectio
       };
       campoAparencia('cor',tr('Cor do título e da borda'));
       campoAparencia('texto',tr('Cor do texto'));
+      // O fundo do cartão: antes só dava para trocar o do app inteiro pelo tema.
+      campoAparencia('fundo',tr('Cor do fundo'));
     }
     if(a.tipo==='MARCAR_LIDA'){
       // Tarefa avulsa nao tem mensagem recebida de origem: ali o identificador e' obrigatorio.

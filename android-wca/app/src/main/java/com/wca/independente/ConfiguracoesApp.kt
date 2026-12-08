@@ -1,7 +1,6 @@
 package com.wca.independente
 
 import android.app.Activity
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -17,14 +16,43 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
+import android.graphics.drawable.StateListDrawable
+import android.graphics.drawable.InsetDrawable
 
 /** Preferências visuais locais, independentes da API e do Tasker. */
 object ConfiguracoesApp {
+    /** As mesmas 14 amostras do editor de perfis (PALETA_FLASH no HTML). */
+    private val PALETA_FLASH = listOf(
+        "#B5FB2A","#36D399","#2AD4C4","#38BDF8","#6366F1","#A855F7","#F472B6",
+        "#FB7185","#FB923C","#FBBF24","#E2E8F0","#94A3B8","#1E293B","#0A1822"
+    )
     fun abrir(activity: Activity) {
         val t: (String)->String = { IdiomaWca.t(activity,it) }
         val p=TemaWca.paleta(activity);val d=activity.resources.displayMetrics.density
         fun dp(n:Int)=(n*d).toInt()
         fun shape(color:Int,stroke:Int)=GradientDrawable().apply { cornerRadius=dp(11).toFloat();setColor(color);setStroke(dp(1).coerceAtLeast(1),stroke) }
+        // Caixas de marcar e radios REDONDOS, como os do editor de perfis (HTML).
+        // O CheckBox nativo desenha o quadrado com o \u2713, e o tint do Material
+        // pinta esse quadrado inteiro de acento. Aqui o desenho e' trocado por um
+        // circulo com borda: vazio quando desmarcado, cheio com o ponto escuro
+        // quando marcado (o mesmo desenho do editor).
+        fun redondo(marcado:Boolean):android.graphics.drawable.Drawable {
+            val lado=dp(22)
+            val circulo=GradientDrawable().apply {
+                shape=GradientDrawable.OVAL
+                setColor(if(marcado) p.acento else p.interno)
+                setStroke(dp(2).coerceAtLeast(2), if(marcado) p.acento else p.secundario)
+                setSize(lado,lado)
+            }
+            if(!marcado) return circulo
+            val ponto=GradientDrawable().apply { shape=GradientDrawable.OVAL;setColor(p.bg);setSize(lado,lado) }
+            return android.graphics.drawable.LayerDrawable(arrayOf(circulo,InsetDrawable(ponto,dp(6),dp(6),dp(6),dp(6))))
+        }
+        fun caixaRedonda():StateListDrawable = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_checked), redondo(true))
+            addState(intArrayOf(), redondo(false))
+        }
+        val larguraCaixa=dp(24)
         val dialog=DialogoAnimado(activity);dialog.setCanceledOnTouchOutside(true)
         var visualAlterado=false
         dialog.setOnDismissListener { if (visualAlterado && !activity.isFinishing && !activity.isDestroyed) activity.recreate() }
@@ -56,12 +84,12 @@ object ConfiguracoesApp {
         val languages=listOf("auto" to t("Idioma do aparelho"),"pt" to "Português","en" to "English","it" to "Italiano","fr" to "Français","ru" to "Русский")
         val radio=RadioGroup(activity).apply { orientation=RadioGroup.VERTICAL }
         languages.forEach { (id,label) ->
-            radio.addView(RadioButton(activity).apply { text=label;textSize=14f;isChecked=id==IdiomaWca.selecionado(activity);setTextColor(p.texto);buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario));setOnClickListener {
+            radio.addView(RadioButton(activity).apply { text=label;textSize=14f;isChecked=id==IdiomaWca.selecionado(activity);setTextColor(p.texto);buttonDrawable=caixaRedonda();minWidth=larguraCaixa;setOnClickListener {
                 if(IdiomaWca.selecionado(activity)!=id) { IdiomaWca.definir(activity,id);visualAlterado=true;dialog.dismiss() }
             } })
         }
         box.addView(radio)
-        box.addView(CheckBox(activity).apply { text=t("Animação ao abrir e fechar janelas");textSize=14f;setTextColor(p.texto);buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario));isChecked=IdiomaWca.animacoes(activity);setOnCheckedChangeListener { _,on -> IdiomaWca.definirAnimacoes(activity,on) } })
+        box.addView(CheckBox(activity).apply { text=t("Animação ao abrir e fechar janelas");textSize=14f;setTextColor(p.texto);buttonDrawable=caixaRedonda();minWidth=larguraCaixa;isChecked=IdiomaWca.animacoes(activity);setOnCheckedChangeListener { _,on -> IdiomaWca.definirAnimacoes(activity,on) } })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })
         // ---- Flash de teste: mostra TODO evento recebido, mesmo sem perfil.
         // Fica aqui, e nao na tela de tarefas, porque nao depende de perfil: serve
@@ -70,9 +98,71 @@ object ConfiguracoesApp {
         box.addView(CheckBox(activity).apply {
             text=t("Mostrar todo evento recebido")
             textSize=14f;setTextColor(p.texto)
-            buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.borda))
+            buttonDrawable=caixaRedonda();minWidth=larguraCaixa
             isChecked=com.wca.independente.flash.FlashEventos.ligado(activity)
-            setOnCheckedChangeListener { _, marcado -> com.wca.independente.flash.FlashEventos.definirLigado(activity,marcado) }
+            setOnCheckedChangeListener { _, marcado ->
+                if (marcado) com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
+                // Desmarcar tinha um problema: os eventos que JÁ estavam na fila
+                // continuavam aparecendo um depois do outro. Agora desligar limpa
+                // a fila do modo global e fecha o cartão que estiver na tela.
+                else com.wca.independente.flash.FlashEventos.desligar(activity)
+            }
+        })
+        // ---- Cores do Flash (as mesmas amostras do editor de perfis).
+        box.addView(heading("Cores do Flash"))
+        fun campoCor(rotulo:String, atual:String, guardar:(String)->Unit) {
+            val campo=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
+            campo.addView(TextView(activity).apply { text=rotulo;textSize=14f;setTextColor(p.texto);setPadding(0,dp(6),0,dp(4)) })
+            val amostras=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL }
+            // A amostra escolhida fica marcada com o fundo do tema e a borda de acento.
+            var marcada = if(atual.isBlank()) "" else atual.uppercase()
+            val botoes=ArrayList<TextView>()
+            fun pintar() {
+                botoes.forEach { b ->
+                    val escolhida = b.text.toString()==marcada
+                    b.background=shape(if(escolhida) p.bg else (b.tag as Int), if(escolhida) p.acento else p.borda)
+                }
+            }
+            val livre=EditText(activity).apply {
+                hint="#RRGGBB";textSize=13f;setTextColor(p.texto);setHintTextColor(p.secundario)
+                setText(atual)
+                addTextChangedListener(object:android.text.TextWatcher {
+                    override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,c:Int) {}
+                    override fun onTextChanged(s:CharSequence?,a:Int,b:Int,c:Int) {}
+                    override fun afterTextChanged(s:android.text.Editable?) {
+                        val v=s?.toString().orEmpty().trim()
+                        if(v.matches(Regex("#[0-9A-Fa-f]{6}"))) { marcada=v.uppercase();guardar(marcada);pintar() }
+                    }
+                })
+            }
+            PALETA_FLASH.forEach { cor ->
+                val amostra=TextView(activity).apply {
+                    text=cor;textSize=1f;tag=android.graphics.Color.parseColor(cor)
+                    background=shape(tag as Int,p.borda)
+                    contentDescription=cor
+                }
+                amostras.addView(amostra,LinearLayout.LayoutParams(0,dp(26),1f).apply { marginEnd=dp(3) })
+                amostra.minimumHeight=dp(26)
+                amostra.setOnClickListener {
+                    marcada=cor;guardar(cor);livre.setText(cor);pintar()
+                }
+                botoes+=amostra
+            }
+            campo.addView(amostras,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(26)).apply { topMargin=dp(2) })
+            campo.addView(livre)
+            campo.addView(Button(activity).apply {
+                text=t("USAR O TEMA");textSize=12f;setTextColor(p.secundario);background=shape(p.interno,p.borda)
+                setOnClickListener { marcada="";guardar("");livre.setText("");pintar() }
+            })
+            pintar()
+            box.addView(campo)
+        }
+        campoCor(t("Título e borda"), com.wca.independente.flash.FlashEventos.corGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirCorGlobal(activity,it) }
+        campoCor(t("Texto"), com.wca.independente.flash.FlashEventos.textoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirTextoGlobal(activity,it) }
+        campoCor(t("Fundo"), com.wca.independente.flash.FlashEventos.fundoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirFundoGlobal(activity,it) }
+        box.addView(TextView(activity).apply {
+            text=t("Toque numa amostra ou digite #RRGGBB. Vazio usa o tema do aplicativo.")
+            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
         })
         // Permissão da janela flutuante: é ela que faz o cartão aparecer por cima
         // do WhatsApp, com contagem regressiva, arrastável e redimensionável.
@@ -98,7 +188,7 @@ object ConfiguracoesApp {
         box.addView(CheckBox(activity).apply {
             text=t("Avisar pela notificação com o WCA fechado")
             textSize=14f;setTextColor(p.texto)
-            buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.borda))
+            buttonDrawable=caixaRedonda();minWidth=larguraCaixa
             isChecked=com.wca.independente.flash.FlashEventos.avisos(activity)
             setOnCheckedChangeListener { _, marcado -> com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado) }
         })
@@ -120,6 +210,33 @@ object ConfiguracoesApp {
         box.addView(TextView(activity).apply {
             text=t("Servem para o modo acima. A tarefa Flash de um perfil usa o tempo definido no próprio perfil.")
             textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
+        })
+        // Um cartão de teste na hora: serve para ver as cores escolhidas e conferir
+        // a janela sobreposta sem depender de um evento real do webhook.
+        box.addView(Button(activity).apply {
+            text=t("MOSTRAR UM FLASH DE TESTE");textSize=13f;setTextColor(p.acento);background=shape(p.interno,p.acento)
+            setOnClickListener {
+                val agora=System.currentTimeMillis()
+                val cartao=com.wca.independente.flash.FlashEventos.Cartao(
+                    tipo="TESTE",
+                    titulo=t("Flash de teste"),
+                    linhas=listOf(
+                        "Evento" to "flash_teste",
+                        t("Conta") to t("Teste pelas Configurações"),
+                        t("Conversa") to "5511999999999@s.whatsapp.net",
+                        t("Texto") to t("Este é um cartão de teste: nada foi enviado nem recebido.")
+                    ),
+                    segundos=com.wca.independente.flash.FlashEventos.segundosGlobais(activity),
+                    cor=com.wca.independente.flash.FlashEventos.corGlobal(activity),
+                    texto=com.wca.independente.flash.FlashEventos.textoGlobal(activity),
+                    fundo=com.wca.independente.flash.FlashEventos.fundoGlobal(activity),
+                    chave="teste:"+agora,
+                    json=org.json.JSONObject().put("tipo","TESTE").put("quando",agora)
+                        .put("conta",t("Teste pelas Configurações")).toString(2)
+                )
+                com.wca.independente.flash.FlashEventos.enfileirar(activity.applicationContext,cartao)
+                dialog.dismiss()
+            }
         })
         box.addView(Button(activity).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
         val scroll=object:ScrollView(activity) {

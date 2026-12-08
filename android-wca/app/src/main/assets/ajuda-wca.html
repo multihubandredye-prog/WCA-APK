@@ -507,13 +507,14 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <tr><td>Cor do texto</td><td>opcional</td></tr></table>
 <p>Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.</p>
 <p>O cartão é uma janela que fica por cima do aplicativo que estiver na frente — dá para conferir o evento sem sair do WhatsApp. Para isso o Android pede a permissão <b>Janela sobre outros apps</b>, liberada em Configurações → Flash de teste; sem ela, com o WCA fechado o conteúdo vai para a barra de notificações.</p>
-<p><b>Mover:</b> segure o título do cartão e arraste para qualquer lado (para cima, para baixo, para os lados).</p>
+<p><b>Mover:</b> segure a faixa <b>≡</b> do cabeçalho (ou o título) e arraste para qualquer lado (para cima, para baixo, para os lados).</p>
 <p><b>Redimensionar:</b> segure a alça <b>⤡</b> no canto e arraste — a largura e a altura mudam juntas. Tamanho e posição ficam salvos e voltam no próximo flash.</p>
 <p>O contador no cabeçalho mostra quanto tempo falta e o cartão fecha sozinho no tempo definido.</p>
 <p><b>JSON do evento:</b> o cartão traz o botão <b>Expandir JSON</b> (mostra o evento inteiro) e <b>Copiar</b> (copia para a área de transferência), útil para colar num relato de teste.</p>
 <span class="dica">O Flash não envia nada no WhatsApp. Use-o num perfil de teste, com o gatilho que quiser.</span>
 <h3>Modo global de diagnóstico</h3>
-<p>Em <b>Configurações → Flash de teste</b> existe a opção <b>Mostrar todo evento recebido</b>. Ligada, ela mostra os eventos que chegam ao receiver mesmo sem perfil nenhum — útil para descobrir o formato exato de um evento antes de montar o gatilho.</p>
+<p>Em <b>Configurações → Flash de teste</b> existe a opção <b>Mostrar todo evento recebido</b>. Ligada, ela mostra os eventos que chegam ao receiver mesmo sem perfil nenhum — útil para descobrir o formato exato de um evento antes de montar o gatilho. Desligar a opção também limpa o que já estava na fila: os cartões que já tinham sido enfileirados param de aparecer na hora.</p>
+<p><b>Cores do Flash:</b> na mesma tela há três campos — <b>Título e borda</b>, <b>Texto</b> e <b>Fundo</b> — com as mesmas amostras do editor de perfis e um campo livre <b>#RRGGBB</b>. Valem para o modo global; a tarefa Flash de um perfil usa as cores escolhidas na própria tarefa. O botão <b>MOSTRAR UM FLASH DE TESTE</b> exibe um cartão na hora, sem depender de evento.</p>
 <span class="alerta">Deixe o modo global desligado no dia a dia: ele interrompe a tela a cada evento recebido.</span>
 </div></details>
 

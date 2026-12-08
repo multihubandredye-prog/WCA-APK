@@ -155,6 +155,61 @@ object FlashEventos {
     fun avisos(c: Context): Boolean = prefs(c).getBoolean("avisos", true)
     fun definirAvisos(c: Context, ativo: Boolean) = prefs(c).edit().putBoolean("avisos", ativo).apply()
 
+    /**
+     * Cores do modo global (Configurações → Flash de teste).
+     *
+     * Valem para os cartões que NÃO vêm de um perfil. A tarefa Flash de um perfil
+     * continua mandando nas cores dela (título/borda, texto e fundo escolhidos na
+     * tarefa); só quando a tarefa não define nada é que estas entram. Vazio = tema.
+     */
+    fun corGlobal(c: Context): String = prefs(c).getString("cor", "").orEmpty()
+    fun textoGlobal(c: Context): String = prefs(c).getString("texto", "").orEmpty()
+    fun fundoGlobal(c: Context): String = prefs(c).getString("fundo", "").orEmpty()
+    fun definirCorGlobal(c: Context, cor: String) = prefs(c).edit().putString("cor", cor.orEmpty()).apply()
+    fun definirTextoGlobal(c: Context, cor: String) = prefs(c).edit().putString("texto", cor.orEmpty()).apply()
+    fun definirFundoGlobal(c: Context, cor: String) = prefs(c).edit().putString("fundo", cor.orEmpty()).apply()
+
+    /**
+     * Desliga o modo global: o que está na fila sai e, se houver cartão na tela
+     * ou na janela flutuante, ele fecha na hora (o aviso da barra também sai).
+     * Antes, desmarcar a caixa só impedia os próximos eventos: o que já estava
+     * enfileirado continuava aparecendo, um após o outro.
+     */
+    fun desligar(c: Context) {
+        prefs(c).edit().putBoolean("ativo", false).apply()
+        limparFilaGlobal(c)
+    }
+
+    /**
+     * Tira da fila tudo que veio do modo global (chave "evento:").
+     * Os cartões de perfil (chave "perfil:") seguem: eles são tarefa do usuário.
+     */
+    fun limparFilaGlobal(c: Context) {
+        synchronized(lock) {
+            val removidos = fila.filter { it.chave.startsWith("evento:") }
+            if (removidos.isEmpty()) return
+            fila.removeAll { it.chave.startsWith("evento:") }
+            // Guardado em disco: sem isso o cartão voltaria ao tocar no aviso.
+            removidos.forEach { runCatching { esquecer(c, it) } }
+            runCatching { c.getSystemService(NotificationManager::class.java)?.cancel(ID_AVISO) }
+            if (emAviso?.startsWith("evento:") == true) emAviso = null
+            if (ocupado && flashGlobalNaTela) { ocupado = false; flashGlobalNaTela = false; fecharTela?.invoke() }
+            runCatching { if (JanelaFlash.ativa()) JanelaFlash.fechar(c, avisando = false) }
+            if (fila.isEmpty()) encerrarFilaSeVazia(c)
+        }
+    }
+
+    /** Marca se o cartão que está na tela (do app) veio do modo global. */
+    @Volatile private var flashGlobalNaTela = false
+    /** Fecha o cartão que está na tela do app (a MainActivity registra aqui). */
+    @Volatile private var fecharTela: (() -> Unit)? = null
+
+    /** A tela informa que sabe fechar o cartão que está mostrando. */
+    fun registrarFechamento(acao: (() -> Unit)?) { fecharTela = acao }
+
+    /** A tela avisa de qual origem é o cartão que ela está mostrando. */
+    fun marcarCartaoNaTela(chave: String) { flashGlobalNaTela = chave.startsWith("evento:") }
+
     private fun prefs(c: Context): SharedPreferences =
         c.getSharedPreferences("flash_eventos", Context.MODE_PRIVATE)
 
@@ -227,7 +282,16 @@ object FlashEventos {
         val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
         val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
         val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
-        enfileirar(c, montar(e, tempo, cor, texto, fundo))
+        // A tarefa manda; sem escolha na tarefa, vale a cor do Flash nas Configurações.
+        enfileirar(
+            c,
+            montar(
+                e, tempo,
+                cor.ifBlank { corGlobal(c) },
+                texto.ifBlank { textoGlobal(c) },
+                fundo.ifBlank { fundoGlobal(c) }
+            )
+        )
     }
 
     /**
@@ -238,7 +302,10 @@ object FlashEventos {
      */
     fun mostrarDoRecebimento(c: Context, registro: JSONObject) {
         if (!ligado(c)) return
-        enfileirar(c, montarDoRegistro(registro, segundosGlobais(c)))
+        val cartao = montarDoRegistro(registro, segundosGlobais(c)).copy(
+            cor = corGlobal(c), texto = textoGlobal(c), fundo = fundoGlobal(c)
+        )
+        enfileirar(c, cartao)
     }
 
     fun enfileirar(c: Context, cartao: Cartao) {
@@ -310,8 +377,10 @@ object FlashEventos {
         val atual = exibidor
         if (atual != null && runCatching { atual.exibir(cartao) }.getOrDefault(false)) {
             ocupado = true
+            flashGlobalNaTela = cartao.chave.startsWith("evento:")
             return
         }
+        if (JanelaFlash.ativa() && cartao.chave.startsWith("evento:")) flashGlobalNaTela = true
         // Sem tela (ou sem permissão de aviso): o cartão sai da fila do mesmo jeito,
         // para uma sequência de eventos não ficar presa num único item. O aviso
         // respeita o tempo do cartão (ou o toque do usuário) antes do próximo.

@@ -251,3 +251,72 @@ class LigacaoTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DesligarFlashTest(unittest.TestCase):
+    """Desmarcar "Mostrar todo evento recebido" tem que parar TUDO.
+
+    O problema no aparelho: desmarcar a caixa não impedia o que já estava na
+    fila — os cartões continuavam aparecendo um depois do outro.
+    """
+
+    def setUp(self):
+        self.fila = FLASH.read_text(encoding='utf-8')
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_desligar_limpa_a_fila(self):
+        trecho = self.fila[self.fila.index('fun desligar'):self.fila.index('fun enfileirar')]
+        self.assertIn('limparFilaGlobal', trecho)
+        self.assertIn('putBoolean("ativo", false)', trecho)
+
+    def test_limpeza_alcanca_so_o_modo_global(self):
+        trecho = self.fila[self.fila.index('fun limparFilaGlobal'):self.fila.index('fun registrarFechamento')]
+        self.assertIn('"evento:"', trecho)
+        # Os cartões de perfil continuam: são tarefa do usuário.
+        self.assertNotIn('"perfil:"', trecho)
+        self.assertIn('esquecer', trecho, 'o guardado voltaria ao tocar no aviso')
+        self.assertIn('JanelaFlash.fechar', trecho, 'a janela flutuante também fecha')
+
+    def test_configuracoes_chamam_desligar(self):
+        trecho = self.config[self.config.index('Mostrar todo evento recebido'):]
+        trecho = trecho[:trecho.index('setOnCheckedChangeListener')+600]
+        self.assertIn('desligar', trecho)
+
+    def test_cartao_na_tela_fecha_ao_desligar(self):
+        trecho = self.fila[self.fila.index('fun limparFilaGlobal'):self.fila.index('fun registrarFechamento')]
+        self.assertIn('fecharTela', trecho)
+        self.assertIn('flashGlobalNaTela', trecho)
+
+
+class CoresDoFlashTest(unittest.TestCase):
+    """Cor do fundo em três lugares: task, tarefa do perfil e Configurações."""
+
+    def setUp(self):
+        self.fila = FLASH.read_text(encoding='utf-8')
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.editor = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+
+    def test_configuracoes_tem_as_tres_cores(self):
+        for funcao in ('definirCorGlobal', 'definirTextoGlobal', 'definirFundoGlobal'):
+            self.assertIn(funcao, self.fila)
+            self.assertIn(funcao, self.config, 'a tela precisa gravar a cor')
+
+    def test_paleta_igual_a_do_editor(self):
+        do_editor = re.search(r"const PALETA_FLASH=\[([^\]]+)\]", self.editor).group(1)
+        cores_editor = re.findall(r"'#([0-9A-Fa-f]{6})'", do_editor)
+        trecho = self.config[self.config.index('private val PALETA_FLASH'):]
+        trecho = trecho[trecho.index('listOf('):trecho.index(')\n')]
+        cores_config = re.findall(r'"#([0-9A-Fa-f]{6})"', trecho)
+        self.assertEqual([c.upper() for c in cores_config], [c.upper() for c in cores_editor])
+
+    def test_tarefa_do_perfil_tem_cor_de_fundo(self):
+        self.assertIn("campoAparencia('fundo'", self.editor)
+
+    def test_tarefa_manda_e_configuracao_completa(self):
+        trecho = self.fila[self.fila.index('fun mostrarDoEvento'):self.fila.index('fun mostrarDoRecebimento')]
+        self.assertIn('cor.ifBlank { corGlobal(c) }', trecho)
+        self.assertIn('fundo.ifBlank { fundoGlobal(c) }', trecho)
+
+    def test_modo_global_usa_as_cores_configuradas(self):
+        trecho = self.fila[self.fila.index('fun mostrarDoRecebimento'):self.fila.index('fun enfileirar')]
+        self.assertIn('fundoGlobal(c)', trecho)

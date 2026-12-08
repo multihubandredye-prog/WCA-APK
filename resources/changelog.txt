@@ -1,4 +1,11 @@
 [08/12/2026]
+➪ Corrigido: ao alterar um perfil e tocar em voltar, a janela fechava na hora e o progresso se perdia. Agora aparece a tela SALVAR E SAIR / DESCARTAR / CANCELAR, como já existia.
+➪ Desmarcar "Mostrar todo evento recebido" agora para de exibir na hora: os cartões que já estavam na fila saem e o que estiver na tela fecha junto.
+➪ Cores do Flash nas Configurações: campos para Título e borda, Texto e Fundo, com as mesmas amostras do editor de perfis e código #RRGGBB. A tarefa Flash de um perfil continua usando as cores escolhidas na própria tarefa.
+➪ A tarefa Flash ganhou a cor do fundo do cartão, no mesmo seletor de amostras do título e do texto.
+➪ Botão MOSTRAR UM FLASH DE TESTE nas Configurações: exibe um cartão na hora, sem depender de evento, para conferir cores, tamanho e posição.
+➪ As caixas de marcar e os botões de opção das Configurações agora são redondos, como os do editor de perfis (antes eram quadrados).
+[08/12/2026]
 ➪ Gatilho "Clique no carrossel": o toque no botão de um cartão do carrossel enviado agora aciona perfis. Dá para escolher o cartão (1 a 10) e/ou o texto do botão; vazio vale qualquer cartão. Antes esse clique era descartado pelo receptor.
 ➪ Tarefa "Flash de teste": mostra na tela os dados do evento que acionou o perfil — tipo, conversa, remetente, identificador e o texto, voto ou botão clicado. O cartão cobre cerca de 80% da tela, tem cores opcionais e tempo de 1 a 300 segundos; vários eventos seguidos aparecem em fila, um após o outro.
 ➪ Configurações → "Flash de teste": a opção "Mostrar todo evento recebido" exibe qualquer evento do receptor, mesmo sem perfil, para conferir o que a API manda. Fica desligada por padrão.
