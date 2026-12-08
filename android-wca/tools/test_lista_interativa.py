@@ -1,0 +1,216 @@
+# -*- coding: utf-8 -*-
+"""Lista interativa (059 do projeto id_3129) e cartao Pix (003).
+
+O projeto Tasker tem tres fluxos de mensagem interativa:
+
+  * 057 — `interactive_buttons`, com botao de copiar: ja' existia no app
+    (BOTOES_INTERATIVOS, entrega 1.0.8x);
+  * 059 — `interactive_buttons_list`, que posta em `/send/list`;
+  * 003 — ramo `interactive_pix_card`, que posta em `/send/pix-card`.
+
+Mensagem de botoes (ate' 3) e mensagem de lista sao tipos DIFERENTES no
+WhatsApp: nao da' para embutir a lista no envio de botoes. Por isso a lista e'
+uma tarefa propria (LISTA_INTERATIVA), assim como o cartao Pix (PIX_CARD).
+
+Os testes leem o codigo-fonte: nao ha Kotlin/SDK nesta maquina, quem compila e'
+o workflow do GitHub Actions.
+"""
+import re
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+TAREFAS = RAIZ / "app/src/main/java/com/wca/independente/tarefas"
+ASSETS = RAIZ / "app/src/main/assets"
+API = RAIZ.parent / "api"
+
+
+def ler(caminho):
+    return Path(caminho).read_text(encoding="utf-8")
+
+
+def corpo_da_funcao(fonte, assinatura):
+    """Trecho de uma funcao ate' o fechamento da chave dela."""
+    inicio = fonte.index(assinatura)
+    profundidade = 0
+    for posicao in range(inicio, len(fonte)):
+        if fonte[posicao] == "{":
+            profundidade += 1
+        elif fonte[posicao] == "}":
+            profundidade -= 1
+            if profundidade == 0:
+                return fonte[inicio:posicao + 1]
+    raise AssertionError("função sem fechamento: " + assinatura)
+
+
+class ContratoDaLista(unittest.TestCase):
+    """O que `/send/list` aceita e o que o APK manda."""
+
+    def setUp(self):
+        self.despachante = ler(TAREFAS / "DespachanteFluxos.kt")
+        self.montar = corpo_da_funcao(self.despachante, "internal fun montarLista(")
+
+    def test_rota_propria(self):
+        # Lista NAO vai em /send/buttons: e' outro tipo de mensagem do WhatsApp.
+        self.assertIn('"/send/list"', self.despachante)
+        self.assertIn("MotorFluxo.TipoAcao.LISTA_INTERATIVA ->", self.despachante)
+
+    def test_campos_do_payload(self):
+        for campo in ('body.put("description",acao.conteudo)',
+                      'body.put("button_text",rotulo)',
+                      'body.put("sections",JSONArray().put(JSONObject().put("rows",linhas)))',
+                      'if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)',
+                      'if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)'):
+            self.assertIn(campo, self.montar)
+
+    def test_linhas_com_titulo_descricao_e_id(self):
+        self.assertIn('val item=JSONObject().put("title",titulo)', self.montar)
+        self.assertIn('if(descricao.isNotEmpty()) item.put("description",descricao)', self.montar)
+        self.assertIn('if(id.isNotEmpty()) item.put("row_id",id)', self.montar)
+
+    def test_paginacao(self):
+        self.assertIn('body.put("paginate",true)', self.montar)
+        self.assertIn('body.put("page_size",MotorFluxo.LINHAS_POR_PAGINA)', self.montar)
+        self.assertIn('body.put("pagination_label",rotuloPagina)', self.montar)
+        # 9 linhas por pagina: uma das 10 vagas fica para "Ver mais".
+        self.assertIn("LINHAS_POR_PAGINA = 9", ler(TAREFAS / "MotorFluxo.java"))
+
+    def test_imagem_de_cabecalho_reaproveitada(self):
+        # A lista usa a mesma imagem de cabecalho dos botoes (galeria ou URL).
+        self.assertIn("anexarImagemCabecalho(c,body,acao)", self.montar)
+
+    def test_limites_da_api(self):
+        motor = ler(TAREFAS / "MotorFluxo.java")
+        for constante in ("MAX_TITULO_LINHA = 24", "MAX_DESCRICAO_LINHA = 72",
+                          "MAX_LINHAS_LISTA = 30"):
+            self.assertIn(constante, motor)
+        # Os mesmos numeros que a API aplica em domains/send/list.go.
+        api = ler(API / "domains/send/list.go")
+        self.assertIn("MaxListRowsPerSection = 10", api)
+        self.assertIn("MaxListRows = 30", api)
+        self.assertIn("MaxListRowTitleLength = 24", api)
+        self.assertIn("MaxListRowDescriptionLength = 72", api)
+
+
+class ContratoDoPix(unittest.TestCase):
+    """`/send/pix-card`: imagem + chave + botao de copiar."""
+
+    def test_payload(self):
+        despachante = ler(TAREFAS / "DespachanteFluxos.kt")
+        self.assertIn('"/send/pix-card"', despachante)
+        self.assertIn('body.put("pix_key",acao.conteudo)', despachante)
+        # A mensagem que acompanha nao e' a chave: vai em `body`.
+        self.assertIn('val mensagem=acao.tarefaTexto?.mensagem.orEmpty()', despachante)
+
+    def test_chave_e_imagem_obrigatorias(self):
+        motor = ler(TAREFAS / "MotorFluxo.java")
+        trecho = motor[motor.index("} else if (tipo == TipoAcao.PIX_CARD)"):]
+        trecho = trecho[:trecho.index("} else if (tipo == TipoAcao.GRUPO_SAIR)")]
+        self.assertIn('"Informe a chave Pix (até 200 caracteres)"', trecho)
+        self.assertIn('"O cartão Pix precisa de uma imagem"', trecho)
+
+
+class ValidacaoNoRascunho(unittest.TestCase):
+    def setUp(self):
+        self.armazenamento = ler(TAREFAS / "ArmazenamentoFluxos.kt")
+
+    def test_lista_valida_linhas_e_limites(self):
+        trecho = self.armazenamento[self.armazenamento.index(
+            "tipoAcao == MotorFluxo.TipoAcao.LISTA_INTERATIVA || tipoAcao == MotorFluxo.TipoAcao.PIX_CARD"):]
+        trecho = trecho[:trecho.index("} else if (tipoAcao == MotorFluxo.TipoAcao.LINK)")]
+        for texto in ("MAX_TITULO_LINHA", "MAX_DESCRICAO_LINHA", "MAX_LINHAS_LISTA",
+                      "paginaLista", "ids.add(id)"):
+            self.assertIn(texto, trecho, texto)
+
+    def test_motor_valida_lista(self):
+        motor = ler(TAREFAS / "MotorFluxo.java")
+        trecho = motor[motor.index("} else if (tipo == TipoAcao.LISTA_INTERATIVA)"):]
+        trecho = trecho[:trecho.index("} else if (tipo == TipoAcao.PIX_CARD)")]
+        self.assertIn("linhasReais", trecho)
+        self.assertIn("paginaLista(opcoes)", trecho)
+        self.assertIn("idsLinha.add(id)", trecho)
+
+    def test_helper_de_paginacao(self):
+        motor = ler(TAREFAS / "MotorFluxo.java")
+        corpo = corpo_da_funcao(motor, "public static boolean paginaLista(")
+        self.assertIn('"1".equals(partes[1].trim())', corpo)
+
+
+class NasDuasAbas(unittest.TestCase):
+    def setUp(self):
+        self.editor = ler(ASSETS / "tarefas-editor.html")
+        self.avulsa = ler(ASSETS / "tarefas-avulsas.html")
+        self.extras = ler(RAIZ / "tools/assets/avulso-extra.js")
+
+    def test_tiles(self):
+        for tipo, titulo in (("LISTA_INTERATIVA", "Lista de opções"), ("PIX_CARD", "Cartão Pix")):
+            entrada = f"opcao('{titulo}',"
+            self.assertIn(entrada, self.editor)
+            self.assertIn(entrada, self.avulsa)
+            # Sem cercar por window.abaAvulsa: a aba ENVIOS recebe o mesmo tile.
+            self.assertNotIn("if(!window.abaAvulsa)" + entrada, self.editor)
+
+    def test_tipos_conhecidos(self):
+        for chave in ("const TIPOS_CONHECIDOS=", "const TIPOS_DE_TAREFA=",
+                      "const TIPOS_TAREFA_RESUMO="):
+            trecho = self.editor[self.editor.index(chave):]
+            trecho = trecho[:trecho.index("];")]
+            for tipo in ("LISTA_INTERATIVA", "PIX_CARD"):
+                self.assertIn(f"'{tipo}'", trecho, chave)
+
+    def test_painel_da_lista(self):
+        trecho = self.editor[self.editor.index("} else if(a.tipo==='LISTA_INTERATIVA'){"):]
+        trecho = trecho[:trecho.index("} else if(a.tipo==='PIX_CARD'){")]
+        self.assertIn("Texto da mensagem da lista", trecho)
+        self.assertIn("+ ADICIONAR LINHA", trecho)
+        self.assertIn("Paginação", trecho)
+        self.assertIn("escolherMidia('IMAGEM')", trecho)
+        self.assertIn("Enviar lista para", trecho)
+        # O botao que abre a lista ocupa opcoes[0]; as linhas vem depois.
+        self.assertIn("escreverBotao", trecho)
+
+    def test_painel_do_pix(self):
+        trecho = self.editor[self.editor.index("} else if(a.tipo==='PIX_CARD'){"):]
+        trecho = trecho[:trecho.index("} else if(a.tipo==='LINK')")]
+        self.assertIn("Chave Pix", trecho)
+        self.assertIn("Mensagem que acompanha", trecho)
+        self.assertIn("Imagem do cartão", trecho)
+        self.assertIn("escolherMidia('IMAGEM')", trecho)
+
+    def test_aba_avulsa_manda_os_campos(self):
+        self.assertIn("'BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD'", self.extras)
+        # No Pix a mensagem que acompanha a chave vai separada.
+        self.assertIn("mensagem:String((a.tarefaTexto||{}).mensagem||'')", self.extras)
+        # A imagem escolhida na galeria vai para midiaBotoes, nao para o texto.
+        self.assertIn("a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'", self.extras)
+
+    def test_leitor_aceita_os_dois(self):
+        leitor = ler(TAREFAS / "LeitorFluxos.kt")
+        self.assertIn('"LISTA_INTERATIVA","PIX_CARD"', leitor)
+        # No Pix o conteudo e' a chave; a mensagem vem de tarefaTexto.mensagem.
+        self.assertIn('if (a.getString("tipo")=="PIX_CARD") t.optString("mensagem","")', leitor)
+
+
+class EnvioAvulso(unittest.TestCase):
+    def test_conversao_para_o_motor(self):
+        avulso = ler(TAREFAS / "ExecutorAvulso.kt")
+        self.assertIn("ExecucaoTarefas.Tipo.LISTA_INTERATIVA -> MotorFluxo.TipoAcao.LISTA_INTERATIVA", avulso)
+        self.assertIn("ExecucaoTarefas.Tipo.PIX_CARD -> MotorFluxo.TipoAcao.PIX_CARD", avulso)
+
+    def test_enum_da_aba(self):
+        execucao = ler(TAREFAS / "ExecucaoTarefas.java")
+        self.assertIn("LISTA_INTERATIVA,", execucao)
+        self.assertIn("PIX_CARD }", execucao)
+
+
+class OQueJaExistia(unittest.TestCase):
+    """057 do projeto: botao de copiar ja' e' o BOTOES_INTERATIVOS do app."""
+
+    def test_botao_de_copiar_segue_existindo(self):
+        despachante = ler(TAREFAS / "DespachanteFluxos.kt")
+        montar = corpo_da_funcao(despachante, "internal fun montarBotoes(")
+        self.assertIn('"copy" -> item.put("copy_code",valor)', montar)
+
+
+if __name__ == "__main__":
+    unittest.main()
