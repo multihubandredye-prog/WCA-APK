@@ -207,6 +207,11 @@ object FlashEventos {
      */
     fun podeDesligar(cartao: Cartao): Boolean = cartao.chave.startsWith("evento:")
 
+    /** Botão DESLIGAR do cartão: desliga o modo global e fecha o cartão na tela. */
+    fun desligarDoCartao(c: Context) {
+        desligar(c.applicationContext)
+    }
+
     /**
      * Tira da fila tudo que veio do modo global (chave "evento:").
      * Os cartões de perfil (chave "perfil:") seguem: eles são tarefa do usuário.
