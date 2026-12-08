@@ -121,7 +121,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s2">
 <h2><span class="num">2</span>As cinco abas</h2>
 <p class="lead">A barra superior da tela principal tem cinco abas. Elas não são telas separadas: são partes do mesmo painel, e o estado da API aparece em todas.</p>
-<details open><summary>INSTALAÇÃO — instalar, iniciar e acompanhar a API<span class="seta">›</span></summary><div class="corpo">
+<details><summary>INSTALAÇÃO — instalar, iniciar e acompanhar a API<span class="seta">›</span></summary><div class="corpo">
 <p>É a primeira aba. Mostra o cartão de estado da API, o botão de instalar e o de iniciar/parar.</p>
 <ul>
 <li><b>INSTALAR API:</b> baixa e verifica os binários, grava no aparelho e prepara o serviço.</li>
@@ -177,7 +177,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s3">
 <h2><span class="num">3</span>Criar um perfil do zero</h2>
 <p class="lead">Um perfil é montado em quatro etapas. Depois de salvo, ele roda sozinho enquanto estiver ativo e a API estiver online.</p>
-<details open><summary>Passo 1 — Conta e nome<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Passo 1 — Conta e nome<span class="seta">›</span></summary><div class="corpo">
 <ul>
 <li><b>Conta WhatsApp:</b> escolha o dispositivo conectado que vai executar o perfil. Trocar a conta remove conversas e destinatários já escolhidos (o WCA pede confirmação).</li>
 <li><b>Nome do perfil:</b> precisa ser único. Dois perfis com o mesmo nome são recusados.</li>
@@ -226,7 +226,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s4">
 <h2><span class="num">4</span>Gatilhos — quando o perfil age</h2>
 <p class="lead">Gatilho é a condição que faz o perfil rodar. São 16 tipos, mais a faixa de dias e horários. Um perfil aceita até <b>8 gatilhos</b> e pode exigir todos (E) ou qualquer um (OU).</p>
-<details open><summary>Texto específico<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Texto específico<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
 <p>Dispara quando a mensagem recebida tem texto. Você define o que comparar e como:</p>
 <ul>
 <li><b>Igual:</b> a mensagem precisa ser exatamente o texto — <code>oi</code> não casa com <code>oi, tudo bem?</code>.</li>
@@ -324,7 +324,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s5">
 <h2><span class="num">5</span>Blocos, menus e o caminho da resposta</h2>
 <p class="lead">Tarefas rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.</p>
-<details open><summary>O que é um bloco<span class="seta">›</span></summary><div class="corpo">
+<details><summary>O que é um bloco<span class="seta">›</span></summary><div class="corpo">
 <p>Um bloco (etapa) é um grupo de tarefas que roda junto, na ordem da tela. O perfil começa no primeiro bloco e pode ter quantos blocos precisar.</p>
 <ul>
 <li><b>Tarefas do bloco:</b> enviam, publicam, apagam ou organizam. Rodam de cima para baixo.</li>
@@ -373,7 +373,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <h2><span class="num">6</span>Mensagens — 14 tarefas que enviam pela conversa</h2>
 <p class="lead">Todas aceitam escolher o destino: <b>a conversa que acionou o perfil</b>, <b>usuários escolhidos</b> ou <b>grupos escolhidos</b>. A lista de destinatários é a mesma em qualquer tarefa, e o limite é de <b>100</b> destinos por execução.</p>
 
-<details open><summary>Texto<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Texto<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
 <p>Envia uma mensagem simples. É a tarefa mais usada para responder, avisar e confirmar.</p>
 <table><tr><th>Campo</th><th>O que faz</th></tr>
 <tr><td>Texto</td><td>O conteúdo da mensagem.</td></tr>
@@ -420,7 +420,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <span class="alerta">O tamanho máximo de arquivo e de vídeo é definido nas Configurações da API (WHATSAPP_MAX_FILE_SIZE e WHATSAPP_MAX_VIDEO_SIZE). Acima do limite, a API recusa.</span>
 </div></details>
 
-<details open><summary>Botões interativos<span class="tag">BOTOES</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Botões interativos<span class="tag">BOTOES</span><span class="seta">›</span></summary><div class="corpo">
 <p>Mensagem com corpo, cabeçalho opcional, rodapé e de <b>1 a 3 botões</b> clicáveis.</p>
 <table><tr><th>Campo</th><th>Limite</th></tr>
 <tr><td>Texto da mensagem</td><td>até 1024 caracteres</td></tr>
@@ -439,7 +439,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <span class="dica">Botão de resposta é o que faz o fluxo avançar. Reserve "Abrir link" para material externo e "Copiar código" para cupons e chaves.</span>
 </div></details>
 
-<details open><summary>Lista de opções<span class="tag">LISTA</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Lista de opções<span class="tag">LISTA</span><span class="seta">›</span></summary><div class="corpo">
 <p>É uma <b>mensagem própria</b>, separada dos botões, com várias linhas em um menu suspenso. <b>Não leva imagem de cabeçalho.</b></p>
 <table><tr><th>Campo</th><th>Limite / regra</th></tr>
 <tr><td>Título do cabeçalho</td><td>opcional</td></tr>
@@ -454,7 +454,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <span class="alerta">O toque em uma linha chega pelo gatilho "Clique em botão", igual ao botão comum. E, repetindo: lista não tem imagem — nem no cabeçalho.</span>
 </div></details>
 
-<details open><summary>Cartão Pix<span class="tag">PIX</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Cartão Pix<span class="tag">PIX</span><span class="seta">›</span></summary><div class="corpo">
 <p>Envia um cartão com a chave Pix e o botão <b>"Copiar chave Pix"</b>. É um cartão de imagem interativo, <b>não</b> uma cobrança: quem paga usa o próprio banco.</p>
 <table><tr><th>Campo</th><th>Regra</th></tr>
 <tr><td>Imagem do cartão</td><td><b>obrigatória</b> — galeria ou URL http(s); miniatura ao lado do campo</td></tr>
@@ -503,7 +503,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s7">
 <h2><span class="num">7</span>Status — 4 tarefas de story</h2>
 <p class="lead">Status vão para <b>todos os seus contatos</b>, como um story. Essas tarefas <b>não usam a lista de destinatários</b>.</p>
-<details open><summary>Status de texto<span class="tag">STATUS_TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Status de texto<span class="tag">STATUS_TEXTO</span><span class="seta">›</span></summary><div class="corpo">
 <p>Publica um status escrito. Você digita o texto e escolhe o visual quando o WhatsApp monta o story.</p>
 <p>O status expira em <b>24 horas</b> e aparece para os seus contatos enquanto estiver ativo.</p>
 </div></details>
@@ -524,7 +524,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <h2><span class="num">8</span>Conta e conversas — 6 tarefas que organizam o WhatsApp</h2>
 <p class="lead">Essas tarefas não enviam mensagem: mudam o que está no WhatsApp ou consultam dados. Por isso, quase todas pedem contatos/grupos ou um número, não um texto.</p>
 
-<details open><summary>Enquete<span class="tag">ENQUETE</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Enquete<span class="tag">ENQUETE</span><span class="seta">›</span></summary><div class="corpo">
 <p>Cria uma enquete com pergunta e opções. Cada opção vira uma resposta possível do bloco.</p>
 <table><tr><th>Campo</th><th>Regra</th></tr>
 <tr><td>Pergunta</td><td>obrigatória</td></tr>
@@ -584,7 +584,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <h2><span class="num">9</span>Grupos — 8 tarefas</h2>
 <p class="lead">Tarefas de grupo trabalham na <b>conta do dispositivo</b> escolhido. As que agem em grupo já existente pedem um único grupo por vez; as que criam grupo pedem nome e participantes.</p>
 
-<details open><summary>Criar grupo<span class="tag">CRIAR_GRUPO</span><span class="seta">›</span></summary><div class="corpo">
+<details><summary>Criar grupo<span class="tag">CRIAR_GRUPO</span><span class="seta">›</span></summary><div class="corpo">
 <p>Cria um grupo novo com os participantes escolhidos.</p>
 <ul>
 <li><b>Nome do grupo:</b> obrigatório.</li>
@@ -627,7 +627,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s10">
 <h2><span class="num">10</span>Agendamento por horário</h2>
 <p class="lead">Além dos 16 gatilhos de evento, existe o gatilho <b>Horário</b>: ele não espera mensagem nenhuma, roda na hora marcada. É o tipo usado para bom-dia, lembretes e avisos de fechamento.</p>
-<details open><summary>Semanal ou única<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Semanal ou única<span class="seta">›</span></summary><div class="corpo">
 <ul>
 <li><b>Semanal:</b> escolha a hora e os dias da semana (1 a 7). Roda toda semana nos dias marcados.</li>
 <li><b>Única:</b> escolha a data e a hora. Roda uma vez e para.</li>
@@ -647,7 +647,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s11">
 <h2><span class="num">11</span>ENVIOS — tarefas avulsas, sem perfil</h2>
 <p class="lead">Na aba ENVIOS você monta as mesmas tarefas da seção 6 e envia <b>na hora</b>. Não cria regra, não espera gatilho — o disparo é imediato.</p>
-<details open><summary>Como montar um envio avulso<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Como montar um envio avulso<span class="seta">›</span></summary><div class="corpo">
 <ol>
 <li>Escolha a <b>conta WhatsApp</b> que vai enviar.</li>
 <li>Toque em <b>Adicionar tarefa de envio</b> e escolha o tipo (texto, imagem, lista, Pix…).</li>
@@ -687,7 +687,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s12">
 <h2><span class="num">12</span>RECEBIMENTOS e caixa postal</h2>
 <p class="lead">A aba RECEBIMENTOS mostra o que chegou; a caixa postal responde <b>chamadas de áudio</b> sozinha. As duas dependem da API online.</p>
-<details open><summary>Eventos recebidos<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Eventos recebidos<span class="seta">›</span></summary><div class="corpo">
 <table><tr><th>Evento</th><th>Quando acontece</th></tr>
 <tr><td>Mensagem</td><td>Nova mensagem enviada ou recebida (a opção "Incluir mensagens enviadas" controla o eco).</td></tr>
 <tr><td>Mensagem editada</td><td>Mensagem de texto alterada depois de enviada.</td></tr>
@@ -722,7 +722,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s13">
 <h2><span class="num">13</span>Configurações da API</h2>
 <p class="lead">São as opções do servidor local. <b>Altere somente o que precisar:</b> o que não for tocado é preservado. Algumas mudanças só valem depois de reiniciar a API.</p>
-<details open><summary>Eventos enviados ao webhook<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Eventos enviados ao webhook<span class="seta">›</span></summary><div class="corpo">
 <p>O webhook é o endereço que recebe os eventos em tempo real. Marque quais deseja enviar — os mesmos nomes dos eventos da seção 12:</p>
 <table><tr><th>Chave</th><th>Descrição</th></tr>
 <tr><td>message</td><td>Nova mensagem enviada ou recebida. "Incluir mensagens enviadas" controla o eco.</td></tr>
@@ -787,7 +787,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s14">
 <h2><span class="num">14</span>Atualizações</h2>
 <p class="lead">O WCA confere as versões no repositório oficial e mostra o que mudou. <b>Aplicativo</b> e <b>API</b> são atualizados separadamente.</p>
-<details open><summary>Como verificar<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Como verificar<span class="seta">›</span></summary><div class="corpo">
 <ol>
 <li>Abra o menu (botão de menu na tela principal).</li>
 <li>Toque em <b>Atualizações</b>.</li>
@@ -820,7 +820,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s15">
 <h2><span class="num">15</span>Premium</h2>
 <p class="lead">O WCA instala e funciona em <b>teste de 7 dias</b>, controlado pelo servidor por aparelho. Depois disso, é preciso ativar o Premium para continuar.</p>
-<details open><summary>Teste de 7 dias<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Teste de 7 dias<span class="seta">›</span></summary><div class="corpo">
 <ul>
 <li>O teste é contado <b>no servidor</b>, ligado ao aparelho (Android ID) e ao número principal.</li>
 <li>Reinstalar o aplicativo <b>não reinicia</b> o teste.</li>
@@ -867,7 +867,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s16">
 <h2><span class="num">16</span>Menu, suporte, avaliações e idioma</h2>
 <p class="lead">O menu reúne tudo o que não é aba. Ele mostra a versão instalada no topo e fecha com o ×.</p>
-<details open><summary>Menu — SUPORTE &amp; CONTA<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Menu — SUPORTE & CONTA<span class="seta">›</span></summary><div class="corpo">
 <table><tr><th>Item</th><th>O que faz</th></tr>
 <tr><td>Suporte</td><td>Escolha falar com o atendente por <b>Telegram</b> ou <b>WhatsApp</b>. Os links abrem no app correspondente.</td></tr>
 <tr><td>Configurações da API</td><td>Abre a janela da seção 13 — eventos, presença, mídias, webhook e caixa postal.</td></tr>
@@ -888,7 +888,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <p>A janela lista as avaliações já publicadas e permite escrever a sua, com nota e comentário. O envio é confirmado antes de sair.</p>
 <span class="dica">Use o Suporte quando o assunto for um problema técnico; as avaliações são públicas.</span>
 </div></details>
-<details open><summary>Configurações do aplicativo (engrenagem)<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Configurações do aplicativo (engrenagem)<span class="seta">›</span></summary><div class="corpo">
 <p>O ícone de engrenagem no alto da tela principal abre as preferências do aparelho — que são diferentes das Configurações da API.</p>
 <ul>
 <li><b>Tema:</b> <b>Padrão, Eclipse, Claro, Oceano, Floresta</b> e <b>Pôr do sol</b>. Cada tema muda fundo, cartões e cor de destaque; a escolha é imediata e vale em todas as janelas.</li>
@@ -916,7 +916,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s17">
 <h2><span class="num">17</span>Limites e avisos</h2>
 <p class="lead">Todos os números abaixo são verificados pelo próprio WCA antes de enviar. Se algo passar do limite, a tarefa é recusada com um aviso — nada é enviado pela metade.</p>
-<details open><summary>Tabela de limites<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Tabela de limites<span class="seta">›</span></summary><div class="corpo">
 <table><tr><th>O quê</th><th>Limite</th></tr>
 <tr><td>Gatilhos por perfil</td><td>8</td></tr>
 <tr><td>Respostas por menu/bloco</td><td>50</td></tr>
@@ -965,7 +965,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <section class="secao" id="s18">
 <h2><span class="num">18</span>Problemas comuns</h2>
 <p class="lead">Os avisos mais frequentes e o que fazer em cada caso.</p>
-<details open><summary>A API não fica ONLINE<span class="seta">›</span></summary><div class="corpo">
+<details><summary>A API não fica ONLINE<span class="seta">›</span></summary><div class="corpo">
 <ol>
 <li>Confirme que a API está instalada, na aba INSTALAÇÃO.</li>
 <li>Use <b>Reiniciar API</b> no menu.</li>
@@ -1016,7 +1016,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <li>Se a licença estiver cancelada ou expirada, renove antes.</li>
 </ul>
 </div></details>
-<details open><summary>Ainda com dúvida?<span class="seta">›</span></summary><div class="corpo">
+<details><summary>Ainda com dúvida?<span class="seta">›</span></summary><div class="corpo">
 <p>Abra o menu e toque em <b>Suporte</b>. Escolha <b>Telegram</b> ou <b>WhatsApp</b> — os dois abrem a conversa com o atendente.</p>
 <p>Para sugerir melhorias, use <b>Avaliações</b> no mesmo menu.</p>
 </div></details>
@@ -1024,6 +1024,27 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 
 <p class="marca">Guia do WCA · gerado a partir das funções desta versão · 31 tarefas, 16 gatilhos, 5 abas, 5 idiomas<br>Se algo aqui não bater com a tela, o menu Suporte resolve.</p>
 </main></div>
+<script>
+// Tela de leitura: o gesto de arrastar rola SO' o conteudo do guia. Sem esta
+// trava, o arrasto podia chegar a tela do app atras do dialogo (a mesma
+// rolagem que ficava na posicao anterior), que e' o "volta onde eu estava".
+(function(){
+  var main=document.querySelector('main');
+  function segurar(e){ if(!main)return; var d=main.scrollHeight>main.clientHeight;
+    if(d) e.preventDefault(); }
+  document.addEventListener('touchmove',function(e){
+    var alvo=e.target;
+    // dentro do conteudo rolavel o proprio navegador cuida do gesto
+    if(main && main.contains(alvo)) return;
+    if(e.cancelable) e.preventDefault();
+  },{passive:false});
+  document.addEventListener('gesturestart',function(e){ e.preventDefault(); },{passive:false});
+  window.addEventListener('load',function(){
+    if(main) main.scrollTop=0;
+    window.scrollTo(0,0);
+  });
+})();
+</script>
 <script>
 // Exemplos (codigo, horarios, numeros) e os codigos de tipo NAO sao traduzidos:
 // guardamos o conteudo original e restauramos depois que o catalogo troca os textos.

@@ -1,4 +1,9 @@
 [17/09/2026]
+➪ Guia de Ajuda sempre igual ao abrir: as caixas que você tinha expandido não ficam mais abertas ao sair e voltar. A tela nasce toda fechada, no topo, e limpar a busca também fecha tudo.
+➪ O arrasto agora rola só o conteúdo do guia — não passa mais para a tela do app atrás da janela.
+➪ Título "Menu — SUPORTE & CONTA" traduzido: o "e" comercial escapado (&amp;) não casava com o catálogo e o título ficava em português no guia em inglês.
+
+[17/09/2026]
 ➪ Guia de Ajuda na largura da tela: saíram os dois limites que espremiam a janela — o teto de 600 dp do diálogo e o teto de largura da própria página. Agora o quadro usa a tela inteira, com 8 dp de cada lado.
 ➪ O quadro passou a ser fixado na janela (antes era centralizado e sobrava folga dos lados) e o WebView mede exatamente o tamanho do diálogo, então a página não é mais desenhada numa largura maior que a caixa.
 ➪ Altura em 94% da tela, com o cabeçalho fixo e só o conteúdo rolando por dentro.

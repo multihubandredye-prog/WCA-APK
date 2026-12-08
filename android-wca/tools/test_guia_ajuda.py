@@ -70,6 +70,23 @@ class GuiaDeAjuda(unittest.TestCase):
                 self.assertIn(tipo, TIPOS, f"{tipo} nao documentado no teste")
                 self.assertIn(TIPOS[tipo], self.guia, f"{arquivo}: guia sem {tipo}")
 
+    def test_abre_sempre_no_mesmo_estado(self):
+        # O usuario relatou que, ao sair e voltar, o guia reaparecia com as caixas
+        # que ele tinha aberto. A tela agora nasce fechada, sempre igual.
+        self.assertEqual(self.guia.count("<details open>"), 0)
+        self.assertIn("d.open=false", self.guia)          # buscar volta tudo fechado
+        self.assertIn("main.scrollTop=0", self.guia)      # e no topo
+        # arrasto nao pode chegar a tela atras do dialogo
+        self.assertIn("touchmove", self.guia)
+        self.assertIn("gesturestart", self.guia)
+
+    def test_menu_suporte_conta_casa_com_o_catalogo(self):
+        # "SUPORTE &amp; CONTA" nunca casava com a chave do catalogo e ficava
+        # meio traduzido (o print em ingles mostrava o titulo em portugues).
+        self.assertNotIn("&amp;", self.guia)
+        dic = json.loads((ASSETS / "idiomas/en.json").read_text(encoding="utf-8"))
+        self.assertIn("Menu — SUPORTE & CONTA", dic)
+
     def test_gatilhos_e_temas_principais(self):
         for g in GATILHOS:
             self.assertIn(g, self.guia, f"guia sem o gatilho {g}")
