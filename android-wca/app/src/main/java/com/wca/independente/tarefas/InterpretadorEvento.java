@@ -136,19 +136,16 @@ public final class InterpretadorEvento {
             JSONObject resposta=p.optJSONObject("CarouselReply");
             if (resposta==null) resposta=p.optJSONObject("InteractiveReply");
             if (resposta==null) resposta=p.optJSONObject("ButtonsReply");
-            // Sem SelectedID mas com CardIndex: o ID do cartao e' reservado
-            // (carousel_N), entao o numero basta para o gatilho comparar.
-            if (t==MotorFluxo.TipoEvento.CARROSSEL && resposta!=null && resposta.optString("SelectedID", "").trim().isEmpty()) {
-                int indice=resposta.optInt("CardIndex", 0);
-                if (indice>0 && indice<=MotorFluxo.MAX_IMAGENS_CARROSSEL) {
-                    JSONObject copia=new JSONObject(resposta.toString());
-                    copia.put("SelectedID", "carousel_" + indice);
-                    resposta=copia;
-                }
-            }
             String idBotao=resposta==null ? "" : resposta.optString("SelectedID", "").trim();
             String textoBotao=resposta==null ? "" : resposta.optString("SelectedText", "").trim();
             if (textoBotao.isEmpty() && resposta!=null) textoBotao=resposta.optString("Title", "").trim();
+            // Sem SelectedID mas com CardIndex: o ID do cartao e' reservado
+            // (carousel_N), entao o numero basta para o gatilho comparar.
+            // (Montado como texto, sem copiar o JSONObject: put lanca excecao checada.)
+            if (t==MotorFluxo.TipoEvento.CARROSSEL && idBotao.isEmpty() && resposta!=null) {
+                int indice=resposta.optInt("CardIndex", 0);
+                if (indice>0 && indice<=MotorFluxo.MAX_IMAGENS_CARROSSEL) idBotao="carousel_" + indice;
+            }
             if (idBotao.isEmpty() && textoBotao.isEmpty()) return Optional.empty();
             // Limite defensivo: IDs e textos de botao sao curtos.
             if (idBotao.length()>200 || textoBotao.length()>200) return Optional.empty();
