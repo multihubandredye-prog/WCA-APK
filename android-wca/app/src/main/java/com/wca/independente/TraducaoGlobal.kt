@@ -28,27 +28,30 @@ object TraducaoGlobal {
     private const val TAG_VIGIADO = 0x7f0f0002
 
     /** Liga o gancho na árvore inteira (chamar logo depois do setContentView). */
-    fun ligar(raiz: View) = proteger { vigiar(raiz) }
+    fun ligar(raiz: View) { proteger { vigiar(raiz) } }
 
-    /** Traduz o que já existe e passa a vigiar o que for criado depois. */
-    fun vigiar(raiz: View) = proteger {
+    /**
+     * Traduz o que já existe e passa a vigiar o que for criado depois.
+     *
+     * O listener é uma única instância reaproveitada em toda a árvore. O Android
+     * não tem getter para ler o listener atual e nenhuma tela deste projeto usa
+     * um, então nada é perdido ao instalar o gancho.
+     */
+    fun vigiar(raiz: View) { proteger { visitar(raiz) } }
+
+    private fun visitar(raiz: View) {
         traduzir(raiz, raiz.context)
-        if (raiz is ViewGroup) {
-            if (raiz.getTag(TAG_VIGIADO) == null) {
-                raiz.setTag(TAG_VIGIADO, true)
-                val anterior = raiz.onHierarchyChangeListener
-                raiz.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
-                    override fun onChildViewAdded(pai: ViewGroup?, filho: View?) {
-                        if (filho != null) vigiar(filho)
-                        anterior?.onChildViewAdded(pai, filho)
-                    }
-                    override fun onChildViewRemoved(pai: ViewGroup?, filho: View?) {
-                        anterior?.onChildViewRemoved(pai, filho)
-                    }
-                })
-            }
-            for (i in 0 until raiz.childCount) vigiar(raiz.getChildAt(i))
+        if (raiz !is ViewGroup) return
+        if (raiz.getTag(TAG_VIGIADO) == null) {
+            raiz.setTag(TAG_VIGIADO, true)
+            raiz.setOnHierarchyChangeListener(observador)
         }
+        for (i in 0 until raiz.childCount) visitar(raiz.getChildAt(i))
+    }
+
+    private val observador = object : ViewGroup.OnHierarchyChangeListener {
+        override fun onChildViewAdded(pai: ViewGroup, filho: View) = proteger { visitar(filho) }
+        override fun onChildViewRemoved(pai: ViewGroup, filho: View) {}
     }
 
     private fun traduzir(v: View, contexto: Context) {
@@ -68,7 +71,7 @@ object TraducaoGlobal {
         }
     }
 
-    private inline fun proteger(bloco: () -> Unit) {
-        runCatching(bloco)
+    private fun proteger(bloco: () -> Unit) {
+        try { bloco() } catch (_: Throwable) { /* a tela continua como estava */ }
     }
 }

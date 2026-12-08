@@ -35,7 +35,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     private val panel = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL; parent.addView(this) }
     private val list = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL }
     private val status = text("", 14f).apply { visibility = View.GONE }
-    private val listaStatus = text(IdiomaWca.t(this, "Aguardando consulta à API."), 14f)
+    private val listaStatus = text(IdiomaWca.t(activity, "Aguardando consulta à API."), 14f)
     private val title = text("Gerenciar Dispositivos", 16f, 0xff1aa3c2.toInt())
     private fun dp(v: Int) = (v * density).toInt()
     private fun surface(color: Int, stroke: Int, radius: Int = 12) = android.graphics.drawable.GradientDrawable().apply {
@@ -53,7 +53,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     fun exibirIndisponivel(motivo: String?) {
         list.removeAllViews(); currentDevices = emptyList()
         listaStatus.visibility = View.VISIBLE
-        listaStatus.text = motivo ?: IdiomaWca.t(this, "API indisponível. As conexões serão atualizadas quando voltar a ficar online.")
+        listaStatus.text = motivo ?: IdiomaWca.t(activity, "API indisponível. As conexões serão atualizadas quando voltar a ficar online.")
     }
     init {
         val header = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
