@@ -200,7 +200,8 @@ object JanelaFlash {
         // muda: só o evento sem mídia é que fica só com as linhas.
         val previa = FlashEventos.miniatura(c, cartao.imagem)
         if (previa != null) {
-            val alturaPrevia = dp(if (cartao.midia == "Video" || cartao.midia == "VideoNote") 132 else 150)
+            // Quadradinho, não um painel: a prévia é só para reconhecer a mídia.
+            val alturaPrevia = dp(96)
             val imagem = android.widget.ImageView(c).apply {
                 setImageBitmap(previa)
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
@@ -215,11 +216,11 @@ object JanelaFlash {
                 // Marca de vídeo: sem ela a prévia parece uma foto parada. O
                 // triângulo é desenhado (View), não é o caractere de play.
                 quadro.addView(com.wca.independente.PlayMarcador(c, corDestaque),
-                    FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+                    FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
             }
-            corpo.addView(quadro, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, alturaPrevia
-            ).apply { bottomMargin = dp(8) })
+            // 96dp de lado, alinhado à esquerda: antes ocupava a largura toda do
+            // cartão e empurrava as linhas do evento para fora da tela.
+            corpo.addView(quadro, LinearLayout.LayoutParams(dp(96), alturaPrevia).apply { bottomMargin = dp(8) })
         }
         for ((rotulo, valor) in cartao.linhas) {
             corpo.addView(TextView(c).apply {

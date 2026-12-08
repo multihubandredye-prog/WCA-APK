@@ -91,7 +91,7 @@ object ConfiguracoesApp {
         // botao de 24dp. Antes o circulo era 22dp dentro de 24dp e o "ponto"
         // central ficava deslocado, o que deixava as caixas tortas na tela.
         fun redondo(marcado:Boolean):android.graphics.drawable.Drawable {
-            val lado=dp(24)
+            val lado=dp(22)
             val circulo=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
                 setColor(if(marcado) p.acento else p.interno)
@@ -104,29 +104,28 @@ object ConfiguracoesApp {
             // miolo grande, encostado no anel, e o conjunto parecia torto. Agora o
             // recuo e' proporcional (anel de 24dp, folga de 6dp, ponto de 12dp).
             val ponto=GradientDrawable().apply { shape=GradientDrawable.OVAL;setColor(p.bg);setSize(lado,lado) }
-            val recuo=dp(6)
+            val recuo=dp(5)
             return android.graphics.drawable.LayerDrawable(arrayOf(circulo,InsetDrawable(ponto,recuo,recuo,recuo,recuo)))
         }
         fun caixaRedonda():StateListDrawable = StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_checked), redondo(true))
             addState(intArrayOf(), redondo(false))
         }
-        val larguraCaixa=dp(24)
+        val larguraCaixa=dp(22)
         /**
-         * Caixa de marcar proporcional: circulo de 24dp, texto alinhado nele.
+         * Caixa de marcar IGUAL à das Configurações da API (painel HTML).
          *
-         * `tamanhoFixo` existe para as tres cores do Flash: ali varias caixas
-         * dividem a linha (o quadradinho da cor fica a direita), e sem largura
-         * fixa cada uma ficava com um tamanho diferente na tela.
+         * O padrão antigo (minHeight 40dp, fonte 14, recuo 8dp) deixava a linha
+         * alta e o círculo longe do texto — o "padrão esquisito" apontado no
+         * print. O painel da API usa círculo de 22dp, fonte 13 e 6dp de recuo.
          */
         fun caixa(texto:String, marcado:Boolean, aoMudar:(Boolean)->Unit):CheckBox =
             CheckBox(activity).apply {
                 setText(texto)
-                textSize=14f;setTextColor(p.texto)
+                textSize=13f;setTextColor(p.texto)
                 buttonDrawable=caixaRedonda()
                 minWidth=larguraCaixa
-                minHeight=dp(40)
-                setPadding(dp(4),dp(8),dp(8),dp(8))
+                setPadding(dp(2),dp(6),dp(6),dp(6))
                 buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)
                 isChecked=marcado
                 setOnCheckedChangeListener { _,on -> aoMudar(on) }
@@ -165,11 +164,11 @@ object ConfiguracoesApp {
         // curto e a linha dos circulos balançava de um para o outro.
         languages.forEach { (id,label) ->
             radio.addView(RadioButton(activity).apply {
-                text=label;textSize=14f
+                text=label;textSize=13f
                 isChecked=id==IdiomaWca.selecionado(activity)
                 setTextColor(p.texto)
-                buttonDrawable=caixaRedonda();minWidth=larguraCaixa;minHeight=dp(40)
-                setPadding(dp(4),dp(8),dp(8),dp(8))
+                buttonDrawable=caixaRedonda();minWidth=larguraCaixa
+                setPadding(dp(2),dp(6),dp(6),dp(6))
                 buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)
                 layoutParams=RadioGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -242,22 +241,13 @@ object ConfiguracoesApp {
                 }
             }
             mostra.contentDescription=t("Cor atual")+" "+rotulo
-            linha.addView(mostra,LinearLayout.LayoutParams(dp(24),dp(24)))
+            linha.addView(mostra,LinearLayout.LayoutParams(dp(22),dp(22)))
             campo.addView(linha)
             box.addView(campo)
         }
         campoCor(t("Título e borda"), com.wca.independente.flash.FlashEventos.corGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirCorGlobal(activity,it) }
         campoCor(t("Texto"), com.wca.independente.flash.FlashEventos.textoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirTextoGlobal(activity,it) }
         campoCor(t("Fundo"), com.wca.independente.flash.FlashEventos.fundoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirFundoGlobal(activity,it) }
-        box.addView(TextView(activity).apply {
-            text=t("Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.")
-            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
-        })
-        // Desligar daqui continua valendo (e o cartão na tela também tem o botão).
-        box.addView(caixa(t("Desligar o Flash de todo evento recebido"), !com.wca.independente.flash.FlashEventos.ligado(activity)) { desligar ->
-            if (desligar) com.wca.independente.flash.FlashEventos.desligar(activity)
-            else com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
-        })
         box.addView(caixa(t("Avisar pela notificação com o WCA fechado"), com.wca.independente.flash.FlashEventos.avisos(activity)) { marcado ->
             com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado)
         })

@@ -1,4 +1,8 @@
 [08/12/2026]
+➪ As caixas de seleção das Configurações agora seguem o mesmo padrão da tela Configurações da API: círculo de 22dp com o ponto proporcional, texto de 13 e a linha mais baixa — a caixa marcada deixou de parecer torta.
+➪ Saiu a dica "Toque no quadradinho para abrir a paleta": basta tocar na cor para a paleta abrir.
+➪ Saiu a caixa "Desligar o Flash de todo evento recebido": ela era o inverso de "Mostrar todo evento recebido". Para desligar, use o DESLIGAR no cartão do Flash.
+➪ A prévia de imagem e vídeo no cartão do Flash virou um quadrado pequeno de 96dp, em vez de ocupar a largura toda do cartão.
 ➪ Eventos sem tipo ("Unknown" — recibos de entrega, presença, sincronização de grupo) deixaram de ser recebidos: o aplicativo os descarta na chegada, antes do histórico e do Flash. Não entram mais na aba RECEBIMENTOS, nem no modo global, e nenhum arquivo deles é gravado.
 ➪ A opção "Mostrar também eventos sem tipo" saiu das Configurações. A mensagem apagada (que a API marca do mesmo jeito) continua funcionando.
 [08/12/2026]

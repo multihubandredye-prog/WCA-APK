@@ -776,12 +776,11 @@ class MainActivity : Activity() {
             val quadro = FrameLayout(this).apply { addView(imagem) }
             if (cartao.midia == "Video" || cartao.midia == "VideoNote") {
                 quadro.addView(com.wca.independente.PlayMarcador(this, corDestaque),
-                    FrameLayout.LayoutParams(dp(44), dp(44), android.view.Gravity.CENTER))
+                    FrameLayout.LayoutParams(dp(36), dp(36), android.view.Gravity.CENTER))
             }
-            corpo.addView(quadro, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(if (cartao.midia == "Video" || cartao.midia == "VideoNote") 132 else 150)
-            ).apply { bottomMargin = dp(8) })
+            // Quadradinho de 96dp: a prévia serve para reconhecer a mídia, não
+            // para ocupar o cartão inteiro (era 150dp de largura cheia).
+            corpo.addView(quadro, LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(8) })
         }
         for ((rotulo, valor) in cartao.linhas) {
             val linha = TextView(this).apply {
