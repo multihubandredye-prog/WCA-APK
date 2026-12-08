@@ -121,7 +121,17 @@ object ConfiguracoesApp {
             val campo=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
             val linha=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL }
             linha.addView(TextView(activity).apply { text=rotulo;textSize=14f;setTextColor(p.texto) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+            // Ordem de declaração importa: `marcada` vem antes de quem o lê, e o
+            // `livre` antes da roda (a roda escreve nele). Com um deles depois do
+            // uso, o compilador do CI para em "Unresolved reference".
             var marcada = if(atual.isBlank()) "" else atual.uppercase()
+            val botoes=ArrayList<TextView>()
+            fun pintar() {
+                botoes.forEach { b ->
+                    val escolhida = b.text.toString()==marcada
+                    b.background=shape(if(escolhida) p.bg else (b.tag as Int), if(escolhida) p.acento else p.borda)
+                }
+            }
             val livre=EditText(activity).apply {
                 hint="#RRGGBB";textSize=13f;setTextColor(p.texto);setHintTextColor(p.secundario)
                 setText(atual);setSingleLine(true)
@@ -133,13 +143,6 @@ object ConfiguracoesApp {
                         if(v.matches(Regex("#[0-9A-Fa-f]{6}"))) { marcada=v.uppercase();guardar(marcada);pintar() }
                     }
                 })
-            }
-            val botoes=ArrayList<TextView>()
-            fun pintar() {
-                botoes.forEach { b ->
-                    val escolhida = b.text.toString()==marcada
-                    b.background=shape(if(escolhida) p.bg else (b.tag as Int), if(escolhida) p.acento else p.borda)
-                }
             }
             // Quadradinho livre: abre o seletor do sistema já na cor atual.
             val roda=TextView(activity).apply {
