@@ -471,8 +471,12 @@ class DesligarNoCartaoTest(unittest.TestCase):
             self.assertIn('DESLIGAR', fonte)
             self.assertIn('desligarDoCartao', fonte)
 
-    def test_configuracoes_tambem_desligam(self):
-        self.assertIn('caixa(t("Desligar o Flash de todo evento recebido")', self.config)
+    def test_configuracoes_nao_duplicam_o_desligar(self):
+        # Pedido do usuário: o checkbox "Desligar o Flash de todo evento
+        # recebido" saiu -- era o inverso do "Mostrar todo evento recebido".
+        # Desligar continua no cartão (DESLIGAR) e pelo "Mostrar todo evento".
+        self.assertNotIn('Desligar o Flash de todo evento recebido', self.config)
+        self.assertIn('caixa(t("Mostrar todo evento recebido")', self.config)
 
 
 class TestarFlashNaoFechaConfiguracoesTest(unittest.TestCase):
@@ -502,13 +506,25 @@ class CaixasProporcionaisTest(unittest.TestCase):
         self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
 
     def test_miolo_proporcional(self):
-        # 24dp de anel, 6dp de folga, 12dp de ponto (antes 7dp fixos).
+        # Padrão da tela Configurações da API: anel de 22dp, folga de 5dp,
+        # ponto de 12dp. Antes eram 24dp com 6dp de folga (e miolo de 7dp).
         trecho = self.config[self.config.index('fun redondo('):self.config.index('fun caixaRedonda(')]
-        self.assertIn('val recuo=dp(6)', trecho)
+        self.assertIn('val lado=dp(22)', trecho)
+        self.assertIn('val recuo=dp(5)', trecho)
         self.assertNotIn('dp(7)', trecho)
 
+    def test_caixa_no_padrao_do_painel_da_api(self):
+        # O "box" da tela Configurações da API não tem altura mínima e usa
+        # recuo de 6dp -- era isso que deixava a caixa alta e "esquisita".
+        trecho = self.config[self.config.index('fun caixa(texto'):]
+        trecho = trecho[:trecho.index('val dialog')]
+        self.assertIn('textSize=13f', trecho)
+        self.assertIn('setPadding(dp(2),dp(6),dp(6),dp(6))', trecho)
+        self.assertNotIn('minHeight=dp(40)', trecho)
+
     def test_amostra_de_cor_do_mesmo_tamanho(self):
-        self.assertIn('dp(24),dp(24)', self.config)
+        self.assertIn('dp(22),dp(22)', self.config)
+        self.assertIn('val larguraCaixa=dp(22)', self.config)
         self.assertNotIn('dp(34)', self.config)
 
     def test_idiomas_com_a_mesma_largura(self):
