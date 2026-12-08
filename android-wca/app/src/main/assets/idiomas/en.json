@@ -1890,5 +1890,12 @@
   "O título da linha deve ter de 1 a 24 caracteres.": "The row title must have 1 to 24 characters.",
   "Título da linha da lista inválido.": "Invalid list row title.",
   "Título do botão da lista inválido.": "Invalid list button title.",
-  "Linha": "Row"
+  "Linha": "Row",
+  "Ativada": "On",
+  "Desativada": "Off",
+  "Obrigatório": "Required",
+  "Informe o texto do botão que abre a lista.": "Enter the text of the button that opens the list.",
+  "Preencha o título da linha ": "Fill in the title of row ",
+  "Informe a chave Pix.": "Enter the Pix key.",
+  "A lista precisa do botão que abre as opções": "The list needs the button that opens the options"
 }

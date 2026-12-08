@@ -133,7 +133,9 @@ object ExecutorAvulso {
         fun texto(chave: String, max: Int): String { val v=json.optString(chave,""); require(v.length<=max) { "Campo longo: $chave" }; return v }
         val tipo = runCatching { ExecucaoTarefas.Tipo.valueOf(json.getString("tipo")) }.getOrElse { error("Tipo de tarefa inválido.") }
         val opcoes = json.optJSONArray("opcoes") ?: JSONArray()
-        require(opcoes.length()<=12) { "Muitas opções." }
+        // Enquete aceita 12 opcoes; a lista interativa usa uma opcao para o botao e
+        // mais ate' 30 linhas, entao o teto aqui e' o da lista (31).
+        require(opcoes.length()<=31) { "Muitas opções." }
         val lista = (0 until opcoes.length()).map { require(opcoes.opt(it) is String); opcoes.getString(it) }
         val localizacao = json.optJSONObject("localizacao") ?: JSONObject()
         require(localizacao.opt("atual")==null || localizacao.opt("atual") is Boolean)

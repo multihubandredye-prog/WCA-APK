@@ -212,5 +212,73 @@ class OQueJaExistia(unittest.TestCase):
         self.assertIn('"copy" -> item.put("copy_code",valor)', montar)
 
 
+class TarefaAvulsaDoPrint(unittest.TestCase):
+    """O erro do print 23:56: "Tipo não suportado" ao mandar a lista na aba ENVIOS.
+
+    A aba ENVIOS monta a tarefa em ExecucaoTarefas.Acao e caia no `default` do
+    switch de validacao, que nao conhecia LISTA_INTERATIVA nem PIX_CARD.
+    """
+
+    def setUp(self):
+        self.execucao = ler(TAREFAS / "ExecucaoTarefas.java")
+
+    def test_switch_de_validacao_conhece_os_dois_tipos(self):
+        trecho = self.execucao[self.execucao.index("case BOTOES_INTERATIVOS: {"):]
+        trecho = trecho[:trecho.index("default: throw new IllegalArgumentException(\"Tipo não suportado\")")]
+        self.assertIn("case LISTA_INTERATIVA: {", trecho)
+        self.assertIn("case PIX_CARD:", trecho)
+        # A lista repete os limites da API dentro da propria tarefa avulsa.
+        for texto in ("MAX_TITULO_LINHA", "MAX_DESCRICAO_LINHA", "MAX_LINHAS_LISTA",
+                      "paginaLista"):
+            self.assertIn(texto, trecho, texto)
+        # O Pix exige a chave e a imagem.
+        self.assertIn('"Informe a chave Pix (até 200 caracteres)"', trecho)
+        self.assertIn('"O cartão Pix precisa de uma imagem"', trecho)
+
+    def test_leitor_da_aba_aceita_31_opcoes(self):
+        # 1 botao + 30 linhas: o teto antigo de 12 barrava a lista antes do envio.
+        avulso = ler(TAREFAS / "ExecutorAvulso.kt")
+        self.assertIn("require(opcoes.length()<=31)", avulso)
+        self.assertNotIn("require(opcoes.length()<=12)", avulso)
+
+
+class FormularioDaLista(unittest.TestCase):
+    """O painel da lista: nada de caixa repetida e aviso no campo que falta."""
+
+    def setUp(self):
+        self.editor = ler(ASSETS / "tarefas-editor.html")
+
+    def test_paginacao_e_um_botao_so(self):
+        trecho = self.editor[self.editor.index("const chavePagina=el('button'"):]
+        trecho = trecho[:trecho.index("Até 30 linhas")]
+        # O rotulo da paginacao so' aparece quando ela esta' ligada.
+        self.assertIn("if(pagina)box.append(campoPagina)", trecho)
+        self.assertIn("'opcao-box-rotulo'", trecho)
+        self.assertIn("'opcao-box-estado'", trecho)
+
+    def test_linha_com_remover_no_topo(self):
+        trecho = self.editor[self.editor.index("const listaOp=el('div',undefined,'poll-options');"):]
+        trecho = trecho[:trecho.index("desenharOp();")]
+        # Cada linha tem o proprio cartao, com o x ao lado do numero.
+        self.assertIn("'poll-option-topo'", trecho)
+        self.assertIn("campoT.placeholder=tr('Obrigatório')", trecho)
+        self.assertIn(".poll-option-topo{", self.editor)
+
+    def test_aviso_aponta_para_o_campo(self):
+        trecho = self.editor[self.editor.index("if(a.tipo==='LISTA_INTERATIVA'){const ops="):]
+        trecho = trecho[:trecho.index("if(a.tipo==='BOTOES_INTERATIVOS'){const ops=")]
+        self.assertIn("Preencha o título da linha ", trecho)
+        self.assertIn("erroCampo('Informe o texto do botão que abre a lista.',a,'opcoes',e,a)", trecho)
+        self.assertIn("erroCampo('A lista precisa de ao menos uma linha.',a,'opcoes',e,a)", trecho)
+        pix = self.editor[self.editor.index("if(a.tipo==='PIX_CARD'){if("):]
+        pix = pix[:pix.index("if(a.tipo==='BOTOES_INTERATIVOS'){const ops=")]
+        self.assertIn("erroCampo('Informe a chave Pix.',a,'conteudo',e,a)", pix)
+        self.assertIn("erroCampo('O cartão Pix precisa de uma imagem.',a,'midiaBotoes',e,a)", pix)
+
+    def test_galeria_do_cabecalho_nos_tres_tipos(self):
+        # Sem este ramo a foto escolhida caia em `conteudo` e trocava o texto.
+        self.assertIn("if(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'){if(itens.length)a.midiaBotoes=String(itens[0]);pendente=null;if(msg)$('status').textContent=tr(msg);render();return}", self.editor)
+
+
 if __name__ == "__main__":
     unittest.main()

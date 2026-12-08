@@ -1890,5 +1890,12 @@
   "O título da linha deve ter de 1 a 24 caracteres.": "Le titre de la ligne doit avoir de 1 à 24 caractères.",
   "Título da linha da lista inválido.": "Titre de ligne de la liste invalide.",
   "Título do botão da lista inválido.": "Titre du bouton de la liste invalide.",
-  "Linha": "Ligne"
+  "Linha": "Ligne",
+  "Ativada": "Activée",
+  "Desativada": "Désactivée",
+  "Obrigatório": "Obligatoire",
+  "Informe o texto do botão que abre a lista.": "Saisissez le texte du bouton qui ouvre la liste.",
+  "Preencha o título da linha ": "Renseignez le titre de la ligne ",
+  "Informe a chave Pix.": "Saisissez la clé Pix.",
+  "A lista precisa do botão que abre as opções": "La liste a besoin du bouton qui ouvre les options"
 }

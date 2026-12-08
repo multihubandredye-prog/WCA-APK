@@ -1890,5 +1890,12 @@
   "O título da linha deve ter de 1 a 24 caracteres.": "O título da linha deve ter de 1 a 24 caracteres.",
   "Título da linha da lista inválido.": "Título da linha da lista inválido.",
   "Título do botão da lista inválido.": "Título do botão da lista inválido.",
-  "Linha": "Linha"
+  "Linha": "Linha",
+  "Ativada": "Ativada",
+  "Desativada": "Desativada",
+  "Obrigatório": "Obrigatório",
+  "Informe o texto do botão que abre a lista.": "Informe o texto do botão que abre a lista.",
+  "Preencha o título da linha ": "Preencha o título da linha ",
+  "Informe a chave Pix.": "Informe a chave Pix.",
+  "A lista precisa do botão que abre as opções": "A lista precisa do botão que abre as opções"
 }

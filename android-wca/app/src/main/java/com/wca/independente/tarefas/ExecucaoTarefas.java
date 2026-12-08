@@ -36,6 +36,11 @@ public final class ExecucaoTarefas {
         /** Cartao Pix (POST /send/pix-card): imagem + botao de copiar a chave. */
         PIX_CARD }
 
+    /** Linha da lista interativa: os mesmos limites da API em /send/list. */
+    public static final int MAX_TITULO_LINHA = 24;
+    public static final int MAX_DESCRICAO_LINHA = 72;
+    public static final int MAX_LINHAS_LISTA = 30;
+
     /** Limite de contatos/grupos numa consulta de avatar (a lista da aba aceita 100). */
     public static final int MAX_ALVOS_AVATAR = 100;
     /** Botoes por mensagem interativa (o mesmo limite da API). */
@@ -346,6 +351,51 @@ public final class ExecucaoTarefas {
                     if (this.alvos.size() > 100) throw new IllegalArgumentException("Destinatários demais");
                     break;
                 }
+                case LISTA_INTERATIVA: {
+                    // Lista (POST /send/list): `conteudo` e' a mensagem; opcoes[0] e' o
+                    // botao ("rotulo" ou "rotulo|1|Ver mais") e as demais sao linhas
+                    // "titulo|descricao|row_id". Sem este case a tarefa caia no default
+                    // e TODO envio de lista morria com "Tipo não suportado" (print 23:56).
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 1024)
+                        throw new IllegalArgumentException("Escreva o texto da mensagem da lista");
+                    if (this.opcoes.isEmpty())
+                        throw new IllegalArgumentException("A lista precisa do botão que abre as opções");
+                    int linhas = 0;
+                    Set<String> ids = new LinkedHashSet<>();
+                    for (int i = 0; i < this.opcoes.size(); i++) {
+                        String[] partes = this.opcoes.get(i) == null ? new String[0] : this.opcoes.get(i).split("\\|", -1);
+                        if (i == 0) {
+                            String rotulo = partes.length > 0 ? partes[0].trim() : "";
+                            if (rotulo.isEmpty() || rotulo.length() > MAX_TITULO_BOTAO)
+                                throw new IllegalArgumentException("O botão da lista deve ter de 1 a 20 caracteres");
+                            continue;
+                        }
+                        String titulo = partes.length > 0 ? partes[0].trim() : "";
+                        String descricao = partes.length > 1 ? partes[1].trim() : "";
+                        String id = partes.length > 2 ? partes[2].trim() : "";
+                        if (titulo.isEmpty() || titulo.length() > MAX_TITULO_LINHA)
+                            throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");
+                        if (descricao.length() > MAX_DESCRICAO_LINHA)
+                            throw new IllegalArgumentException("A descrição da linha vai até 72 caracteres");
+                        if (id.isEmpty()) id = titulo;
+                        if (id.length() > 200 || !ids.add(id))
+                            throw new IllegalArgumentException("Duas linhas da lista com o mesmo identificador");
+                        linhas++;
+                    }
+                    if (linhas < 1) throw new IllegalArgumentException("A lista precisa de ao menos uma linha");
+                    if (linhas > MAX_LINHAS_LISTA && !MotorFluxo.paginaLista(this.opcoes))
+                        throw new IllegalArgumentException("Acima de 30 linhas ative a paginação");
+                    break;
+                }
+                case PIX_CARD:
+                    // Cartao Pix (POST /send/pix-card): a chave vai em `conteudo` e a
+                    // imagem do cabecalho e' obrigatoria; o botao de copiar e' da API.
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 200)
+                        throw new IllegalArgumentException("Informe a chave Pix (até 200 caracteres)");
+                    if (this.imagemBotoes.isEmpty())
+                        throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+                    break;
                 default: throw new IllegalArgumentException("Tipo não suportado");
             }
             // Só estes tipos usam destinatários; os demais agem sobre algo já existente.

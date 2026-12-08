@@ -1890,5 +1890,12 @@
   "O título da linha deve ter de 1 a 24 caracteres.": "Заголовок строки должен содержать от 1 до 24 символов.",
   "Título da linha da lista inválido.": "Недопустимый заголовок строки списка.",
   "Título do botão da lista inválido.": "Недопустимый заголовок кнопки списка.",
-  "Linha": "Строка"
+  "Linha": "Строка",
+  "Ativada": "Включена",
+  "Desativada": "Выключена",
+  "Obrigatório": "Обязательно",
+  "Informe o texto do botão que abre a lista.": "Укажите текст кнопки, открывающей список.",
+  "Preencha o título da linha ": "Заполните заголовок строки ",
+  "Informe a chave Pix.": "Укажите ключ Pix.",
+  "A lista precisa do botão que abre as opções": "Списку нужна кнопка, открывающая варианты"
 }

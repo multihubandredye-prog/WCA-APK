@@ -1890,5 +1890,12 @@
   "O título da linha deve ter de 1 a 24 caracteres.": "Il titolo della riga deve avere da 1 a 24 caratteri.",
   "Título da linha da lista inválido.": "Titolo della riga della lista non valido.",
   "Título do botão da lista inválido.": "Titolo del pulsante della lista non valido.",
-  "Linha": "Riga"
+  "Linha": "Riga",
+  "Ativada": "Attiva",
+  "Desativada": "Disattivata",
+  "Obrigatório": "Obbligatorio",
+  "Informe o texto do botão que abre a lista.": "Inserisci il testo del pulsante che apre la lista.",
+  "Preencha o título da linha ": "Compila il titolo della riga ",
+  "Informe a chave Pix.": "Inserisci la chiave Pix.",
+  "A lista precisa do botão que abre as opções": "La lista richiede il pulsante che apre le opzioni"
 }
