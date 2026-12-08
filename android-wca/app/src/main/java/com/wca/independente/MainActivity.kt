@@ -774,7 +774,6 @@ class MainActivity : Activity() {
             val notas = if (n.temAlgo) runCatching { Atualizacoes.notas(applicationContext, forcar) }.getOrDefault(emptyList()) else emptyList()
             ui {
                 progress.fechar()
-                val quando = Atualizacoes.ultimaVerificacao(applicationContext)
                 val versaoApp = Atualizacoes.versaoDoApp(applicationContext)
                 val estadoApi = runCatching { ApiLocal.status(applicationContext) }.getOrDefault("")
                 val versaoApi = Atualizacoes.versaoDaApi(applicationContext).ifBlank {
@@ -787,14 +786,16 @@ class MainActivity : Activity() {
                     // e escondia a versão recém-publicada.
                     if (n.falhou) {
                         DialogoWca.Builder(this).setTitle("Não foi possível verificar")
-                            .setMessage("O repositório não respondeu agora.\n\nMotivo: ${n.motivo.ifBlank { "a rede não completou a consulta." }}\n\nAplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação concluída: ${quando.ifBlank { "nenhuma" }}")
+                            .setMessage("O repositório não respondeu agora.\n\nMotivo: ${n.motivo.ifBlank { "a rede não completou a consulta." }}\n\nAplicativo: $versaoApp\nAPI: $versaoApi")
                             .setNegativeButton("FECHAR", null)
                             .setPositiveButton("TENTAR DE NOVO") { _, _ -> verificarAtualizacoes(true) }
                             .show()
                         return@ui
                     }
+                    // Sem a data/hora da conferencia: a informacao nao ajuda em nada
+                    // aqui (print 23:09) e o relogio do aparelho pode confundir.
                     DialogoWca.Builder(this).setTitle("Tudo atualizado")
-                        .setMessage("Aplicativo: $versaoApp\nAPI: $versaoApi\n\nÚltima verificação: ${quando.ifBlank { "agora" }}")
+                        .setMessage("Aplicativo: $versaoApp\nAPI: $versaoApi")
                         .setPositiveButton("OK", null).show()
                     return@ui
                 }

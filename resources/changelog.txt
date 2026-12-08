@@ -1,4 +1,7 @@
 [17/09/2026]
+➪ "Tudo atualizado" ficou só com Aplicativo e API: saiu a linha "Última verificação: dd/MM HH:mm", que não acrescentava nada. A janela de falha de rede perdeu a mesma data e continua dizendo o motivo e oferecendo TENTAR DE NOVO.
+
+[17/09/2026]
 ➪ Cartão de estado da tela principal: as letras "A" (API WCA) e "C" (Conexão principal) viraram ícones — um servidor para a API e um celular para a conexão, no mesmo traço dos ícones usados nas tarefas. O rótulo, o estado, o número e o ponto de "online" continuam iguais.
 
 [17/09/2026]

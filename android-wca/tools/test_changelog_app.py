@@ -7,6 +7,23 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASE = ROOT / 'android-wca/app/src/main'
 
 
+class JanelasDeVerificacao(unittest.TestCase):
+    """As janelas de verificacao nao mostram data/hora da conferencia."""
+
+    def test_tudo_atualizado_sem_ultima_verificacao(self):
+        main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        trecho = main[main.index('setTitle("Tudo atualizado")'):]
+        trecho = trecho[:trecho.index('return@ui')]
+        self.assertNotIn('Última verificação', trecho)
+        self.assertIn('Aplicativo: $versaoApp', trecho)
+        self.assertIn('API: $versaoApi', trecho)
+        # a falha de rede continua explicando o motivo, tambem sem a data
+        falha = main[main.index('setTitle("Não foi possível verificar")'):]
+        falha = falha[:falha.index('return@ui')]
+        self.assertNotIn('Última verificação', falha)
+        self.assertIn('Motivo:', falha)
+
+
 class ChangelogTest(unittest.TestCase):
     """Últimas modificações no mesmo padrão do changelog do projeto WCA."""
 
