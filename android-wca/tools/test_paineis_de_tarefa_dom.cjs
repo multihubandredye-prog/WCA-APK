@@ -23,9 +23,13 @@ const casos={
   GRUPO_ANUNCIO:['ESCOLHER GRUPO'],GRUPO_SAIR:['ESCOLHER GRUPOS'],GRUPO_RESTRICAO:['Bloquear a edição'],
   GRUPO_TOPICO:['Texto do tópico']
 };
+// FLASH so' existe no editor de perfil: e' um diagnostico do evento que acionou
+// o perfil, e a aba ENVIOS nao tem evento.
+const exclusivosDoEditor={FLASH:['Segundos na tela','Cor do título e da borda','USAR O TEMA']};
 for(const arquivo of ['tarefas-editor.html','tarefas-avulsas.html']){
   const x=abrir(arquivo);
-  for(const [tipo,marca] of Object.entries(casos)){
+  const doArquivo=arquivo==='tarefas-editor.html'?{...casos,...exclusivosDoEditor}:casos;
+  for(const [tipo,marca] of Object.entries(doArquivo)){
     x.eval(`atual={id:'x',nome:'P',conta:'c',dispositivo:'d',tipoGatilho:'PALAVRA',gatilhos:[{tipo:'TEXTO',comparacao:'IGUAL',texto:'oi',formatos:[]}],etapas:[{id:'e1',acoes:[{tipo:'${tipo}',conteudo:'',alvos:[],opcoes:['a','b'],tarefaImagem:{},tarefaVideo:{},tarefaAudio:{},tarefaDocumento:{}}],opcoes:[],mostrarMenu:false}],inicio:'e1',origensPermitidas:[],modoOrigem:'TODAS',horarioAtivo:false,modoAgendamento:'SEMANAL',ativo:true}`);
     let erro=null;
     try{ x.eval('render()'); }catch(e){ erro=String(e.message||e); }
@@ -45,4 +49,4 @@ for(const arquivo of ['tarefas-editor.html','tarefas-avulsas.html']){
   x.close();
 }
 if(avisos.length){ console.error(avisos.join('\n')); process.exit(1); }
-console.log('painéis de tarefa: todos os 26 tipos montam os próprios campos nos 2 editores');
+console.log('painéis de tarefa: todos os 27 tipos montam os próprios campos nos 2 editores');

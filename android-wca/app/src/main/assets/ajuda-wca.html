@@ -490,6 +490,28 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <span class="dica">As imagens escolhidas na galeria do app sobem junto com o envio.</span>
 <span class="dica">O caminho do celular é o arquivo como ele está no aparelho, por exemplo /storage/emulated/0/DCIM/foto.jpg. Só funciona se a API conseguir abrir o arquivo, e precisa ser PNG ou JPEG.</span>
 <span class="alerta">Não misture imagens da galeria do app com caminhos do celular na mesma tarefa. Escolha uma origem para todas as imagens.</span>
+<h3>Clique no carrossel</h3>
+<p>O gatilho <b>Clique no carrossel</b> aciona um perfil quando alguém toca no botão de um cartão do carrossel enviado. A API identifica cada cartão pelos identificadores reservados <b>carousel_1</b> a <b>carousel_10</b> e o app recebe também o número do cartão.</p>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Cartão do carrossel</td><td>qualquer cartão, ou um número de 1 a 10</td></tr>
+<tr><td>Texto do botão</td><td>opcional, até 20 caracteres</td></tr></table>
+<span class="dica">O texto do botão é o mesmo em todos os cartões; quem distingue um cartão do outro é o número.</span>
+<span class="dica">Como nos botões interativos, o clique também avança os menus do perfil quando o texto do botão combina com uma resposta.</span>
+</div></details>
+
+<details><summary>Flash de teste<span class="tag">FLASH</span><span class="seta">›</span></summary><div class="corpo">
+<p>Mostra na tela o que o webhook entregou. Serve para testar: mande uma mensagem, um áudio, um voto ou toque num cartão do carrossel e confira no cartão o tipo, a conversa, o remetente, o identificador e o texto ou botão clicado.</p>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Segundos na tela</td><td>1 a 300; vazio usa o padrão das Configurações</td></tr>
+<tr><td>Cor do título e da borda</td><td>opcional; sem escolha, usa o tema do aplicativo</td></tr>
+<tr><td>Cor do texto</td><td>opcional</td></tr></table>
+<p>Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.</p>
+<p>Com o WCA aberto, o cartão começa em 80% da tela. Para não atrapalhar quando o teste é feito dentro do WhatsApp, segure a alça <b>⤡</b> no canto do cartão e arraste: ele diminui ou aumenta na hora, e o tamanho escolhido fica salvo para os próximos flashes.</p>
+<p>Com o WCA fechado, o Android não permite abrir janelas a partir do segundo plano: o mesmo conteúdo vai para a barra de notificações.</p>
+<span class="dica">O Flash não envia nada no WhatsApp. Use-o num perfil de teste, com o gatilho que quiser.</span>
+<h3>Modo global de diagnóstico</h3>
+<p>Em <b>Configurações → Flash de teste</b> existe a opção <b>Mostrar todo evento recebido</b>. Ligada, ela mostra os eventos que chegam ao receiver mesmo sem perfil nenhum — útil para descobrir o formato exato de um evento antes de montar o gatilho.</p>
+<span class="alerta">Deixe o modo global desligado no dia a dia: ele interrompe a tela a cada evento recebido.</span>
 </div></details>
 
 <details><summary>Link<span class="tag">LINK</span><span class="seta">›</span></summary><div class="corpo">

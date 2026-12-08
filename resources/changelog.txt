@@ -1,3 +1,12 @@
+[08/12/2026]
+➪ Gatilho "Clique no carrossel": o toque no botão de um cartão do carrossel enviado agora aciona perfis. Dá para escolher o cartão (1 a 10) e/ou o texto do botão; vazio vale qualquer cartão. Antes esse clique era descartado pelo receptor.
+➪ Tarefa "Flash de teste": mostra na tela os dados do evento que acionou o perfil — tipo, conversa, remetente, identificador e o texto, voto ou botão clicado. O cartão cobre cerca de 80% da tela, tem cores opcionais e tempo de 1 a 300 segundos; vários eventos seguidos aparecem em fila, um após o outro.
+➪ Configurações → "Flash de teste": a opção "Mostrar todo evento recebido" exibe qualquer evento do receptor, mesmo sem perfil, para conferir o que a API manda. Fica desligada por padrão.
+➪ O cartão do Flash pode ser redimensionado: segure a alça ⤡ no canto e arraste. O tamanho escolhido fica salvo para os próximos flashes — útil quando o teste é feito dentro do WhatsApp e o cartão grande atrapalha.
+➪ A fila do Flash aguenta sequências longas: até 200 eventos seguidos (30, 50 ou mais) aparecem um após o outro, cada um pelo tempo definido — com o WCA aberto ou fechado. Com o aplicativo fechado, cada aviso espera o tempo do anterior antes do próximo entrar na barra.
+➪ Com o WCA fechado, o Android não deixa abrir janelas a partir do segundo plano: o mesmo conteúdo vai para a barra de notificações, e a opção de avisar pode ser desligada.
+➪ Guia de Ajuda ganhou a seção "Flash de teste" e a explicação do clique no carrossel, nos cinco idiomas.
+
 [16/09/2026]
 ➪ Carrossel só com caminho do celular: a API não baixa link nessa rota, então link http(s) deixou de ser aceito. Ou você escolhe as imagens da galeria do app (que sobem junto com o envio) ou informa o caminho de um arquivo PNG/JPEG que exista no aparelho — e o envio confere se o arquivo está lá antes de sair.
 

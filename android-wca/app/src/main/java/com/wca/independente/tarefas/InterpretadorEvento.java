@@ -19,6 +19,16 @@ public final class InterpretadorEvento {
         if (p.has("Sticker")) return MotorFluxo.TipoEvento.FIGURINHA;
         return MotorFluxo.TipoEvento.TEXTO;
     }
+    /** Um clique interativo e' de carrossel quando traz CardIndex ou ID carousel_N. */
+    private static MotorFluxo.TipoEvento tipoDoInterativo(JSONObject p) {
+        JSONObject i = p.optJSONObject("CarouselReply");
+        if (i == null) i = p.optJSONObject("InteractiveReply");
+        if (i == null) return MotorFluxo.TipoEvento.BOTAO;
+        if (i.optInt("CardIndex", 0) > 0) return MotorFluxo.TipoEvento.CARROSSEL;
+        String sel = i.optString("SelectedID", "");
+        return sel.startsWith("carousel_") ? MotorFluxo.TipoEvento.CARROSSEL : MotorFluxo.TipoEvento.BOTAO;
+    }
+
     public static Optional<MotorFluxo.Evento> ler(JSONObject body) {
         if (body == null) return Optional.empty();
         JSONObject p=body.optJSONObject("Payload");
@@ -56,7 +66,13 @@ public final class InterpretadorEvento {
                 // "ButtonsResponseMessage" (Type do payload). O ID e o texto
                 // escolhidos vao em InteractiveReply e viram o `texto` do evento,
                 // que e' o que o gatilho Clique em botao compara.
-                case "ButtonsResponseMessage": t=MotorFluxo.TipoEvento.BOTAO; break;
+                // Este Type tambem chega do carrossel em versoes antigas da API
+                // (que reservava carousel_N no ID): o tipoDoInterativo separa os dois.
+                case "ButtonsResponseMessage": t=tipoDoInterativo(p); break;
+                // Clique em cartao de carrossel: a API marca o toque com um Type
+                // proprio (os IDs reservados carousel_1..10 identificam a origem)
+                // e manda CardIndex no InteractiveReply/CarouselReply.
+                case "CarouselResponseMessage": t=MotorFluxo.TipoEvento.CARROSSEL; break;
                 case "LocationMessage": case "LiveLocationMessage": t=MotorFluxo.TipoEvento.LOCALIZACAO; break;
                 default: return Optional.empty();
             }
@@ -112,9 +128,24 @@ public final class InterpretadorEvento {
         // os dois no campo de texto, separados por quebra de linha, para o gatilho
         // casar por qualquer um deles (o que o cliente devolver).
         String corpo=p.optString("Body", ""), botaoSelecionado="";
-        if (t==MotorFluxo.TipoEvento.BOTAO) {
-            JSONObject resposta=p.optJSONObject("InteractiveReply");
+        // Resposta de carrossel nunca vira BOTAO: o gatilho de cartao tem numero,
+        // e tratar o clique como botao comum acionaria os perfis errados.
+        if (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) {
+            // Carrossel tem um objeto proprio; InteractiveReply continua valendo
+            // para os clientes que respondem pelo caminho generico.
+            JSONObject resposta=p.optJSONObject("CarouselReply");
+            if (resposta==null) resposta=p.optJSONObject("InteractiveReply");
             if (resposta==null) resposta=p.optJSONObject("ButtonsReply");
+            // Sem SelectedID mas com CardIndex: o ID do cartao e' reservado
+            // (carousel_N), entao o numero basta para o gatilho comparar.
+            if (t==MotorFluxo.TipoEvento.CARROSSEL && resposta!=null && resposta.optString("SelectedID", "").trim().isEmpty()) {
+                int indice=resposta.optInt("CardIndex", 0);
+                if (indice>0 && indice<=MotorFluxo.MAX_IMAGENS_CARROSSEL) {
+                    JSONObject copia=new JSONObject(resposta.toString());
+                    copia.put("SelectedID", "carousel_" + indice);
+                    resposta=copia;
+                }
+            }
             String idBotao=resposta==null ? "" : resposta.optString("SelectedID", "").trim();
             String textoBotao=resposta==null ? "" : resposta.optString("SelectedText", "").trim();
             if (textoBotao.isEmpty() && resposta!=null) textoBotao=resposta.optString("Title", "").trim();
@@ -137,6 +168,6 @@ public final class InterpretadorEvento {
         boolean proprio = t == MotorFluxo.TipoEvento.APAGADA ? false : p.optBoolean("IsFromMe");
         return Optional.of(new MotorFluxo.Evento(conta, chat, autor, id,
             grupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
-            t==MotorFluxo.TipoEvento.BOTAO ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido));
+            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido));
     }
 }

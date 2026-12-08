@@ -69,6 +69,9 @@ object ServidorReceiver {
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")
                 HistoricoReceiver.adicionar(context,event,data)
+                // Modo de diagnóstico do Flash: mostra TODO evento recebido, sem
+                // depender de perfil. Desligado por padrão; só age quando ligado.
+                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoRecebimento(context, event) }
                 com.wca.independente.tarefas.GerenciadorFluxos.receber(context,event) { codigo ->
                     runCatching { HistoricoReceiver.diagnostico(context,diagnosticoId,codigo) }
                 }

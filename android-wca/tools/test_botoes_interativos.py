@@ -90,11 +90,15 @@ class GatilhoDeClique(unittest.TestCase):
         self.motor = ler(TAREFAS / "MotorFluxo.java")
 
     def test_evento_e_acao_existem(self):
-        self.assertIn("BOTAO }", self.motor)
+        # O clique em cartao de carrossel tem tipo proprio (a API o entrega como
+        # CarouselResponseMessage); FLASH e' a tarefa de diagnostico por perfil.
+        self.assertIn("BOTAO,", self.motor)
+        self.assertIn("CARROSSEL }", self.motor)
+        self.assertIn("FLASH }", self.motor)
         self.assertIn("BOTOES_INTERATIVOS,", self.motor)
 
     def test_casa_por_id_ou_texto(self):
-        corpo = corpo_da_funcao(self.motor, "public static boolean botaoCasa(")
+        corpo = corpo_da_funcao(self.motor, "public static boolean botaoCasa(String selecionado, MotorFluxo.Gatilho g, int cartaoNoEvento)")
         # O interpretador manda "id\ntexto": cada parte e' comparada.
         self.assertIn('selecionado.split("\\n")', corpo)
         self.assertIn("Comparacao.IGUAL", corpo)
@@ -124,8 +128,13 @@ class GatilhoDeClique(unittest.TestCase):
 
     def test_interpretador_le_o_clique(self):
         interpretador = ler(TAREFAS / "InterpretadorEvento.java")
-        self.assertIn('case "ButtonsResponseMessage": t=MotorFluxo.TipoEvento.BOTAO', interpretador)
-        trecho = interpretador[interpretador.index("if (t==MotorFluxo.TipoEvento.BOTAO)"):]
+        # Botao e carrossel compartilham o Type do payload; o tipoDoInterativo
+        # separa pelo CardIndex/SelectedID carousel_N (senao o clique no cartao
+        # acionaria os perfis de botao).
+        self.assertIn('case "ButtonsResponseMessage": t=tipoDoInterativo(p)', interpretador)
+        self.assertIn('private static MotorFluxo.TipoEvento tipoDoInterativo', interpretador)
+        self.assertIn('case "CarouselResponseMessage": t=MotorFluxo.TipoEvento.CARROSSEL', interpretador)
+        trecho = interpretador[interpretador.index("if (t==MotorFluxo.TipoEvento.BOTAO"):]
         self.assertIn('optJSONObject("InteractiveReply")', trecho)
         self.assertIn('optString("SelectedID"', trecho)
         self.assertIn('optString("SelectedText"', trecho)
@@ -200,12 +209,12 @@ class TarefaNasDuasAbas(unittest.TestCase):
             trecho = trecho[:trecho.index("};")]
             self.assertIn("BOTAO", trecho, chave)
         # O catalogo lista o gatilho e o seletor de comparacao nao aparece (so' texto/ID).
-        self.assertIn("'BOTAO','QUALQUER'", self.editor)
+        self.assertIn("'BOTAO','CARROSSEL','QUALQUER'", self.editor)
         self.assertIn("Identificador ou texto do botão", self.editor)
 
     def test_salvar_preserva_o_texto_do_gatilho(self):
         # O save zerava o texto de tudo que nao fosse TEXTO.
-        self.assertIn("(g.tipo==='TEXTO'||g.tipo==='BOTAO')?String(g.texto||'')", self.editor)
+        self.assertIn("(g.tipo==='TEXTO'||g.tipo==='BOTAO'||g.tipo==='CARROSSEL')?String(g.texto||'')", self.editor)
 
     def test_miniatura_do_cabecalho(self):
         # A imagem escolhida aparece pequena ao lado dos botoes, para o usuario

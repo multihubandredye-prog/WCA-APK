@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -62,6 +63,47 @@ object ConfiguracoesApp {
         box.addView(radio)
         box.addView(CheckBox(activity).apply { text=t("Animação ao abrir e fechar janelas");textSize=14f;setTextColor(p.texto);buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario));isChecked=IdiomaWca.animacoes(activity);setOnCheckedChangeListener { _,on -> IdiomaWca.definirAnimacoes(activity,on) } })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })
+        // ---- Flash de teste: mostra TODO evento recebido, mesmo sem perfil.
+        // Fica aqui, e nao na tela de tarefas, porque nao depende de perfil: serve
+        // para descobrir o que o webhook manda antes de montar o gatilho.
+        box.addView(heading("Flash de teste"))
+        box.addView(CheckBox(activity).apply {
+            text=t("Mostrar todo evento recebido")
+            textSize=14f;setTextColor(p.texto)
+            buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.borda))
+            isChecked=com.wca.independente.flash.FlashEventos.ligado(activity)
+            setOnCheckedChangeListener { _, marcado -> com.wca.independente.flash.FlashEventos.definirLigado(activity,marcado) }
+        })
+        box.addView(TextView(activity).apply {
+            text=t("Com o WCA fechado, o flash aparece na barra de notificações: o Android bloqueia abrir janelas a partir do segundo plano.")
+            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,0)
+        })
+        box.addView(CheckBox(activity).apply {
+            text=t("Avisar pela notificação com o WCA fechado")
+            textSize=14f;setTextColor(p.texto)
+            buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.borda))
+            isChecked=com.wca.independente.flash.FlashEventos.avisos(activity)
+            setOnCheckedChangeListener { _, marcado -> com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado) }
+        })
+        // Segundos do modo global. A tarefa FLASH de um perfil tem o proprio tempo.
+        box.addView(EditText(activity).apply {
+            hint=t("Segundos na tela (1 a 300)")
+            textSize=14f;setTextColor(p.texto);setHintTextColor(p.secundario);inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            setText(com.wca.independente.flash.FlashEventos.segundosGlobais(activity).toString())
+            setPadding(0,dp(6),0,dp(6))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val v=s?.toString()?.toIntOrNull() ?: return
+                    if(v in 1..300) com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity,v)
+                }
+            })
+        })
+        box.addView(TextView(activity).apply {
+            text=t("Servem para o modo acima. A tarefa Flash de um perfil usa o tempo definido no próprio perfil.")
+            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
+        })
         box.addView(Button(activity).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
         val scroll=object:ScrollView(activity) {
             override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int) {

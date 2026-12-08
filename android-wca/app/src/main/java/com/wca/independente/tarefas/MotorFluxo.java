@@ -9,7 +9,9 @@ public final class MotorFluxo {
     public enum Origem { INDIVIDUAL, GRUPO, AMBOS }
     public enum TipoEvento { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, FIGURINHA, ENQUETE, RESPONDIDA_ENQUETE, RESPONDIDA_STATUS, LINK, LOCALIZACAO, APAGADA, HORARIO, QUALQUER, BOAS_VINDAS, MIDIA,
     /** Toque num botão interativo (quick reply) da mensagem que o perfil enviou. */
-    BOTAO }
+    BOTAO,
+    /** Toque no botão de um cartão do carrossel enviado (IDs reservados carousel_1..10). */
+    CARROSSEL }
     public enum TipoAcao { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCALIZACAO, APAGAR,
                            APAGAR_STATUS, APAGAR_STATUS_ID, STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO, RESPONDER_STATUS,
                            /** Tarefas que nao enviam mensagem: foto do numero e fotos da agenda. */
@@ -35,7 +37,9 @@ public final class MotorFluxo {
                            /** Mencao fantasma (POST /send/message com "mentions"). */
                            MENCAO_FANTASMA,
                            /** Carrossel de imagens (POST /send/carousel): 2 a 10 imagens. */
-                           CARROSSEL }
+                           CARROSSEL,
+                           /** Flash de teste: mostra na tela os dados do evento recebido. */
+                           FLASH }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -478,6 +482,20 @@ public final class MotorFluxo {
                 for (String t : carrosselTitulos) if (t!=null && t.length()>60) throw new IllegalArgumentException("Título do cartão longo demais");
                 if (!opcoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa linhas");
                 if (!imagemBotoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa imagem de cabeçalho");
+            } else if (tipo == TipoAcao.FLASH) {
+                // Flash de teste: nao envia nada. `conteudo` guarda os segundos que o
+                // cartao fica na tela (vazio usa o padrao) e os campos de tela ficam
+                // em `alvos` como "chave=valor" -- a mesma lista que a leitura de
+                // contatos/grupos ja' transporta.
+                if (!conteudo.isEmpty()) {
+                    String segundos = conteudo.trim();
+                    if (!segundos.matches("[0-9]{1,3}") || Integer.parseInt(segundos) < 1 || Integer.parseInt(segundos) > 300)
+                        throw new IllegalArgumentException("O Flash fica de 1 a 300 segundos");
+                }
+                if (tarefaTexto != null) throw new IllegalArgumentException("O Flash não envia mensagem");
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O Flash não usa linhas");
+                for (String a : alvos)
+                    if (a == null || !a.matches("(cor|texto|fundo)=#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException("Aparência do Flash inválida");
             } else if (tipo == TipoAcao.GRUPO_SAIR) {
                 // Pode haver varios grupos numa tarefa; o conteudo nao guarda nada.
                 if (!conteudo.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");
@@ -535,7 +553,17 @@ public final class MotorFluxo {
         public final Comparacao comparacao;
         public final String texto;
         public final List<String> formatos;
+        /**
+         * Cartao do carrossel (1 a 10) que aciona o gatilho; 0 vale para qualquer
+         * cartao. So' o gatilho CARROSSEL usa este campo: todos os cartoes levam o
+         * MESMO rotulo de botao, entao o numero do cartao e' o que distingue um
+         * clique do outro.
+         */
+        public final int cartao;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
+            this(tipo, comparacao, texto, formatos, 0);
+        }
+        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -547,6 +575,8 @@ public final class MotorFluxo {
             }
             if (fs.size() > 10) throw new IllegalArgumentException("Formatos demais");
             this.formatos = Collections.unmodifiableList(fs);
+            this.cartao = cartao;
+            if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
                     if (this.texto.isEmpty() || this.texto.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
@@ -582,6 +612,13 @@ public final class MotorFluxo {
                     // titulo que a API aceita.
                     if (this.texto.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Botão não usa formatos");
+                    break;
+                case CARROSSEL:
+                    // Numero do cartao (0 = qualquer) e texto opcional do botao,
+                    // com o mesmo limite de 20 do titulo que a API aceita.
+                    if (this.texto.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (!fs.isEmpty()) throw new IllegalArgumentException("Carrossel não usa formatos");
+                    if (this.cartao < 0 || this.cartao > MAX_IMAGENS_CARROSSEL) throw new IllegalArgumentException("Cartão do carrossel inválido");
                     break;
                 case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_ENQUETE: case RESPONDIDA_STATUS:
                 case LOCALIZACAO: case APAGADA:
@@ -648,7 +685,7 @@ public final class MotorFluxo {
             if (id.trim().isEmpty() || conta.trim().isEmpty() || inicio.trim().isEmpty()) throw new IllegalArgumentException("Identificação incompleta");
             if ((tipoGatilho == TipoEvento.QUALQUER || tipoGatilho == TipoEvento.BOAS_VINDAS) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             if (tipoGatilho == TipoEvento.TEXTO && this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho vazio");
-            if (tipoGatilho == TipoEvento.BOTAO && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
+            if ((tipoGatilho == TipoEvento.BOTAO || tipoGatilho == TipoEvento.CARROSSEL) && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
             if (tipoGatilho == TipoEvento.RESPONDIDA_ENQUETE && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             Map<String, Etapa> mapa = new LinkedHashMap<>();
             for (Etapa etapa : etapas) if (mapa.put(etapa.id, etapa) != null) throw new IllegalArgumentException("Etapa repetida");
@@ -777,7 +814,22 @@ public final class MotorFluxo {
      * clique aciona.
      */
     public static boolean botaoCasa(String selecionado, MotorFluxo.Gatilho g) {
-        if (g==null || g.tipo!=TipoEvento.BOTAO) return false;
+        return botaoCasa(selecionado, g, -1);
+    }
+    /**
+     * Mesmo teste do botao, com o cartao de carrossel por perfil.
+     *
+     * O texto de um clique em carrossel chega como "carousel_N\n<rotulo>". O
+     * numero extraido dali e' o que de fato identifica o cartao; `cartaoNoEvento`
+     * permite comparar sem reprocessar a string quando o chamador ja' o conhece.
+     * Em gatilhos de botao comum o numero e' ignorado.
+     */
+    public static boolean botaoCasa(String selecionado, MotorFluxo.Gatilho g, int cartaoNoEvento) {
+        if (g==null || (g.tipo!=TipoEvento.BOTAO && g.tipo!=TipoEvento.CARROSSEL)) return false;
+        if (g.tipo==TipoEvento.CARROSSEL && g.cartao>0) {
+            int cartao = cartaoNoEvento>0 ? cartaoNoEvento : cartaoDoClique(selecionado);
+            if (cartao != g.cartao) return false;
+        }
         if (g.texto.isEmpty()) return true; // qualquer botao
         if (selecionado==null || selecionado.trim().isEmpty()) return false;
         // "id\ntexto": o gatilho pode citar o identificador OU o rótulo.
@@ -785,6 +837,20 @@ public final class MotorFluxo {
             if (compara(parte, g.texto, Comparacao.IGUAL) || compara(parte, g.texto, Comparacao.CONTEM)) return true;
         }
         return false;
+    }
+    /** Numero do cartao em "carousel_N" (0 quando o clique nao veio do carrossel). */
+    public static int cartaoDoClique(String selecionado) {
+        if (selecionado==null || selecionado.trim().isEmpty()) return 0;
+        for (String parte : selecionado.split("\n")) {
+            String p = parte.trim();
+            if (!p.startsWith("carousel_")) continue;
+            String numero = p.substring("carousel_".length()).trim();
+            if (numero.matches("[0-9]{1,2}")) {
+                int n = Integer.parseInt(numero);
+                if (n >= 1 && n <= MAX_IMAGENS_CARROSSEL) return n;
+            }
+        }
+        return 0;
     }
     private static final EnumSet<TipoEvento> MIDIAS = EnumSet.of(TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO);
     private static boolean confere(Gatilho g, Evento evento, boolean boasVindasPermitidas) {
@@ -802,6 +868,7 @@ public final class MotorFluxo {
                 if (g.formatos.isEmpty()) return true;
                 return evento.extensaoConfiavel && g.formatos.contains(canonico(evento.extensao));
             case BOTAO: return evento.tipo == TipoEvento.BOTAO && botaoCasa(evento.texto, g);
+            case CARROSSEL: return evento.tipo == TipoEvento.CARROSSEL && botaoCasa(evento.texto, g);
             case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.tipo == g.tipo;
             case RESPONDIDA_ENQUETE: return evento.tipo == TipoEvento.RESPONDIDA_ENQUETE;
             default: return false;
@@ -820,9 +887,9 @@ public final class MotorFluxo {
             // guarda, QUALQUER perfil (texto, imagem...) seria acionado por um toque.
             // Perfis com o gatilho BOTAO seguem o caminho normal abaixo.
             boolean esperaBotao = fluxo.ehMulti()
-                ? fluxo.gatilhos.stream().anyMatch(g -> g.tipo == TipoEvento.BOTAO)
-                : fluxo.tipoGatilho == TipoEvento.BOTAO;
-            if (evento.tipo == TipoEvento.BOTAO && !esperaBotao) return Optional.empty();
+                ? fluxo.gatilhos.stream().anyMatch(g -> g.tipo == TipoEvento.BOTAO || g.tipo == TipoEvento.CARROSSEL)
+                : fluxo.tipoGatilho == TipoEvento.BOTAO || fluxo.tipoGatilho == TipoEvento.CARROSSEL;
+            if ((evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL) && !esperaBotao) return Optional.empty();
             if (fluxo.ehMulti()) {
                 boolean resultado = fluxo.operador == Operador.E;
                 for (Gatilho g : fluxo.gatilhos) {
@@ -841,8 +908,8 @@ public final class MotorFluxo {
             if (!fluxo.gatilho.isEmpty() && evento.tipo != TipoEvento.RESPONDIDA_STATUS) {
                 boolean corresponde = evento.tipo == TipoEvento.RESPONDIDA_ENQUETE
                     ? evento.escolhasEnquete.stream().anyMatch(x -> compara(x, fluxo.gatilho, fluxo.comparacao))
-                    : evento.tipo == TipoEvento.BOTAO
-                        ? botaoCasa(evento.texto, new Gatilho(TipoEvento.BOTAO, fluxo.comparacao, fluxo.gatilho, List.of()))
+                    : (evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL)
+                        ? botaoCasa(evento.texto, new Gatilho(evento.tipo, fluxo.comparacao, fluxo.gatilho, List.of()))
                         : compara(evento.texto, fluxo.gatilho, fluxo.comparacao);
                 if (!corresponde) return Optional.empty();
             }
@@ -858,7 +925,7 @@ public final class MotorFluxo {
             : evento.tipo == TipoEvento.RESPONDIDA_ENQUETE ? evento.escolhasEnquete
             // Clique em botao tambem escolhe ramo: o texto e o ID enviados pelo
             // cliente entram na comparacao com as respostas do bloco.
-            : evento.tipo == TipoEvento.BOTAO ? Collections.singletonList(evento.texto)
+            : evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL ? Collections.singletonList(evento.texto)
             : evento.tipo == TipoEvento.LINK ? Collections.singletonList(evento.texto) : Collections.emptyList();
         // O menu de localizacao mostra as coordenadas em vez de opcoes e nao escolhe ramo.
         Set<String> destinos = new HashSet<>();

@@ -48,6 +48,29 @@ public class TesteInterpretadorEvento {
   rev.put("RevokedMessageID","inválido com espaço");ok(InterpretadorEvento.ler(wrev).isEmpty());
   rev.put("RevokedMessageID","ok-1");rev.put("IsGroup",true);rev.put("ChatID","999@g.us");ok(InterpretadorEvento.ler(wrev).orElseThrow().tipo==MotorFluxo.TipoEvento.APAGADA);
   rev.put("Type","Message");ok(InterpretadorEvento.ler(wrev).isEmpty());rev.put("Type","Unknown");
+  // Clique em cartao de carrossel: a API manda Type proprio e o numero do cartao.
+  JSONObject car=new JSONObject().put("Timestamp","2026-09-16T12:00:00Z").put("Type","CarouselResponseMessage").put("ID","car1")
+      .put("IsFromMe",false).put("IsGroup",false).put("ChatID","123@s.whatsapp.net").put("From","123@s.whatsapp.net")
+      .put("CarouselReply",new JSONObject().put("Type","carousel").put("CardIndex",3).put("SelectedID","carousel_3").put("SelectedText","Ver oferta"));
+  JSONObject wcar=new JSONObject().put("Event","message").put("DeviceID","5511999999999@s.whatsapp.net").put("Payload",car);
+  MotorFluxo.Evento ec=InterpretadorEvento.ler(wcar).orElseThrow();
+  ok(ec.tipo==MotorFluxo.TipoEvento.CARROSSEL);
+  ok(ec.texto.equals("carousel_3\nVer oferta"));
+  ok(MotorFluxo.cartaoDoClique(ec.texto)==3);
+  // Sem SelectedID, o CardIndex basta: o ID do cartao e' reservado (carousel_N).
+  car.put("CarouselReply",new JSONObject().put("Type","carousel").put("CardIndex",7).put("SelectedText","Ver oferta"));
+  MotorFluxo.Evento ec2=InterpretadorEvento.ler(wcar).orElseThrow();ok(ec2.texto.startsWith("carousel_7"));
+  // CardIndex fora da faixa 1..10 nao inventa cartao; sem ID e sem texto e' descartado.
+  car.put("CarouselReply",new JSONObject().put("Type","carousel").put("CardIndex",11));
+  ok(InterpretadorEvento.ler(wcar).isEmpty());
+  // Clique de carrossel nunca vira BOTAO (acionaria os perfis de botao).
+  ok(InterpretadorEvento.ler(wcar).map(x->x.tipo==MotorFluxo.TipoEvento.BOTAO).orElse(false)==false);
+  // Compatibilidade: API antiga manda o clique com Type generico e carousel_N no ID.
+  car.put("Type","ButtonsResponseMessage").put("CarouselReply",new JSONObject().put("Type","carousel").put("SelectedID","carousel_5").put("SelectedText","Comprar"));
+  MotorFluxo.Evento velho=InterpretadorEvento.ler(wcar).orElseThrow();ok(velho.tipo==MotorFluxo.TipoEvento.CARROSSEL);ok(MotorFluxo.cartaoDoClique(velho.texto)==5);
+  // Botao comum continua BOTAO (o gatilho de botao depende disso).
+  car.put("CarouselReply",new JSONObject().put("SelectedID","btn-sim").put("SelectedText","Sim"));
+  ok(InterpretadorEvento.ler(wcar).orElseThrow().tipo==MotorFluxo.TipoEvento.BOTAO);
   System.out.println("Webhook: votos, identidade da enquete e validação de origem OK");
  }
 }

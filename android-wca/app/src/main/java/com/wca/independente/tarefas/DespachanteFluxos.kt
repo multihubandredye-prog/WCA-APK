@@ -161,6 +161,10 @@ object DespachanteFluxos {
                 }
                 "/send/carousel"
             }
+            // FLASH não envia nada: o GerenciadorFluxos monta o cartão direto e
+            // nunca chama o transporte. O ramo existe para o erro ser explícito
+            // caso alguém chegue aqui por engano (teste, chamada manual).
+            MotorFluxo.TipoAcao.FLASH -> error("O Flash não envia mensagem.")
             else -> error("Ação não suportada.")
         }
         return route to body

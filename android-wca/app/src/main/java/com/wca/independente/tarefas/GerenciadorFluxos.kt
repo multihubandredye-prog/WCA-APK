@@ -47,7 +47,7 @@ object GerenciadorFluxos {
     }
     @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {}) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
-        if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO)) { informar("EVENTO_NAO_APLICAVEL");return }
+        if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL)) { informar("EVENTO_NAO_APLICAVEL");return }
         val configs=LeitorFluxos.ler(c); val dbh=banco(c); val db=dbh.writableDatabase
         var cfg: LeitorFluxos.Config?=null; var decisao: MotorFluxo.Decisao?=null
         db.beginTransaction()
@@ -106,8 +106,11 @@ object GerenciadorFluxos {
                 dbh.guardarEnvioPerfil(db,e.conta,e.conversa,config.fluxo.id,idMenu)
             }
             }
+            // Diagnostico do fim do caminho: um perfil so' de Flash nao "confirma envio".
+            var soFlash = next.acoes.isNotEmpty()
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
+                if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
                 val atual=LeitorFluxos.ler(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
                 val espera=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(espera>0) Thread.sleep(espera)
@@ -115,8 +118,12 @@ object GerenciadorFluxos {
                 val ehStatus=acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || acao.publicaStatus()
                 // Consultas (031/032) nao tem destinatario nem reserva de envio: leem a API
                 // uma vez e guardam o JSON no resultado da tarefa.
-                val consulta=acao.consulta()
-                val destinos=if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("") else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
+                // Flash de teste: nao tem destinatario, nao reserva envio e nao passa
+                // pelo transporte. Sem este ramo o destino cairia na conversa do evento
+                // e o flash seria tratado como mensagem a enviar.
+                val flash=acao.tipo==MotorFluxo.TipoAcao.FLASH
+                val consulta=acao.consulta() && !flash
+                val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("") else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=when {
                     acao.tipo==MotorFluxo.TipoAcao.APAGAR -> {
                         // As tres opcoes do editor: a mensagem do evento, a ultima enviada pelo
@@ -164,7 +171,11 @@ object GerenciadorFluxos {
                     val current=LeitorFluxos.ler(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
                     val intervalo=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(intervalo>0) Thread.sleep(intervalo)
-                    if (consulta) {
+                    if (flash) {
+                        // O cartao e' montado e enfileirado na hora; o perfil continua o
+                        // caminho normalmente (as outras tarefas da etapa seguem valendo).
+                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,acao.conteudo,acao.alvos) }
+                    } else if (consulta) {
                         // Mesmo caminho do "enviar", mas sem chat: o resultado e o JSON.
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado
                         // fica no diagnostico, sem reserva de envio e sem marcar mensagem.
@@ -193,7 +204,7 @@ object GerenciadorFluxos {
             }
             if(next.posicaoMenu==next.acoes.size) enviarMenu()
             if (next.encerrado) dbh.remover(db,e) else dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,enquete,"AGUARDANDO")
-            informar(if(next.acoes.isEmpty() && !(next.mostrarMenu && next.opcoes.isNotEmpty())) "SEM_TAREFA_DE_ENVIO" else "ENVIO_CONFIRMADO")
+            informar(if(next.acoes.isEmpty() && !(next.mostrarMenu && next.opcoes.isNotEmpty())) "SEM_TAREFA_DE_ENVIO" else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")
         } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; else -> "FALHA_PREPARACAO" }) }
     }
     @Synchronized internal fun processarAgendado(c:Context,id:String,rev:String,quando:Long,transporte:Transporte=real,intervaloMs:Long=2000L) {

@@ -26,7 +26,12 @@ import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
-    companion object { const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"; const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes" }
+    companion object {
+        const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"
+        const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes"
+        /** Toque na notificação do Flash: a tela abre para mostrar o cartão. */
+        const val EXTRA_FLASH = "wca_abrir_flash"
+    }
 
     /**
      * Mesma lógica do `2vw` das telas em HTML, aplicada ao aplicativo inteiro:
@@ -58,6 +63,12 @@ class MainActivity : Activity() {
     private lateinit var pedidoPremiumHome: PedidoPremiumHome
     private lateinit var infoAparelho: InfoAparelho
     private lateinit var avisos: Avisos
+    /** Cartão do Flash visível agora (um por vez; a fila fica em FlashEventos). */
+    private var flashAtual: com.wca.independente.flash.FlashEventos.Cartao? = null
+    private var flashView: View? = null
+    /** Caixa do cartão: muda de tamanho enquanto o usuário arrasta a alça. */
+    private var flashCaixa: LinearLayout? = null
+    private val flashTimer = Handler(Looper.getMainLooper())
     private var avisoPublicoVisivel = false
     private var progressoReinicio: ProgressoReinicio? = null
     private var apiOnlineReported = false
@@ -173,6 +184,8 @@ class MainActivity : Activity() {
         }
     }
     private fun ui(block: () -> Unit) = runOnUiThread { if (!isFinishing && !isDestroyed) block() }
+    /** Texto do app no idioma escolhido (mesma regra do resto da interface). */
+    private fun t(texto: String): String = IdiomaWca.t(this, texto)
     /** Versao instalada (versionName do build), sem depender de texto fixo no codigo. */
     private fun versaoDoApp(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
@@ -621,6 +634,210 @@ class MainActivity : Activity() {
         }
         return super.dispatchTouchEvent(event)
     }
+    // ------------------------------------------------------------------ Flash de teste
+
+    /**
+     * Mostra o cartão do Flash sobre a tela atual.
+     *
+     * Chamado na thread principal pelo FlashEventos. Devolve false quando não há
+     * como exibir agora (tela saindo de cena ou outro cartão já visível): nesse
+     * caso o FlashEventos segue pela notificação.
+     *
+     * O cartão cobre ~80% da tela, tem o tempo definido no perfil (ou nas
+     * Configurações, no modo global) e um botão FECHAR. Ao terminar, avisa o
+     * FlashEventos para o próximo da fila aparecer.
+     */
+    /**
+     * Ponte entre a fila (que roda no serviço/receiver) e a tela.
+     *
+     * O FlashEventos pode chamar da thread que atendeu o webhook; montar views
+     * fora da thread principal derruba o app. Aqui a montagem é sempre agendada
+     * para a principal. Devolve false (e a fila cai na notificação) quando a
+     * tela não está à vista.
+     */
+    private fun exibirFlashDaFila(cartao: com.wca.independente.flash.FlashEventos.Cartao): Boolean {
+        if (!telaVisivel || isFinishing || isDestroyed) return false
+        if (Looper.myLooper() == Looper.getMainLooper()) return exibirFlash(cartao)
+        runOnUiThread { if (telaVisivel) exibirFlash(cartao) }
+        return true
+    }
+
+    /** Mesma cor com 60% de opacidade (rótulos secundários do cartão). */
+    private fun fraco(cor: Int): Int = (cor and 0x00FFFFFF) or 0x99000000.toInt()
+
+    private fun exibirFlash(cartao: com.wca.independente.flash.FlashEventos.Cartao): Boolean {
+        if (isFinishing || isDestroyed || !::overlay.isInitialized) return false
+        if (flashAtual != null) return false
+        flashAtual = cartao
+        val densidade = resources.displayMetrics.density
+        fun dp(v: Int) = (v * densidade).toInt()
+
+        val fundo = FrameLayout(this).apply {
+            setBackgroundColor(0xB3071018.toInt())
+            isClickable = true
+        }
+        val corFundo = runCatching { android.graphics.Color.parseColor(cartao.fundo) }.getOrDefault(0xFF0A1822.toInt())
+        val corTexto = runCatching { android.graphics.Color.parseColor(cartao.texto) }.getOrDefault(0xFFE8F6F5.toInt())
+        val corDestaque = runCatching { android.graphics.Color.parseColor(cartao.cor) }.getOrDefault(0xFFB5FB2A.toInt())
+
+        val cartaoView = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(corFundo)
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(2), corDestaque)
+            }
+            setPadding(dp(18), dp(16), dp(18), dp(14))
+        }
+
+        cartaoView.addView(TextView(this).apply {
+            text = cartao.titulo
+            textSize = 17f
+            setTextColor(corDestaque)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            maxLines = 2
+        })
+        cartaoView.addView(TextView(this).apply {
+            text = t("Flash de teste")
+            textSize = 11f
+            setTextColor(fraco(corTexto))
+            setPadding(0, dp(2), 0, dp(10))
+        })
+
+        val corpo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for ((rotulo, valor) in cartao.linhas) {
+            val linha = TextView(this).apply {
+                text = "$rotulo: $valor"
+                textSize = 13f
+                setTextColor(corTexto)
+                setTextIsSelectable(true) // dá para copiar o ID do evento no teste
+                setPadding(0, dp(3), 0, dp(3))
+            }
+            corpo.addView(linha)
+        }
+        val rolagem = ScrollView(this).apply {
+            addView(corpo)
+            // O cartão todo fica em 80% da tela; o corpo rola quando o evento é longo.
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        cartaoView.addView(rolagem)
+
+        val rodape = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.END
+            setPadding(0, dp(10), 0, 0)
+        }
+        val contagem = TextView(this).apply {
+            text = t("Fecha em") + " " + cartao.segundos + "s"
+            textSize = 11f
+            setTextColor(fraco(corTexto))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        rodape.addView(contagem)
+        rodape.addView(Button(this).apply {
+            text = t("FECHAR")
+            setTextColor(corDestaque)
+            background = GradientDrawable().apply {
+                setColor(0x00000000)
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1), corDestaque)
+            }
+            setOnClickListener { encerrarFlash() }
+        })
+        // Alça de redimensionar: segurar e arrastar muda a altura do cartão e
+        // guarda o tamanho para os próximos flashes (FlashEventos.definirAltura).
+        val alca = TextView(this).apply {
+            text = "⤡"
+            textSize = 16f
+            setTextColor(corDestaque)
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(12), dp(4), dp(4), dp(4))
+            contentDescription = t("Arraste para redimensionar")
+            setOnTouchListener { v, evento ->
+                when (evento.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        v.animate().scaleX(1.2f).scaleY(1.2f).setDuration(80).start()
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        // Arrastar para baixo aumenta: a distância é medida do
+                        // topo do cartão até o dedo, em fração da tela.
+                        val topo = IntArray(2).also { cartaoView.getLocationOnScreen(it) }[1]
+                        val fracao = (evento.rawY - topo) / resources.displayMetrics.heightPixels
+                        aplicarAlturaFlash(fracao)
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(80).start()
+                        flashCaixa?.let { caixa ->
+                            com.wca.independente.flash.FlashEventos.definirAltura(
+                                applicationContext,
+                                caixa.layoutParams.height.toFloat() / resources.displayMetrics.heightPixels
+                            )
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+        }
+        rodape.addView(alca)
+        cartaoView.addView(rodape)
+        flashCaixa = cartaoView
+
+        // O tamanho vem do que o usuário deixou da última vez (80% na primeira).
+        val fracao = com.wca.independente.flash.FlashEventos.altura(this)
+        val params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * fracao).toInt(),
+            android.view.Gravity.CENTER
+        )
+        params.setMargins(dp(14), dp(14), dp(14), dp(14))
+        fundo.addView(cartaoView, params)
+        overlay.addView(fundo, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        flashView = fundo
+
+        // A janela inteira é 80% da tela; o cartão preenche esse espaço.
+        flashTimer.removeCallbacksAndMessages(null)
+        flashTimer.postDelayed({ encerrarFlash() }, cartao.segundos * 1000L)
+        return true
+    }
+
+    /** Aplica a altura arrastada, dentro dos limites de FlashEventos. */
+    private fun aplicarAlturaFlash(fracao: Float) {
+        val caixa = flashCaixa ?: return
+        val limite = com.wca.independente.flash.FlashEventos.let { it.ALTURA_MINIMA..it.ALTURA_MAXIMA }
+        val altura = (resources.displayMetrics.heightPixels * fracao.coerceIn(limite)).toInt()
+        val params = caixa.layoutParams
+        if (params.height == altura) return
+        params.height = altura
+        caixa.layoutParams = params
+    }
+
+    /** Fecha o cartão atual e libera o próximo da fila. */
+    private fun encerrarFlash() {
+        val cartao = flashAtual ?: return
+        fecharFlash()
+        // O cartão saiu da tela: o aviso correspondente não precisa mais ficar na
+        // barra (com o app aberto ele seria um resto do mesmo evento).
+        runCatching {
+            getSystemService(android.app.NotificationManager::class.java)
+                ?.cancel(cartao.chave.hashCode())
+        }
+        com.wca.independente.flash.FlashEventos.concluido(applicationContext, cartao)
+    }
+
+    private fun fecharFlash() {
+        flashTimer.removeCallbacksAndMessages(null)
+        flashAtual = null
+        (flashView?.parent as? ViewGroup)?.removeView(flashView)
+        flashView = null
+        flashCaixa = null
+    }
+
     private fun iniciarAviso() {
         avisoTimer.removeCallbacks(cicloAviso)
         if (apiOnlineReported && telaVisivel && !verificacaoConexaoEmAndamento) avisoTimer.post(cicloAviso)
@@ -1125,6 +1342,15 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         telaVisivel = true
+        // A tela passa a ser o lugar onde o Flash aparece (o FlashEventos usa a
+        // notificação quando ninguém está registrado).
+        com.wca.independente.flash.FlashEventos.registrar { cartao -> exibirFlashDaFila(cartao) }
+        com.wca.independente.flash.FlashEventos.retomar(applicationContext)
+        // Toque na notificação com o app já aberto: o cartão guardado reaparece.
+        if (intent?.getIntExtra(EXTRA_FLASH, 0) == 1) {
+            intent?.removeExtra(EXTRA_FLASH)
+            com.wca.independente.flash.FlashEventos.exibirGuardado(applicationContext)
+        }
         if (restaurarRecebimentos) { restaurarRecebimentos = false; abrirRecebimentos() }
         else telaRecebimentos?.ativar(true)
         if (dialogoEnvios?.isShowing == true) telaEnvios?.atualizar()
@@ -1365,7 +1591,27 @@ class MainActivity : Activity() {
         catch (_: Exception) { midiaTarefaCallback=null; callback(emptyList()) }
     }
 
-    override fun onPause() { telaVisivel = false; telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause() }
+    override fun onPause() {
+        // A janela do Flash não deve ficar por cima de outro aplicativo: ao sair,
+        // ela fecha e o FlashEventos entrega o que sobrou pela notificação.
+        // O cartão que estava na tela conta como visto (senão ele voltaria em
+        // laço: fechar sem consumir a fila a faz reaparecer).
+        com.wca.independente.flash.FlashEventos.registrar(null)
+        flashAtual?.let { com.wca.independente.flash.FlashEventos.concluido(applicationContext, it) }
+        flashTimer.removeCallbacksAndMessages(null); fecharFlash()
+        com.wca.independente.flash.FlashEventos.retomar(applicationContext)
+        telaVisivel = false; telaEnvios?.pausar(); telaRecebimentos?.ativar(false); if (::avisos.isInitialized) avisos.pausar(); if (::overlay.isInitialized) pararAviso(); super.onPause()
+    }
+    /** Toque na notificação do Flash com o WCA já aberto: a tela já está pronta. */
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent?.getIntExtra(EXTRA_FLASH, 0) == 1) {
+            intent.removeExtra(EXTRA_FLASH)
+            com.wca.independente.flash.FlashEventos.exibirGuardado(applicationContext)
+        }
+    }
+
     /** Volta do segundo plano: as abas passam o dominó de novo, da direita para a esquerda. */
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("recebimentos_abertos", dialogoReceiver?.isShowing == true || restaurarRecebimentos)

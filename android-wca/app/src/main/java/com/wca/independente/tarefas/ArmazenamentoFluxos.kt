@@ -116,7 +116,9 @@ object ArmazenamentoFluxos {
                     val fg=g.optJSONArray("formatos") ?: JSONArray();require(fg.length()<=10)
                     val lista=(0 until fg.length()).map { n -> require(fg.opt(n) is String); fg.getString(n) }
                     require(!g.has("comparacao") || g.opt("comparacao") is String);require(!g.has("texto") || g.opt("texto") is String)
-                    MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista)
+                    // Cartao do carrossel: 0 (qualquer) ate 10, so' no gatilho CARROSSEL.
+                    val cartao=g.opt("cartao");require(cartao==null || cartao is Int && cartao in 0..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "Cartão do carrossel inválido." }
+                    MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0))
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }
@@ -259,6 +261,18 @@ object ArmazenamentoFluxos {
                         require(invalidoLida == null) { "Contato ou grupo inválido: " + (invalidoLida ?: "").take(60) }
                         if (conteudo.isNotBlank()) require(conteudo.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Informe um identificador de mensagem válido." }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.FLASH) {
+                        // Flash de teste: nao envia nada. `conteudo` guarda os segundos
+                        // (vazio = padrao) e a aparencia vai em `alvos` como
+                        // "cor=#RRGGBB"/"texto=#RRGGBB". Os limites sao os do motor.
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "O Flash não usa envio de mensagem." }
+                        if (conteudo.isNotBlank())
+                            require(conteudo.matches(Regex("[0-9]{1,3}")) && conteudo.toInt() in 1..300) { "O Flash fica de 1 a 300 segundos." }
+                        val alvos = alvosDoAvatar(paraValidar)
+                        require(alvos.size <= 3) { "Aparência do Flash com campos demais." }
+                        val invalido = alvos.firstOrNull { !it.matches(Regex("(cor|texto|fundo)=#[0-9A-Fa-f]{6}")) }
+                        require(invalido == null) { "Aparência do Flash inválida: " + (invalido ?: "").take(40) }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, emptyList(), null, "", null, 0, null, null, alvos))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.FIXAR_CONVERSA || tipoAcao == MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA) {
                         // 047/048: agem nos contatos/grupos escolhidos (alvos), sem
                         // enviar nada. `conteudo` guarda o valor: 1/0 para fixar e a
