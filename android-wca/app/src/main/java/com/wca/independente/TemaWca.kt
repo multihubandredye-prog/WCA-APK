@@ -33,7 +33,18 @@ object TemaWca {
         // Musgo: fundo verde-mar quase preto, cartoes grafite esverdeados e acento
         // verde-menta (os tons do painel de projetos do print). O texto do acento
         // fica escuro porque o verde e' claro.
-        Paleta("musgo","Musgo",cor("#061313"),cor("#101c19"),cor("#16241f"),cor("#e6f2ec"),cor("#9fb9ae"),cor("#1e3a30"),cor("#9fe5c2"),cor("#06251a"))
+        Paleta("musgo","Musgo",cor("#061313"),cor("#101c19"),cor("#16241f"),cor("#e6f2ec"),cor("#9fb9ae"),cor("#1e3a30"),cor("#9fe5c2"),cor("#06251a")),
+        // Pedido de 16/09: paletas que conversam com o publico feminino. Quatro
+        // delas vieram do catalogo de previa (temas-femininos.html); os valores
+        // sao os MESMOS aprovados ali -- a previa e o app nao podem divergir.
+        // Rose: rosa quente sobre fundo vinho-tinta; acento claro pede texto escuro.
+        Paleta("rose","Rosé",cor("#1b0f14"),cor("#2a1720"),cor("#361d29"),cor("#ffe9ef"),cor("#d9aebd"),cor("#5e3244"),cor("#ff7aa2"),cor("#2a0713")),
+        // Orquidea: lilas vivo sobre ameixa profunda.
+        Paleta("orquidea","Orquídea",cor("#170d1c"),cor("#221228"),cor("#2d1836"),cor("#f8e9ff"),cor("#c9a6d6"),cor("#4d2a5c"),cor("#d97bff"),cor("#24022f")),
+        // Pessego: tema CLARO (claro=true) -- o texto por cima do acento e' branco.
+        Paleta("pessego","Pêssego",cor("#fff6f0"),cor("#ffffff"),cor("#ffeadf"),cor("#40241a"),cor("#7f5644"),cor("#f7d3c0"),cor("#c04a25"),cor("#ffffff"),true),
+        // Noite de gala: preto neutro com dourado de joia.
+        Paleta("gala","Noite de gala",cor("#0b0a0d"),cor("#141319"),cor("#1c1b22"),cor("#f5f1e6"),cor("#a9a294"),cor("#35323d"),cor("#e6c069"),cor("#241b06"))
     )
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }

@@ -24,3 +24,49 @@ class MusgoTest(unittest.TestCase):
   # O remapeamento preserva vermelho/laranja: o verde do acento nao cai nessa faixa.
   t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text()
   self.assertIn('if (sat>.45f && (h<25f || h>340f) && v>.45f) return original',t)
+class TemasFemininosTest(unittest.TestCase):
+ """Os quatro temas pedidos em 16/09: Rose, Orquidea, Pessego e Noite de gala.
+
+ As cores sao as mesmas do catalogo de previa (temas-femininos.html). Se alguem
+ mexer numa ponta, o teste avisa: a tela de escolha nao pode mostrar uma cor e o
+ app usar outra.
+ """
+ ESPERADO = {
+  'rose': ('Rosé', '#1b0f14', '#2a1720', '#361d29', '#ffe9ef', '#d9aebd', '#5e3244', '#ff7aa2', '#2a0713', False),
+  'orquidea': ('Orquídea', '#170d1c', '#221228', '#2d1836', '#f8e9ff', '#c9a6d6', '#4d2a5c', '#d97bff', '#24022f', False),
+  'pessego': ('Pêssego', '#fff6f0', '#ffffff', '#ffeadf', '#40241a', '#7f5644', '#f7d3c0', '#c04a25', '#ffffff', True),
+  'gala': ('Noite de gala', '#0b0a0d', '#141319', '#1c1b22', '#f5f1e6', '#a9a294', '#35323d', '#e6c069', '#241b06', False),
+ }
+
+ def test_paletas_no_app(self):
+  t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text()
+  for ident, (nome, bg, sup, interno, texto, secundario, borda, acento, textoAcento, claro) in self.ESPERADO.items():
+   linha=('Paleta("%s","%s",cor("%s"),cor("%s"),cor("%s"),cor("%s"),cor("%s"),cor("%s"),cor("%s"),cor("%s")%s)'
+          % (ident, nome, bg, sup, interno, texto, secundario, borda, acento, textoAcento, ',true' if claro else ''))
+   self.assertIn(linha, t, ident)
+
+ def test_contraste_legivel(self):
+  # Texto sobre o fundo e texto do botao sobre o acento precisam passar em 4.5:1.
+  def lum(h):
+   ch=[int(h[i:i+2],16)/255 for i in (1,3,5)]
+   ch=[c/12.92 if c<=0.03928 else ((c+0.055)/1.055)**2.4 for c in ch]
+   return .2126*ch[0]+.7152*ch[1]+.0722*ch[2]
+  def razao(a,b):
+   la,lb=lum(a),lum(b);return (max(la,lb)+.05)/(min(la,lb)+.05)
+  for ident, (nome, bg, sup, interno, texto, secundario, borda, acento, textoAcento, claro) in self.ESPERADO.items():
+   self.assertGreaterEqual(razao(texto,bg),4.5,ident)
+   self.assertGreaterEqual(razao(textoAcento,acento),4.5,ident)
+
+ def test_nomes_traduzidos(self):
+  for lang in ('pt','en','fr','it','ru'):
+   d=json.loads((BASE/'assets/idiomas'/f'{lang}.json').read_text(encoding='utf-8'))
+   for nome in ('Rosé','Orquídea','Pêssego','Noite de gala'):
+    self.assertTrue(d.get(nome), f'{lang}: {nome}')
+
+ def test_tema_claro_marcado(self):
+  # Só o Pessego e' claro: os outros tres tem fundo escuro.
+  t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text()
+  self.assertIn('cor("#c04a25"),cor("#ffffff"),true)',t)
+
+if __name__ == "__main__":
+ unittest.main()

@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ Quatro temas novos em Configurações > Tema: Rosé (rosa quente sobre fundo vinho-tinta), Orquídea (lilás vivo sobre ameixa), Pêssego (o único claro do grupo, pêssego com texto marrom) e Noite de gala (preto neutro com dourado). São 14 no total, e valem também para as telas em HTML — editor de perfis, aba ENVIOS e Configurações da API.
+
+[16/09/2026]
 ➪ Envio agendado para vários grupos voltou a alcançar todos: o perfil que enviava só para 2 ou 3 dos 19 grupos escolhidos agora percorre a lista inteira. A ordem também mudou para a que você pediu — cada grupo recebe TODAS as mídias e mensagens da etapa, na ordem da tela, antes de o próximo começar (antes era tarefa por tarefa: a primeira imagem ia para todos, depois a segunda).
 ➪ Um erro num grupo não para mais o envio: aquele destino entra no diagnóstico com o motivo, a reserva dele é liberada e os grupos seguintes continuam. Antes, a primeira falha abortava a ocorrência inteira e a marcava como bloqueada.
 ➪ Se o Android fechar o aplicativo no meio de um envio agendado, ele retoma de onde parou: o que já saiu não é repetido e o grupo interrompido continua do ponto exato. O progresso fica gravado no banco (a atualização do app preserva os dados).
