@@ -146,13 +146,13 @@ PATCHES = [
     (
         "destino da localizacao na aba",
         "else vincular(a,'destino',select(box,tr('Enviar localização para')",
-        "else if(window.abaAvulsa){box.append(el('p',tr('A localização vai para os destinatários da lista \"Quem vai receber\", no topo da tela.'),'muted'));t.destino='CONVERSA_DO_EVENTO';t.destinatarios=[]}"
+        "else if(window.abaAvulsa){box.append(el('p',tr('A localização vai para os destinatários da lista \"Quem vai receber\", no topo da tela.'),'muted'))}"
         "else vincular(a,'destino',select(box,tr('Enviar localização para')",
     ),
     (
         "destino das tarefas na aba",
         "}else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para'",
-        "}else if(window.abaAvulsa){box.append(el('p',tr('Os destinatários são os da lista \"Quem vai receber\", no topo da tela.'),'muted'));t.destino='CONVERSA_DO_EVENTO';t.destinatarios=[]}"
+        "}else if(window.abaAvulsa){box.append(el('p',tr('Os destinatários são os da lista \"Quem vai receber\", no topo da tela.'),'muted'))}"
         "else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para'",
     ),
     (

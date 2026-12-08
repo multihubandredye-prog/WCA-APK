@@ -1,3 +1,8 @@
+[08/12/2026]
+➪ Na tarefa de envio, os contatos e os grupos agora aparecem na MESMA lista: cada linha mostra CONTATO ou GRUPO, e dá para marcar os dois juntos (por exemplo, uma imagem para três grupos e dois contatos). Ao salvar, a escolha vira duas tarefas iguais — uma para os contatos e outra para os grupos — e a tela avisa quantos de cada antes de salvar.
+➪ Acabou a escolha duplicada: o seletor dentro da tarefa já abre com quem está no topo da tela e, ao concluir, atualiza essa lista. Antes, o seletor marcava tudo de novo do zero e o painel dizia "0 destinatário(s) selecionado(s)".
+➪ O seletor de contatos e grupos ganhou o rodapé CANCELAR / CONCLUIR (com o número de escolhidos) dentro da própria janela: antes a única saída era o botão voltar do aparelho.
+➪ A lista do seletor ficou mais alta (58% da tela em vez de 46%) e o painel da tarefa mostra "2 contato(s) + 3 grupo(s)" quando a escolha é mista.
 [17/09/2026]
 ➪ No seletor "Adicionar tarefa" os cartões voltaram a duas colunas: com três, o texto da descrição quebrava no meio das palavras. A lista agora rola dentro da janela, com barra própria fora dos cartões — a barra cinza não encosta mais nas tarefas da direita.
 ➪ O fim da lista não aparece mais cortado atrás do CANCELAR: o rodapé tem um degradê que mostra que há mais opções abaixo.
