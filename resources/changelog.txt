@@ -1,3 +1,10 @@
+[16/09/2026]
+➪ Tarefa "Menção fantasma": envia a mensagem normal e notifica todos do grupo (@everyone) ou os números que você escolher, sem o "@número" aparecer no texto.
+➪ Tarefa "Carrossel de imagens": de 2 a 10 imagens em cartões lado a lado, com título por cartão e um botão único. As imagens da galeria do app sobem junto com o envio.
+➪ Cartão Pix com nome do titular e tipo da chave (CPF, CNPJ, e-mail, telefone, chave aleatória): aparecem no texto do cartão para quem recebe conferir antes de pagar; a chave copiada continua sendo só a chave.
+➪ As três tarefas aparecem no editor de perfis e na aba ENVIOS, com os campos no lugar certo e os mesmos limites da API.
+➪ Guia de Ajuda ganhou as seções "Menção fantasma" e "Carrossel de imagens" e explicou titular e tipo da chave no cartão Pix — nos cinco idiomas.
+
 [08/12/2026]
 ➪ Tradução completa do aplicativo: toda frase que aparece na tela passa a ser procurada no catálogo do idioma antes de ser exibida, inclusive as criadas depois (cartões, avisos, mensagens de erro e notificações).
 ➪ Rede de segurança global: qualquer texto novo em TextView, Button ou dica de campo é traduzido ao entrar na tela, sem depender de o desenvolvedor lembrar de traduzir cada chamada.

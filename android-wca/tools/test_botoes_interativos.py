@@ -256,11 +256,16 @@ class LeituraNoAndroid(unittest.TestCase):
     def test_tarefa_avulsa(self):
         execucao = ler(TAREFAS / "ExecucaoTarefas.java")
         self.assertIn("LISTA_INTERATIVA,", execucao)
-        self.assertIn("PIX_CARD }", execucao)
+        # O enum cresceu com as tarefas da referencia: Pix, mencao fantasma e carrossel.
+        self.assertIn("PIX_CARD,", execucao)
+        self.assertIn("MENCAO_FANTASMA,", execucao)
+        self.assertIn("CARROSSEL }", execucao)
         self.assertIn("case BOTOES_INTERATIVOS: {", execucao)
         avulso = ler(TAREFAS / "ExecutorAvulso.kt")
         self.assertIn("ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS", avulso)
-        self.assertIn("acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes)", avulso)
+        # O cabecalho continua indo junto; depois dele vem os campos das tarefas novas.
+        self.assertIn("acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes,", avulso)
+        self.assertIn("acao.carrosselTitulos)", avulso)
         self.assertIn('texto("imagemBotoes",500)', avulso)
 
     def test_leitor_do_rascunho(self):

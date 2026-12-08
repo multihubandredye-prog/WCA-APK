@@ -64,6 +64,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS
             ExecucaoTarefas.Tipo.LISTA_INTERATIVA -> MotorFluxo.TipoAcao.LISTA_INTERATIVA
             ExecucaoTarefas.Tipo.PIX_CARD -> MotorFluxo.TipoAcao.PIX_CARD
+            ExecucaoTarefas.Tipo.MENCAO_FANTASMA -> MotorFluxo.TipoAcao.MENCAO_FANTASMA
+            ExecucaoTarefas.Tipo.CARROSSEL -> MotorFluxo.TipoAcao.CARROSSEL
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
@@ -80,11 +82,13 @@ object ExecutorAvulso {
         // Botoes interativos: o corpo e' o proprio conteudo; titulo, rodape e imagem
         // de cabecalho vao em campos proprios (a lista de destinatarios fica livre).
         if (acao.tipo==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS || acao.tipo==ExecucaoTarefas.Tipo.LISTA_INTERATIVA
-            || acao.tipo==ExecucaoTarefas.Tipo.PIX_CARD) {
+            || acao.tipo==ExecucaoTarefas.Tipo.PIX_CARD || acao.tipo==ExecucaoTarefas.Tipo.MENCAO_FANTASMA
+            || acao.tipo==ExecucaoTarefas.Tipo.CARROSSEL) {
             val tarefaTexto=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo,
                 acao.encaminhada, acao.duracaoSegundos, 0)
             return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, "", null, acao.encerramentoMinutos, loc,
-                null, emptyList(), acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes)
+                null, emptyList(), acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes,
+                acao.pixTitular, acao.pixTipoChave, acao.mencoes, acao.carrosselImagens, acao.carrosselBotao, acao.carrosselTitulos)
         }
         // O MotorFluxo so aceita tarefaTexto em TEXTO e em midia. LINK e LOCALIZACAO
         // vao sem ela: localizacao nem tem mensagem (e o texto sairia como "tarefa de
@@ -127,6 +131,15 @@ object ExecutorAvulso {
             })
     }
 
+    /** Lista de textos do rascunho, com teto de itens e de tamanho por item. */
+    private fun lerLista(json: JSONObject, chave: String, maxItem: Int, maxItens: Int): List<String> {
+        val arr = json.optJSONArray(chave) ?: return emptyList()
+        require(arr.length() <= maxItens) { "Itens demais: $chave" }
+        return (0 until arr.length()).map { n ->
+            val v = arr.optString(n, ""); require(v.length <= maxItem) { "Campo longo: $chave" }; v
+        }
+    }
+
     /** Lê o rascunho enviado pelo editor avulso. */
     fun lerAcao(json: JSONObject): ExecucaoTarefas.Acao {
         fun inteiro(chave: String): Int { val v=json.opt(chave); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $chave" }; return v }
@@ -155,7 +168,11 @@ object ExecutorAvulso {
             inteiro("duracao"), inteiro("digitando"), inteiro("encerramentoMinutos"),
             localizacao.optBoolean("atual",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
             texto("statusId",200), midias, legendas, alvos, texto("imagemBotoes",500),
-            texto("tituloBotoes",60), texto("rodapeBotoes",60))
+            texto("tituloBotoes",60), texto("rodapeBotoes",60),
+            // Tarefas novas: nome/tipo da chave no cartao Pix, mencoes (telefones ou
+            // "@everyone") e os caminhos do carrossel com o rotulo do botao.
+            texto("pixTitular",60), texto("pixTipoChave",40), lerLista(json,"mencoes",200,20),
+            texto("carrosselImagens",4000), texto("carrosselBotao",20), lerLista(json,"carrosselTitulos",60,10))
     }
 
     /**
@@ -300,6 +317,14 @@ object ExecutorAvulso {
             MotorFluxo.Acao(motor.tipo, motor.conteudo, motor.opcoes, motor.tarefaTexto,
                 motor.respostaId, motor.imagem, 0, MotorFluxo.TarefaLocalizacao.fixa(lat,lon))
         } else motor
+        // Carrossel da galeria sobe em multipart; os demais tipos continuam no JSON.
+        if (efetivo.tipo==MotorFluxo.TipoAcao.CARROSSEL) {
+            aoMudar("enviando")
+            val (mensagem, id) = DespachanteFluxos.enviarCarrossel(c, dispositivo, chat, efetivo)
+            if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+            check(mensagem.isNotBlank()) { "A API não confirmou o envio." }
+            return id
+        }
         val (rota, corpo) = DespachanteFluxos.montar(c, chat, efetivo)
         aoMudar("enviando")
         val resposta = ApiLocal.requisicao(c, "POST", rota, dispositivo, corpo.toString())

@@ -463,8 +463,57 @@ object ArmazenamentoFluxos {
                             require(midiaBotoes.isNotEmpty()) { "O cartão Pix precisa de uma imagem." }
                             require(lista.isEmpty()) { "O cartão Pix não usa linhas." }
                         }
+                        // Cartao Pix: nome do titular e tipo da chave (CPF, e-mail...) sao
+                        // de apresentacao e vao no corpo do cartao.
+                        val pixTitular = texto(a, "pixTitular", 60, false)
+                        val pixTipoChave = texto(a, "pixTipoChave", 40, false)
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
-                            null, 0, null, null, emptyList(), midiaBotoes, tituloBotoes, rodapeBotoes))
+                            null, 0, null, null, emptyList(), midiaBotoes, tituloBotoes, rodapeBotoes,
+                            pixTitular, pixTipoChave, emptyList(), "", "", emptyList()))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.CARROSSEL) {
+                        // Carrossel (POST /send/carousel): corpo em `conteudo`, caminhos em
+                        // `carrosselImagens` (2 a 10, PNG/JPEG) e um titulo opcional por cartao.
+                        require(conteudo.isNotBlank() && conteudo.length <= 1024) { "Escreva o texto do carrossel." }
+                        val caminhos = texto(a, "carrosselImagens", 4000, false)
+                            .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        require(caminhos.size in 2..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "O carrossel precisa de 2 a 10 imagens." }
+                        // Tres origens: token da galeria, caminho absoluto do celular ou
+                        // URL. O envio da galeria sobe os arquivos em multipart.
+                        val daGaleria = caminhos.count { it.matches(token) }
+                        require(daGaleria == 0 || daGaleria == caminhos.size) { "Escolha todas as imagens da galeria ou todas por caminho/URL." }
+                        for (caminho in caminhos) {
+                            if (caminho.matches(token)) {
+                                require(File(midias(c), caminho).isFile) { "Imagem do carrossel não encontrada na galeria." }
+                                continue
+                            }
+                            val baixo = caminho.lowercase(java.util.Locale.ROOT)
+                            val ok = caminho.matches(Regex("(?i)^https?://\\S{3,}$")) ||
+                                (caminho.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg")))
+                            require(ok) { "As imagens do carrossel precisam ser PNG ou JPEG da galeria, um caminho do celular ou uma URL." }
+                        }
+                        val titulos = if (a.has("carrosselTitulos")) {
+                            val arr = a.getJSONArray("carrosselTitulos")
+                            (0 until arr.length()).map { arr.getString(it) }
+                        } else emptyList()
+                        require(titulos.isEmpty() || titulos.size == caminhos.size) { "Um título para cada imagem do carrossel." }
+                        require(titulos.all { it.length <= 60 }) { "Título do cartão longo demais." }
+                        val botao = texto(a, "carrosselBotao", 20, false)
+                        require(lista.isEmpty()) { "O carrossel não usa linhas." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
+                            null, 0, null, null, emptyList(), emptyList(), caminhos.joinToString(","), botao, titulos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.MENCAO_FANTASMA) {
+                        // Mencao fantasma (POST /send/message com "mentions"): a mensagem e'
+                        // `conteudo` e as pessoas vao no array; "@everyone" marca o grupo todo.
+                        require(conteudo.isNotBlank() && conteudo.length <= 4096) { "Escreva a mensagem da menção." }
+                        val arr = if (a.has("mencoes")) a.getJSONArray("mencoes") else org.json.JSONArray()
+                        val mencoes = (0 until arr.length()).map { arr.getString(it).trim() }
+                        require(mencoes.isNotEmpty()) { "Escolha quem será mencionado (ou @everyone)." }
+                        for (m in mencoes) {
+                            require(m == "@everyone" || m.replace(Regex("\\D"), "").matches(Regex("[0-9]{5,20}"))) { "Menção precisa do número completo (DDI + DDD + número)." }
+                        }
+                        require(lista.isEmpty()) { "A menção não usa linhas." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
+                            null, 0, null, null, emptyList(), mencoes, "", "", emptyList()))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.LINK) {
                         // Link: endereco valido em `conteudo`; titulo e descricao do
                         // preview em opcoes[0] e opcoes[1] (podem ficar vazios).

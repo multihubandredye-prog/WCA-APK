@@ -31,7 +31,11 @@ public final class MotorFluxo {
                            /** Lista interativa (POST /send/list): secoes com linhas. */
                            LISTA_INTERATIVA,
                            /** Cartao Pix (POST /send/pix-card): imagem, chave e botao de copiar. */
-                           PIX_CARD }
+                           PIX_CARD,
+                           /** Mencao fantasma (POST /send/message com "mentions"). */
+                           MENCAO_FANTASMA,
+                           /** Carrossel de imagens (POST /send/carousel): 2 a 10 imagens. */
+                           CARROSSEL }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -89,6 +93,25 @@ public final class MotorFluxo {
          * A imagem aceita token de 32 hex da galeria ou uma URL http(s).
          */
         public final String imagemBotoes, tituloBotoes, rodapeBotoes;
+        /**
+         * Cartao Pix: nome do titular e tipo da chave (CPF, CNPJ, e-mail...).
+         *
+         * Sao textos de apresentacao: a API recebe a chave no botao de copiar e o
+         * corpo da mensagem, que aqui e' montado como "Nome - CPF".
+         */
+        public final String pixTitular, pixTipoChave;
+        /**
+         * Mencao fantasma: telefones/JIDs que recebem a notificacao sem aparecer no
+         * texto. "@everyone" marca todos os participantes do grupo.
+         */
+        public final java.util.List<String> mencoes;
+        /**
+         * Carrossel: caminhos das imagens separados por virgula (mesmo formato da
+         * API), o rotulo do botao de cada cartao e os titulos opcionais.
+         */
+        public final String carrosselImagens, carrosselBotao;
+        public final java.util.List<String> carrosselTitulos;
+
         /** Botao de resposta: id que volta no clique (vazio usa o titulo). */
         public String idDoBotao(int indice) {
             if (indice<0 || indice>=opcoes.size()) return "";
@@ -173,9 +196,42 @@ public final class MotorFluxo {
         public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes) {
             this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,tarefaLocalizacao,idStatus,alvos,midiaBotoes,"","");
         }
+        /**
+         * Atalho para carrossel e mencao fantasma, que tem campos proprios:
+         * [mencoes] para a mencao e [imagens/botao/titulos] para o carrossel.
+         */
+        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, List<String> mencoes, String imagens, String botao, List<String> titulos) {
+            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, "", "", "", "", "", mencoes, imagens, botao, titulos);
+        }
+
         /** Completo + cabecalho dos botoes interativos (imagem, titulo e rodape). */
         public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes) {
+            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, midiaBotoes, tituloBotoes, rodapeBotoes, "", "", java.util.List.of(), "", "", java.util.List.of());
+        }
+
+        /** Completo + cartao Pix (titular/tipo da chave), mencao fantasma e carrossel. */
+        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes, String pixTitular, String pixTipoChave, List<String> mencoes, String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos) {
+            // tipo/conteudo primeiro: os campos novos abaixo usam `tipo` para decidir
+            // se aceitam o valor (Pix guarda titular; carrossel guarda os caminhos).
+            this.tipo = Objects.requireNonNull(tipo);
+            this.conteudo = Objects.requireNonNull(conteudo);
             this.alvos=alvos==null?List.of():List.copyOf(alvos);
+            // Mencao fantasma: telefones/JIDs no formato internacional ou "@everyone".
+            this.mencoes=mencoes==null?List.of():List.copyOf(mencoes);
+            for (String m : this.mencoes) {
+                if (m==null || m.trim().isEmpty() || m.length()>200) throw new IllegalArgumentException("Menção vazia");
+                if (!m.equals("@everyone") && !m.replaceAll("\\D","").matches("[0-9]{5,20}"))
+                    throw new IllegalArgumentException("Menção precisa do número completo (DDI + DDD + número)");
+            }
+            // Cartao Pix: titular e tipo da chave so' aparecem no cartao.
+            this.pixTitular = tipo==TipoAcao.PIX_CARD && pixTitular!=null ? pixTitular.trim() : "";
+            this.pixTipoChave = tipo==TipoAcao.PIX_CARD && pixTipoChave!=null ? pixTipoChave.trim() : "";
+            if (this.pixTitular.length()>60 || this.pixTipoChave.length()>40) throw new IllegalArgumentException("Titular ou tipo da chave longo demais");
+            // Carrossel: caminhos separados por virgula (o mesmo formato de /send/carousel).
+            this.carrosselImagens = tipo==TipoAcao.CARROSSEL && carrosselImagens!=null ? carrosselImagens.trim() : "";
+            this.carrosselBotao = tipo==TipoAcao.CARROSSEL && carrosselBotao!=null ? carrosselBotao.trim() : "";
+            this.carrosselTitulos = tipo==TipoAcao.CARROSSEL && carrosselTitulos!=null ? List.copyOf(carrosselTitulos) : List.of();
+            if (this.carrosselBotao.length()>20) throw new IllegalArgumentException("O botão do carrossel vai até 20 caracteres");
             this.tarefaLocalizacao=tarefaLocalizacao;
             if (tipo==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
             if (tipo!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
@@ -201,10 +257,8 @@ public final class MotorFluxo {
                 throw new IllegalArgumentException("Citação inválida");
             }
             this.tarefaTexto=tarefaTexto;
-            if (tarefaTexto!=null && (!((tipo==TipoAcao.TEXTO) || (tipo==TipoAcao.IMAGEM && imagem!=null) || (tipo==TipoAcao.VIDEO && imagem!=null) || (tipo==TipoAcao.AUDIO && imagem!=null) || (tipo==TipoAcao.DOCUMENTO && imagem!=null) || tipo==TipoAcao.APAGAR || tipo==TipoAcao.STATUS_TEXTO || (tipo==TipoAcao.STATUS_IMAGEM && imagem!=null) || (tipo==TipoAcao.STATUS_VIDEO && imagem!=null) || tipo==TipoAcao.RESPONDER_STATUS || tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD) || !tarefaTexto.mensagem.equals(tipo==TipoAcao.APAGAR || tipo==TipoAcao.PIX_CARD ? tarefaTexto.mensagem : conteudo))) throw new IllegalArgumentException("Tarefa de texto inválida");
+            if (tarefaTexto!=null && (!((tipo==TipoAcao.TEXTO) || (tipo==TipoAcao.IMAGEM && imagem!=null) || (tipo==TipoAcao.VIDEO && imagem!=null) || (tipo==TipoAcao.AUDIO && imagem!=null) || (tipo==TipoAcao.DOCUMENTO && imagem!=null) || tipo==TipoAcao.APAGAR || tipo==TipoAcao.STATUS_TEXTO || (tipo==TipoAcao.STATUS_IMAGEM && imagem!=null) || (tipo==TipoAcao.STATUS_VIDEO && imagem!=null) || tipo==TipoAcao.RESPONDER_STATUS || tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD || tipo==TipoAcao.MENCAO_FANTASMA || tipo==TipoAcao.CARROSSEL) || !tarefaTexto.mensagem.equals(tipo==TipoAcao.APAGAR || tipo==TipoAcao.PIX_CARD ? tarefaTexto.mensagem : conteudo))) throw new IllegalArgumentException("Tarefa de texto inválida");
             if (tarefaTexto!=null && tipo==TipoAcao.APAGAR && tarefaTexto.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
-            this.tipo = Objects.requireNonNull(tipo);
-            this.conteudo = Objects.requireNonNull(conteudo);
             // "Apagar mensagem" usa tarefaTexto; "apagar status" usa idStatus, que nunca cita nem
             // tem destinatarios. Cada tipo so aceita o seu proprio campo.
             boolean status=tipo==TipoAcao.APAGAR_STATUS || tipo==TipoAcao.APAGAR_STATUS_ID;
@@ -383,6 +437,45 @@ public final class MotorFluxo {
                 if (imagemBotoes.isEmpty())
                     throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
                 if (!opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+            } else if (tipo == TipoAcao.MENCAO_FANTASMA) {
+                // Mencao fantasma: a mensagem e' o `conteudo` e os alvos vao em
+                // `mentions`. Sem lista, "@everyone" marca todos do grupo.
+                if (conteudo.trim().isEmpty() || conteudo.length() > 4096)
+                    throw new IllegalArgumentException("Escreva a mensagem da menção");
+                if (mencoes.isEmpty()) throw new IllegalArgumentException("Escolha quem será mencionado (ou @everyone)");
+                // Os alvos vao em `mentions`; nenhuma linha de menu.
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("A menção não usa linhas");
+            } else if (tipo == TipoAcao.CARROSSEL) {
+                // Carrossel: `conteudo` e' o corpo do cartao e carrosselImagens tem os
+                // caminhos separados por virgula (2 a 10, como a API exige).
+                if (conteudo.trim().isEmpty() || conteudo.length() > 1024)
+                    throw new IllegalArgumentException("Escreva o texto do carrossel");
+                java.util.List<String> caminhos = new java.util.ArrayList<>();
+                for (String c : carrosselImagens.split(",")) if (!c.trim().isEmpty()) caminhos.add(c.trim());
+                if (caminhos.size() < 2 || caminhos.size() > MAX_IMAGENS_CARROSSEL)
+                    throw new IllegalArgumentException("O carrossel precisa de 2 a 10 imagens");
+                // Tres origens: token da galeria do app (32 hex), caminho absoluto do
+                // celular que a API consegue abrir, ou URL. Nao misturar os tipos: o
+                // envio da galeria sobe TODAS em multipart.
+                int daGaleria = 0;
+                for (String c : caminhos) {
+                    if (c.matches("[a-f0-9]{32}")) { daGaleria++; continue; }
+                    boolean url = c.matches("(?i)^https?://\\S{3,}$");
+                    String baixo = c.toLowerCase(java.util.Locale.ROOT);
+                    boolean caminho = c.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg"));
+                    if (!url && !caminho)
+                        throw new IllegalArgumentException("As imagens do carrossel precisam ser PNG ou JPEG da galeria, um caminho do celular ou uma URL");
+                }
+                if (daGaleria > 0 && daGaleria != caminhos.size())
+                    throw new IllegalArgumentException("Escolha todas as imagens da galeria ou todas por caminho/URL");
+                if (!carrosselTitulos.isEmpty() && carrosselTitulos.size() != caminhos.size())
+                    throw new IllegalArgumentException("Um título para cada imagem do carrossel");
+                // Sem título, a API usa o nome do arquivo; o token da galeria nao tem nome.
+                if (daGaleria == caminhos.size() && carrosselTitulos.isEmpty())
+                    throw new IllegalArgumentException("Informe o título de cada imagem do carrossel");
+                for (String t : carrosselTitulos) if (t!=null && t.length()>60) throw new IllegalArgumentException("Título do cartão longo demais");
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa linhas");
+                if (!imagemBotoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa imagem de cabeçalho");
             } else if (tipo == TipoAcao.GRUPO_SAIR) {
                 // Pode haver varios grupos numa tarefa; o conteudo nao guarda nada.
                 if (!conteudo.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");
@@ -636,6 +729,8 @@ public final class MotorFluxo {
     public static final int MAX_ADMINS_GRUPO = 50;
     /** Botoes por mensagem interativa: o mesmo limite do WhatsApp e da API. */
     public static final int MAX_BOTOES = 3;
+    /** Imagens por carrossel: o mesmo intervalo de /send/carousel (2 a 10). */
+    public static final int MAX_IMAGENS_CARROSSEL = 10;
     /** Titulo de botao: a API corta em 20 caracteres, entao a tela recusa antes. */
     public static final int MAX_TITULO_BOTAO = 20;
     /** Linha de lista: titulo (24) e descricao (72) tem o mesmo limite da API. */

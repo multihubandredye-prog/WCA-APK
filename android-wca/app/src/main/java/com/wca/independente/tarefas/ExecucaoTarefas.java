@@ -34,7 +34,11 @@ public final class ExecucaoTarefas {
         /** Lista interativa (POST /send/list): secoes com linhas. */
         LISTA_INTERATIVA,
         /** Cartao Pix (POST /send/pix-card): imagem + botao de copiar a chave. */
-        PIX_CARD }
+        PIX_CARD,
+        /** Mencao fantasma (POST /send/message com "mentions"). */
+        MENCAO_FANTASMA,
+        /** Carrossel de imagens (POST /send/carousel): de 2 a 10 imagens. */
+        CARROSSEL }
 
     /** Linha da lista interativa: os mesmos limites da API em /send/list. */
     public static final int MAX_TITULO_LINHA = 24;
@@ -114,6 +118,20 @@ public final class ExecucaoTarefas {
                     int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
                     List<String> midias, List<String> legendas, List<String> alvos,
                     String imagemBotoes, String tituloBotoes, String rodapeBotoes) {
+            this(tipo, conteudo, opcoes, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
+                 digitandoSegundos, encerramentoMinutos, localizacaoAtual, latitude, longitude, statusId,
+                 midias, legendas, alvos, imagemBotoes, tituloBotoes, rodapeBotoes,
+                 "", "", List.of(), "", "", List.of());
+        }
+
+        /** Completo + campos das tarefas novas (Pix, mencao fantasma e carrossel). */
+        public Acao(Tipo tipo, String conteudo, List<String> opcoes, String legenda, boolean visualizacaoUnica,
+                    boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
+                    int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
+                    List<String> midias, List<String> legendas, List<String> alvos,
+                    String imagemBotoes, String tituloBotoes, String rodapeBotoes,
+                    String pixTitular, String pixTipoChave, List<String> mencoes,
+                    String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos) {
             this.tipo = Objects.requireNonNull(tipo);
             this.conteudo = conteudo == null ? "" : conteudo;
             this.opcoes = Collections.unmodifiableList(new ArrayList<>(opcoes == null ? List.of() : opcoes));
@@ -130,7 +148,8 @@ public final class ExecucaoTarefas {
             this.midias = Collections.unmodifiableList(new ArrayList<>(midias == null ? List.of() : midias));
             this.legendas = Collections.unmodifiableList(new ArrayList<>(legendas == null ? List.of() : legendas));
             // Cabecalho da mensagem interativa: botoes, lista e cartao Pix compartilham
-            // os mesmos campos (titulo, rodape e imagem de cabecalho).
+            // os mesmos campos (titulo, rodape e imagem de cabecalho). O carrossel tem
+            // imagens proprias e por isso NAO entra aqui.
             boolean botoes = tipo == Tipo.BOTOES_INTERATIVOS || tipo == Tipo.LISTA_INTERATIVA || tipo == Tipo.PIX_CARD;
             this.imagemBotoes = botoes && imagemBotoes != null ? imagemBotoes.trim() : "";
             this.tituloBotoes = botoes && tituloBotoes != null ? tituloBotoes.trim() : "";
@@ -143,8 +162,26 @@ public final class ExecucaoTarefas {
             if (this.midias.size() > 30) throw new IllegalArgumentException("Mídias demais");
             if (this.legendas.size() > this.midias.size()) throw new IllegalArgumentException("Legendas demais");
             for (String m : this.midias) if (m == null || !m.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Mídia inválida");
+            // Campos proprios das tarefas novas (ver os getters abaixo).
+            this.pixTitular = pixTitular == null ? "" : pixTitular.trim();
+            this.pixTipoChave = pixTipoChave == null ? "" : pixTipoChave.trim();
+            this.mencoes = Collections.unmodifiableList(new ArrayList<>(mencoes == null ? List.of() : mencoes));
+            this.carrosselImagens = tipo == Tipo.CARROSSEL && carrosselImagens != null ? carrosselImagens.trim() : "";
+            this.carrosselBotao = tipo == Tipo.CARROSSEL && carrosselBotao != null ? carrosselBotao.trim() : "";
+            this.carrosselTitulos = Collections.unmodifiableList(new ArrayList<>(carrosselTitulos == null ? List.of() : carrosselTitulos));
             validar();
         }
+
+        /**
+         * Cartao Pix: nome do titular e tipo da chave. Sao apresentacao (vao no corpo
+         * do cartao); a chave continua em `conteudo` e e' o que o botao copia.
+         */
+        public String pixTitular = "", pixTipoChave = "";
+        /** Mencao fantasma: telefones/JIDs mencionados sem aparecer no texto. */
+        public java.util.List<String> mencoes = java.util.List.of();
+        /** Carrossel: caminhos separados por virgula, rotulo do botao e titulos. */
+        public String carrosselImagens = "", carrosselBotao = "";
+        public java.util.List<String> carrosselTitulos = java.util.List.of();
 
         /** Tokens a enviar nesta tarefa: a lista da galeria ou, sem ela, o token unico. */
         public List<String> tokensMidia() {
@@ -398,7 +435,62 @@ public final class ExecucaoTarefas {
                     if (this.imagemBotoes.isEmpty())
                         throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
                     if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+                    // Nome do titular e tipo da chave sao opcionais e so' de apresentacao.
+                    if (this.pixTitular.length() > 60 || this.pixTipoChave.length() > 40)
+                        throw new IllegalArgumentException("Titular ou tipo da chave longo demais");
                     break;
+                case MENCAO_FANTASMA: {
+                    // POST /send/message: a mensagem e' `conteudo` e as pessoas vao em
+                    // `mentions`. "@everyone" marca todos os participantes do grupo.
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 4096)
+                        throw new IllegalArgumentException("Escreva a mensagem da menção");
+                    if (this.mencoes.isEmpty())
+                        throw new IllegalArgumentException("Escolha quem será mencionado (ou @everyone)");
+                    for (String m : this.mencoes) {
+                        if (m == null || m.trim().isEmpty() || m.length() > 200)
+                            throw new IllegalArgumentException("Menção vazia");
+                        if (!m.equals("@everyone") && !m.replaceAll("\\D", "").matches("[0-9]{5,20}"))
+                            throw new IllegalArgumentException("Menção precisa do número completo (DDI + DDD + número)");
+                    }
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("A menção não usa linhas");
+                    break;
+                }
+                case CARROSSEL: {
+                    // POST /send/carousel: 2 a 10 imagens PNG/JPEG em caminhos separados
+                    // por virgula; o rotulo do botao vale para todos os cartoes.
+                    if (this.conteudo.trim().isEmpty() || this.conteudo.length() > 1024)
+                        throw new IllegalArgumentException("Escreva o texto do carrossel");
+                    java.util.List<String> caminhos = new java.util.ArrayList<>();
+                    for (String c : this.carrosselImagens.split(",")) if (!c.trim().isEmpty()) caminhos.add(c.trim());
+                    if (caminhos.size() < 2 || caminhos.size() > MotorFluxo.MAX_IMAGENS_CARROSSEL)
+                        throw new IllegalArgumentException("O carrossel precisa de 2 a 10 imagens");
+                    // Tres origens: token da galeria do app (32 hex), caminho absoluto
+                    // do celular que a API consegue abrir, ou URL. Nao misturar token
+                    // com caminho: o envio da galeria sobe TODAS em multipart.
+                    int daGaleria = 0;
+                    for (String c : caminhos) {
+                        if (c.matches("[a-f0-9]{32}")) { daGaleria++; continue; }
+                        boolean url = c.matches("(?i)^https?://\\S{3,}$");
+                        String baixo = c.toLowerCase(java.util.Locale.ROOT);
+                        boolean caminho = c.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg"));
+                        if (!url && !caminho)
+                            throw new IllegalArgumentException("As imagens do carrossel precisam ser PNG ou JPEG da galeria, um caminho do celular ou uma URL");
+                    }
+                    if (daGaleria > 0 && daGaleria != caminhos.size())
+                        throw new IllegalArgumentException("Escolha todas as imagens da galeria ou todas por caminho/URL");
+                    if (daGaleria == caminhos.size() && this.carrosselTitulos.isEmpty())
+                        throw new IllegalArgumentException("Informe o título de cada imagem do carrossel");
+                    if (!this.carrosselTitulos.isEmpty() && this.carrosselTitulos.size() != caminhos.size())
+                        throw new IllegalArgumentException("Um título para cada imagem do carrossel");
+                    for (String t : this.carrosselTitulos)
+                        if (t != null && t.length() > 60) throw new IllegalArgumentException("Título do cartão longo demais");
+                    if (this.carrosselBotao.length() > 20)
+                        throw new IllegalArgumentException("O botão do carrossel vai até 20 caracteres");
+                    if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa linhas");
+                    if (!this.imagemBotoes.isEmpty())
+                        throw new IllegalArgumentException("O carrossel não usa imagem de cabeçalho");
+                    break;
+                }
                 default: throw new IllegalArgumentException("Tipo não suportado");
             }
             // Só estes tipos usam destinatários; os demais agem sobre algo já existente.

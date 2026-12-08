@@ -118,12 +118,44 @@ object DespachanteFluxos {
                 // `conteudo` e' a chave Pix; a mensagem que acompanha vem da
                 // tarefa de texto e cai em `body` (a API usa "Chave Pix" quando vazio).
                 body.put("pix_key",acao.conteudo)
+                // "Nome do titular - Tipo da chave" vai como texto do cartão; o corpo
+                // digitado pelo usuário tem prioridade quando existe.
+                val apresentacao = listOf(acao.pixTitular, acao.pixTipoChave).filter { it.isNotBlank() }.joinToString(" · ")
                 val mensagem=acao.tarefaTexto?.mensagem.orEmpty()
-                if(mensagem.isNotBlank() && mensagem!=acao.conteudo) body.put("body",mensagem)
+                val corpo = mensagem.ifBlank { apresentacao }
+                if(corpo.isNotBlank() && corpo!=acao.conteudo) body.put("body",corpo)
                 if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)
                 if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)
                 anexarImagemCabecalho(c,body,acao)
                 "/send/pix-card"
+            }
+            MotorFluxo.TipoAcao.MENCAO_FANTASMA -> {
+                // POST /send/message com "mentions": as pessoas são notificadas sem o
+                // "@número" aparecer no texto. "@everyone" é expandido pela API para
+                // todos os participantes do grupo.
+                body.put("message", acao.conteudo)
+                // A mencao fantasma exige ao menos um alvo; o formato de cada um ja' foi
+                // conferido no MotorFluxo (telefone com DDI ou "@everyone").
+                require(acao.mencoes.isNotEmpty()) { "Escolha quem será mencionado." }
+                body.put("mentions", JSONArray(acao.mencoes))
+                acao.tarefaTexto?.let { t -> if (t.encaminhada) body.put("is_forwarded", true) }
+                "/send/message"
+            }
+            MotorFluxo.TipoAcao.CARROSSEL -> {
+                // POST /send/carousel: corpo, caminhos das imagens e o rótulo do botão.
+                // Os títulos são opcionais e vão na ordem das imagens. Quando as imagens
+                // vem da galeria do app, o envio troca este JSON por multipart (ver
+                // enviarCarrossel): a API so' aceita arquivo que ela consegue abrir.
+                val caminhos = acao.carrosselImagens.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                require(caminhos.size in 2..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "O carrossel precisa de 2 a 10 imagens." }
+                body.put("body", acao.conteudo)
+                body.put("image_paths", caminhos.joinToString(","))
+                if (acao.carrosselBotao.isNotEmpty()) body.put("button_text", acao.carrosselBotao)
+                if (acao.carrosselTitulos.isNotEmpty()) {
+                    require(acao.carrosselTitulos.size == caminhos.size) { "Um título para cada imagem do carrossel." }
+                    body.put("card_titles", JSONArray(acao.carrosselTitulos))
+                }
+                "/send/carousel"
             }
             else -> error("Ação não suportada.")
         }
@@ -340,6 +372,36 @@ object DespachanteFluxos {
         MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA -> mensagemTemporaria(c, dispositivo, acao, aoMudar)
         else -> error("Esta tarefa não é uma consulta.")
     }
+    /**
+     * Carrossel com imagens da galeria do app: cada token vira um arquivo e tudo sobe
+     * de uma vez em multipart (campo `images`), que e' o formato que a API abre sem
+     * depender do caminho absoluto do celular. Com caminho absoluto ou URL, o JSON de
+     * montar() ja' basta.
+     */
+    internal fun enviarCarrossel(c: Context, dispositivo: String, chat: String, acao: MotorFluxo.Acao): Pair<String,String> {
+        val caminhos = acao.carrosselImagens.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        require(caminhos.size in 2..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "O carrossel precisa de 2 a 10 imagens." }
+        val daGaleria = caminhos.all { it.matches(Regex("[a-f0-9]{32}")) }
+        if (!daGaleria) {
+            val (rota, corpo) = montar(c, chat, acao)
+            val r = ApiLocal.requisicao(c, "POST", rota, dispositivo, corpo.toString())
+            check(r.optString("code") == "SUCCESS") { r.optString("message").ifBlank { "A API não confirmou o carrossel." } }
+            return r.optString("message").ifBlank { "Carrossel enviado." } to
+                (r.optJSONObject("results")?.optString("message_id").orEmpty())
+        }
+        val arquivos = caminhos.map { ArmazenamentoFluxos.arquivoMidia(c, it) }
+        val campos = linkedMapOf("phone" to chat, "body" to acao.conteudo)
+        if (acao.carrosselBotao.isNotBlank()) campos["button_text"] = acao.carrosselBotao
+        if (acao.carrosselTitulos.isNotEmpty()) {
+            require(acao.carrosselTitulos.size == caminhos.size) { "Um título para cada imagem do carrossel." }
+            campos["card_titles"] = JSONArray(acao.carrosselTitulos).toString()
+        }
+        val r = ApiLocal.requisicaoMultipartVarios(c, dispositivo, "/send/carousel", campos, arquivos, "images")
+        check(r.optString("code") == "SUCCESS") { r.optString("message").ifBlank { "A API não confirmou o carrossel." } }
+        return r.optString("message").ifBlank { "Carrossel enviado." } to
+            (r.optJSONObject("results")?.optString("message_id").orEmpty())
+    }
+
     fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao): String {
         // "Obter localização atual" pede as coordenadas novas a cada envio.
         val efetiva=if(acao.tipo==MotorFluxo.TipoAcao.LOCALIZACAO && acao.tarefaLocalizacao?.atual==true) {
@@ -357,6 +419,10 @@ object DespachanteFluxos {
         }
         val atual=LeitorFluxos.ler(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
         check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado, desativado ou WCA pausado." }
+        // Carrossel com imagens da galeria: multipart com os arquivos (o JSON logo
+        // abaixo so' serve para caminho absoluto ou URL).
+        if (efetiva.tipo==MotorFluxo.TipoAcao.CARROSSEL)
+            return enviarCarrossel(c,config.dispositivo,chat,efetiva).second
         val (route,body)=montar(c,chat,efetiva)
         val result=ApiLocal.requisicao(c,"POST",route,config.dispositivo,body.toString())
         check(result.optString("code")=="SUCCESS") { "A API não confirmou o envio." }

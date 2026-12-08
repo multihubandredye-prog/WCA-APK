@@ -130,25 +130,33 @@ object GerenciadorFluxos {
                             else -> acao.idExclusao()
                         }
                         require(id.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da mensagem inválido." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id)
+                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id,acao.imagem,0,null,null,acao.alvos,
+                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
+                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     acao.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS -> {
                         // A citacao e o proprio status respondido, que chegou no evento; sem ele
                         // nada e enviado. O identificador do rascunho e so um recurso de teste.
                         val idStatusResposta=if (e.statusRespondido.isNotBlank()) e.statusRespondido else acao.idStatusInformado()
                         require(idStatusResposta.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Status respondido indisponível." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,idStatusResposta,null,0,null,acao.idStatus)
+                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,idStatusResposta,null,0,null,acao.idStatus,acao.alvos,
+                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
+                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     acao.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA && acao.conteudo.isBlank() -> {
                         // Sem identificador na tarefa, vale a mensagem que acionou o perfil.
                         // O ID vai em `conteudo` (o construtor com respostaId exigiria
                         // citação e recusaria a acao). Sem evento, o erro e' explicito.
                         require(e.id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Esta tarefa precisa da mensagem recebida que acionou o perfil para saber o que marcar como lido. Informe o identificador na tarefa." }
-                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",null,0,null,null,acao.alvos)
+                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",null,0,null,null,acao.alvos,
+                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
+                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     acao.tarefaTexto?.citarMensagem==true -> {
                         require(e.id.isNotBlank() && e.id.length<=200 && destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,e.id)
+                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,e.id,acao.imagem,0,null,null,acao.alvos,
+                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
+                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     else -> acao
                 }

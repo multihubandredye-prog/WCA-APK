@@ -210,7 +210,10 @@ class EnvioAvulso(unittest.TestCase):
     def test_enum_da_aba(self):
         execucao = ler(TAREFAS / "ExecucaoTarefas.java")
         self.assertIn("LISTA_INTERATIVA,", execucao)
-        self.assertIn("PIX_CARD }", execucao)
+        # O enum cresceu com as tarefas da referencia: Pix, mencao fantasma e carrossel.
+        self.assertIn("PIX_CARD,", execucao)
+        self.assertIn("MENCAO_FANTASMA,", execucao)
+        self.assertIn("CARROSSEL }", execucao)
 
 
 class OQueJaExistia(unittest.TestCase):

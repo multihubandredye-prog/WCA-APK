@@ -689,7 +689,13 @@ function paraAcaoAvulsa(a){
     // mensagem que acompanha a chave vai em `mensagem` (a chave e' o conteudo).
     ...(['BOTOES_INTERATIVOS','PIX_CARD'].indexOf(a.tipo)>=0
       ?{imagemBotoes:String(a.midiaBotoes||''),tituloBotoes:String(a.tituloBotoes||''),rodapeBotoes:String(a.rodapeBotoes||''),
-        ...(a.tipo==='PIX_CARD'?{mensagem:String((a.tarefaTexto||{}).mensagem||'')}:{})}:{})};
+        ...(a.tipo==='PIX_CARD'?{mensagem:String((a.tarefaTexto||{}).mensagem||''),
+          pixTitular:String(a.pixTitular||''),pixTipoChave:String(a.pixTipoChave||'')}:{})}:{}),
+    // Mencao fantasma: os alvos vao em `mentions` (telefones com DDI ou @everyone).
+    ...(a.tipo==='MENCAO_FANTASMA'?{mencoes:(Array.isArray(a.mencoes)?a.mencoes:[]).map(x=>String(x||'').trim()).filter(Boolean)}:{}),
+    // Carrossel: caminhos em `carrosselImagens`, titulos em ordem e o rotulo do botao.
+    ...(a.tipo==='CARROSSEL'?{carrosselImagens:String(a.carrosselImagens||''),carrosselBotao:String(a.carrosselBotao||''),
+      carrosselTitulos:(Array.isArray(a.carrosselTitulos)?a.carrosselTitulos:[]).map(x=>String(x||''))}:{})};
 }
 // Painel de envio (modelo do multi-envios-disparos-wca): um bloco por TAREFA e,
 // dentro dele, uma linha por operacao (destinatario + midia). Antes era uma linha
@@ -1282,6 +1288,16 @@ function midiasRecebidas(lista,msg){
     // da mensagem pelo codigo da imagem (e a foto nunca aparecia no envio).
     if(a&&(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD')){
       if(itens.length)a.midiaBotoes=String(itens[0]);
+      pendente=null;if(msg)aviso(msg);desenharAvulso();return
+    }
+    // Carrossel: ate 10 imagens, cada uma com o proprio titulo.
+    if(a&&a.tipo==='CARROSSEL'){
+      const lista=String(a.carrosselImagens||'').split(',').map(x=>x.trim()).filter(Boolean);
+      if(!Array.isArray(a.carrosselTitulos))a.carrosselTitulos=[];
+      for(const token of itens){
+        if(lista.length<10){lista.push(String(token));a.carrosselTitulos.push('')}
+      }
+      a.carrosselImagens=lista.join(',');
       pendente=null;if(msg)aviso(msg);desenharAvulso();return
     }
     const chave=a.tipo==='IMAGEM'?'tarefaImagem':a.tipo==='VIDEO'?'tarefaVideo':a.tipo==='AUDIO'?'tarefaAudio':'tarefaDocumento';

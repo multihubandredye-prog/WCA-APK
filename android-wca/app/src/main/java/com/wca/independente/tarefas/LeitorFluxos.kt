@@ -54,20 +54,36 @@ object LeitorFluxos {
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
                 "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO")) return null
-        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD"))
+        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
         require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int)
         require(!t.has("citarMensagem") || t.opt("citarMensagem") is Boolean)
         val lista=(0 until alvos.length()).map { n -> require(alvos.opt(n) is String); alvos.getString(n) }
         // Botoes interativos usam a mesma tarefa de texto: o titulo e o rodape do
         // cabecalho ficam em campos proprios da acao, fora dos destinatarios.
-        if (a.getString("tipo") in setOf("BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD"))
+        if (a.getString("tipo") in setOf("BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
             require(!t.optBoolean("citarMensagem",false)) { "Mensagem interativa não cita outra." }
         // No cartao Pix o `conteudo` e' a chave Pix, entao a mensagem que acompanha
         // vem de `tarefaTexto.mensagem`; nos demais tipos ela e' o proprio conteudo.
         val mensagem = if (a.getString("tipo")=="PIX_CARD") t.optString("mensagem","") else a.getString("conteudo")
         return TarefaTexto(TarefaTexto.Destino.valueOf(t.getString("destino")),lista,mensagem,t.getBoolean("encaminhada"),t.getInt("duracao"),t.getInt("digitando"),t.optString("categoria",""),t.optBoolean("citarMensagem",false))
     }
+    /**
+     * Campos proprios das tarefas novas: mencao fantasma (lista `mencoes`),
+     * carrossel (imagens, rotulo do botao, titulos) e cartao Pix (titular e tipo).
+     * Sem isto o perfil salvo perdia esses dados ao reabrir.
+     */
+    fun lerMencoes(a: JSONObject): List<String> {
+        val arr = a.optJSONArray("mencoes") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { n -> arr.optString(n, "").trim().ifEmpty { null } }
+    }
+    fun lerCarrosselTitulos(a: JSONObject): List<String> {
+        val arr = a.optJSONArray("carrosselTitulos") ?: return emptyList()
+        return (0 until arr.length()).map { n -> arr.optString(n, "") }
+    }
+    fun lerPix(a: JSONObject): Pair<String, String> =
+        a.optString("pixTitular", "").trim() to a.optString("pixTipoChave", "").trim()
+
     fun lerStatusId(a: JSONObject): TarefaTexto? {
         if (a.optString("tipo")!="APAGAR_STATUS" && a.optString("tipo")!="APAGAR_STATUS_ID" && a.optString("tipo")!="RESPONDER_STATUS") return null
         val t=a.optJSONObject("statusId") ?: return TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), "", false, 0, 0, true)
@@ -104,7 +120,9 @@ object LeitorFluxos {
                         for(z in 0 until imagens.length()) {
                             val item=imagens.getJSONObject(z);val copia=JSONObject(a.toString());copia.put("conteudo",item.getString("token"));copia.getJSONObject(chaveMidia).put("legenda",if(im.optBoolean("usarLegendaComum",false)) im.getString("legendaComum") else item.getString("legenda"))
                             val opts=copia.getJSONArray("opcoes")
-                            acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes","")))
+                            acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes",""),
+                            lerPix(copia).first,lerPix(copia).second,lerMencoes(copia),
+                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia)))
                         }
                     } else {
                         val copia=if(im?.optBoolean("usarLegendaComum",false)==true) JSONObject(a.toString()).also { it.getJSONObject(chaveMidia).put("legenda",im.getString("legendaComum")) } else a
@@ -113,7 +131,9 @@ object LeitorFluxos {
                         // contatos/grupos ficam em `alvos`: sem passar alvos aqui, o
                         // MotorFluxo recusava o perfil ja' salvo com "Escolha ao menos
                         // um contato ou grupo", mesmo com o grupo escolhido na tela.
-                        acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.optString("conteudo",""),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes","")))
+                        acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.optString("conteudo",""),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes",""),
+                            lerPix(copia).first,lerPix(copia).second,lerMencoes(copia),
+                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia)))
                     }
                 }
                 val opcoes=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("destino"),o.optString("descricao","")) }
