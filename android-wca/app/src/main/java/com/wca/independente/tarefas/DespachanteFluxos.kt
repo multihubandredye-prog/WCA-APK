@@ -415,7 +415,14 @@ object DespachanteFluxos {
             (r.optJSONObject("results")?.optString("message_id").orEmpty())
     }
 
-    fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao): String {
+    /**
+     * [conferirConta] = false pula o GET /devices.
+     *
+     * Quem envia em lote (10 grupos x 6 imagens) ja' conferiu a conta no inicio:
+     * repetir a conferencia a cada mensagem dobrava as idas a API local sem
+     * acrescentar seguranca nenhuma (a conta nao muda no meio do lote).
+     */
+    fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,acao: MotorFluxo.Acao,conferirConta: Boolean = true): String {
         // "Obter localização atual" pede as coordenadas novas a cada envio.
         val efetiva=if(acao.tipo==MotorFluxo.TipoAcao.LOCALIZACAO && acao.tarefaLocalizacao?.atual==true) {
             val (lat,lon)=LocalizacaoDispositivo.obter(c)
@@ -430,7 +437,7 @@ object DespachanteFluxos {
             presenca("start")
             try { Thread.sleep(digitar*1000L) } finally { runCatching { presenca("stop") } }
         }
-        val atual=LeitorFluxos.ler(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
+        val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
         check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado, desativado ou WCA pausado." }
         // Carrossel com imagens da galeria: multipart com os arquivos (o JSON logo
         // abaixo so' serve para caminho absoluto ou URL).

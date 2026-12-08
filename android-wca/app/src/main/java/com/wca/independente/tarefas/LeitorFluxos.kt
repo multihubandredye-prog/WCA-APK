@@ -105,6 +105,30 @@ object LeitorFluxos {
         if (im.optBoolean("usarLegendaComum",false)) require(im.opt("legendaComum") is String && im.getString("legendaComum").length <= 5000)
         return MotorFluxo.Imagem(im.getString("legenda"),im.getBoolean("visualizacaoUnica"),im.getBoolean("comprimir"))
     }
+    // ---------------------------------------------------------------------
+    // Cache por arquivo
+    //
+    // `ler()` e' chamado a cada tarefa e a cada destino de um envio (10 grupos x
+    // 6 imagens = 60 leituras), e cada leitura fazia: ler o JSON inteiro, validar
+    // tudo de novo e calcular o SHA-256 canonico de cada perfil. O arquivo so'
+    // muda quando o usuario salva, entao a chave do cache e' (lastModified, len).
+    // Qualquer alteracao invalida o cache sozinha -- nenhuma chamada precisa
+    // avisar. `invalidar()` existe para o caso de o mesmo segundo ser reescrito.
+    // ---------------------------------------------------------------------
+    private data class ChaveCache(val carimbo: Long, val tamanho: Long)
+    @Volatile private var cacheChave: ChaveCache? = null
+    @Volatile private var cacheLista: List<Config>? = null
+    fun invalidar() { cacheChave=null; cacheLista=null }
+    private fun arquivo(c: Context) = java.io.File(java.io.File(c.filesDir,"tarefas"),"fluxos.json")
+    fun lerComCache(c: Context): List<Config> {
+        val f=arquivo(c)
+        val carimbo=f.lastModified(); val tamanho=f.length()
+        val chave=ChaveCache(carimbo,tamanho)
+        if(cacheChave==chave) cacheLista?.let { return it }
+        val lista=ler(c)
+        cacheLista=lista; cacheChave=chave
+        return lista
+    }
     fun ler(c: Context): List<Config> {
         val arr=JSONObject(ArmazenamentoFluxos.listar(c)).getJSONArray("fluxos")
         return (0 until arr.length()).map { i ->

@@ -52,6 +52,29 @@ object AgendaAndroid {
         val diasRaw=f.optJSONArray("diasAtivos") ?: JSONArray()
         AgendaSemanal.proximaFaixa(agora,zona,ini,fim,if(iv in 1..1440) iv else 1,(0 until diasRaw.length()).map { diasRaw.getInt(it) }.toSet())
     }.getOrNull()
+    /**
+     * Ocorrencia que ficou em EXECUTANDO (o processo morreu no meio do envio).
+     *
+     * Retoma de onde parou: `agenda_feitas` guarda cada destino ja' confirmado, e
+     * a reserva de envio (gravada antes do POST) impede repetir a mensagem que
+     * saiu mas cujo id nao chegou. Antes, a ocorrencia ficava travada em EXECUTANDO
+     * e o perfil parava de rodar sem nenhum aviso.
+     */
+    @Synchronized fun retomarPendentes(c:Context) {
+        if(!permitido(c)) return
+        val app=c.applicationContext
+        val dbh=BancoTarefas(app)
+        for((id,rev,quando) in dbh.ocorrenciasPendentes()) {
+            val agora=System.currentTimeMillis()
+            // Muito antiga (mais de 1 h) nao vale mais: fecha para nao repetir envio velho.
+            if(agora-quando>3_600_000L) { runCatching { dbh.finalizarOcorrencia(id,rev,quando,false) }; continue }
+            val cfg=LeitorFluxos.ler(app).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.revisao==rev } ?: run {
+                runCatching { dbh.finalizarOcorrencia(id,rev,quando,false) }; continue
+            }
+            ServicoAgenda.iniciar(app,id,rev,quando)
+            return  // um por vez: o servico e' fila unica
+        }
+    }
     @Synchronized fun replanejar(c:Context) {
         val app=c.applicationContext;val prefs=app.getSharedPreferences(PREF,Context.MODE_PRIVATE)
         val antigos=prefs.getStringSet("ids",emptySet())?.toSet().orEmpty()
@@ -59,7 +82,7 @@ object AgendaAndroid {
         val ids=mutableSetOf<String>()
         if(permitido(app)) {
             val raw=JSONObject(ArmazenamentoFluxos.listar(app)).getJSONArray("fluxos")
-            val configs=LeitorFluxos.ler(app).associateBy { it.fluxo.id }
+            val configs=LeitorFluxos.lerComCache(app).associateBy { it.fluxo.id }
             for(i in 0 until raw.length()) {
                 val f=raw.getJSONObject(i);if(!f.optBoolean("ativo"))continue
                 val legado=f.optString("tipoGatilho")=="HORARIO"
@@ -77,7 +100,7 @@ object AgendaAndroid {
     }
     internal fun valido(c:Context,id:String,rev:String,quando:Long,agora:Long):LeitorFluxos.Config? {
         if(quando<=0 || agora<quando || agora-quando>5*60_000L) return null
-        val cfg=LeitorFluxos.ler(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev && (it.fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO || (it.horarioAtivo && (it.intervaloFaixaMin in 1..1440 || it.inicio==it.fim))) } ?: return null
+        val cfg=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev && (it.fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO || (it.horarioAtivo && (it.intervaloFaixaMin in 1..1440 || it.inicio==it.fim))) } ?: return null
         val arr=JSONObject(ArmazenamentoFluxos.listar(c)).getJSONArray("fluxos")
         val f=(0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { it.getString("id")==id } ?: return null
         val antes=Instant.ofEpochMilli(quando-1)
@@ -105,6 +128,7 @@ class ReinicioAgendaReceiver:BroadcastReceiver() {
         val pending=goAsync();val worker=Executors.newSingleThreadExecutor();worker.execute {
             try {
                 runCatching { AgendaAndroid.replanejar(context) }
+                runCatching { AgendaAndroid.retomarPendentes(context) }
                 // Depois de reiniciar o aparelho, retoma a API se ela estava ligada quando o
                 // aparelho desligou. O que o usuário desligou na tela (wca_pausado) continua desligado.
                 if (subir && context.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_ligado",false)) {
