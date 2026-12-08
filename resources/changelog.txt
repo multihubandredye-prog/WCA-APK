@@ -1,4 +1,6 @@
 [08/12/2026]
+➪ Os recibos de entrega e leitura, a presença e a sincronização de grupo deixaram de chegar: a API agora descarta esses avisos na origem, em vez de enviá-los marcados como Unknown.
+➪ A mensagem apagada passou a ter tipo próprio na API (RevokedMessage) e continua aparecendo normalmente — o aplicativo aceita o tipo novo e o antigo.
 ➪ As caixas de seleção das Configurações agora seguem o mesmo padrão da tela Configurações da API: círculo de 22dp com o ponto proporcional, texto de 13 e a linha mais baixa — a caixa marcada deixou de parecer torta.
 ➪ Saiu a dica "Toque no quadradinho para abrir a paleta": basta tocar na cor para a paleta abrir.
 ➪ Saiu a caixa "Desligar o Flash de todo evento recebido": ela era o inverso de "Mostrar todo evento recebido". Para desligar, use o DESLIGAR no cartão do Flash.

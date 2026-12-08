@@ -47,8 +47,11 @@ public final class InterpretadorEvento {
         }
         // A referencia do Tasker entrega link e enquete tambem com nomes proprios (e a variante de grupo).
         else if ("message.revoked".equals(evento)) {
-            // A referencia entrega Type "Unknown" no aviso de mensagem apagada.
-            if (!"Unknown".equals(tipo)) return Optional.empty();
+            // A partir da API 1.3.52 o aviso vem com Type "RevokedMessage".
+            // A API anterior mandava "Unknown" (o corpo do protocolo nao tem
+            // campo de conteudo); os dois nomes valem, para quem ainda estiver
+            // com a versao antiga da API instalada.
+            if (!"RevokedMessage".equals(tipo) && !"Unknown".equals(tipo)) return Optional.empty();
             t=MotorFluxo.TipoEvento.APAGADA;
         }
         else if ("message".equals(evento) || "message_group".equals(evento) || "link_message".equals(evento) || "link_message_group".equals(evento) || "poll_message".equals(evento)) {
