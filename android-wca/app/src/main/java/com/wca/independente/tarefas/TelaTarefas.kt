@@ -145,6 +145,36 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                     .onFailure { js("catalogoRecebido($req,${JSONObject.quote(tipo)},'[]',${JSONObject.quote(erro(it))})") }
             }
         }
+        /**
+         * Imagem da previa em tela cheia.
+         *
+         * A miniatura do cartao tem no maximo 240px: esticada na tela inteira
+         * ficava borrada. Aqui o arquivo original e' reduzido para caber na
+         * largura da tela (no maximo 1080px) e vai como JPEG; o editor troca a
+         * miniatura por ela quando chega. Video continua usando o quadro atual.
+         */
+        @JavascriptInterface fun previa(token: String) {
+            if (!token.matches(Regex("[a-f0-9]{32}")) || encerrada) return
+            consultas.execute {
+                runCatching {
+                    val file=ArmazenamentoFluxos.arquivoMidia(activity.applicationContext,token)
+                    val limite=1080
+                    val quadro=runCatching {
+                        val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                        android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
+                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        var sample=1;while(bounds.outWidth/sample>limite*2 || bounds.outHeight/sample>limite*2) sample*=2
+                        android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
+                    }.getOrElse {
+                        val retriever=android.media.MediaMetadataRetriever()
+                        try { retriever.setDataSource(file.absolutePath);retriever.getFrameAtTime(0) ?: error("Vídeo inválido") } finally { runCatching { retriever.release() } }
+                    }
+                    val escala=if(quadro.width>limite || quadro.height>limite) { val f=limite.toFloat()/Math.max(quadro.width,quadro.height);android.graphics.Bitmap.createScaledBitmap(quadro,(quadro.width*f).toInt().coerceAtLeast(1),(quadro.height*f).toInt().coerceAtLeast(1),true).also { if(it!==quadro) quadro.recycle() } } else quadro
+                    val output=java.io.ByteArrayOutputStream();escala.compress(android.graphics.Bitmap.CompressFormat.JPEG,88,output);escala.recycle()
+                    android.util.Base64.encodeToString(output.toByteArray(),android.util.Base64.NO_WRAP)
+                }.onSuccess { js("previaRecebida(${JSONObject.quote(token)},${JSONObject.quote(it)})") }
+            }
+        }
         @JavascriptInterface fun miniatura(token: String) {
             if (!token.matches(Regex("[a-f0-9]{32}")) || encerrada) return
             consultas.execute {
