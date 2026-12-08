@@ -135,7 +135,9 @@ object FlashEventos {
         val cor: String,
         val texto: String,
         val fundo: String,
-        val chave: String
+        val chave: String,
+        /** JSON completo do evento, para copiar/expandir na tela do Flash. */
+        val json: String = ""
     )
 
     // ------------------------------------------------------------ preferências
@@ -262,7 +264,7 @@ object FlashEventos {
                 .put("tipo", cartao.tipo).put("titulo", cartao.titulo)
                 .put("segundos", cartao.segundos).put("cor", cartao.cor)
                 .put("texto", cartao.texto).put("fundo", cartao.fundo)
-                .put("chave", cartao.chave)
+                .put("chave", cartao.chave).put("json", cartao.json)
             val linhas = org.json.JSONArray()
             cartao.linhas.forEach { linhas.put(org.json.JSONArray().put(it.first).put(it.second)) }
             json.put("linhas", linhas)
@@ -376,7 +378,8 @@ object FlashEventos {
             tipo = json.optString("tipo"), titulo = json.optString("titulo"),
             linhas = linhas, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
             cor = json.optString("cor"), texto = json.optString("texto"),
-            fundo = json.optString("fundo"), chave = chave
+            fundo = json.optString("fundo"), chave = chave,
+            json = json.optString("json")
         )
     }
 
@@ -450,9 +453,36 @@ object FlashEventos {
             cor = cor,
             texto = texto,
             fundo = fundo,
-            chave = "perfil:" + e.conta + ":" + e.id
+            chave = "perfil:" + e.conta + ":" + e.id,
+            json = jsonDoEvento(e)
         )
     }
+
+    /**
+     * JSON do evento já interpretado, no mesmo formato que a tela mostra.
+     *
+     * Serve para copiar e conferir o que o motor recebeu quando o cartão veio de
+     * uma tarefa FLASH de perfil (nesse caminho não há o payload cru em mãos).
+     */
+    private fun jsonDoEvento(e: MotorFluxo.Evento): String = runCatching {
+        JSONObject()
+            .put("Tipo", e.tipo.name)
+            .put("Conta", e.conta)
+            .put("Conversa", e.conversa)
+            .put("Remetente", e.remetente)
+            .put("Origem", e.origem.name)
+            .put("Texto", e.texto)
+            .put("EnviadoPorMim", e.enviadoPorMim)
+            .put("Votos", org.json.JSONArray(e.escolhasEnquete))
+            .put("EnqueteOriginal", e.enqueteOriginal)
+            .put("Identificador", e.id)
+            .put("Horario", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.getDefault()).format(Date(e.instante)))
+            .put("Extensao", e.extensao)
+            .put("ExtensaoConfiavel", e.extensaoConfiavel)
+            .put("MensagemApagada", e.mensagemApagada)
+            .put("StatusRespondido", e.statusRespondido)
+            .toString(2)
+    }.getOrDefault("")
 
     /**
      * Cartão a partir do registro cru do receiver (modo global).
@@ -497,7 +527,9 @@ object FlashEventos {
             cor = "",
             texto = "",
             fundo = "",
-            chave = "evento:" + registro.optLong("recebido_no_apk") + ":" + p.optString("ID")
+            chave = "evento:" + registro.optLong("recebido_no_apk") + ":" + p.optString("ID"),
+            // O JSON completo e' o que se copia para colar num chamado de teste.
+            json = runCatching { registro.toString(2) }.getOrDefault(registro.toString())
         )
     }
 

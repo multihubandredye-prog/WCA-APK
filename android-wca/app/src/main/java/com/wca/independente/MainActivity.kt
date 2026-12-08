@@ -701,7 +701,7 @@ class MainActivity : Activity() {
         }
         var deslocX = 0f
         var deslocY = 0f
-        tituloFlash.setOnTouchListener { _, evento ->
+        val arrastarFlash = android.view.View.OnTouchListener { _, evento ->
             val caixa = flashCaixa ?: return@setOnTouchListener false
             val params = caixa.layoutParams as? FrameLayout.LayoutParams ?: return@setOnTouchListener false
             when (evento.actionMasked) {
@@ -730,7 +730,28 @@ class MainActivity : Activity() {
                 else -> false
             }
         }
-        cartaoView.addView(tituloFlash)
+        // Barra de arrasto + linha: o cabeçalho não era reconhecível como área
+        // para mover (ficava tudo da mesma cor).
+        val barraFlash = TextView(this).apply {
+            text = "≡"
+            textSize = 15f
+            setTextColor(corDestaque)
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 0, dp(8), 0)
+            contentDescription = t("Arraste para mover")
+        }
+        tituloFlash.setOnTouchListener(arrastarFlash)
+        barraFlash.setOnTouchListener(arrastarFlash)
+        val linhaCabecalho = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(barraFlash)
+            addView(tituloFlash, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        cartaoView.addView(linhaCabecalho)
+        cartaoView.addView(android.view.View(this).apply {
+            setBackgroundColor((corDestaque and 0x00FFFFFF) or 0x55000000)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(2) })
         cartaoView.addView(TextView(this).apply {
             text = t("Flash de teste")
             textSize = 11f
@@ -754,6 +775,53 @@ class MainActivity : Activity() {
             // O cartão todo fica em 80% da tela; o corpo rola quando o evento é longo.
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
+        // ---- JSON completo: copiar e expandir (mesmo recurso da janela flutuante)
+        if (cartao.json.isNotBlank()) {
+            val jsonVista = TextView(this).apply {
+                text = cartao.json
+                textSize = 11f
+                setTextColor(corTexto)
+                setTextIsSelectable(true)
+                typeface = android.graphics.Typeface.MONOSPACE
+                visibility = View.GONE
+                setPadding(0, dp(4), 0, dp(4))
+            }
+            val abrirJson = TextView(this).apply {
+                text = t("Expandir JSON")
+                textSize = 12f
+                setTextColor(corDestaque)
+                gravity = android.view.Gravity.CENTER
+                setPadding(0, dp(6), 0, dp(6))
+                isClickable = true
+            }
+            val copiarJson = TextView(this).apply {
+                text = t("Copiar")
+                textSize = 12f
+                setTextColor(corDestaque)
+                gravity = android.view.Gravity.CENTER
+                setPadding(0, dp(6), 0, dp(6))
+                isClickable = true
+            }
+            abrirJson.setOnClickListener {
+                val abrir = jsonVista.visibility != View.VISIBLE
+                jsonVista.visibility = if (abrir) View.VISIBLE else View.GONE
+                abrirJson.text = t(if (abrir) "Recolher JSON" else "Expandir JSON")
+            }
+            copiarJson.setOnClickListener {
+                runCatching {
+                    val area = getSystemService(android.content.ClipboardManager::class.java)
+                    area.setPrimaryClip(android.content.ClipData.newPlainText("Flash WCA", cartao.json))
+                    android.widget.Toast.makeText(this, t("JSON copiado"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            val linhaJson = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(abrirJson, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                addView(copiarJson, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            corpo.addView(jsonVista)
+            corpo.addView(linhaJson)
+        }
         cartaoView.addView(rolagem)
 
         val rodape = LinearLayout(this).apply {
@@ -762,7 +830,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, 0)
         }
         val contagem = TextView(this).apply {
-            text = t("Fecha em") + " " + cartao.segundos + "s"
+            text = cartao.segundos.toString() + "s"
             textSize = 11f
             setTextColor(fraco(corTexto))
             gravity = android.view.Gravity.CENTER_VERTICAL
@@ -847,8 +915,16 @@ class MainActivity : Activity() {
         flashView = fundo
 
         // A janela inteira é 80% da tela; o cartão preenche esse espaço.
+        // Contagem visível (5s, 4s, 3s...) e fechamento no zero.
+        val restante = intArrayOf(cartao.segundos)
+        fun passo() {
+            restante[0] -= 1
+            if (restante[0] <= 0) { encerrarFlash(); return }
+            contagem.text = restante[0].toString() + "s"
+            flashTimer.postDelayed({ passo() }, 1000L)
+        }
         flashTimer.removeCallbacksAndMessages(null)
-        flashTimer.postDelayed({ encerrarFlash() }, cartao.segundos * 1000L)
+        flashTimer.postDelayed({ passo() }, 1000L)
         return true
     }
 
@@ -1344,11 +1420,13 @@ class MainActivity : Activity() {
         val localizacaoMissing = LocalizacaoDispositivo.usadaEmAlgumPerfil(this) && (!LocalizacaoDispositivo.permitida(this) || !LocalizacaoDispositivo.ligada(this))
         // Só aparece quando alguma tarefa mexe nas fotos da agenda (029/030).
         val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
-        // Só reclama da janela flutuante quando o Flash está em uso (tarefa no
-        // perfil ou modo global): sem isso seria mais um aviso na abertura.
-        val flashUsado = com.wca.independente.flash.FlashEventos.ligado(this) ||
-            com.wca.independente.flash.FlashEventos.emAlgumPerfil(this)
-        val flashSemSobreposicao = flashUsado && !com.wca.independente.flash.JanelaFlash.disponivel(this)
+        // Pedida na abertura junto das outras permissões: sem ela, com o WCA
+        // fechado o Flash de teste só aparece na barra de notificações. Uma vez
+        // concedida (ou recusada duas vezes) o atalho não volta a aparecer.
+        val flashJaPedida = getPreferences(MODE_PRIVATE).getBoolean("sobreposicao_pedida", false)
+        val flashSemSobreposicao = !com.wca.independente.flash.JanelaFlash.disponivel(this) &&
+            (!flashJaPedida || com.wca.independente.flash.FlashEventos.ligado(this) ||
+                com.wca.independente.flash.FlashEventos.emAlgumPerfil(this))
         atualizarPrimeiraTela()
         // Instalar atualização baixada pelo próprio app: o Android nomeia a tela como
         // "Instalar apps desconhecidos". Fica junto das outras, desde a primeira abertura.
@@ -1383,7 +1461,8 @@ class MainActivity : Activity() {
                 openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
         }
-        if (flashSemSobreposicao) shortcut("PERMITIR JANELA SOBRE OUTROS APPS", "O Flash de teste fica configurado. Sem esta permissão, com o WCA fechado ele só aparece na barra de notificações.") {
+        if (flashSemSobreposicao) shortcut("PERMITIR JANELA SOBRE OUTROS APPS", "Com o WCA fechado, o Flash de teste aparece por cima de qualquer aplicativo, com contagem regressiva. Sem esta permissão ele só aparece na barra de notificações.") {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("sobreposicao_pedida", true).apply()
             runCatching {
                 openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }

@@ -155,6 +155,59 @@ class JanelaFlutuanteTest(unittest.TestCase):
         self.assertIn('!JanelaFlash.ativa()', trecho)
 
 
+class JsonDoCartaoTest(unittest.TestCase):
+    """O JSON completo precisa estar no cartão para copiar/expandir."""
+
+    def setUp(self):
+        self.flash = FLASH.read_text(encoding='utf-8')
+        self.janela = (ROOT / 'app/src/main/java/com/wca/independente/flash/JanelaFlash.kt').read_text(encoding='utf-8')
+        self.tela = TELA.read_text(encoding='utf-8')
+
+    def test_cartao_guarda_o_json(self):
+        self.assertIn('val json: String = ""', self.flash)
+        self.assertIn('json = runCatching { registro.toString(2) }', self.flash)
+        self.assertIn('jsonDoEvento(e)', self.flash)
+
+    def test_janela_tem_copiar_e_expandir(self):
+        self.assertIn('ClipboardManager', self.janela)
+        self.assertIn('Expandir JSON', self.janela)
+        self.assertIn('Recolher JSON', self.janela)
+        # Copiar/expandir nao fecha o cartao no meio do teste.
+        self.assertNotIn('fechar(c)', self.janela[self.janela.index('acompanhar.setOnClickListener'):][:400])
+
+    def test_cartao_do_app_tambem(self):
+        self.assertIn('Expandir JSON', self.tela)
+        self.assertIn('cartao.json', self.tela)
+
+    def test_cabecalho_tem_barra_de_arrasto(self):
+        # O cabecalho era da mesma cor do corpo; agora tem faixa e linha.
+        self.assertIn('Arraste para mover', self.janela)
+        self.assertIn('separador', self.janela)
+        self.assertIn('Arraste para mover', self.tela)
+
+
+class PaletaDeCoresTest(unittest.TestCase):
+    """O input type=color nao abre dentro do WebView: a paleta e' local."""
+
+    def setUp(self):
+        self.html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+
+    def test_sem_input_type_color(self):
+        trecho = self.html[self.html.index("if(a.tipo==='FLASH')"):]
+        trecho = trecho[:trecho.index("if(a.tipo==='MARCAR_LIDA')")]
+        self.assertNotIn("type='color'", trecho)
+
+    def test_paleta_com_amostras(self):
+        self.assertIn('PALETA_FLASH', self.html)
+        self.assertIn('paleta-cor', self.html)
+        self.assertIn('Cor em código hexadecimal', self.html)
+
+    def test_rodape_nao_some(self):
+        # Bug: ao trocar de conta o SALVAR desaparecia ate tocar embaixo.
+        self.assertIn('function garantirRodape()', self.html)
+        self.assertIn('function render(){garantirRodape();', self.html)
+
+
 class SeletorDeTarefasTest(unittest.TestCase):
     """Sem entrar no seletor, o Flash não existia para o usuário."""
 

@@ -24,7 +24,12 @@ object TemaWca {
         Paleta("claro","Claro",cor("#f5f6fa"),cor("#ffffff"),cor("#eceef5"),cor("#1b1f2a"),cor("#5d6577"),cor("#adb7c9"),cor("#4f46e5"),cor("#ffffff"),true),
         Paleta("oceano","Oceano",cor("#071a2b"),cor("#0d2a44"),cor("#123656"),cor("#e6f2ff"),cor("#aac7dd"),cor("#397294"),cor("#38bdf8"),cor("#04263d")),
         Paleta("floresta","Floresta",cor("#0e1a14"),cor("#15291f"),cor("#1b3629"),cor("#e8f5ec"),cor("#a9c7b6"),cor("#46735a"),cor("#4ade80"),cor("#06210f")),
-        Paleta("poente","Pôr do sol",cor("#1f1018"),cor("#321826"),cor("#402032"),cor("#ffeee6"),cor("#dfb9b1"),cor("#905068"),cor("#fb923c"),cor("#2b1004"))
+        Paleta("poente","Pôr do sol",cor("#1f1018"),cor("#321826"),cor("#402032"),cor("#ffeee6"),cor("#dfb9b1"),cor("#905068"),cor("#fb923c"),cor("#2b1004")),
+        // Tons frios de "painel": fundo quase preto azulado, cartões grafite e
+        // acento azul-claro. A paleta antiga (verde-limão sobre verde) pesava.
+        Paleta("noite","Noite profunda",cor("#0b0f17"),cor("#121826"),cor("#182031"),cor("#e6ecf5"),cor("#9aa8bd"),cor("#2a3752"),cor("#7dd3fc"),cor("#07202e")),
+        Paleta("grafite","Grafite",cor("#101214"),cor("#17191d"),cor("#1f2227"),cor("#eceff3"),cor("#a3abb7"),cor("#333941"),cor("#e2e8f0"),cor("#14181c")),
+        Paleta("menta","Menta escura",cor("#0a1512"),cor("#10211c"),cor("#152a24"),cor("#e4f5ee"),cor("#a4c9bb"),cor("#2c5044"),cor("#5eead4"),cor("#03211c"))
     )
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }

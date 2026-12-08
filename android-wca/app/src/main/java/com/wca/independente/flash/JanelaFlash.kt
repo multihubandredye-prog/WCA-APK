@@ -74,6 +74,11 @@ object JanelaFlash {
         return aberta
     }
 
+    /** Texto traduzido no idioma escolhido no aplicativo. */
+    private fun t(c: Context, texto: String): String = runCatching {
+        com.wca.independente.IdiomaWca.t(c, texto)
+    }.getOrDefault(texto)
+
     /** Fecha o cartão na tela e libera o próximo da fila. */
     fun fechar(c: Context, avisando: Boolean = true) {
         val tarefa = { fecharAgora(c.applicationContext, avisando) }
@@ -134,7 +139,18 @@ object JanelaFlash {
             setTextColor(corDestaque)
             setTypeface(null, Typeface.BOLD)
             maxLines = 2
-            setPadding(0, dp(8), dp(8), dp(6))
+            setPadding(0, dp(6), dp(8), dp(6))
+        }
+        // Barra de arrasto: sem ela o cabeçalho era só mais uma linha de texto e
+        // ninguém descobria que dá para mover a janela. A faixa e a linha logo
+        // abaixo separam o cabeçalho do conteúdo.
+        val barraArrasto = TextView(c).apply {
+            text = "≡"
+            textSize = 15f
+            setTextColor(corDestaque)
+            gravity = Gravity.CENTER
+            setPadding(dp(2), 0, dp(8), 0)
+            contentDescription = t(c, "Arraste para mover")
         }
         val rotuloContagem = TextView(c).apply {
             textSize = 12f
@@ -154,12 +170,21 @@ object JanelaFlash {
             setPadding(dp(12), dp(4), dp(6), dp(4))
             setOnClickListener { fechar(c) }
         }
-        val cabecalho = LinearLayout(c).apply {
+        val linhaCabecalho = LinearLayout(c).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            addView(barraArrasto, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(titulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(rotuloContagem, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(botaoFechar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val separador = android.view.View(c).apply { setBackgroundColor((corDestaque and 0x00FFFFFF) or 0x55000000) }
+        val cabecalho = LinearLayout(c).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(linhaCabecalho)
+            addView(separador, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(2)
+            })
         }
 
         // ---- corpo rolável
@@ -175,6 +200,74 @@ object JanelaFlash {
                 setPadding(0, dp(2), 0, dp(2))
             })
         }
+
+        // ---- JSON completo: copiar e expandir
+        if (cartao.json.isNotBlank()) {
+            val separadorJson = android.view.View(c).apply {
+                setBackgroundColor((corTexto and 0x00FFFFFF) or 0x33000000)
+            }
+            corpo.addView(separadorJson, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(8); bottomMargin = dp(6)
+            })
+            val jsonDobrado = TextView(c).apply {
+                // Começa recolhido: o teste abre o JSON quando precisa dele.
+                text = cartao.json
+                textSize = 11f
+                setTextColor(corTexto)
+                isSingleLine = false
+                visibility = android.view.View.GONE
+                setTextIsSelectable(true)
+                typeface = Typeface.MONOSPACE
+            }
+            corpo.addView(jsonDobrado)
+
+            val acompanhar = TextView(c).apply {
+                text = t(c, "Copiar")
+                textSize = 12f
+                setTextColor(corDestaque)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(0x22000000)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), corDestaque)
+                }
+            }
+            val verJson = TextView(c).apply {
+                text = t(c, "Expandir JSON")
+                textSize = 12f
+                setTextColor(corDestaque)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(0x22000000)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), corDestaque)
+                }
+            }
+            val acoesJson = LinearLayout(c).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(verJson, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    rightMargin = dp(6)
+                })
+                addView(acompanhar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            corpo.addView(acoesJson)
+            verJson.setOnClickListener {
+                val abrir = jsonDobrado.visibility != android.view.View.VISIBLE
+                jsonDobrado.visibility = if (abrir) android.view.View.VISIBLE else android.view.View.GONE
+                verJson.text = t(c, if (abrir) "Recolher JSON" else "Expandir JSON")
+            }
+            acompanhar.setOnClickListener {
+                runCatching {
+                    val area = c.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    area.setPrimaryClip(android.content.ClipData.newPlainText("Flash WCA", cartao.json))
+                    android.widget.Toast.makeText(c, t(c, "JSON copiado"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+                // Copiar não fecha o cartão: o teste ainda pode querer ler na tela.
+            }
+        }
+
         val rolagem = ScrollView(c).apply {
             addView(corpo)
             isFillViewport = true
@@ -227,7 +320,7 @@ object JanelaFlash {
         // ---- arrastar pelo cabeçalho
         var deslocX = 0f
         var deslocY = 0f
-        titulo.setOnTouchListener { _, evento ->
+        val arrastar = android.view.View.OnTouchListener { _, evento ->
             when (evento.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     deslocX = evento.rawX - p.x
@@ -252,6 +345,8 @@ object JanelaFlash {
                 else -> false
             }
         }
+        titulo.setOnTouchListener(arrastar)
+        barraArrasto.setOnTouchListener(arrastar)
 
         // ---- redimensionar pela alça (largura e altura)
         var inicioX = 0f
