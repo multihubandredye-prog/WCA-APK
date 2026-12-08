@@ -65,6 +65,12 @@ object ServidorReceiver {
                 val received = raw.substring(7).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                 require(MessageDigest.isEqual(expected, received))
                 val event = RegistroEvento.preparar(data.toString(Charsets.UTF_8))
+                // Aviso sem tipo ("Type": "Unknown"): recibo de entrega/leitura,
+                // presença, sincronização de grupo. Não é mensagem e não serve para
+                // nada no aplicativo -- o pedido foi não receber esse tipo de dado.
+                // Responde 200 (a API não deve reenviar) e descarta aqui, antes do
+                // histórico, do Flash e dos perfis: nem o JSON original é gravado.
+                if (!RegistroEvento.util(event)) { resposta("200 OK"); return }
                 event.put("variaveis", ParserTasker.parse(event.getJSONObject("dados").toString()))
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")

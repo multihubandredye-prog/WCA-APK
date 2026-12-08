@@ -12,13 +12,31 @@ object HistoricoReceiver {
     private val lock = Any()
     private const val MAX_BYTES = 12_000_000L
     private fun file(context: Context) = File(context.filesDir, "receiver/historico.json")
-    fun listar(context: Context): JSONArray = synchronized(lock) {
+    private fun ler(context: Context): JSONArray = synchronized(lock) {
         val f = file(context)
         if (!f.exists()) return@synchronized JSONArray()
         require(f.isFile && f.length() <= MAX_BYTES) { "Histórico indisponível ou excede o limite." }
         val arr = JSONArray(f.readText(Charsets.UTF_8))
         require(arr.length() <= 50) { "Histórico inválido; arquivo preservado." }
         arr
+    }
+    /**
+     * Eventos guardados, já sem os avisos sem tipo ("Unknown").
+     *
+     * As versões até a 1.1.11 gravavam esses avisos aqui. O receptor agora os
+     * descarta na chegada, mas o arquivo antigo continuaria mostrando recibos na
+     * aba RECEBIMENTOS; o filtro na leitura limpa o que já estava salvo. O
+     * arquivo só é reescrito na próxima chegada (ou na limpeza), sem tocar nele
+     * a cada leitura da tela.
+     */
+    fun listar(context: Context): JSONArray {
+        val arr = ler(context)
+        val limpo = JSONArray()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            if (RegistroEvento.util(item)) limpo.put(item)
+        }
+        return limpo
     }
     /** Esvazia somente o histórico do receptor; serialize com novos eventos. */
     fun limpar(context: Context) = synchronized(lock) {
@@ -52,7 +70,7 @@ object HistoricoReceiver {
         try { out.write(bytes);a.finishWrite(out) } catch (e:Exception) { a.failWrite(out);throw e }
     }
     fun adicionar(context: Context, event: JSONObject, original: ByteArray? = null) = synchronized(lock) {
-        val current = listar(context)
+        val current = listar(context)   // ja' sem os avisos sem tipo antigos
         val next = JSONArray()
         val from = (current.length() - 49).coerceAtLeast(0)
         for (i in from until current.length()) next.put(current.getJSONObject(i))

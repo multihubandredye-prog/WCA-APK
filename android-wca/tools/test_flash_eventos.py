@@ -394,28 +394,44 @@ class PreviaDeMidiaTest(unittest.TestCase):
 
 
 class AvisosSemTipoTest(unittest.TestCase):
-    """A API manda "Type": "Unknown" para avisos que não são mensagem.
+    """Eventos "Type": "Unknown" (recibos, presenca, sync de grupo) NAO entram.
 
-    Com o modo global ligado isso virava um cartão repetitivo sem texto. O
-    padrão passa a ser NÃO mostrar; o histórico continua guardando.
+    Antes eles apareciam na aba RECEBIMENTOS e, com o modo global, piscavam na
+    tela. A 1.1.12 passou a descartar na porta de entrada: o pedido foi nao
+    receber esse tipo de dado no aplicativo.
     """
 
     def setUp(self):
+        self.registro = (ROOT / 'app/src/main/java/com/wca/independente/receiver/RegistroEvento.java').read_text(encoding='utf-8')
+        self.servidor = (ROOT / 'app/src/main/java/com/wca/independente/receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
+        self.historico = (ROOT / 'app/src/main/java/com/wca/independente/receiver/HistoricoReceiver.kt').read_text(encoding='utf-8')
         self.flash = FLASH.read_text(encoding='utf-8')
         self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
 
-    def test_padrao_e_nao_mostrar(self):
-        self.assertIn('getBoolean("sem_tipo", false)', self.flash)
+    def test_descarta_na_chegada(self):
+        self.assertIn('public static boolean util(JSONObject event)', self.registro)
+        self.assertIn('"Unknown".equalsIgnoreCase(tipo)', self.registro)
+        trecho = self.servidor[self.servidor.index('RegistroEvento.preparar'):]
+        self.assertIn('if (!RegistroEvento.util(event))', trecho)
+        # Responde 200 antes de qualquer gravacao: a API nao deve reenviar.
+        linha = trecho[trecho.index('if (!RegistroEvento.util(event))'):]
+        self.assertTrue(linha.startswith('if (!RegistroEvento.util(event)) { resposta("200 OK"); return }'))
+        self.assertLess(trecho.index('RegistroEvento.util(event)'), trecho.index('HistoricoReceiver.adicionar'))
 
-    def test_modo_global_filtra_unknown(self):
-        trecho = self.flash[self.flash.index('fun mostrarDoRecebimento'):]
-        trecho = trecho[:trecho.index('fun enfileirar')]
-        self.assertIn('Unknown', trecho)
-        self.assertIn('semTipo(c)', trecho)
+    def test_mensagem_apagada_continua_valendo(self):
+        # A API tambem manda Type "Unknown" em message.revoked; esse e' um evento real.
+        trecho = self.registro[self.registro.index('public static boolean util'):]
+        self.assertIn('"message.revoked".equals', trecho)
 
-    def test_configuracoes_tem_a_opcao(self):
-        self.assertIn('definirSemTipo', self.config)
-        self.assertIn('Mostrar também eventos sem tipo', self.config)
+    def test_historico_nao_mostra_os_antigos(self):
+        # O que ja estava gravado some da lista (o arquivo se limpa na proxima chegada).
+        trecho = self.historico[self.historico.index('fun listar'):self.historico.index('fun limpar')]
+        self.assertIn('RegistroEvento.util(item)', trecho)
+
+    def test_sem_opcao_nas_configuracoes_nem_no_flash(self):
+        self.assertNotIn('semTipo', self.flash)
+        self.assertNotIn('semTipo', self.config)
+        self.assertNotIn('eventos sem tipo', self.config)
 
 
 class AberturaRapidaTest(unittest.TestCase):

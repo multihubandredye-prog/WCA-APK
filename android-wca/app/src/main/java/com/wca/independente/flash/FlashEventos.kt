@@ -163,17 +163,9 @@ object FlashEventos {
     fun avisos(c: Context): Boolean = prefs(c).getBoolean("avisos", true)
     fun definirAvisos(c: Context, ativo: Boolean) = prefs(c).edit().putBoolean("avisos", ativo).apply()
 
-    /**
-     * Eventos sem tipo ("Type": "Unknown").
-     *
-     * A API manda `Unknown` em vários avisos que não são mensagem: recibo de
-     * entrega/leitura, sincronização de grupo, presença. Com o modo global ligado
-     * isso vira um cartão repetitivo a cada poucos segundos, sem texto e sem
-     * remetente — poluía a tela e escondia o evento que interessa.
-     * Padrão: NÃO mostrar; o evento continua no histórico (aba RECEBIMENTOS).
-     */
-    fun semTipo(c: Context): Boolean = prefs(c).getBoolean("sem_tipo", false)
-    fun definirSemTipo(c: Context, ativo: Boolean) = prefs(c).edit().putBoolean("sem_tipo", ativo).apply()
+    // Os avisos sem tipo ("Type": "Unknown") não chegam mais aqui: o receiver os
+    // descarta na porta de entrada (RegistroEvento.util). Não existe opção para
+    // mostrá-los -- o pedido foi não receber esse tipo de dado.
 
     /**
      * Cores do modo global (Configurações → Flash de teste).
@@ -337,13 +329,6 @@ object FlashEventos {
      */
     fun mostrarDoRecebimento(c: Context, registro: JSONObject, original: String? = null) {
         if (!ligado(c)) return
-        // Sem tipo = aviso de sistema da API (recibo, sincronização, presença).
-        // Só aparece na tela se o usuário pedir; no histórico entra sempre.
-        if (!semTipo(c)) {
-            val t = registro.optJSONObject("dados")?.optJSONObject("body")
-                ?.optJSONObject("Payload")?.optString("Type").orEmpty()
-            if (t.isBlank() || t.equals("Unknown", ignoreCase = true)) return
-        }
         val cartao = montarDoRegistro(registro, segundosGlobais(c), original, c).copy(
             cor = corGlobal(c), texto = textoGlobal(c), fundo = fundoGlobal(c)
         )

@@ -18,6 +18,29 @@ public final class RegistroEvento {
         JSONObject safe = (JSONObject) limpar(parsed, 0);
         return new JSONObject().put("recebido_no_apk", System.currentTimeMillis()).put("dados", safe);
     }
+    /**
+     * O evento serve para o aplicativo?
+     *
+     * "Type": "Unknown" e' o aviso sem tipo da API: recibo de entrega/leitura,
+     * presenca, sincronizacao de grupo. Nao e' mensagem: nao aciona perfil, nao
+     * tem texto nem midia. Antes ficava no historico (aba RECEBIMENTOS) e, com o
+     * modo global, piscava na tela; agora e' descartado na chegada.
+     *
+     * A mensagem apagada tambem vem com Type "Unknown", mas em
+     * "message.revoked": essa CONTINUA valendo (e' um evento de verdade).
+     */
+    public static boolean util(JSONObject event) {
+        if (event == null) return false;
+        JSONObject body = event.optJSONObject("dados") == null ? null : event.optJSONObject("dados").optJSONObject("body");
+        if (body == null) return false;
+        JSONObject payload = body.optJSONObject("Payload");
+        if (payload == null) return false;
+        String tipo = payload.optString("Type", "").trim();
+        if (!"Unknown".equalsIgnoreCase(tipo)) return true;
+        // Unica excecao: aviso de mensagem apagada.
+        return "message.revoked".equals(body.optString("Event", ""));
+    }
+
     private static Object limpar(Object value, int depth) throws Exception {
         if (depth > MAX_DEPTH) throw new IllegalArgumentException("JSON aninhado demais");
         if (value instanceof JSONObject) {

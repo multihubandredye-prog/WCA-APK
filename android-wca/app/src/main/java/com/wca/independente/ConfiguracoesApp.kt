@@ -204,15 +204,6 @@ object ConfiguracoesApp {
             else com.wca.independente.flash.FlashEventos.desligar(activity)
             estado.text=rotuloEstado()
         })
-        // Avisos sem tipo (recebidos da API sem "Type"): fora do modo global por
-        // padrão. O evento continua aparecendo na aba RECEBIMENTOS.
-        box.addView(caixa(t("Mostrar também eventos sem tipo (Unknown)"), com.wca.independente.flash.FlashEventos.semTipo(activity)) { marcado ->
-            com.wca.independente.flash.FlashEventos.definirSemTipo(activity,marcado)
-        })
-        box.addView(TextView(activity).apply {
-            text=t("A API manda esses avisos sem texto (recibos, sincronização de grupo). Eles continuam na aba RECEBIMENTOS.")
-            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
-        })
         // ---- Cores do Flash: uma linha por cor (Título e borda, Texto, Fundo).
         box.addView(heading("Cores do Flash"))
         // Sem amostras fixas: o pedido foi apenas tocar e abrir a paleta completa.

@@ -1,4 +1,7 @@
 [08/12/2026]
+➪ Eventos sem tipo ("Unknown" — recibos de entrega, presença, sincronização de grupo) deixaram de ser recebidos: o aplicativo os descarta na chegada, antes do histórico e do Flash. Não entram mais na aba RECEBIMENTOS, nem no modo global, e nenhum arquivo deles é gravado.
+➪ A opção "Mostrar também eventos sem tipo" saiu das Configurações. A mensagem apagada (que a API marca do mesmo jeito) continua funcionando.
+[08/12/2026]
 ➪ Círculos das caixas e dos idiomas do mesmo tamanho: o ponto central ficou proporcional ao anel (antes encostava na borda e parecia torto) e cada idioma ocupa a mesma largura.
 ➪ Paleta de cores única (roda de cores): a mesma das Configurações agora também abre na tarefa Flash dos perfis e dos envios, no lugar das 14 amostras fixas e do campo hexadecimal. Toque na roda, confirme em USAR; VOLTAR AO TEMA mantém o tema do app.
 ➪ TESTAR FLASH não fecha mais as Configurações: o cartão aparece por cima e a tela volta sozinha quando ele termina.
