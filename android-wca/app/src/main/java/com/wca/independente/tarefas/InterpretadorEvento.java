@@ -88,10 +88,23 @@ public final class InterpretadorEvento {
         if (grupo != chat.endsWith("@g.us")) return Optional.empty();
         if (!grupo && !(chat.endsWith("@s.whatsapp.net") || chat.endsWith("@lid"))) return Optional.empty();
         List<String> votos = new ArrayList<>(); String original="";
+        // A API manda junto do voto a pergunta, o titulo e TODAS as opcoes da
+        // enquete (PollQuestion/PollOptions). Sao opcionais: API antiga ou voto
+        // sem o dado em cache nao invalida o evento -- o gatilho so' compara
+        // quando esses campos vem preenchidos.
+        String enquetePergunta="", enqueteTitulo=""; List<String> enqueteOpcoes=new ArrayList<>();
         if (t==MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE) {
             original=p.optString("OriginalMessageID", ""); JSONArray arr=p.optJSONArray("PollVotes");
             if (original.trim().isEmpty() || arr==null || arr.length()==0 || arr.length()>20) return Optional.empty();
             for (int i=0;i<arr.length();i++) { Object v=arr.opt(i); if (!(v instanceof String) || ((String)v).trim().isEmpty()) return Optional.empty(); votos.add((String)v); }
+            enquetePergunta=p.optString("PollQuestion", "").trim();
+            enqueteTitulo=p.optString("PollTitle", "").trim();
+            JSONArray opcoes=p.optJSONArray("PollOptions");
+            if (opcoes!=null && opcoes.length()<=20) for (int i=0;i<opcoes.length();i++) {
+                Object o=opcoes.opt(i); if (o instanceof String && !((String)o).trim().isEmpty()) enqueteOpcoes.add(((String)o).trim());
+            }
+            if (enquetePergunta.length()>300) return Optional.empty();
+            if (enqueteTitulo.length()>100) return Optional.empty();
         }
         // A extensão informa o filtro de formato; valor desconhecido ou não confiável jamais aciona.
         // Imagens JPEG reais chegam como .jpeg; .jpg indica a suposição da API quando o tipo é vazio.
@@ -168,6 +181,7 @@ public final class InterpretadorEvento {
         boolean proprio = t == MotorFluxo.TipoEvento.APAGADA ? false : p.optBoolean("IsFromMe");
         return Optional.of(new MotorFluxo.Evento(conta, chat, autor, id,
             grupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
-            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido));
+            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido,
+            enquetePergunta, enqueteTitulo, enqueteOpcoes));
     }
 }

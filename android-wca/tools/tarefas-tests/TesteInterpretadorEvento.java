@@ -7,6 +7,11 @@ public class TesteInterpretadorEvento {
   JSONObject b=new JSONObject().put("Event","message.poll_vote").put("DeviceID","5511999999999@s.whatsapp.net").put("Payload",p);
   MotorFluxo.Evento e=InterpretadorEvento.ler(b).orElseThrow();
   ok(e.escolhasEnquete.size()==1 && e.escolhasEnquete.get(0).equals("B"));ok(e.enqueteOriginal.equals("poll-1"));ok(e.conta.equals("5511999999999"));
+  // Pergunta/titulo/opcoes da enquete acompanham o voto (opcionais).
+  p.put("PollQuestion","Café da manhã?").put("PollTitle","Enquete do dia");
+  MotorFluxo.Evento comPergunta=InterpretadorEvento.ler(b).orElseThrow();
+  ok(comPergunta.enquetePergunta.equals("Café da manhã?") && comPergunta.enqueteTitulo.equals("Enquete do dia"));
+  ok(comPergunta.enqueteOpcoes.size()==2 && comPergunta.enqueteOpcoes.get(1).equals("B"));
   p.remove("PollVotes");ok(InterpretadorEvento.ler(b).isEmpty());p.put("PollVotes",new JSONArray().put("B"));
   p.remove("IsFromMe");ok(InterpretadorEvento.ler(b).isEmpty());p.put("IsFromMe",true);ok(InterpretadorEvento.ler(b).orElseThrow().enviadoPorMim);p.put("IsFromMe",false);
   p.put("IsGroup",true);ok(InterpretadorEvento.ler(b).isEmpty());p.put("ChatID","123@g.us");ok(InterpretadorEvento.ler(b).isPresent());

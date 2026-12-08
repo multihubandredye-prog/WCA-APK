@@ -214,7 +214,10 @@ class TarefaNasDuasAbas(unittest.TestCase):
 
     def test_salvar_preserva_o_texto_do_gatilho(self):
         # O save zerava o texto de tudo que nao fosse TEXTO.
-        self.assertIn("(g.tipo==='TEXTO'||g.tipo==='BOTAO'||g.tipo==='CARROSSEL')?String(g.texto||'')", self.editor)
+        # Resposta de enquete tambem carrega texto (pergunta|titulo|respostas) no
+        # formato de gatilho unico; os demais tipos continuam limpando o campo.
+        self.assertIn("'CARROSSEL'||g.tipo==='RESPONDIDA_ENQUETE'", self.editor)
+        self.assertIn("?String(g.texto||''):''", self.editor)
 
     def test_miniatura_do_cabecalho(self):
         # A imagem escolhida aparece pequena ao lado dos botoes, para o usuario

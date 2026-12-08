@@ -118,7 +118,15 @@ object ArmazenamentoFluxos {
                     require(!g.has("comparacao") || g.opt("comparacao") is String);require(!g.has("texto") || g.opt("texto") is String)
                     // Cartao do carrossel: 0 (qualquer) ate 10, so' no gatilho CARROSSEL.
                     val cartao=g.opt("cartao");require(cartao==null || cartao is Int && cartao in 0..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "Cartão do carrossel inválido." }
-                    MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0))
+                    // Resposta de enquete: filtros opcionais (pergunta, titulo e
+                    // respostas aceitas). Campo ausente = qualquer enquete/voto.
+                    require(!g.has("enquetePergunta") || g.opt("enquetePergunta") is String)
+                    require(!g.has("enqueteTitulo") || g.opt("enqueteTitulo") is String)
+                    val opEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
+                    require(opEnq.length()<=12) { "Respostas demais" }
+                    val listaEnq=(0 until opEnq.length()).map { n -> require(opEnq.opt(n) is String) { "Resposta inválida" }; opEnq.getString(n) }
+                    MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
+                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq)
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }

@@ -1,5 +1,22 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tarefas avulsas</title><style>html{font-size:clamp(5.2px,1.5vw,6.6px)}
 /*
+ * TECLADO ABERTO.
+ *
+ * Com o teclado na tela, o Android encolhe a area do WebView e as janelas com
+ * `position:fixed;inset:0` passam a medir so' o que sobrou: a janela do catalogo
+ * de gatilhos virava uma faixa no alto, o campo de busca ficava embaixo do
+ * teclado e a lista em 6 linhas (relatado em 08/12). Aqui a altura das janelas
+ * passa a ser medida com `visualViewport`, que ja' desconta o teclado: a janela
+ * mantem o tamanho da TELA e sobe para ficar inteira acima do teclado. Quando o
+ * teclado abre/fecha, so' a posicao muda -- o tamanho nao e' recalculado no meio
+ * do movimento, que era o que fazia a janela "tremer".
+ */
+.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay{--wca-vv:100vh}
+.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
+.catalog-dialog>.catalog-list,.select-dialog .select-list,.galeria-dialog .galeria-list{min-height:0}
+@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog{max-height:calc(100vh - 1rem)}}
+
+/*
  * As janelas de trabalho (midias da tarefa, catalogos, selecao de contatos)
  * foram desenhadas em 46rem -- uns 60% da tela -- e a legenda e a imagem
  * ficavam apertadas, com o campo de texto do tamanho de uma linha de rodape.
@@ -43,14 +60,14 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .profile-row{padding:.45rem 0;gap:.6rem}.profile-actions{flex-wrap:nowrap}.profile-actions button{font-size:1.5rem;padding:.8rem .9rem;margin:0}.toggle{min-width:5.8rem;min-height:4.4rem}.profile-info strong,.profile-info small{line-height:1.3}.choice .remove-option{width:4.4rem;min-width:4.4rem;height:4.4rem;padding:0;justify-self:start;align-self:end}.task-panel{margin:.8rem 0;border:.14rem solid #315762;border-radius:1rem;background:#081a23}.task-summary{list-style:none;display:flex;align-items:center;gap:1rem;min-height:5rem;padding:1rem;cursor:pointer}.task-summary::-webkit-details-marker{display:none}.task-summary strong{color:#b5fb2a;white-space:nowrap}.task-summary span{flex:1}.task-summary::after{content:'';width:0;height:0;flex:none;border-left:.7rem solid transparent;border-right:.7rem solid transparent;border-top:1rem solid #80d3d8}.task-panel[open]>.task-summary::after{border-top:0;border-bottom:1rem solid #80d3d8}.task-panel .sub{margin:0 1rem 1rem;padding:0 0 0 1rem}.task-panel .sub button{font-size:1.6rem}.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog{--wca-fundo:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-fundo),var(--wca-fundo)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}@media(prefers-reduced-motion:no-preference){.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog{animation:perfil-borda 6s linear infinite}@keyframes perfil-borda{to{background-position:0 0,250% 250%}}}
 .select-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:1.05rem;border:.138889rem solid #36545d;border-radius:.972222rem;background:#07151e;color:#ffffff;text-align:left;font:inherit}.select-arrow{margin-left:1rem;color:#a9c5c9}.select-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa}.select-dialog{width:min(100%,68rem);max-height:88vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}.select-dialog h3{margin:.3rem .5rem 1rem}.select-list{overflow-y:auto;overscroll-behavior:contain}.select-item{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:5rem;margin:0;padding:1rem;border:0;border-radius:.7rem;background:transparent;color:#deefed;text-align:left}.select-item[aria-pressed=true]{background:#1b3521;color:#b5fb2a}.select-mark{margin-left:1rem;color:#b5fb2a;font-size:2rem}.choice{margin:1.2rem 0;padding:1.1rem;border:.14rem solid #285464;border-radius:1.2rem;background:#0b202a}.choice label{margin-top:.3rem}.stage-toggle{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;margin:0;padding:.7rem 0;border:0;background:transparent;text-align:left}.stage-toggle h2{margin:0}.stage-chevron{font-size:2.2rem;color:#b5fb2a;transition:transform .18s}.stage-toggle[aria-expanded=true] .stage-chevron{transform:rotate(180deg)}.stage-content[hidden]{display:none}
 /* Qualquer elemento escondido pelo JS precisa vencer display:flex/block das classes. */
-[hidden]{display:none!important}.erro-campo{display:block;margin:.5rem 0 1rem;font-size:1.55rem;font-weight:600;line-height:1.35;grid-column:1/-1}[aria-invalid=true]{outline:.16rem solid rgb(235, 75, 75);outline-offset:.15rem}body.wca-digitando #editor-footer:not([hidden]){visibility:hidden;pointer-events:none}.task-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.task-picker-tile{min-height:12rem;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;text-align:center}.task-picker-icon{color:#b5fb2a;font-size:3rem;line-height:1}.task-picker-tile small{color:#a8bdc1;font-size:1.4rem;line-height:1.3}.task-picker-overlay{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.task-picker-dialog{width:min(100%,68rem);max-width:94vw;max-height:88vh;overflow-y:auto;display:flex;flex-direction:column;padding:1.4rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}.task-picker-dialog h2{margin:.3rem .5rem .2rem;font-size:2.4rem}
+[hidden]{display:none!important}.erro-campo{display:block;margin:.5rem 0 1rem;font-size:1.55rem;font-weight:600;line-height:1.35;grid-column:1/-1}[aria-invalid=true]{outline:.16rem solid rgb(235, 75, 75);outline-offset:.15rem}body.wca-digitando #editor-footer:not([hidden]){visibility:hidden;pointer-events:none}.task-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.task-picker-tile{min-height:12rem;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;text-align:center}.task-picker-icon{color:#b5fb2a;font-size:3rem;line-height:1}.task-picker-tile small{color:#a8bdc1;font-size:1.4rem;line-height:1.3}.task-picker-overlay{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.task-picker-dialog{width:min(100%,68rem);max-width:96vw;max-height:94vh;overflow-y:auto;display:flex;flex-direction:column;padding:1.2rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}.task-picker-dialog h2{margin:.3rem .5rem .2rem;font-size:2.4rem}
 .task-picker-sub{margin:0 .5rem 1.2rem;color:#a8bdc1;font-size:1.5rem;line-height:1.35}
 .task-picker-secao{margin:.5rem .2rem .7rem;color:#8fd6dd;font-size:1.35rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
 /* Tres por linha: com 80% da largura da tela cabe o dobro de opcoes por tela.
    Secao com um unico item ocupa a linha inteira (nao fica um vao no meio). */
 .task-picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem;margin-bottom:1.2rem}
 .task-picker-grid.unico{grid-template-columns:1fr;max-width:22rem}
-.task-picker-tile{min-height:8.6rem;margin:0;padding:.9rem .45rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;text-align:center;border-color:#2c5560;background:#0d2b33}
+.task-picker-tile{min-height:8rem;margin:0;padding:.8rem .4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.45rem;text-align:center;border-color:#2c5560;background:#0d2b33}
 .task-picker-tile .task-picker-icon{display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;border-radius:50%;background:#123a44;color:#b5fb2a;flex:none}
 .task-picker-tile strong{display:block;font-size:1.42rem;line-height:1.2;color:#e6f7c9}
 .task-picker-tile small{display:block;color:#9fb6ba;font-size:1.2rem;line-height:1.25}
@@ -258,12 +275,14 @@ const FORMATOS_CONHECIDOS={IMAGEM:['.jpg','.png','.webp','.gif'],AUDIO:['.ogg','
 const FORMATOS_MIDIA=[...FORMATOS_CONHECIDOS.IMAGEM,...FORMATOS_CONHECIDOS.AUDIO,...FORMATOS_CONHECIDOS.VIDEO,'.pdf','.doc','.docx','.xls','.xlsx','.ppt','.pptx','.txt','.csv','.zip'];
 const NOMES_GATILHO={TEXTO:'Texto específico',BOTAO:'Clique em botão',CARROSSEL:'Clique no carrossel',QUALQUER:'Qualquer mensagem',IMAGEM:'Imagem',AUDIO:'Áudio',VIDEO:'Vídeo',DOCUMENTO:'Documento ou arquivo',MIDIA:'Mídias',FIGURINHA:'Figurinha',ENQUETE:'Enquete recebida',RESPONDIDA_ENQUETE:'Resposta de enquete',LINK:'Link recebido',LOCALIZACAO:'Localização recebida',APAGADA:'Mensagem apagada',BOAS_VINDAS:'Boas-vindas',RESPONDIDA_STATUS:'Resposta ao status'};
 const ICONES_GATILHO={TEXTO:'correio',BOTAO:'botoes',CARROSSEL:'carrossel',QUALQUER:'conversa',IMAGEM:'imagem',AUDIO:'audio',VIDEO:'video',DOCUMENTO:'documento',MIDIA:'midia',FIGURINHA:'figurinha',ENQUETE:'enquete',RESPONDIDA_ENQUETE:'enquete',LINK:'link',LOCALIZACAO:'link',APAGADA:'lixeira',BOAS_VINDAS:'presente',FAIXA:'relogio',RESPONDIDA_STATUS:'responder'};
-const DESCRICOES_GATILHO={TEXTO:'Quando a mensagem tiver um texto',BOTAO:'Quando alguém clica em um botão da sua mensagem',CARROSSEL:'Quando alguém clica no botão de um cartão do carrossel enviado',QUALQUER:'Texto, foto, áudio, vídeo, arquivo, figurinha ou enquete',IMAGEM:'Fotos e imagens recebidas, com filtro de formato',AUDIO:'Áudios e mensagens de voz, com filtro de formato',VIDEO:'Vídeos recebidos, com filtro de formato',DOCUMENTO:'Arquivos como PDF, pela extensão do nome',MIDIA:'Fotos, áudios, vídeos e arquivos recebidos, com filtro de formato',FIGURINHA:'Figurinhas recebidas',ENQUETE:'Quando alguém enviar uma enquete',RESPONDIDA_ENQUETE:'Quando alguém responder a enquete enviada',LINK:'Quando a mensagem tiver um link',LOCALIZACAO:'Quando alguém enviar a localização, fixa ou em tempo real',APAGADA:'Quando alguém apagar uma mensagem para todos',RESPONDIDA_STATUS:'Quando alguém responder ao seu status (texto, imagem ou vídeo)',BOAS_VINDAS:'Primeira mensagem após inatividade',FAIXA:'Só funciona nos dias e horários escolhidos'};
+const DESCRICOES_GATILHO={TEXTO:'Quando a mensagem tiver um texto',BOTAO:'Quando alguém clica em um botão da sua mensagem',CARROSSEL:'Quando alguém clica no botão de um cartão do carrossel enviado',QUALQUER:'Texto, foto, áudio, vídeo, arquivo, figurinha ou enquete',IMAGEM:'Fotos e imagens recebidas, com filtro de formato',AUDIO:'Áudios e mensagens de voz, com filtro de formato',VIDEO:'Vídeos recebidos, com filtro de formato',DOCUMENTO:'Arquivos como PDF, pela extensão do nome',MIDIA:'Fotos, áudios, vídeos e arquivos recebidos, com filtro de formato',FIGURINHA:'Figurinhas recebidas',ENQUETE:'Quando alguém enviar uma enquete',RESPONDIDA_ENQUETE:'Quando alguém vota numa enquete; opcional filtrar pela pergunta, pelo título ou pela resposta',LINK:'Quando a mensagem tiver um link',LOCALIZACAO:'Quando alguém enviar a localização, fixa ou em tempo real',APAGADA:'Quando alguém apagar uma mensagem para todos',RESPONDIDA_STATUS:'Quando alguém responder ao seu status (texto, imagem ou vídeo)',BOAS_VINDAS:'Primeira mensagem após inatividade',FAIXA:'Só funciona nos dias e horários escolhidos'};
 const TOKENS_CATALOGO={TEXTO:'texto palavra frase contem igual comeca escrita',BOTAO:'botao botoes clique clicou quick reply resposta botao interativo',CARROSSEL:'carrossel cartao cards imagem clique clicou opcao da imagem item do carrossel',QUALQUER:'qualquer toda mensagem',IMAGEM:'imagem foto png jpg jpeg webp gif figura',AUDIO:'audio voz som musica mp3 ogg opus m4a wav gravacao',VIDEO:'video filme mp4 3gp mov',MIDIA:'midia midias foto imagem audio voz som video filme arquivo anexo documento musica formato mp3 mp4 pdf jpg png',DOCUMENTO:'documento arquivo pdf doc docx xls xlsx ppt txt csv zip anexo extensao',FIGURINHA:'figurinha sticker webp',ENQUETE:'enquete votacao pesquisa poll',RESPONDIDA_ENQUETE:'resposta voto enquete poll votou',LINK:'link url site endereco http www',LOCALIZACAO:'localizacao local posicao gps mapa coordenadas',APAGADA:'apagada apagou excluida revogada deletada',RESPONDIDA_STATUS:'resposta respondeu respondeu status story responder status_response',BOAS_VINDAS:'boas vindas primeira inatividade novo contato bem vindo welcome',FAIXA:'faixa horario hora dias semana noite expediente restrito janela'};
 function canonicoExt(v){v=String(v||'').trim().toLowerCase();if(v==='.jpeg')return '.jpg';if(v==='.3gpp')return '.3gp';if(v==='.quicktime')return '.mov';return v}
 function extValida(v){return /^\.[a-z0-9]{1,10}$/.test(String(v||'').trim().toLowerCase())}
 function buscaNormalizada(v){return String(v||'').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function resumoGatilho(f,g){if(g.tipo==='BOTAO')return (String(g.texto||'').trim()||tr('qualquer botão'));if(g.tipo==='CARROSSEL'){const n=Number(g.cartao||0),t=String(g.texto||'').trim();const partes=[];if(n>0)partes.push(tr('Cartão ')+n);if(t)partes.push(t);return partes.join(' · ')||tr('qualquer cartão')}if(g.tipo==='TEXTO'){const c={IGUAL:'=',CONTEM:'~',INICIA:'^'}[g.comparacao]||'';return c+' '+(String(g.texto||'').trim()||'…')}if(g.tipo==='LINK')return (g.comparacao&&g.comparacao!=='QUALQUER'?({IGUAL:'=',CONTEM:'~',INICIA:'^'}[g.comparacao]||'')+' ':'')+(String(g.texto||'').trim()||tr('qualquer link'));if(g.tipo==='IMAGEM'||g.tipo==='AUDIO'||g.tipo==='VIDEO'||g.tipo==='MIDIA')return (g.formatos||[]).join(' ')||tr('qualquer formato');if(g.tipo==='DOCUMENTO')return (g.formatos||[]).join(' ')||tr('qualquer arquivo');if(g.tipo==='BOAS_VINDAS')return (f.horasInatividade||24)+' h';return tr(DESCRICOES_GATILHO[g.tipo]||'')}
+function resumoGatilho(f,g){if(g.tipo==='BOTAO')return (String(g.texto||'').trim()||tr('qualquer botão'));if(g.tipo==='CARROSSEL'){const n=Number(g.cartao||0),t=String(g.texto||'').trim();const partes=[];if(n>0)partes.push(tr('Cartão ')+n);if(t)partes.push(t);return partes.join(' · ')||tr('qualquer cartão')}if(g.tipo==='TEXTO'){const c={IGUAL:'=',CONTEM:'~',INICIA:'^'}[g.comparacao]||'';return c+' '+(String(g.texto||'').trim()||'…')}if(g.tipo==='LINK')return (g.comparacao&&g.comparacao!=='QUALQUER'?({IGUAL:'=',CONTEM:'~',INICIA:'^'}[g.comparacao]||'')+' ':'')+(String(g.texto||'').trim()||tr('qualquer link'));if(g.tipo==='IMAGEM'||g.tipo==='AUDIO'||g.tipo==='VIDEO'||g.tipo==='MIDIA')return (g.formatos||[]).join(' ')||tr('qualquer formato');if(g.tipo==='DOCUMENTO')return (g.formatos||[]).join(' ')||tr('qualquer arquivo');if(g.tipo==='BOAS_VINDAS')return (f.horasInatividade||24)+' h';
+ if(g.tipo==='RESPONDIDA_ENQUETE'){const p2=[];if(String(g.enquetePergunta||'').trim())p2.push(String(g.enquetePergunta).trim());if(String(g.enqueteTitulo||'').trim())p2.push(String(g.enqueteTitulo).trim());const os=(g.enqueteOpcoes||[]).filter(x=>String(x).trim());if(os.length)p2.push(os.join(' | '));return p2.join(' · ')||tr('qualquer resposta')}
+ return tr(DESCRICOES_GATILHO[g.tipo]||'')}
 function ivFaixaOk(v){return Number.isInteger(v)&&v>=1&&v<=1440}function resumoFaixa(f){const d=(f.diasAtivos||[]).length?(f.diasAtivos||[]).slice().sort((a,b)=>a-b).map(n=>tr(['','Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][n])).join(' '):tr('todos os dias');const iv=f.intervaloFaixaMin;const rep=ivFaixaOk(iv)?' · '+tr('a cada')+' '+(iv%60===0?(iv/60)+' '+tr('h'):iv+' '+tr('min')):'';return (f.horarioInicio||'--:--')+'–'+(f.horarioFim||'--:--')+' · '+d+rep}function refrescarResumoFaixa(){if(!atual)return;document.querySelectorAll('.resumo-faixa').forEach(x=>{x.textContent=resumoFaixa(atual)})}
 let pendenteCarrosselIndice=null;
 let documento={versao:1,fluxos:[]}, atual=null, pendente=null, galeria=null, contas=[], gravando=null, bloqueados=0, seletor=null, catalogos={}, sequenciaCatalogo=0, seletorTarefa=null, contasEstado='carregando', tentativasContas=0, editorAberto=false, seletorConta=false, alternando=false, originalEditor=null, catalogo=null, janelaExpandida=false;
@@ -552,10 +571,50 @@ function solicitarEditor(f){if(window.FluxosBridge&&window.FluxosBridge.abrirPer
 // criado nao podia ser reaberto no editor.
 const TIPOS_SEM_TAREFA=new Set(['FLASH','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
 function perfilTexto(f){const acoesOk=f.etapas.every(e=>e.acoes.every(a=>TIPOS_SEM_TAREFA.has(a.tipo)||a.tipo==='TEXTO'||a.tipo==='FLASH'||a.tipo==='STATUS_TEXTO'||a.tipo==='RESPONDER_STATUS'||a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'||a.tipo==='MENCAO_FANTASMA'||a.tipo==='CARROSSEL'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento))));if(f.tipoGatilho==='HORARIO')return acoesOk;if(Array.isArray(f.gatilhos)){const tiposOk=f.gatilhos.every(g=>Object.hasOwn(NOMES_GATILHO,g.tipo));const rep=f.horarioAtivo&&ivFaixaOk(f.intervaloFaixaMin);if(!f.gatilhos.length&&!rep)return false;if(!rep)return f.gatilhos.length>0&&tiposOk&&acoesOk;const ini=f.etapas.find(e=>e.id===f.inicio);const iniOk=!!ini&&!ini.opcoes.length&&ini.acoes.length>0&&ini.acoes.every(a=>(a.tipo==='TEXTO'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento)))&&a.tarefaTexto&&a.tarefaTexto.destino!=='CONVERSA_DO_EVENTO');if(!f.gatilhos.length)return tiposOk&&iniOk;return tiposOk&&acoesOk&&iniOk}return ['TEXTO','BOTAO','CARROSSEL','QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA'].includes(f.tipoGatilho)&&acoesOk}
-function migrarGatilhos(f){if(f.tipoGatilho==='HORARIO'||Array.isArray(f.gatilhos))return;const simples=['QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA','BOTAO','CARROSSEL'];if(f.tipoGatilho==='TEXTO'){f.gatilhos=[{tipo:'TEXTO',comparacao:f.comparacao||'IGUAL',texto:f.gatilho||'',formatos:[]}]}else if(simples.includes(f.tipoGatilho)){f.gatilhos=[{tipo:f.tipoGatilho,comparacao:'IGUAL',texto:'',formatos:[]}]}else return;f.operadorGatilhos='OU';f.tipoGatilho='QUALQUER';f.gatilho='';f.comparacao='IGUAL'}
+function migrarGatilhos(f){if(f.tipoGatilho==='HORARIO'||Array.isArray(f.gatilhos))return;const simples=['QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA','BOTAO','CARROSSEL'];if(f.tipoGatilho==='TEXTO'){f.gatilhos=[{tipo:'TEXTO',comparacao:f.comparacao||'IGUAL',texto:f.gatilho||'',formatos:[]}]}else if(simples.includes(f.tipoGatilho)){const ng={tipo:f.tipoGatilho,comparacao:'IGUAL',texto:'',formatos:[]};
+ // Resposta de enquete antiga: o campo unico "pergunta|titulo|respostas" volta
+ // a ser mostrado nos campos separados do editor.
+ if(f.tipoGatilho==='RESPONDIDA_ENQUETE'&&String(f.gatilho||'').trim()){const p2=String(f.gatilho).split('|');if(p2[0]&&p2[0].trim())ng.enquetePergunta=p2[0].trim();if(p2[1]&&p2[1].trim())ng.enqueteTitulo=p2[1].trim();const os=(p2[2]||'').split(';').map(x=>x.trim()).filter(Boolean);if(os.length)ng.enqueteOpcoes=os}
+ f.gatilhos=[ng]}else return;f.operadorGatilhos='OU';f.tipoGatilho='QUALQUER';f.gatilho='';f.comparacao='IGUAL'}
 function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').textContent='';render()}else{$('status').textContent=tr('Sem a permissão de localização o envio da localização atual fica bloqueado.')}}
+// ---------------------------------------------------------------------------
+// TECLADO ABERTO (visualViewport)
+//
+// As janelas do editor sao position:fixed:inset:0 -- medem a area do WebView.
+// Com o teclado, o Android reduz essa area e a janela fica espremida no topo
+// (o catalogo de gatilhos chegava a mostrar 5 itens). `visualViewport` diz a
+// altura REAL visivel e quanto o teclado ocupa; a janela passa a usar isso e a
+// subir o necessario para nao ficar atras do teclado.
+// ---------------------------------------------------------------------------
+const JANELAS_COM_TECLADO='.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay';
+function encaixarJanelas(){
+ // `visualViewport` e' a unica medida que se atualiza quando o teclado abre: em
+ // alguns aparelhos o `100vh` do CSS continua com a altura ANTIGA e a janela
+ // aparece "comprimida" no alto. Aqui a janela recebe a altura visivel em px e
+ // sobe o que o teclado empurrou a tela (offsetTop).
+ const v=window.visualViewport;
+ const altura=Math.round(v&&v.height?v.height:window.innerHeight);
+ const topo=Math.round(v&&typeof v.offsetTop==='number'?v.offsetTop:0);
+ document.querySelectorAll(JANELAS_COM_TECLADO).forEach(no=>{if(!no.isConnected)return;
+  no.style.setProperty('--wca-vv',altura+'px');
+  no.style.height=altura+'px';
+  no.style.top=topo+'px';
+  no.style.bottom='auto'});
+}
+if(window.visualViewport){
+ // `resize` a cada quadro do teclado animando: so' posicao, sem recalcular tamanho.
+ window.visualViewport.addEventListener('resize',encaixarJanelas,{passive:true});
+ window.visualViewport.addEventListener('scroll',encaixarJanelas,{passive:true});
+}
 function iniciar(){galeria=null;const gOl=document.querySelector('.galeria-overlay');if(gOl)gOl.remove();const etapa={id:id(),acoes:[],opcoes:[],mostrarMenu:true};atual={id:id(),nome:tr('Novo perfil'),conta:'',dispositivo:'',origem:'AMBOS',tipoGatilho:'QUALQUER',horaAgendada:'08:00',modoAgendamento:'SEMANAL',dataAgendada:'',diasAgendamento:[],comparacao:'IGUAL',gatilho:'',operadorGatilhos:'OU',gatilhos:[{tipo:'TEXTO',comparacao:'IGUAL',texto:'',formatos:[]}],inicio:etapa.id,ativo:true,atendimento:false,incluirProprias:false,repetirGatilho:false,horarioAtivo:false,horarioInicio:'09:00',horarioFim:'18:00',diasAtivos:[],modoOrigem:'TODAS',origensPermitidas:[],etapas:[etapa]};gatilhosExpandidos.add(atual.gatilhos[0]);trocarTela('lista',()=>render());originalEditor=JSON.stringify(atual);abrirCatalogo('criar')}
-function salvar(){if(!atual||gravando)return;try{validar(atual);if(atual.tipoGatilho==='HORARIO'){delete atual.gatilhos;delete atual.operadorGatilhos;if(!Number.isInteger(atual.intervaloAgendamento)||atual.intervaloAgendamento<1)delete atual.intervaloAgendamento}else if(Array.isArray(atual.gatilhos)){atual.tipoGatilho='QUALQUER';atual.gatilho='';atual.comparacao='IGUAL';if(!ivFaixaOk(atual.intervaloFaixaMin))delete atual.intervaloFaixaMin;for(const g of atual.gatilhos){g.texto=(g.tipo==='TEXTO'||g.tipo==='BOTAO'||g.tipo==='CARROSSEL')?String(g.texto||''):'';g.cartao=g.tipo==='CARROSSEL'?(Number(g.cartao)||0):0;g.comparacao=g.tipo==='TEXTO'?(g.comparacao||'IGUAL'):'IGUAL';g.formatos=['IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA'].includes(g.tipo)?[...new Set((g.formatos||[]).map(canonicoExt))]:[]}}let copia=JSON.parse(JSON.stringify(documento)),n=copia.fluxos.findIndex(f=>f.id===atual.id);if(n<0)copia.fluxos.push(atual);else copia.fluxos[n]=atual;if(!window.FluxosBridge)throw Error(tr('Armazenamento do aplicativo ainda não conectado.'));gravando=JSON.parse(JSON.stringify(copia));$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(gravando));}catch(e){gravando=null;$('app').classList.remove('busy');$('status').textContent='';if(!mostrarErroCampo(e))$('status').textContent=e.message}}
+function salvar(){if(!atual||gravando)return;try{validar(atual);if(atual.tipoGatilho==='HORARIO'){delete atual.gatilhos;delete atual.operadorGatilhos;if(!Number.isInteger(atual.intervaloAgendamento)||atual.intervaloAgendamento<1)delete atual.intervaloAgendamento}else if(Array.isArray(atual.gatilhos)){atual.tipoGatilho='QUALQUER';atual.gatilho='';atual.comparacao='IGUAL';
+  // Um unico gatilho de resposta de enquete vira o texto "pergunta|titulo|respostas"
+  // (o MotorFluxo le' de volta com gatilhoDeEnquete). Com mais de um gatilho, cada
+  // um leva os proprios filtros no objeto.
+  const enq=atual.gatilhos.length===1&&atual.gatilhos[0].tipo==='RESPONDIDA_ENQUETE'?atual.gatilhos[0]:null;
+  if(enq){const partes=[String(enq.enquetePergunta||'').trim(),String(enq.enqueteTitulo||'').trim()];const os=(enq.enqueteOpcoes||[]).map(x=>String(x||'').trim()).filter(Boolean);if(os.length)partes[2]=os.join(';');atual.gatilho=(partes[0]||partes[1]||partes[2])?partes.join('|'):'';atual.tipoGatilho='RESPONDIDA_ENQUETE';}if(!ivFaixaOk(atual.intervaloFaixaMin))delete atual.intervaloFaixaMin;for(const g of atual.gatilhos){g.texto=(g.tipo==='TEXTO'||g.tipo==='BOTAO'||g.tipo==='CARROSSEL'||g.tipo==='RESPONDIDA_ENQUETE')?String(g.texto||''):'';
+ // Resposta de enquete: guarda so' os filtros que existem (vazio = qualquer voto).
+ if(g.tipo==='RESPONDIDA_ENQUETE'){if(!String(g.enquetePergunta||'').trim())delete g.enquetePergunta;if(!String(g.enqueteTitulo||'').trim())delete g.enqueteTitulo;const op=(g.enqueteOpcoes||[]).map(x=>String(x||'').trim()).filter(Boolean);if(op.length)g.enqueteOpcoes=op.slice(0,12);else delete g.enqueteOpcoes};g.cartao=g.tipo==='CARROSSEL'?(Number(g.cartao)||0):0;g.comparacao=g.tipo==='TEXTO'?(g.comparacao||'IGUAL'):'IGUAL';g.formatos=['IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA'].includes(g.tipo)?[...new Set((g.formatos||[]).map(canonicoExt))]:[]}}let copia=JSON.parse(JSON.stringify(documento)),n=copia.fluxos.findIndex(f=>f.id===atual.id);if(n<0)copia.fluxos.push(atual);else copia.fluxos[n]=atual;if(!window.FluxosBridge)throw Error(tr('Armazenamento do aplicativo ainda não conectado.'));gravando=JSON.parse(JSON.stringify(copia));$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(gravando));}catch(e){gravando=null;$('app').classList.remove('busy');$('status').textContent='';if(!mostrarErroCampo(e))$('status').textContent=e.message}}
 function salvo(ok,msg){$('status').textContent=ok?'':(msg||tr('Não foi possível salvar.'));alternando=false;if(ok&&gravando){documento=gravando;atual=null;if(typeof window.editorInicial==='string'&&window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(true);else render()}gravando=null;$('app').classList.remove('busy')}
 function alternarPerfil(f){if(gravando)return;if(!window.FluxosBridge||!window.FluxosBridge.execucaoDisponivel||!window.FluxosBridge.execucaoDisponivel()){$('status').textContent=tr('Ativação temporariamente indisponível nesta versão de testes.');return;}if(!f.ativo&&!perfilTexto(f)){$('status').textContent=tr('Este perfil antigo contém recursos indisponíveis nesta prévia.');return}const novo=JSON.parse(JSON.stringify(documento));const item=novo.fluxos.find(x=>x.id===f.id);if(!item)return;item.ativo=!item.ativo;alternando=true;gravando=novo;$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(novo))}
 function excluir(f){if(gravando||!window.confirm(tr('Excluir este perfil? As mensagens do WhatsApp não serão afetadas.')))return;if(!window.FluxosBridge){$('status').textContent=tr('Armazenamento ainda não conectado.');return}gravando=JSON.parse(JSON.stringify(documento));gravando.fluxos=gravando.fluxos.filter(x=>x.id!==f.id);$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(gravando))}
@@ -649,9 +708,9 @@ const CFG_GALERIA={
   AUDIO:{chave:'tarefaAudio',lista:'audios',tipo:'AUDIO',add:['ADICIONAR ÁUDIOS','SELECIONAR ÁUDIOS'],item:'Áudio',remover:'REMOVER ÁUDIO',icone:'audio',mini:false,legenda:false},
   DOCUMENTO:{chave:'tarefaDocumento',lista:'documentos',tipo:'DOCUMENTO',add:['ADICIONAR ARQUIVOS','SELECIONAR ARQUIVOS'],comum:'Usar a mesma legenda em todos os arquivos',legendaComum:'Legenda para todos os arquivos',item:'Arquivo',remover:'REMOVER ARQUIVO',icone:'documento',mini:false,legenda:true}
 };
-function abrirGaleria(a){if(!a||document.querySelector('.galeria-overlay'))return;galeria=a;renderGaleria()}
+function abrirGaleria(a){if(!a||document.querySelector('.galeria-overlay'))return;galeria=a;renderGaleria();setTimeout(encaixarJanelas,0)}
 function fecharGaleria(){const no=document.querySelector('.galeria-overlay');galeria=null;if(no)fecharJanela(no)}
-function renderGaleria(){
+function renderGaleria(){setTimeout(encaixarJanelas,0);
   if(!galeria)return;
   const anterior=document.querySelector('.galeria-overlay');if(anterior)anterior.remove();
   const a=galeria,cfg=CFG_GALERIA[a.tipo];if(!cfg){galeria=null;return}
@@ -769,6 +828,7 @@ function cartaoGaleria(pai,a,md,item,ix,cfg,itens){
  */
 function abrirSeletorTarefa(e){
   if(!e||document.querySelector('.task-picker-overlay'))return;
+  setTimeout(encaixarJanelas,0);
   seletorTarefa=e;
   const fundo=el('div',undefined,'task-picker-overlay'),card=el('div',undefined,'task-picker-dialog');
   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
@@ -984,6 +1044,42 @@ function renderGatilhos(base,f){
     // Clique em botao: casa pelo ID ou pelo texto do botao (igual ou contem).
     vincular(g,'texto',input(caixa,tr('Identificador ou texto do botão'),g.texto||'',v=>g.texto=v,true));
     caixa.append(el('p',tr('Vazio aciona com qualquer botão. O clique também avança os menus do perfil.'),'muted'));
+   }else if(g.tipo==='RESPONDIDA_ENQUETE'){
+    // A API manda, no voto (message.poll_vote), a pergunta, o titulo e TODAS as
+    // opcoes da enquete, alem das respostas escolhidas (PollVotes). Antes o
+    // gatilho nao perguntava nada e acionava com qualquer voto; agora os tres
+    // filtros sao opcionais -- vazio vale como "qualquer um" -- e o que nao for
+    // filtro continua disponivel como variavel no texto enviado.
+    const limparEnquete=()=>{delete g.enquetePergunta;delete g.enqueteTitulo;delete g.enqueteOpcoes;render()};
+    const opcoesAtuais=Array.isArray(g.enqueteOpcoes)?g.enqueteOpcoes:[];
+    if(opcoesAtuais.length){
+      const lista=el('div',undefined,'poll-options');
+      opcoesAtuais.forEach((op,ix)=>{
+        const linha=el('div',undefined,'poll-option-row');
+        const chip=button('',()=>{g.enqueteOpcoes=opcoesAtuais.filter((_,n)=>n!==ix);render()},'ext-chip');
+        chip.append(document.createTextNode(op),icone('fechar'));
+        chip.setAttribute('aria-label',tr('Remover')+' '+op);
+        linha.append(chip);lista.append(linha);
+      });
+      caixa.append(el('label',tr('Respostas que acionam')),lista);
+      caixa.append(el('p',tr('Toque no X para deixar de aceitar aquela resposta. Sem nenhuma resposta marcada, qualquer voto aciona.'),'muted'));
+    }else{
+      const campoOp=input(caixa,tr('Resposta que aciona (opcional)'),'',()=>{});
+      campoOp.setAttribute('autocomplete','off');
+      caixa.append(button(tr('ADICIONAR RESPOSTA'),()=>{
+        const v=campoOp.value.trim();
+        if(!v){$('status').textContent=tr('Digite a resposta antes de adicionar.');return}
+        g.enqueteOpcoes=[...opcoesAtuais,v].slice(0,12);
+        $('status').textContent='';render();
+      }));
+      caixa.append(el('p',tr('Sem resposta marcada, qualquer voto na enquete aciona o perfil.'),'muted'));
+    }
+    const campoPergunta=input(caixa,tr('Pergunta da enquete (opcional)'),g.enquetePergunta||'',v=>g.enquetePergunta=v);
+    campoPergunta.setAttribute('autocomplete','off');
+    const campoTitulo=input(caixa,tr('Título da enquete (opcional)'),g.enqueteTitulo||'',v=>g.enqueteTitulo=v);
+    campoTitulo.setAttribute('autocomplete','off');
+    caixa.append(el('p',tr('Os campos vazios aceitam qualquer enquete. Pergunta e título comparam com o que a API entrega no voto.'),'muted'));
+    if(g.enquetePergunta||g.enqueteTitulo||opcoesAtuais.length)caixa.append(button(tr('USAR QUALQUER ENQUETE'),limparEnquete));
    }else if(g.tipo==='CARROSSEL'){
     // Clique num cartao do carrossel: todos os cartoes levam o MESMO rotulo de
     // botao, entao o numero do cartao e' o que distingue um do outro.
@@ -1053,9 +1149,9 @@ function renderGatilhos(base,f){
  }else{if(!f.gatilhos.length&&!(f.horarioAtivo&&ivFaixaOk(f.intervaloFaixaMin)))base.append(el('p',tr(f.horarioAtivo?'Na faixa de horário, ative o A cada ou adicione um gatilho.':'Escolha ao menos um gatilho.'),'notice'));base.append(vincular(f,'gatilhos',button(tr('+ ADICIONAR GATILHO'),()=>abrirCatalogo('adicionar'),'btn-gatilho')));}
 }
 function itensCatalogo(modo){const base=['TEXTO','BOTAO','CARROSSEL','QUALQUER','LINK','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LOCALIZACAO','APAGADA','BOAS_VINDAS','FAIXA'];if(modo==='adicionar')return base.filter(t=>t!=='FAIXA'||!atual.horarioAtivo);return base}
-function abrirCatalogo(modo){if(!atual||document.querySelector('.catalog-overlay'))return;const sel=new Set();if(modo==='substituir'){(atual.gatilhos||[]).forEach(g=>sel.add(g.tipo));if(atual.horarioAtivo)sel.add('FAIXA')}catalogo={modo,busca:'',selecionados:sel};renderCatalogo()}
-function fecharCatalogo(){const no=document.querySelector('.catalog-overlay');catalogo=null;if(no)fecharJanela(no)}
-function renderCatalogo(){
+function abrirCatalogo(modo){if(!atual||document.querySelector('.catalog-overlay'))return;setTimeout(encaixarJanelas,0);const sel=new Set();if(modo==='substituir'){(atual.gatilhos||[]).forEach(g=>sel.add(g.tipo));if(atual.horarioAtivo)sel.add('FAIXA')}catalogo={modo,busca:'',selecionados:sel};renderCatalogo()}
+function fecharCatalogo(){const no=document.querySelector('.catalog-overlay');catalogo=null;if(no)fecharJanela(no);setTimeout(encaixarJanelas,0)}
+function renderCatalogo(){setTimeout(encaixarJanelas,0);
  if(!catalogo)return;
  const anterior=document.querySelector('.catalog-overlay');if(anterior)anterior.remove();
  const fundo=el('div',undefined,'catalog-overlay'),caixa=el('div',undefined,'catalog-dialog');

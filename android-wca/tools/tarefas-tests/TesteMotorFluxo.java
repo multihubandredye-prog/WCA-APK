@@ -169,8 +169,31 @@ public class TesteMotorFluxo {
   ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.LOCALIZACAO,"",".jpg",true),"",null).isEmpty());
   Fluxo fTextoLoc=new Fluxo("textoloc","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
    List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+  // Resposta de enquete com filtros: pergunta, titulo e respostas aceitas.
+  Gatilho gEnq=new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of(),0,"café da manhã","Enquete do dia",List.of("Manhã","Tarde"));
+  Fluxo fEnq=new Fluxo("enq","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
+   List.of(gEnq),Operador.OU,false,false);
+  Evento voto=new Evento("conta","chat","autor","msg1",Origem.INDIVIDUAL,TipoEvento.RESPONDIDA_ENQUETE,false,"",List.of("Manhã"),"enquete-1",
+   System.currentTimeMillis(),"",false,Double.NaN,Double.NaN,"","", "Café da manhã ou almoço?", "Enquete do dia", List.of("Manhã","Tarde","Noite"));
+  ok(MotorFluxo.avaliar(fEnq,voto,null,null).isPresent());
+  Evento outraOpcao=new Evento("conta","chat","autor","msg2",Origem.INDIVIDUAL,TipoEvento.RESPONDIDA_ENQUETE,false,"",List.of("Noite"),"enquete-1",
+   System.currentTimeMillis(),"",false,Double.NaN,Double.NaN,"","", "Café da manhã ou almoço?", "Enquete do dia", List.of("Manhã","Tarde","Noite"));
+  ok(MotorFluxo.avaliar(fEnq,outraOpcao,null,null).isEmpty());
+  Evento outraPergunta=new Evento("conta","chat","autor","msg3",Origem.INDIVIDUAL,TipoEvento.RESPONDIDA_ENQUETE,false,"",List.of("Manhã"),"enquete-2",
+   System.currentTimeMillis(),"",false,Double.NaN,Double.NaN,"","", "Outra pergunta", "Enquete do dia", List.of("Manhã","Tarde"));
+  ok(MotorFluxo.avaliar(fEnq,outraPergunta,null,null).isEmpty());
+  // Gatilho de enquete sem filtro continua aceitando qualquer voto.
+  Fluxo fEnqLivre=new Fluxo("enql","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
+   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+  ok(MotorFluxo.avaliar(fEnqLivre,outraOpcao,null,null).isPresent());
+  // O formato antigo, com filtros no campo de texto unico, tambem casa.
+  ok(MotorFluxo.enqueteCasa(voto, MotorFluxo.gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"café|Enquete do dia|Manhã;Noite",List.of())));
+  ok(!MotorFluxo.enqueteCasa(outraOpcao, MotorFluxo.gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"café|Enquete do dia|Manhã",List.of())));
   rejeitado=false;try {new Fluxo("x","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"oi",List.of())),Operador.OU,false,false);}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+   List.of(new Gatilho(TipoEvento.BOTAO,Comparacao.IGUAL,"oi",List.of())),Operador.OU,false,false);}catch(IllegalArgumentException ex){rejeitado=true;}
+  // Botao com texto e' valido; o que nao pode e' um tipo que nao usa texto ganhar filtro de enquete.
+  ok(!rejeitado);
+  rejeitado=false;try {new Gatilho(TipoEvento.ENQUETE,Comparacao.IGUAL,"",List.of(),0,"pergunta","",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   // Apagar status: dois tipos separados, como no projeto da 003 (tarefas 021 e 022).
   TarefaTexto idStatus=new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"ACA7B7B60BCBC9F44C710100B13A3FE3",false,0,0,true);
   Acao statusTodos=new Acao(TipoAcao.APAGAR_STATUS,"",List.of(),null,"",null,0,null,new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"",false,0,0,true));

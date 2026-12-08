@@ -560,10 +560,21 @@ public final class MotorFluxo {
          * clique do outro.
          */
         public final int cartao;
+        /**
+         * Filtros da resposta de enquete (todos opcionais, so' no gatilho
+         * RESPONDIDA_ENQUETE). A API entrega no voto a pergunta, o titulo e as
+         * opcoes da enquete; vazio quer dizer "qualquer".
+         */
+        public final String enquetePergunta, enqueteTitulo;
+        public final List<String> enqueteOpcoes;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
             this(tipo, comparacao, texto, formatos, 0);
         }
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao) {
+            this(tipo, comparacao, texto, formatos, cartao, "", "", List.of());
+        }
+        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
+                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -576,6 +587,16 @@ public final class MotorFluxo {
             if (fs.size() > 10) throw new IllegalArgumentException("Formatos demais");
             this.formatos = Collections.unmodifiableList(fs);
             this.cartao = cartao;
+            this.enquetePergunta = enquetePergunta == null ? "" : enquetePergunta.trim();
+            this.enqueteTitulo = enqueteTitulo == null ? "" : enqueteTitulo.trim();
+            List<String> opcoesEnq = new ArrayList<>();
+            if (enqueteOpcoes != null) for (String o : enqueteOpcoes) {
+                if (o == null) continue;
+                String t = o.trim();
+                if (!t.isEmpty() && !opcoesEnq.contains(t)) opcoesEnq.add(t);
+            }
+            if (opcoesEnq.size() > 12) throw new IllegalArgumentException("Respostas demais");
+            this.enqueteOpcoes = Collections.unmodifiableList(opcoesEnq);
             if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
@@ -620,9 +641,15 @@ public final class MotorFluxo {
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Carrossel não usa formatos");
                     if (this.cartao < 0 || this.cartao > MAX_IMAGENS_CARROSSEL) throw new IllegalArgumentException("Cartão do carrossel inválido");
                     break;
-                case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_ENQUETE: case RESPONDIDA_STATUS:
-                case LOCALIZACAO: case APAGADA:
+                case RESPONDIDA_ENQUETE:
+                    // Pergunta/titulo/respostas sao opcionais e so' este gatilho os usa.
                     if (!this.texto.isEmpty() || !fs.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (this.enquetePergunta.length() > 300 || this.enqueteTitulo.length() > 100) throw new IllegalArgumentException("Enquete do gatilho inválida");
+                    break;
+                case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_STATUS:
+                case LOCALIZACAO: case APAGADA:
+                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
                 default: throw new IllegalArgumentException("Gatilho não suportado");
             }
@@ -686,7 +713,11 @@ public final class MotorFluxo {
             if ((tipoGatilho == TipoEvento.QUALQUER || tipoGatilho == TipoEvento.BOAS_VINDAS) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             if (tipoGatilho == TipoEvento.TEXTO && this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho vazio");
             if ((tipoGatilho == TipoEvento.BOTAO || tipoGatilho == TipoEvento.CARROSSEL) && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
-            if (tipoGatilho == TipoEvento.RESPONDIDA_ENQUETE && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+            // (Os filtros opcionais da resposta de enquete vivem no Gatilho; o fluxo
+            // de gatilho unico continua exigindo o texto vazio.)
+            // Resposta de enquete: o campo de texto guarda os filtros opcionais no
+            // formato "pergunta|titulo|resposta1;resposta2" (vazio = qualquer voto).
+            if (tipoGatilho == TipoEvento.RESPONDIDA_ENQUETE && this.gatilho.length() > 600) throw new IllegalArgumentException("Gatilho inesperado");
             Map<String, Etapa> mapa = new LinkedHashMap<>();
             for (Etapa etapa : etapas) if (mapa.put(etapa.id, etapa) != null) throw new IllegalArgumentException("Etapa repetida");
             if (!mapa.containsKey(inicio)) throw new IllegalArgumentException("Etapa inicial ausente");
@@ -712,6 +743,14 @@ public final class MotorFluxo {
         public final String statusRespondido;
         public final long instante;
         public final List<String> escolhasEnquete;
+        /**
+         * Pergunta, titulo e opcoes da enquete votada; so' a API os entrega.
+         *
+         * Nao sao `final` porque o construtor do voto completa os tres depois de
+         * chamar o construtor base (o Java nao deixa atribuir final duas vezes).
+         */
+        public String enquetePergunta = "", enqueteTitulo = "";
+        public List<String> enqueteOpcoes = List.of();
         public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
                       boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal) {
             this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,System.currentTimeMillis());
@@ -730,6 +769,18 @@ public final class MotorFluxo {
                       String extensao, boolean extensaoConfiavel, double latitude, double longitude, String mensagemApagada) {
             this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,extensao,extensaoConfiavel,latitude,longitude,mensagemApagada,"");
         }
+        /** Construtor completo: soma a pergunta/titulo/opcoes da enquete votada. */
+        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
+                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+                      String extensao, boolean extensaoConfiavel, double latitude, double longitude, String mensagemApagada,
+                      String statusRespondido, String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
+            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,
+                 extensao,extensaoConfiavel,latitude,longitude,mensagemApagada,statusRespondido);
+            // Campos finais: preenchidos aqui, uma unica vez, apenas para o voto.
+            this.enquetePergunta=enquetePergunta==null ? "" : enquetePergunta;
+            this.enqueteTitulo=enqueteTitulo==null ? "" : enqueteTitulo;
+            this.enqueteOpcoes=Collections.unmodifiableList(new ArrayList<>(enqueteOpcoes==null ? List.of() : enqueteOpcoes));
+        }
         /** Resposta a status: o identificador do status respondido acompanha o evento. */
         public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
                       boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
@@ -744,6 +795,8 @@ public final class MotorFluxo {
             this.enviadoPorMim=enviadoPorMim; this.texto=Objects.requireNonNull(texto);
             this.enqueteOriginal=Objects.requireNonNull(enqueteOriginal);
             this.escolhasEnquete=Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(escolhasEnquete)));
+            this.enquetePergunta=""; this.enqueteTitulo=""; this.enqueteOpcoes=List.of();
+            // (o construtor do voto preenche estes campos logo depois)
             this.extensao=Objects.requireNonNull(extensao); this.extensaoConfiavel=extensaoConfiavel;
         }
     }
@@ -813,6 +866,45 @@ public final class MotorFluxo {
      * cobre os clientes que devolvem so um deles. Sem texto no gatilho, qualquer
      * clique aciona.
      */
+    /**
+     * O voto casa com os filtros opcionais do gatilho de resposta de enquete.
+     *
+     * A API entrega no evento a pergunta, o titulo e TODAS as opcoes da enquete
+     * (PollQuestion/PollOptions) e as respostas escolhidas (PollVotes). Os tres
+     * filtros do gatilho sao opcionais: vazio aceita qualquer enquete/resposta.
+     * Comparacao sempre "contem", sem diferenciar maiusculas -- o usuario digita
+     * um trecho da pergunta e nao precisa repetir o texto inteiro do WhatsApp.
+     */
+    /**
+     * "pergunta|titulo|resposta1;resposta2" -> filtros do gatilho.
+     *
+     * O editor grava os filtros da resposta de enquete separados; o fluxo de
+     * gatilho unico (formato antigo, com um texto so') usa esta mesma regra.
+     */
+    public static Gatilho gatilhoDeEnquete(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
+        String bruto = texto == null ? "" : texto.trim();
+        if (tipo != TipoEvento.RESPONDIDA_ENQUETE || bruto.isEmpty()) return new Gatilho(tipo, comparacao, "", formatos);
+        String[] partes = bruto.split("\\|", -1);
+        String pergunta = partes.length > 0 ? partes[0].trim() : "";
+        String titulo = partes.length > 1 ? partes[1].trim() : "";
+        List<String> opcoes = new ArrayList<>();
+        if (partes.length > 2) for (String o : partes[2].split(";")) { String t = o.trim(); if (!t.isEmpty()) opcoes.add(t); }
+        return new Gatilho(tipo, comparacao, "", formatos, 0, pergunta, titulo, opcoes);
+    }
+    public static boolean enqueteCasa(MotorFluxo.Evento evento, MotorFluxo.Gatilho g) {
+        if (g==null || g.tipo!=TipoEvento.RESPONDIDA_ENQUETE) return false;
+        if (!g.enquetePergunta.isEmpty() && !compara(evento.enquetePergunta, g.enquetePergunta, Comparacao.CONTEM)) return false;
+        if (!g.enqueteTitulo.isEmpty() && !compara(evento.enqueteTitulo, g.enqueteTitulo, Comparacao.CONTEM)) return false;
+        if (!g.enqueteOpcoes.isEmpty()) {
+            for (String escolha : evento.escolhasEnquete) {
+                for (String aceita : g.enqueteOpcoes) {
+                    if (compara(escolha, aceita, Comparacao.IGUAL) || compara(escolha, aceita, Comparacao.CONTEM)) return true;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
     public static boolean botaoCasa(String selecionado, MotorFluxo.Gatilho g) {
         return botaoCasa(selecionado, g, -1);
     }
@@ -870,7 +962,7 @@ public final class MotorFluxo {
             case BOTAO: return evento.tipo == TipoEvento.BOTAO && botaoCasa(evento.texto, g);
             case CARROSSEL: return evento.tipo == TipoEvento.CARROSSEL && botaoCasa(evento.texto, g);
             case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.tipo == g.tipo;
-            case RESPONDIDA_ENQUETE: return evento.tipo == TipoEvento.RESPONDIDA_ENQUETE;
+            case RESPONDIDA_ENQUETE: return evento.tipo == TipoEvento.RESPONDIDA_ENQUETE && enqueteCasa(evento, g);
             default: return false;
         }
     }
@@ -907,7 +999,7 @@ public final class MotorFluxo {
             // identificador do status fica em statusRespondido e nao serve de comparacao.
             if (!fluxo.gatilho.isEmpty() && evento.tipo != TipoEvento.RESPONDIDA_STATUS) {
                 boolean corresponde = evento.tipo == TipoEvento.RESPONDIDA_ENQUETE
-                    ? evento.escolhasEnquete.stream().anyMatch(x -> compara(x, fluxo.gatilho, fluxo.comparacao))
+                    ? enqueteCasa(evento, gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE, fluxo.comparacao, fluxo.gatilho, List.of()))
                     : (evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL)
                         ? botaoCasa(evento.texto, new Gatilho(evento.tipo, fluxo.comparacao, fluxo.gatilho, List.of()))
                         : compara(evento.texto, fluxo.gatilho, fluxo.comparacao);

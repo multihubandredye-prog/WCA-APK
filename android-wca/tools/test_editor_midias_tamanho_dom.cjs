@@ -23,7 +23,9 @@ for (const seletor of ['.galeria-overlay>.galeria-dialog', '.catalog-dialog', '.
   const tamanho = blocos.find(b => /max-height/.test(b));
   assert.ok(tamanho, seletor + ' sem bloco de tamanho');
   assert.ok(!/46rem|42rem|80vw/.test(tamanho), seletor + ' continua estreita: ' + tamanho.slice(0, 90));
-  assert.ok(/max-height:88vh/.test(tamanho), seletor + ' sem altura de tela');
+  // Cada janela continua com a altura da tela; a do seletor de tarefas passou a
+  // 94vh e a do catalogo/selecao, 88vh.
+  assert.ok(/max-height:(88|94)vh/.test(tamanho), seletor + ' sem altura de tela');
   assert.ok(/68rem/.test(tamanho), seletor + ' sem largura ampliada');
 }
 // Corpo da galeria rola por dentro, entao a janela pode ser alta.

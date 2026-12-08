@@ -1,4 +1,9 @@
 [08/12/2026]
+➪ Com o teclado aberto, o catálogo de gatilhos (e as janelas de seleção, galeria e tarefas) paravam de ser comprimidos no alto: o campo de busca e metade da lista ficavam embaixo do teclado. Agora a janela mede a área visível e sobe o necessário para ficar inteira acima do teclado.
+➪ O gatilho "Resposta de enquete" passou a pedir o que a API já entrega no voto: pergunta da enquete, título e as respostas que acionam (todas opcionais — sem nenhuma resposta marcada, qualquer voto aciona). O que não for usado como filtro continua disponível no texto enviado.
+➪ O seletor "Adicionar tarefa" ficou maior: 96% da largura e 94% da altura da tela, com os cartões um pouco mais baixos para caber mais opções sem rolar tanto.
+➪ Na aba ENVIOS, as mesmas janelas e o mesmo gatilho de enquete.
+[08/12/2026]
 ➪ As janelas de mídia do perfil (e a seleção de contatos e de grupos) passaram a usar quase a tela toda: antes eram 46rem (~60% da largura) e a legenda cabia numa linha, com a imagem espremida. A miniatura do cartão foi de 8rem para 13rem e a caixa de legenda de 5rem para 9rem de altura.
 ➪ Tocar na imagem para ampliar abre a foto grande (até 1080px) em vez da miniatura de 240px esticada: a imagem deixa de ficar borrada e o toque nela não fecha mais a prévia — só o fundo escuro ou o FECHAR.
 ➪ Na faixa de horário, o "A cada" agora abre DESMARCADO: quem quer enviar só naquele horário não precisa mais desmarcar para não repetir o envio de hora em hora. Um perfil que já tem a repetição salva continua aparecendo marcado.
