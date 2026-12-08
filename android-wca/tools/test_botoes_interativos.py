@@ -72,11 +72,15 @@ class ContratoDaApi(unittest.TestCase):
     def test_imagem_aceita_galeria_e_url(self):
         montar = corpo_da_funcao(self.despachante, "internal fun montarBotoes(")
         # URL http(s) vai como image_url; token da galeria vira data URI.
-        self.assertIn('body.put("image_url",fonte)', montar)
-        self.assertIn('"data:$mime;base64,$b64"', montar)
-        self.assertIn("ArmazenamentoFluxos.arquivoMidia(c,fonte)", montar)
+        # Desde a 1.0.92 a imagem do cabecalho vive em anexarImagemCabecalho, que
+        # a lista e o cartao Pix tambem usam; montarBotoes so' delega.
+        self.assertIn("anexarImagemCabecalho(c,body,acao)", montar)
+        cabecalho = corpo_da_funcao(self.despachante, "internal fun anexarImagemCabecalho(")
+        self.assertIn('body.put("image_url",fonte)', cabecalho)
+        self.assertIn('"data:$mime;base64,$b64"', cabecalho)
+        self.assertIn("ArmazenamentoFluxos.arquivoMidia(c,fonte)", cabecalho)
         # A API recusa image_path: o teste guarda contra a volta desse campo.
-        self.assertNotIn("image_path", montar)
+        self.assertNotIn("image_path", cabecalho)
 
 
 class GatilhoDeClique(unittest.TestCase):
@@ -87,7 +91,7 @@ class GatilhoDeClique(unittest.TestCase):
 
     def test_evento_e_acao_existem(self):
         self.assertIn("BOTAO }", self.motor)
-        self.assertIn("BOTOES_INTERATIVOS }", self.motor)
+        self.assertIn("BOTOES_INTERATIVOS,", self.motor)
 
     def test_casa_por_id_ou_texto(self):
         corpo = corpo_da_funcao(self.motor, "public static boolean botaoCasa(")
@@ -237,7 +241,7 @@ class LeituraNoAndroid(unittest.TestCase):
         self.assertIn("public final String imagemBotoes, tituloBotoes, rodapeBotoes;", motor)
         self.assertIn("imagemBotoes.matches(\"[a-f0-9]{32}\")", motor)
         # A lista de destinatarios continua livre para a tarefa de botoes.
-        self.assertIn("boolean botoes = tipo==TipoAcao.BOTOES_INTERATIVOS;", motor)
+        self.assertIn("boolean botoes = tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD;", motor)
 
     def test_armazenamento_valida_o_rascunho(self):
         armazenamento = ler(TAREFAS / "ArmazenamentoFluxos.kt")
@@ -251,7 +255,8 @@ class LeituraNoAndroid(unittest.TestCase):
 
     def test_tarefa_avulsa(self):
         execucao = ler(TAREFAS / "ExecucaoTarefas.java")
-        self.assertIn("BOTOES_INTERATIVOS }", execucao)
+        self.assertIn("LISTA_INTERATIVA,", execucao)
+        self.assertIn("PIX_CARD }", execucao)
         self.assertIn("case BOTOES_INTERATIVOS: {", execucao)
         avulso = ler(TAREFAS / "ExecutorAvulso.kt")
         self.assertIn("ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS", avulso)

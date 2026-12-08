@@ -62,6 +62,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.FIXAR_CONVERSA -> MotorFluxo.TipoAcao.FIXAR_CONVERSA
             ExecucaoTarefas.Tipo.MENSAGEM_TEMPORARIA -> MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA
             ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS
+            ExecucaoTarefas.Tipo.LISTA_INTERATIVA -> MotorFluxo.TipoAcao.LISTA_INTERATIVA
+            ExecucaoTarefas.Tipo.PIX_CARD -> MotorFluxo.TipoAcao.PIX_CARD
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
@@ -77,7 +79,8 @@ object ExecutorAvulso {
         }
         // Botoes interativos: o corpo e' o proprio conteudo; titulo, rodape e imagem
         // de cabecalho vao em campos proprios (a lista de destinatarios fica livre).
-        if (acao.tipo==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS) {
+        if (acao.tipo==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS || acao.tipo==ExecucaoTarefas.Tipo.LISTA_INTERATIVA
+            || acao.tipo==ExecucaoTarefas.Tipo.PIX_CARD) {
             val tarefaTexto=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo,
                 acao.encaminhada, acao.duracaoSegundos, 0)
             return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, "", null, acao.encerramentoMinutos, loc,

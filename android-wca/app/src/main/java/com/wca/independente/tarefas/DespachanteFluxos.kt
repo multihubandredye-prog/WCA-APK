@@ -105,6 +105,26 @@ object DespachanteFluxos {
                 montarBotoes(c,body,acao)
                 "/send/buttons"
             }
+            MotorFluxo.TipoAcao.LISTA_INTERATIVA -> {
+                // POST /send/list: mensagem, botao que abre a lista e as linhas. A
+                // lista e' um tipo de mensagem proprio do WhatsApp: nao cabe dentro
+                // do envio de botoes, mas reaproveita o mesmo cabecalho (imagem,
+                // titulo e rodape).
+                montarLista(c,body,acao)
+                "/send/list"
+            }
+            MotorFluxo.TipoAcao.PIX_CARD -> {
+                // POST /send/pix-card: imagem, chave e botao "copiar".
+                // `conteudo` e' a chave Pix; a mensagem que acompanha vem da
+                // tarefa de texto e cai em `body` (a API usa "Chave Pix" quando vazio).
+                body.put("pix_key",acao.conteudo)
+                val mensagem=acao.tarefaTexto?.mensagem.orEmpty()
+                if(mensagem.isNotBlank() && mensagem!=acao.conteudo) body.put("body",mensagem)
+                if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)
+                if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)
+                anexarImagemCabecalho(c,body,acao)
+                "/send/pix-card"
+            }
             else -> error("Ação não suportada.")
         }
         return route to body
@@ -149,6 +169,14 @@ object DespachanteFluxos {
         acao.tarefaTexto?.let { if(it.encaminhada) body.put("is_forwarded",true).put("duration",it.duracaoSegundos) }
         // Encaminhamento e digitacao copiados inutilmente morriam fora do if e
         // viravam codigo solto; a versao final mantem so' o is_forwarded.
+        anexarImagemCabecalho(c,body,acao)
+    }
+
+    /**
+     * Imagem de cabecalho das mensagens interativas (botoes, lista e cartao Pix).
+     * O token da galeria vira data URI base64 e a URL http(s) vai como esta'.
+     */
+    internal fun anexarImagemCabecalho(c: Context, body: JSONObject, acao: MotorFluxo.Acao) {
         val fonte=acao.imagemBotoes
         if(fonte.isEmpty()) return
         when {
@@ -172,6 +200,51 @@ object DespachanteFluxos {
                 body.put("image_url","data:$mime;base64,$b64")
             }
         }
+    }
+
+    /**
+     * Campos da lista interativa (POST /send/list).
+     *
+     * `opcoes[0]` e' o botao: "rotulo" ou "rotulo|1" (pagina) ou
+     * "rotulo|1|Ver mais". As demais sao linhas "titulo|descricao|row_id".
+     * A API corta a lista em 10 linhas por secao; acima disso o paginate
+     * divide o catalogo em paginas de 9 e reserva uma linha para "Ver mais".
+     */
+    internal fun montarLista(c: Context, body: JSONObject, acao: MotorFluxo.Acao) {
+        require(acao.opcoes.isNotEmpty()) { "A lista precisa do botão que abre as opções." }
+        val cabecalho=acao.opcoes[0].split("|",limit=3)
+        val rotulo=cabecalho[0].trim()
+        require(rotulo.isNotEmpty() && rotulo.length<=MotorFluxo.MAX_TITULO_BOTAO) { "Título do botão da lista inválido." }
+        val paginar=MotorFluxo.paginaLista(acao.opcoes)
+        val rotuloPagina=if(cabecalho.size>2 && cabecalho[2].trim().isNotEmpty()) cabecalho[2].trim() else "Ver mais"
+
+        val linhas=JSONArray()
+        for(i in 1 until acao.opcoes.size) {
+            val partes=acao.opcoes[i].split("|",limit=3)
+            val titulo=partes.getOrNull(0)?.trim().orEmpty()
+            require(titulo.isNotEmpty() && titulo.length<=MotorFluxo.MAX_TITULO_LINHA) { "Título da linha da lista inválido." }
+            val item=JSONObject().put("title",titulo)
+            val descricao=partes.getOrNull(1)?.trim().orEmpty()
+            require(descricao.length<=MotorFluxo.MAX_DESCRICAO_LINHA) { "Descrição da linha da lista longa demais." }
+            if(descricao.isNotEmpty()) item.put("description",descricao)
+            val id=partes.getOrNull(2)?.trim().orEmpty()
+            if(id.isNotEmpty()) item.put("row_id",id)
+            linhas.put(item)
+        }
+        require(linhas.length()>0) { "A lista precisa de ao menos uma linha." }
+
+        body.put("description",acao.conteudo)
+        body.put("button_text",rotulo)
+        body.put("sections",JSONArray().put(JSONObject().put("rows",linhas)))
+        if(paginar) {
+            body.put("paginate",true)
+            body.put("page_size",MotorFluxo.LINHAS_POR_PAGINA)
+            body.put("pagination_label",rotuloPagina)
+        }
+        if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)
+        if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)
+        acao.tarefaTexto?.let { if(it.encaminhada) body.put("is_forwarded",true) }
+        anexarImagemCabecalho(c,body,acao)
     }
 
     /** Imagem de cabeçalho: 5 MB, o mesmo limite da API. */

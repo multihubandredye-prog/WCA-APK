@@ -30,7 +30,11 @@ public final class ExecucaoTarefas {
         /** Conta: nome exibido no WhatsApp e marcar mensagem como lida. */
         PERFIL_NOME, MARCAR_LIDA,
         /** Mensagem com botões interativos (POST /send/buttons). */
-        BOTOES_INTERATIVOS }
+        BOTOES_INTERATIVOS,
+        /** Lista interativa (POST /send/list): secoes com linhas. */
+        LISTA_INTERATIVA,
+        /** Cartao Pix (POST /send/pix-card): imagem + botao de copiar a chave. */
+        PIX_CARD }
 
     /** Limite de contatos/grupos numa consulta de avatar (a lista da aba aceita 100). */
     public static final int MAX_ALVOS_AVATAR = 100;
@@ -120,8 +124,9 @@ public final class ExecucaoTarefas {
             this.statusId = statusId == null ? "" : statusId;
             this.midias = Collections.unmodifiableList(new ArrayList<>(midias == null ? List.of() : midias));
             this.legendas = Collections.unmodifiableList(new ArrayList<>(legendas == null ? List.of() : legendas));
-            // Cabecalho dos botoes: so' existe em BOTOES_INTERATIVOS.
-            boolean botoes = tipo == Tipo.BOTOES_INTERATIVOS;
+            // Cabecalho da mensagem interativa: botoes, lista e cartao Pix compartilham
+            // os mesmos campos (titulo, rodape e imagem de cabecalho).
+            boolean botoes = tipo == Tipo.BOTOES_INTERATIVOS || tipo == Tipo.LISTA_INTERATIVA || tipo == Tipo.PIX_CARD;
             this.imagemBotoes = botoes && imagemBotoes != null ? imagemBotoes.trim() : "";
             this.tituloBotoes = botoes && tituloBotoes != null ? tituloBotoes.trim() : "";
             this.rodapeBotoes = botoes && rodapeBotoes != null ? rodapeBotoes.trim() : "";

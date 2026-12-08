@@ -115,7 +115,7 @@ const TIPOS_GRUPO=['GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_SAIR','GRU
 // Antes cada condicao repetia os tipos na mao e esquecia alguns: a tarefa de
 // Texto (o tipo mais comum) caia em "Tarefa antiga indisponivel", e Restricao
 // e Topico do grupo nunca mostravam os proprios campos.
-const TIPOS_CONHECIDOS=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','BOTOES_INTERATIVOS','LINK','LOCALIZACAO',
+const TIPOS_CONHECIDOS=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','LINK','LOCALIZACAO',
  'APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS',
  'OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA',
  'FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
@@ -285,7 +285,7 @@ function solicitarEditor(f){if(window.FluxosBridge&&window.FluxosBridge.abrirPer
 // para elas). Sem isto a lista antiga marcava "perfil antigo" e o perfil recem
 // criado nao podia ser reaberto no editor.
 const TIPOS_SEM_TAREFA=new Set(['APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
-function perfilTexto(f){const acoesOk=f.etapas.every(e=>e.acoes.every(a=>TIPOS_SEM_TAREFA.has(a.tipo)||a.tipo==='TEXTO'||a.tipo==='STATUS_TEXTO'||a.tipo==='RESPONDER_STATUS'||a.tipo==='BOTOES_INTERATIVOS'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento))));if(f.tipoGatilho==='HORARIO')return acoesOk;if(Array.isArray(f.gatilhos)){const tiposOk=f.gatilhos.every(g=>Object.hasOwn(NOMES_GATILHO,g.tipo));const rep=f.horarioAtivo&&ivFaixaOk(f.intervaloFaixaMin);if(!f.gatilhos.length&&!rep)return false;if(!rep)return f.gatilhos.length>0&&tiposOk&&acoesOk;const ini=f.etapas.find(e=>e.id===f.inicio);const iniOk=!!ini&&!ini.opcoes.length&&ini.acoes.length>0&&ini.acoes.every(a=>(a.tipo==='TEXTO'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento)))&&a.tarefaTexto&&a.tarefaTexto.destino!=='CONVERSA_DO_EVENTO');if(!f.gatilhos.length)return tiposOk&&iniOk;return tiposOk&&acoesOk&&iniOk}return ['TEXTO','BOTAO','QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA'].includes(f.tipoGatilho)&&acoesOk}
+function perfilTexto(f){const acoesOk=f.etapas.every(e=>e.acoes.every(a=>TIPOS_SEM_TAREFA.has(a.tipo)||a.tipo==='TEXTO'||a.tipo==='STATUS_TEXTO'||a.tipo==='RESPONDER_STATUS'||a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='STATUS_VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento))));if(f.tipoGatilho==='HORARIO')return acoesOk;if(Array.isArray(f.gatilhos)){const tiposOk=f.gatilhos.every(g=>Object.hasOwn(NOMES_GATILHO,g.tipo));const rep=f.horarioAtivo&&ivFaixaOk(f.intervaloFaixaMin);if(!f.gatilhos.length&&!rep)return false;if(!rep)return f.gatilhos.length>0&&tiposOk&&acoesOk;const ini=f.etapas.find(e=>e.id===f.inicio);const iniOk=!!ini&&!ini.opcoes.length&&ini.acoes.length>0&&ini.acoes.every(a=>(a.tipo==='TEXTO'||((a.tipo==='IMAGEM'&&a.tarefaTexto&&a.tarefaImagem)||(a.tipo==='VIDEO'&&a.tarefaTexto&&a.tarefaVideo)||(a.tipo==='AUDIO'&&a.tarefaTexto&&a.tarefaAudio)||(a.tipo==='DOCUMENTO'&&a.tarefaTexto&&a.tarefaDocumento)))&&a.tarefaTexto&&a.tarefaTexto.destino!=='CONVERSA_DO_EVENTO');if(!f.gatilhos.length)return tiposOk&&iniOk;return tiposOk&&acoesOk&&iniOk}return ['TEXTO','BOTAO','QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA'].includes(f.tipoGatilho)&&acoesOk}
 function migrarGatilhos(f){if(f.tipoGatilho==='HORARIO'||Array.isArray(f.gatilhos))return;const simples=['QUALQUER','BOAS_VINDAS','IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA','FIGURINHA','ENQUETE','RESPONDIDA_ENQUETE','RESPONDIDA_STATUS','LINK','LOCALIZACAO','APAGADA','BOTAO'];if(f.tipoGatilho==='TEXTO'){f.gatilhos=[{tipo:'TEXTO',comparacao:f.comparacao||'IGUAL',texto:f.gatilho||'',formatos:[]}]}else if(simples.includes(f.tipoGatilho)){f.gatilhos=[{tipo:f.tipoGatilho,comparacao:'IGUAL',texto:'',formatos:[]}]}else return;f.operadorGatilhos='OU';f.tipoGatilho='QUALQUER';f.gatilho='';f.comparacao='IGUAL'}
 function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').textContent='';render()}else{$('status').textContent=tr('Sem a permissão de localização o envio da localização atual fica bloqueado.')}}
 function iniciar(){galeria=null;const gOl=document.querySelector('.galeria-overlay');if(gOl)gOl.remove();const etapa={id:id(),acoes:[],opcoes:[],mostrarMenu:true};atual={id:id(),nome:tr('Novo perfil'),conta:'',dispositivo:'',origem:'AMBOS',tipoGatilho:'QUALQUER',horaAgendada:'08:00',modoAgendamento:'SEMANAL',dataAgendada:'',diasAgendamento:[],comparacao:'IGUAL',gatilho:'',operadorGatilhos:'OU',gatilhos:[{tipo:'TEXTO',comparacao:'IGUAL',texto:'',formatos:[]}],inicio:etapa.id,ativo:true,atendimento:false,incluirProprias:false,repetirGatilho:false,horarioAtivo:false,horarioInicio:'09:00',horarioFim:'18:00',diasAtivos:[],modoOrigem:'TODAS',origensPermitidas:[],etapas:[etapa]};gatilhosExpandidos.add(atual.gatilhos[0]);trocarTela('lista',()=>render());originalEditor=JSON.stringify(atual);abrirCatalogo('criar')}
@@ -490,6 +490,8 @@ function abrirSeletorTarefa(e){
   opcao('Áudio','audio','AUDIO','Enviar um áudio');
   opcao('Arquivo','documento','DOCUMENTO','Enviar um arquivo');
   opcao('Botões interativos','botoes','BOTOES_INTERATIVOS','Mensagem com até 3 botões clicáveis');
+  opcao('Lista de opções','lista','LISTA_INTERATIVA','Menu com várias linhas (até 30)');
+  opcao('Cartão Pix','pix','PIX_CARD','Imagem com a chave Pix e botão de copiar');
   opcao('Link','link','LINK','Compartilhar um link');
   opcao('Localização','pin','LOCALIZACAO','Enviar a localização atual ou fixa');
   if(!window.abaAvulsa&&atual.tipoGatilho!=='HORARIO')opcao('Apagar mensagem','lixeira','APAGAR','Apagar uma mensagem para todos');
@@ -560,7 +562,7 @@ function fecharSeletorTarefa(){const no=document.querySelector('.task-picker-ove
 let tarefasAbertas=new WeakSet();const blocosAbertos=new WeakSet(),gatilhosExpandidos=new WeakSet();
 function adicionarTarefa(tipo){if(!seletorTarefa)return;const citar=tipo==='CITACAO';const categoria=tipo==='USUARIOS'||tipo==='GRUPOS'?tipo:'';// Lista unica: sem ela, um tipo novo cairia em TEXTO e a tarefa abriria
 // com a cara de outra (foi o que aconteceu com restricao/topico do grupo).
-const TIPOS_DE_TAREFA=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','BOTOES_INTERATIVOS','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
+const TIPOS_DE_TAREFA=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 const semOrigem=semConversaDeOrigem(atual);// Agendamento nao tem conversa que acione o perfil.
 const tarefa={tipo:TIPOS_DE_TAREFA.includes(tipo)?tipo:'TEXTO',conteudo:'',alvos:[],opcoes:[],tarefaTexto:{categoria,destino:semOrigem?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0,citarMensagem:citar}};
 // Consulta nao carrega tarefa de envio: sem texto, sem destinatarios, sem midia.
@@ -777,7 +779,7 @@ function organizarEditor(){const area=$('area-contas'),footer=$('editor-footer')
 // Tipos de tarefa que a lista de perfis sabe resumir. A conta e' feita pelo
 // mesmo conjunto usado em perfilTexto(): antes a previa dizia "0 tarefas"
 // (e "perfil antigo") para Marcar como lida / nome do perfil / grupos.
-const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','BOTOES_INTERATIVOS','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
+const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
 const temMidiaResumo=a=>!!(a.tarefaTexto&&(a.tarefaImagem||a.tarefaVideo||a.tarefaAudio||a.tarefaDocumento));
 const contaTarefas=f=>(f.etapas||[]).reduce((t,e)=>t+(e.acoes||[]).filter(a=>TIPOS_TAREFA_RESUMO.has(a.tipo)||((a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='STATUS_IMAGEM'||a.tipo==='STATUS_VIDEO')&&temMidiaResumo(a))).length,0);
 function previaPerfil(f){const esq=[];if(f.tipoGatilho==='HORARIO'){esq.push(tr('Horário marcado')+' '+((f.modoAgendamento==='UNICA'&&f.dataAgendada)?f.dataAgendada+' ':'')+(f.horaAgendada||'--:--'))}else if(Array.isArray(f.gatilhos)){const sep=f.operadorGatilhos==='E'?' + ':' / ';const nomes=f.gatilhos.map(g=>{let t=tr(NOMES_GATILHO[g.tipo]||g.tipo);if(g.tipo==='TEXTO'||g.tipo==='BOTAO'){const x=String(g.texto||'').trim();if(x)t+=' = '+(x.length>30?x.slice(0,30)+'…':x)}return t});if(nomes.length)esq.push(nomes.join(sep));if(f.horarioAtivo)esq.push(tr('Faixa de horário')+' '+resumoFaixa(f).replace(' · '+tr('todos os dias'),''))}else esq.push(tr(NOMES_GATILHO[f.tipoGatilho]||f.tipoGatilho||''));const esqTxt=esq.filter(Boolean).join(' · ')||tr('Escolha ao menos um gatilho.');const n=contaTarefas(f);return esqTxt+' → '+n+' '+tr(n===1?'tarefa':'tarefas')}function animarPainel(painel,abrindo,depois){const box=painel&&painel.querySelector?painel.querySelector('.sub'):null;const alvo=box||painel;const reduz=window.wcaAnimacoes===false;if(!alvo||reduz||typeof alvo.animate!=='function'){if(depois)depois();return}let feito=false;const fim=()=>{if(feito)return;feito=true;if(depois)depois()};try{if(abrindo){alvo.animate([{opacity:0,transform:'translateY(-.6rem) scale(.98)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:320,easing:'cubic-bezier(.215,.61,.355,1)'})}else{alvo.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(-.6rem) scale(.98)'}],{duration:240,easing:'cubic-bezier(.55,.055,.675,.19)',fill:'forwards'}).onfinish=fim;setTimeout(fim,300)}}catch(_){if(depois)depois()}}
@@ -1001,6 +1003,99 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
  // para", duplicado (print 21:23).
  if(!tf.citarMensagem)vincular(a,'destino',select(box,tr('Enviar mensagem para'),tf.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')]],v=>{tf.destino=v;tf.categoria='';tf.destinatarios=[];render()}));
  if(tf.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){box.append(el('p',tf.destinatarios.length+' '+tr('destinatário(s) selecionado(s)'),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(tf.destinatarios,tf.destino==='GRUPOS'?['grupos']:['contatos'],100,v=>tf.destinatarios=v)})))}
+} else if(a.tipo==='LISTA_INTERATIVA'){
+ // Lista interativa (POST /send/list): a mensagem, o botao que abre a lista e as
+ // linhas. `opcoes[0]` guarda o botao no formato "rotulo" ou "rotulo|1|Ver mais"
+ // (o "1" liga a paginacao); as demais sao linhas "titulo|descricao|row_id".
+ const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
+ a.opcoes=Array.isArray(a.opcoes)?a.opcoes:[];
+ if(!a.opcoes.length)a.opcoes=['Ver opções|0|Ver mais'];
+ vincular(a,'conteudo',input(box,tr('Texto da mensagem da lista (até 1024 caracteres)'),a.conteudo||'',v=>a.conteudo=v,true));
+ box.append(input(box,tr('Título do cabeçalho (opcional)'),a.tituloBotoes||'',v=>a.tituloBotoes=v));
+ box.append(input(box,tr('Rodapé do cabeçalho (opcional)'),a.rodapeBotoes||'',v=>a.rodapeBotoes=v));
+ // Cabecalho com imagem: mesma ponte e mesma miniatura dos botoes.
+ const imgBoxL=el('div',undefined,'sub');
+ imgBoxL.append(el('label',tr('Imagem do cabeçalho (opcional)')));
+ const soTokenL=/^[a-f0-9]{32}$/.test(a.midiaBotoes||'');
+ const soUrlL=/^https?:\/\//i.test(a.midiaBotoes||'');
+ const linhaImgL=el('div',undefined,'cabecalho-img');
+ if(a.midiaBotoes&&(soTokenL||soUrlL)){
+  const fotoL=el('img',undefined,'cabecalho-img-mini');fotoL.alt=tr('Imagem do cabeçalho (opcional)');
+  if(soTokenL){fotoL.dataset.token=a.midiaBotoes;if(cacheMiniaturas[a.midiaBotoes])fotoL.src=cacheMiniaturas[a.midiaBotoes];else{const p=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;if(p&&p.miniatura)p.miniatura(a.midiaBotoes)}}
+  else fotoL.src=a.midiaBotoes;
+  const verL=button('',()=>{const endereco=soTokenL?(cacheMiniaturas[a.midiaBotoes]||''):a.midiaBotoes;if(!endereco)return;const fundo=el('div',undefined,'image-view-overlay'),imagem=el('img');imagem.src=endereco;fundo.append(imagem,button(tr('FECHAR'),()=>fecharJanela(fundo)));fundo.onclick=ev=>{if(ev.target===fundo)fecharJanela(fundo)};document.body.append(fundo);animarEntrada(fundo,'janela')},'image-view-button');
+  verL.setAttribute('aria-label',tr('Ver imagem do cabeçalho'));verL.append(fotoL);linhaImgL.append(verL);
+ }
+ const acoesImgL=el('div',undefined,'cabecalho-img-acoes');
+ acoesImgL.append(button(tr(a.midiaBotoes&&soTokenL?'TROCAR IMAGEM':'ESCOLHER DA GALERIA'),()=>{pendente=a;const p=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;if(p&&p.escolherMidia)p.escolherMidia('IMAGEM')}));
+ if(a.midiaBotoes)acoesImgL.append(button(tr('REMOVER IMAGEM'),()=>{a.midiaBotoes='';render()},'danger'));
+ linhaImgL.append(acoesImgL);imgBoxL.append(linhaImgL);
+ imgBoxL.append(input(imgBoxL,tr('Ou informe uma URL http(s)'),soUrlL?(a.midiaBotoes||''):'',v=>{a.midiaBotoes=v.trim()}));
+ box.append(vincular(a,'midiaBotoes',imgBoxL));
+ // Botao que abre a lista.
+ const cab=String(a.opcoes[0]||'').split('|');
+ const rotulo=cab[0]||'Ver opções', pagina=cab[1]==='1', rotuloPagina=cab[2]||'Ver mais';
+ const escreverBotao=(novoRotulo,novoPagina,novoRotuloPagina)=>{a.opcoes[0]=novoRotulo+'|'+(novoPagina?'1':'0')+'|'+novoRotuloPagina};
+ const campoBotao=input(box,tr('Texto do botão que abre a lista (até 20)'),rotulo,v=>escreverBotao(v,pagina,rotuloPagina));campoBotao.maxLength=20;
+ const chavePagina=el('button',tr('Paginação'),'opcao-box');chavePagina.type='button';chavePagina.setAttribute('aria-pressed',String(pagina));
+ const campoPagina=input(box,tr('Texto para ver a próxima página'),rotuloPagina,v=>escreverBotao(rotulo,pagina,v));campoPagina.maxLength=20;campoPagina.hidden=!pagina;
+ chavePagina.onclick=()=>{escreverBotao(rotulo,!pagina,rotuloPagina);render()};
+ box.append(chavePagina,campoPagina,el('p',tr('Até 30 linhas. Acima de 10, ative a paginação: cada página mostra 9 linhas e a última linha abre a próxima.'),'muted'));
+ // Linhas: titulo (24), descricao (72) e identificador opcional.
+ const listaOp=el('div',undefined,'poll-options');
+ const desenharOp=()=>{
+  listaOp.replaceChildren();
+  (a.opcoes||[]).slice(1).forEach((op,ix)=>{
+   const partes=String(op||'').split('|');
+   const titulo=partes[0]||'',descricao=partes[1]||'',ident=partes[2]||'';
+   const linha=el('div',undefined,'poll-option');
+   linha.append(el('label',tr('Linha')+' '+(ix+1),'poll-label'));
+   const escrever=(novoTitulo,novaDescricao,novoId)=>{a.opcoes[ix+1]=novoTitulo+'|'+novaDescricao+'|'+novoId};
+   const campoT=input(linha,tr('Título (até 24)'),titulo,v=>escrever(v,descricao,ident));campoT.maxLength=24;
+   const campoD=input(linha,tr('Descrição (até 72, opcional)'),descricao,v=>escrever(titulo,v,ident));campoD.maxLength=72;
+   const campoI=input(linha,tr('Identificador (opcional; padrão: o título)'),ident,v=>escrever(titulo,descricao,v));campoI.maxLength=200;
+   const rem=button('×',()=>{a.opcoes.splice(ix+1,1);render()},'danger poll-remove');
+   rem.setAttribute('aria-label',tr('Remover linha')+' '+(ix+1));
+   linha.append(rem);listaOp.append(linha);
+  });
+  if((a.opcoes||[]).length-1<30)listaOp.append(button(tr('+ ADICIONAR LINHA'),()=>{(a.opcoes=a.opcoes||[]).push('||');render()}));
+ };
+ desenharOp();
+ box.append(vincular(a,'opcoes',listaOp));
+ box.append(el('p',tr('A lista é uma mensagem própria do WhatsApp, separada dos botões. O toque numa linha chega pelo gatilho "Clique em botão", comparando o identificador ou o título.'),'muted'));
+ const tfL=a.tarefaTexto||t;
+ if(!tfL.citarMensagem)vincular(a,'destino',select(box,tr('Enviar lista para'),tfL.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')]],v=>{tfL.destino=v;tfL.categoria='';tfL.destinatarios=[];render()}));
+ if(tfL.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){box.append(el('p',tfL.destinatarios.length+' '+tr('destinatário(s) selecionado(s)'),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(tfL.destinatarios,tfL.destino==='GRUPOS'?['grupos']:['contatos'],100,v=>tfL.destinatarios=v)})))}
+} else if(a.tipo==='PIX_CARD'){
+ // Cartao Pix (POST /send/pix-card): `conteudo` e' a chave Pix, a imagem e'
+ // obrigatoria e o botao de copiar e' criado pela API.
+ const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
+ a.opcoes=[];
+ vincular(a,'conteudo',input(box,tr('Chave Pix (até 200 caracteres)'),a.conteudo||'',v=>a.conteudo=v));box.querySelector('input').maxLength=200;
+ box.append(input(box,tr('Mensagem que acompanha (opcional)'),t.mensagem||'',v=>t.mensagem=v));
+ box.append(input(box,tr('Título do cabeçalho (opcional)'),a.tituloBotoes||'',v=>a.tituloBotoes=v));
+ box.append(input(box,tr('Rodapé do cabeçalho (opcional)'),a.rodapeBotoes||'',v=>a.rodapeBotoes=v));
+ const imgBoxP=el('div',undefined,'sub');
+ imgBoxP.append(el('label',tr('Imagem do cartão')));
+ const soTokenP=/^[a-f0-9]{32}$/.test(a.midiaBotoes||'');
+ const soUrlP=/^https?:\/\//i.test(a.midiaBotoes||'');
+ const linhaImgP=el('div',undefined,'cabecalho-img');
+ if(a.midiaBotoes&&(soTokenP||soUrlP)){
+  const fotoP=el('img',undefined,'cabecalho-img-mini');fotoP.alt=tr('Imagem do cartão');
+  if(soTokenP){fotoP.dataset.token=a.midiaBotoes;if(cacheMiniaturas[a.midiaBotoes])fotoP.src=cacheMiniaturas[a.midiaBotoes];else{const p=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;if(p&&p.miniatura)p.miniatura(a.midiaBotoes)}}
+  else fotoP.src=a.midiaBotoes;
+  const verP=button('',()=>{const endereco=soTokenP?(cacheMiniaturas[a.midiaBotoes]||''):a.midiaBotoes;if(!endereco)return;const fundo=el('div',undefined,'image-view-overlay'),imagem=el('img');imagem.src=endereco;fundo.append(imagem,button(tr('FECHAR'),()=>fecharJanela(fundo)));fundo.onclick=ev=>{if(ev.target===fundo)fecharJanela(fundo)};document.body.append(fundo);animarEntrada(fundo,'janela')},'image-view-button');
+  verP.setAttribute('aria-label',tr('Ver imagem do cartão'));verP.append(fotoP);linhaImgP.append(verP);
+ }
+ const acoesImgP=el('div',undefined,'cabecalho-img-acoes');
+ acoesImgP.append(button(tr(a.midiaBotoes&&soTokenP?'TROCAR IMAGEM':'ESCOLHER DA GALERIA'),()=>{pendente=a;const p=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;if(p&&p.escolherMidia)p.escolherMidia('IMAGEM')}));
+ if(a.midiaBotoes)acoesImgP.append(button(tr('REMOVER IMAGEM'),()=>{a.midiaBotoes='';render()},'danger'));
+ linhaImgP.append(acoesImgP);imgBoxP.append(linhaImgP);
+ imgBoxP.append(input(imgBoxP,tr('Ou informe uma URL http(s)'),soUrlP?(a.midiaBotoes||''):'',v=>{a.midiaBotoes=v.trim()}));
+ box.append(vincular(a,'midiaBotoes',imgBoxP));
+ box.append(el('p',tr('A API envia a imagem com um botão "Copiar chave Pix"; não é uma cobrança, só a chave para pagamento manual.'),'muted'));
+ const tfP=a.tarefaTexto||t;
+ if(tfP.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){box.append(el('p',tfP.destinatarios.length+' '+tr('destinatário(s) selecionado(s)'),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(tfP.destinatarios,tfP.destino==='GRUPOS'?['grupos']:['contatos'],100,v=>tfP.destinatarios=v)})))}
 } else if(a.tipo==='LINK'){const lk=a.tarefaLink||(a.tarefaLink={});vincular(a,'conteudo',input(box,tr('Link (https://...)'),a.conteudo||'',v=>a.conteudo=v));box.append(input(box,tr('Título do preview (opcional)'),lk.titulo||'',v=>lk.titulo=v),input(box,tr('Descrição do preview (opcional)'),lk.descricao||'',v=>lk.descricao=v));box.append(el('p',tr('O WhatsApp mostra título e descrição junto da prévia do link.'),'muted'));} else if(a.tipo==='LOCALIZACAO'){const l=a.localizacao||(a.localizacao={atual:true,latitude:'',longitude:''});const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
 // Dois modos, como no projeto original: localizacao do aparelho agora ou coordenadas digitadas.
 const escolha=el('div',undefined,'loc-modo');[['atual',tr('Obter a localização atual')],['fixa',tr('Informar latitude e longitude')]].forEach(([modo,rotulo])=>{const b=el('button',rotulo,'opcao-box');b.type='button';b.setAttribute('aria-pressed',String(!!l.atual===(modo==='atual')));b.onclick=()=>{l.atual=modo==='atual';render()};escolha.append(b)});box.append(escolha,el('p',tr('A localização atual é lida do aparelho no momento do envio.'),'muted'));

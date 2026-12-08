@@ -54,15 +54,19 @@ object LeitorFluxos {
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
                 "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO")) return null
-        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS"))
+        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD"))
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
         require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int)
         require(!t.has("citarMensagem") || t.opt("citarMensagem") is Boolean)
         val lista=(0 until alvos.length()).map { n -> require(alvos.opt(n) is String); alvos.getString(n) }
         // Botoes interativos usam a mesma tarefa de texto: o titulo e o rodape do
         // cabecalho ficam em campos proprios da acao, fora dos destinatarios.
-        if (a.getString("tipo")=="BOTOES_INTERATIVOS") require(!t.optBoolean("citarMensagem",false)) { "Mensagem com botões não cita outra." }
-        return TarefaTexto(TarefaTexto.Destino.valueOf(t.getString("destino")),lista,a.getString("conteudo"),t.getBoolean("encaminhada"),t.getInt("duracao"),t.getInt("digitando"),t.optString("categoria",""),t.optBoolean("citarMensagem",false))
+        if (a.getString("tipo") in setOf("BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD"))
+            require(!t.optBoolean("citarMensagem",false)) { "Mensagem interativa não cita outra." }
+        // No cartao Pix o `conteudo` e' a chave Pix, entao a mensagem que acompanha
+        // vem de `tarefaTexto.mensagem`; nos demais tipos ela e' o proprio conteudo.
+        val mensagem = if (a.getString("tipo")=="PIX_CARD") t.optString("mensagem","") else a.getString("conteudo")
+        return TarefaTexto(TarefaTexto.Destino.valueOf(t.getString("destino")),lista,mensagem,t.getBoolean("encaminhada"),t.getInt("duracao"),t.getInt("digitando"),t.optString("categoria",""),t.optBoolean("citarMensagem",false))
     }
     fun lerStatusId(a: JSONObject): TarefaTexto? {
         if (a.optString("tipo")!="APAGAR_STATUS" && a.optString("tipo")!="APAGAR_STATUS_ID" && a.optString("tipo")!="RESPONDER_STATUS") return null

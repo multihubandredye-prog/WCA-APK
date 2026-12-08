@@ -27,7 +27,11 @@ public final class MotorFluxo {
                            /** Conta: nome exibido no WhatsApp e conversas marcadas como lidas. */
                            PERFIL_NOME, MARCAR_LIDA,
                            /** Mensagem com botões interativos (POST /send/buttons). */
-                           BOTOES_INTERATIVOS }
+                           BOTOES_INTERATIVOS,
+                           /** Lista interativa (POST /send/list): secoes com linhas. */
+                           LISTA_INTERATIVA,
+                           /** Cartao Pix (POST /send/pix-card): imagem, chave e botao de copiar. */
+                           PIX_CARD }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -176,8 +180,9 @@ public final class MotorFluxo {
             if (tipo==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
             if (tipo!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
             this.imagem=imagem;
-            // Cabecalho dos botoes: token da galeria ou URL http(s). Vazio e' valido.
-            boolean botoes = tipo==TipoAcao.BOTOES_INTERATIVOS;
+            // Cabecalho da mensagem interativa (botoes, lista ou cartao Pix): token
+            // da galeria ou URL http(s). Vazio e' valido.
+            boolean botoes = tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD;
             this.imagemBotoes = botoes && midiaBotoes!=null ? midiaBotoes.trim() : "";
             if (!this.imagemBotoes.isEmpty() && !(this.imagemBotoes.matches("[a-f0-9]{32}")
                 || this.imagemBotoes.matches("(?i)^https?://\\S{3,}$"))) throw new IllegalArgumentException("Imagem do cabeçalho inválida");
@@ -196,7 +201,7 @@ public final class MotorFluxo {
                 throw new IllegalArgumentException("Citação inválida");
             }
             this.tarefaTexto=tarefaTexto;
-            if (tarefaTexto!=null && (!((tipo==TipoAcao.TEXTO) || (tipo==TipoAcao.IMAGEM && imagem!=null) || (tipo==TipoAcao.VIDEO && imagem!=null) || (tipo==TipoAcao.AUDIO && imagem!=null) || (tipo==TipoAcao.DOCUMENTO && imagem!=null) || tipo==TipoAcao.APAGAR || tipo==TipoAcao.STATUS_TEXTO || (tipo==TipoAcao.STATUS_IMAGEM && imagem!=null) || (tipo==TipoAcao.STATUS_VIDEO && imagem!=null) || tipo==TipoAcao.RESPONDER_STATUS || tipo==TipoAcao.BOTOES_INTERATIVOS) || !tarefaTexto.mensagem.equals(tipo==TipoAcao.APAGAR?tarefaTexto.mensagem:conteudo))) throw new IllegalArgumentException("Tarefa de texto inválida");
+            if (tarefaTexto!=null && (!((tipo==TipoAcao.TEXTO) || (tipo==TipoAcao.IMAGEM && imagem!=null) || (tipo==TipoAcao.VIDEO && imagem!=null) || (tipo==TipoAcao.AUDIO && imagem!=null) || (tipo==TipoAcao.DOCUMENTO && imagem!=null) || tipo==TipoAcao.APAGAR || tipo==TipoAcao.STATUS_TEXTO || (tipo==TipoAcao.STATUS_IMAGEM && imagem!=null) || (tipo==TipoAcao.STATUS_VIDEO && imagem!=null) || tipo==TipoAcao.RESPONDER_STATUS || tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD) || !tarefaTexto.mensagem.equals(tipo==TipoAcao.APAGAR || tipo==TipoAcao.PIX_CARD ? tarefaTexto.mensagem : conteudo))) throw new IllegalArgumentException("Tarefa de texto inválida");
             if (tarefaTexto!=null && tipo==TipoAcao.APAGAR && tarefaTexto.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
             this.tipo = Objects.requireNonNull(tipo);
             this.conteudo = Objects.requireNonNull(conteudo);
@@ -333,6 +338,48 @@ public final class MotorFluxo {
                             throw new IllegalArgumentException("Tipo de botão inválido: " + tipoBotao);
                     }
                 }
+            } else if (tipo == TipoAcao.LISTA_INTERATIVA) {
+                // Lista interativa: `conteudo` e' a mensagem, a primeira opcao e' o
+                // rotulo do botao que abre a lista e as demais sao as linhas no
+                // formato "titulo|descricao|row_id" (descricao e id opcionais).
+                // Os limites abaixo sao os mesmos que a API aplica em /send/list.
+                if (conteudo.trim().isEmpty() || conteudo.length() > 1024)
+                    throw new IllegalArgumentException("Escreva o texto da mensagem da lista");
+                int linhasReais = 0;
+                java.util.Set<String> idsLinha = new java.util.HashSet<>();
+                for (int i = 0; i < opcoes.size(); i++) {
+                    String o = opcoes.get(i);
+                    String[] partes = o == null ? new String[0] : o.split("\\|", -1);
+                    if (i == 0) {
+                        // Opcao 0: [rotulo do botao, "1" quando pagina, rotulo da paginacao].
+                        String rotulo = partes.length > 0 ? partes[0].trim() : "";
+                        if (rotulo.isEmpty() || rotulo.length() > MAX_TITULO_BOTAO)
+                            throw new IllegalArgumentException("O botão da lista deve ter de 1 a 20 caracteres");
+                        continue;
+                    }
+                    String titulo = partes.length > 0 ? partes[0].trim() : "";
+                    String descricao = partes.length > 1 ? partes[1].trim() : "";
+                    String id = partes.length > 2 ? partes[2].trim() : "";
+                    if (titulo.isEmpty() || titulo.length() > MAX_TITULO_LINHA)
+                        throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");
+                    if (descricao.length() > MAX_DESCRICAO_LINHA)
+                        throw new IllegalArgumentException("A descrição da linha vai até 72 caracteres");
+                    if (id.isEmpty()) id = titulo;
+                    if (id.length() > 200 || !idsLinha.add(id))
+                        throw new IllegalArgumentException("Duas linhas da lista com o mesmo identificador");
+                    linhasReais++;
+                }
+                if (linhasReais < 1) throw new IllegalArgumentException("A lista precisa de ao menos uma linha");
+                if (linhasReais > MAX_LINHAS_LISTA && !paginaLista(opcoes))
+                    throw new IllegalArgumentException("Acima de 30 linhas ative a paginação");
+            } else if (tipo == TipoAcao.PIX_CARD) {
+                // Cartao Pix: `conteudo` e' a chave Pix (o codigo do botao copiar) e
+                // a imagem do cabecalho e' obrigatoria.
+                if (conteudo.trim().isEmpty() || conteudo.length() > 200)
+                    throw new IllegalArgumentException("Informe a chave Pix (até 200 caracteres)");
+                if (imagemBotoes.isEmpty())
+                    throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
             } else if (tipo == TipoAcao.GRUPO_SAIR) {
                 // Pode haver varios grupos numa tarefa; o conteudo nao guarda nada.
                 if (!conteudo.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");
@@ -588,6 +635,23 @@ public final class MotorFluxo {
     public static final int MAX_BOTOES = 3;
     /** Titulo de botao: a API corta em 20 caracteres, entao a tela recusa antes. */
     public static final int MAX_TITULO_BOTAO = 20;
+    /** Linha de lista: titulo (24) e descricao (72) tem o mesmo limite da API. */
+    public static final int MAX_TITULO_LINHA = 24;
+    public static final int MAX_DESCRICAO_LINHA = 72;
+    /** Linhas por lista sem paginacao (o maximo da API em /send/list). */
+    public static final int MAX_LINHAS_LISTA = 30;
+    /** Linhas por pagina quando a lista e' paginada: uma vaga fica para "Ver mais". */
+    public static final int LINHAS_POR_PAGINA = 9;
+
+    /**
+     * A opcao 0 da lista guarda o botao: "rotulo", "rotulo|1" (pagina) e
+     * "rotulo|1|rotulo da paginacao". Devolve true quando a lista pagina.
+     */
+    public static boolean paginaLista(java.util.List<String> opcoes) {
+        if (opcoes == null || opcoes.isEmpty() || opcoes.get(0) == null) return false;
+        String[] partes = opcoes.get(0).split("\\|", -1);
+        return partes.length > 1 && "1".equals(partes[1].trim());
+    }
 
     /**
      * Participante de grupo: numero ou LID (nao aceita grupo).

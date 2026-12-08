@@ -422,6 +422,46 @@ object ArmazenamentoFluxos {
                         } else ""
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
                             null, 0, null, null, emptyList(), midiaBotoes, tituloBotoes, rodapeBotoes))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.LISTA_INTERATIVA || tipoAcao == MotorFluxo.TipoAcao.PIX_CARD) {
+                        // Lista interativa e cartao Pix compartilham o cabecalho dos botoes
+                        // (imagem, titulo e rodape). Na lista, `opcoes[0]` e' o botao e as
+                        // demais sao linhas "titulo|descricao|row_id"; no Pix, `conteudo`
+                        // e' a chave. Os limites sao os mesmos da API.
+                        require(!paraValidar.has("imagem")) { "Mensagem interativa não usa tarefa de imagem." }
+                        val tituloBotoes = texto(a, "tituloBotoes", 60, false)
+                        val rodapeBotoes = texto(a, "rodapeBotoes", 60, false)
+                        val midiaBotoes = if (a.has("midiaBotoes")) {
+                            val fonte = texto(a, "midiaBotoes", 500, false)
+                            val okToken = fonte.matches(token) && File(midias(c), fonte).isFile
+                            val okUrl = fonte.matches(Regex("(?i)^(https?://)\\S{3,}$"))
+                            require(okToken || okUrl) { "Escolha uma imagem da galeria ou informe um endereço http(s)." }
+                            fonte
+                        } else ""
+                        if (tipoAcao == MotorFluxo.TipoAcao.LISTA_INTERATIVA) {
+                            require(conteudo.isNotBlank() && conteudo.length <= 1024) { "Escreva o texto da mensagem da lista." }
+                            require(lista.size >= 2) { "A lista precisa do botão e de ao menos uma linha." }
+                            val ids = HashSet<String>()
+                            for (i in lista.indices) {
+                                val partes = lista[i].split("|", limit = 3)
+                                if (i == 0) {
+                                    val rotulo = partes[0].trim()
+                                    require(rotulo.isNotEmpty() && rotulo.length <= MotorFluxo.MAX_TITULO_BOTAO) { "O botão da lista deve ter de 1 a 20 caracteres." }
+                                    continue
+                                }
+                                val titulo = partes[0].trim()
+                                require(titulo.isNotEmpty() && titulo.length <= MotorFluxo.MAX_TITULO_LINHA) { "O título da linha deve ter de 1 a 24 caracteres." }
+                                require((partes.getOrNull(1)?.trim().orEmpty()).length <= MotorFluxo.MAX_DESCRICAO_LINHA) { "A descrição da linha vai até 72 caracteres." }
+                                val id = partes.getOrNull(2)?.trim().orEmpty().ifEmpty { titulo }
+                                require(ids.add(id)) { "Duas linhas da lista com o mesmo identificador." }
+                            }
+                            require(lista.size - 1 <= MotorFluxo.MAX_LINHAS_LISTA || MotorFluxo.paginaLista(lista)) { "Acima de 30 linhas ative a paginação." }
+                        } else {
+                            require(conteudo.isNotBlank() && conteudo.length <= 200) { "Informe a chave Pix (até 200 caracteres)." }
+                            require(midiaBotoes.isNotEmpty()) { "O cartão Pix precisa de uma imagem." }
+                            require(lista.isEmpty()) { "O cartão Pix não usa linhas." }
+                        }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
+                            null, 0, null, null, emptyList(), midiaBotoes, tituloBotoes, rodapeBotoes))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.LINK) {
                         // Link: endereco valido em `conteudo`; titulo e descricao do
                         // preview em opcoes[0] e opcoes[1] (podem ficar vazios).
