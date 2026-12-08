@@ -37,7 +37,15 @@ body{font-size:2.222222rem}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="border"><div class="box"><h2 id="title"></h2><div class="ring"></div><p id="step"></p></div></div><script>document.body.addEventListener('click',function(e){if(!e.target.closest('.border'))ProgressoBridge.fechar()});function etapa(s){document.getElementById('step').textContent=s}function titulo(s){document.getElementById('title').textContent=s}</script></body></html>""", activity), "text/html", "UTF-8", null)
     }
-    private fun atualizar() { if (carregado && dialog.isShowing) web.evaluateJavascript("titulo(${JSONObject.quote(titulo)});etapa(${JSONObject.quote(passo)})", null) }
+    private fun atualizar() {
+        // Titulo e passo chegam em portugues de quem chama esta janela; a traducao
+        // tem de acontecer AQUI, senao "VERIFICANDO ATUALIZAÇÕES" e
+        // "Consultando o repositório…" apareciam assim no app em ingles.
+        if (!carregado || !dialog.isShowing) return
+        val t = IdiomaWca.t(activity, titulo)
+        val e = IdiomaWca.t(activity, passo)
+        web.evaluateJavascript("titulo(${JSONObject.quote(t)});etapa(${JSONObject.quote(e)})", null)
+    }
     fun mostrar() { dialog.show(); atualizar() }
     fun etapa(text: String) { passo = text; atualizar() }
     fun fechar() { dialog.dismiss() }

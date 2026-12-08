@@ -1,3 +1,11 @@
+[08/12/2026]
+➪ Tradução completa do aplicativo: toda frase que aparece na tela passa a ser procurada no catálogo do idioma antes de ser exibida, inclusive as criadas depois (cartões, avisos, mensagens de erro e notificações).
+➪ Rede de segurança global: qualquer texto novo em TextView, Button ou dica de campo é traduzido ao entrar na tela, sem depender de o desenvolvedor lembrar de traduzir cada chamada.
+➪ Frases com valor no meio traduzem pelo trecho fixo: “Atualizar para 2.0”, “Baixando a versão… 42%”, “API: 1.3.50” e “Aplicativo: 1.1.00” deixam de sair em português.
+➪ Janelas montadas em HTML (resultado do Premium, aviso do painel, configurações da API) passam os rótulos pelo catálogo antes de montar a página.
+➪ Faltavam 250 textos no catálogo — entre eles “INFORMAÇÕES DO APARELHO”, “ARMAZENAMENTO PRIVADO”, “VERIFICANDO ATUALIZAÇÕES”, “Consultando o repositório…”, “Contatos”, “Grupos”, mensagens de permissão, status da API e textos do Premium. Todos entraram nos cinco idiomas.
+➪ Teste de auditoria novo: varre o código inteiro e falha se alguma frase visível ficar fora do catálogo, se um rótulo fixo depender de tradução por prefixo ou se algum dado do usuário for alterado.
+
 [17/09/2026]
 ➪ Janela de atualização traduzida: ela monta a página direto no código e por isso não recebia a tradução automática — os títulos "Atualização disponível", "O QUE MUDOU", "VER TUDO", "DEPOIS" e "BAIXAR E INSTALAR" apareciam sempre em português. Agora todos os rótulos passam pelo catálogo do idioma escolhido.
 ➪ As notas do changelog também são traduzidas: cada item publicado aqui aparece no idioma do aparelho (as 88 notas das versões anteriores já estão nos cinco idiomas). Sem tradução cadastrada, a nota sai no original em vez de sumir.

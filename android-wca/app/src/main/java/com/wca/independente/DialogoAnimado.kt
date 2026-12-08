@@ -52,6 +52,9 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
         // aqui reescreve a cor no meio do zoom e engasga a animacao de abertura/fechamento.
         val htmlPuro = !contemWebView(content)
         if(!htmlPuro && content.findViewWithTag<View>("wca_theme_manual")==null) TemaWca.instalarEm(content)
+        // Rede de seguranca: qualquer rotulo desta janela passa pelo catalogo, mesmo
+        // que quem montou o conteudo tenha esquecido de traduzir.
+        TraducaoGlobal.vigiar(content)
         // Páginas HTML iniciam o zoom somente depois de terem conteúdo visível.
         val htmlDireto = contemWebView(content)
         if (htmlDireto || !IdiomaWca.animacoes(owner)) { content.alpha=1f;content.scaleX=1f;content.scaleY=1f }

@@ -192,7 +192,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             buscarAvatar(true, false)
         }
     }
-    private fun aviso(text: String) { Toast.makeText(activity, text, Toast.LENGTH_LONG).show() }
+    private fun aviso(text: String) { Toast.makeText(activity, IdiomaWca.t(activity, text), Toast.LENGTH_LONG).show() }
     private fun buscarAvatar(force: Boolean, feedback: Boolean) {
         if (!avatarEmAndamento.compareAndSet(false, true)) { if (feedback) aviso("A atualização da foto já está em andamento."); return }
         worker.execute {

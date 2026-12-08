@@ -19,7 +19,7 @@ import android.widget.TextView
 object AjusteTexto {
     /** Títulos de seção que quebram em duas linhas quando a tela é estreita. */
     private val titulosDeSecao = setOf(
-        "PERMISSÕES NECESSÁRIAS", "ARMAZENAMENTO", "INFORMAÇÕES"
+        "PERMISSÕES NECESSÁRIAS", "ARMAZENAMENTO PRIVADO", "INFORMAÇÕES DO APARELHO"
     )
 
     fun aplicar(raiz: View) {

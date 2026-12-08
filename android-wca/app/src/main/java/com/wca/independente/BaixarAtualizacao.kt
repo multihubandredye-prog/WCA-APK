@@ -84,11 +84,11 @@ class BaixarAtualizacao(
     fun abrir() {
         if (dialogo?.isShowing == true) return
         barra.background = GradientDrawable().apply { cornerRadius = dp(6).toFloat() }
-        texto.text = "Baixando a versão $versaoNova… 0%"
+        texto.text = IdiomaWca.t(activity, "Baixando a versão…") + " $versaoNova"
         barra.progress = 0
         baixando = false; concluido = false; cancelado = false
         dialogo = AlertDialog.Builder(activity)
-            .setTitle("Atualizar para $versaoNova")
+            .setTitle(IdiomaWca.t(activity, "Atualizar para") + " $versaoNova")
             .setView(painel)
             // Fechar a janela não bastava: o download seguia na thread de trabalho e
             // podia chegar ao fim e instalar mesmo depois do CANCELAR.
@@ -135,7 +135,7 @@ class BaixarAtualizacao(
         fun mostrarResultado(activity: Activity) {
             val resultado = InstaladorAtualizacao.resultadoPendente(activity) ?: return
             if (resultado.first) return
-            DialogoWca.Builder(activity).setTitle("Instalação não concluída")
+            DialogoWca.Builder(activity).setTitle(IdiomaWca.t(activity, "Instalação não concluída"))
                 .setMessage(resultado.second.ifBlank { "O Android não concluiu a instalação." })
                 .setPositiveButton("OK", null).show()
         }
@@ -144,19 +144,19 @@ class BaixarAtualizacao(
     private fun comecar() {
         if (baixando || concluido) return
         if (!InstaladorAtualizacao.podeInstalar(activity)) {
-            texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho."
+            texto.text = IdiomaWca.t(activity, "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho.")
             barra.progress = 0
             InstaladorAtualizacao.abrirPermissao(activity)
             return
         }
         val destino = Atualizacoes.apkParaInstalar(activity)
         if (destino == null || destino.first.isBlank()) {
-            texto.text = "Não encontrei o arquivo da versão $versaoNova no repositório."
+            texto.text = IdiomaWca.t(activity, "Não encontrei no repositório o arquivo desta versão.") + " ($versaoNova)"
             return
         }
         baixando = true
         atualizarBotoes()
-        texto.text = "Baixando a versão $versaoNova… 0%"
+        texto.text = IdiomaWca.t(activity, "Baixando a versão…") + " $versaoNova"
         barra.progress = 0
         worker.execute {
             val erro = runCatching {
@@ -166,7 +166,7 @@ class BaixarAtualizacao(
                     if (cancelado) throw IllegalStateException("DOWNLOAD_CANCELADO")
                     ui {
                         barra.progress = pct
-                        texto.text = "Baixando a versão $versaoNova… $pct%"
+                        texto.text = IdiomaWca.t(activity, "Baixando a versão…") + " $versaoNova — $pct%"
                     }
                 }
             }.exceptionOrNull()
@@ -175,20 +175,20 @@ class BaixarAtualizacao(
                 if (erro == null) {
                     concluido = true
                     atualizarBotoes()
-                    texto.text = "Download concluído. Confirme a instalação na tela do Android."
+                    texto.text = IdiomaWca.t(activity, "Download concluído. Confirme a instalação na tela do Android.")
                     barra.progress = 100
                     dialogo?.dismiss()
                 } else if (erro.message == "DOWNLOAD_CANCELADO") {
                     atualizarBotoes()
-                    texto.text = "Download cancelado."
+                    texto.text = IdiomaWca.t(activity, "Download cancelado.")
                     barra.progress = 0
                 } else if (erro.message == "INSTALAR_SEM_PERMISSAO") {
                     atualizarBotoes()
-                    texto.text = "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho."
+                    texto.text = IdiomaWca.t(activity, "Falta liberar “instalar apps desta origem”. Abrindo a tela do Android — quando você voltar, o download continua sozinho.")
                     InstaladorAtualizacao.abrirPermissao(activity)
                 } else {
                     atualizarBotoes()
-                    texto.text = "Não foi possível baixar agora. " + (erro.message ?: "Tente de novo.")
+                    texto.text = IdiomaWca.t(activity, "Não foi possível baixar agora.") + " " + (erro.message ?: IdiomaWca.t(activity, "Tente de novo."))
                     barra.progress = 0
                 }
             }

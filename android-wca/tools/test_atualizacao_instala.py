@@ -47,7 +47,7 @@ class AtualizacaoInstalaTest(unittest.TestCase):
 
     def test_janela_mostra_progresso_e_ja_comeca(self):
         self.assertIn('ProgressBar', self.janela)
-        self.assertIn('Baixando a versão $versaoNova… $pct%', self.janela)
+        self.assertIn('IdiomaWca.t(activity, "Baixando a versão…") + " $versaoNova — $pct%"', self.janela)
         self.assertIn('comecar()', self.janela)
         self.assertIn('InstaladorAtualizacao.podeInstalar(activity)', self.janela)
 

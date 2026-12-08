@@ -146,8 +146,8 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         val atual = pedidoAtual ?: return
         if (fechado || emAndamento) return
         DialogoWca.Builder(activity).setTitle("Cancelar pedido Premium?")
-            .setMessage("O pedido pendente sera removido do servidor. Nenhuma cobranca sera feita.")
-            .setNegativeButton("NAO", null)
+            .setMessage("O pedido pendente será removido do servidor. Nenhuma cobrança será feita.")
+            .setNegativeButton("NÃO", null)
             .setPositiveButton("CANCELAR PEDIDO") { _, _ -> cancelar(atual) }
             .show()
     }

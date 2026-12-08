@@ -14,6 +14,18 @@ object ApiLocal {
     private const val PORT = 3000
     private var process: Process? = null
     private var lastStartupFailure: String? = null
+    /** Codigo de saida e causa diagnosticada da ultima falha de inicializacao. */
+    private var startupCode: String? = null
+    private var startupCause: String? = null
+
+    /** Monta a frase da falha no idioma escolhido (o estado guardado nao e' texto traduzido). */
+    private fun falhaInicial(context: Context?): String {
+        if (context == null) return "API OFFLINE"
+        val causa = startupCause?.let { " " + IdiomaWca.t(context, "Possível causa:") + " $it." }
+            ?: " " + IdiomaWca.t(context, "Causa não identificada pelo diagnóstico seguro.")
+        return IdiomaWca.t(context, "API OFFLINE — processo encerrou na inicialização") + " (" +
+            IdiomaWca.t(context, "código") + " ${startupCode ?: "?"}).$causa"
+    }
     private val lock = Any()
     private fun credential(context: Context): String {
         val p = context.getSharedPreferences("api_local", Context.MODE_PRIVATE)
@@ -163,7 +175,10 @@ object ApiLocal {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", PORT), 500) }; true
     } catch (_: Exception) { false }
     fun status(context: Context): String = synchronized(lock) {
-        val p = process ?: return@synchronized (lastStartupFailure ?: "API OFFLINE — ainda não iniciada pelo aplicativo.")
+        val p = process ?: return@synchronized (
+            if (startupCode != null || startupCause != null) falhaInicial(context)
+            else (lastStartupFailure?.let { IdiomaWca.t(context, it) } ?: "API OFFLINE — ainda não iniciada pelo aplicativo.")
+        )
         if (!p.isAlive) { process = null; return@synchronized "API OFFLINE — processo encerrado." }
         if (responding(context)) "API ONLINE — processo local respondeu autenticado."
         else "API INICIANDO ou indisponível — aguardando resposta."
@@ -254,7 +269,7 @@ object ApiLocal {
         val existing = process
         if (existing != null && existing.isAlive) return@synchronized status(context)
         process = null
-        lastStartupFailure = null
+        lastStartupFailure = null; startupCode = null; startupCause = null
         if (isOccupied()) return@synchronized "API OFFLINE — porta 3000 já está em uso. Nenhum processo foi alterado."
         report("Verificando arquivos preparados…")
         val binDir = Preparacao.pastaPreparada(context) ?: return@synchronized "API OFFLINE — prepare os arquivos primeiro."
@@ -316,9 +331,14 @@ object ApiLocal {
                 process = null
                 runCatching { logReader.join(500) }
                 val code = runCatching { p.exitValue().toString() }.getOrDefault("desconhecido")
-                val reason = diagnostic.get()?.let { " Possível causa: $it." } ?: " Causa não identificada pelo diagnóstico seguro."
-                val message = "API OFFLINE — processo encerrou na inicialização (código $code).$reason"
-                lastStartupFailure = message
+                // Guarda so' o codigo: a frase e' montada em falhaInicial(), que traduz
+                // com o idioma do momento e nunca repete "API OFFLINE — API OFFLINE".
+                startupCode = code
+                startupCause = diagnostic.get()
+                diagnostic.set(null)
+                // Guarda em portugues (estado neutro): quem exibe chama falhaInicial().
+                lastStartupFailure = "API OFFLINE — processo encerrou na inicialização"
+                val message = falhaInicial(context)
                 return@synchronized message
             }
             if (responding(context)) return@synchronized "API ONLINE — processo local respondeu autenticado."

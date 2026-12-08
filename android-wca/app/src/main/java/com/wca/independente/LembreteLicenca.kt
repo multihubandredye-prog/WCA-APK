@@ -43,17 +43,18 @@ object LembreteLicenca {
      * Texto do aviso. Curto, explicativo e no mesmo tom do restante do aplicativo.
      * `premium` muda apenas o "o que acontece" quando o prazo termina.
      */
-    fun mensagem(dias: Long, expiracao: LocalDate, premium: Boolean): String {
+    fun mensagem(context: Context, dias: Long, expiracao: LocalDate, premium: Boolean): String {
+        // Notificacao e' montada fora da tela: a traducao precisa ser explicita.
         val quando = when {
-            dias < 0L -> "A licença venceu em ${dataCurta(expiracao)}."
-            dias == 0L -> "A licença vence hoje (${dataCurta(expiracao)})."
-            dias == 1L -> "Falta 1 dia para a licença vencer, em ${dataCurta(expiracao)}."
-            else -> "Faltam $dias dias para a licença vencer, em ${dataCurta(expiracao)}."
+            dias < 0L -> IdiomaWca.t(context, "A licença venceu em") + " ${dataCurta(expiracao)}."
+            dias == 0L -> IdiomaWca.t(context, "A licença vence hoje") + " (${dataCurta(expiracao)})."
+            dias == 1L -> IdiomaWca.t(context, "Falta 1 dia para a licença vencer, em") + " ${dataCurta(expiracao)}."
+            else -> IdiomaWca.t(context, "Faltam") + " $dias " + IdiomaWca.t(context, "dias para a licença vencer, em") + " ${dataCurta(expiracao)}."
         }
         val consequencia = if (premium)
-            "Renove para manter o acesso sem interrupção."
+            IdiomaWca.t(context, "Renove para manter o acesso sem interrupção.")
         else
-            "Ative o Premium para continuar usando depois dessa data."
+            IdiomaWca.t(context, "Ative o Premium para continuar usando depois dessa data.")
         return "$quando $consequencia"
     }
 
@@ -102,8 +103,8 @@ object LembreteLicenca {
     fun avisar(context: Context, dias: Long, expiracao: LocalDate, premium: Boolean) {
         if (!notificacoesPermitidas(context)) return
         canalCriado(context)
-        val titulo = if (premium) "WCA · assinatura a vencer" else "WCA · teste a vencer"
-        val texto = mensagem(dias, expiracao, premium)
+        val titulo = IdiomaWca.t(context, if (premium) "WCA · assinatura a vencer" else "WCA · teste a vencer")
+        val texto = mensagem(context, dias, expiracao, premium)
         // API nativa do Android: o projeto não usa AndroidX em nenhum módulo.
         val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(context, CANAL)

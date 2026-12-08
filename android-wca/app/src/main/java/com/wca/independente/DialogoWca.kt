@@ -29,6 +29,9 @@ class DialogoWca {
         private var conteudo: View? = null
         private var positivo: Pair<String, ((DialogInterface, Int) -> Unit)?>? = null
         private var negativo: Pair<String, ((DialogInterface, Int) -> Unit)?>? = null
+        // Uma regra so' em todo o aplicativo: IdiomaWca.t ja' traduz a frase inteira
+        // e, quando existe valor variavel no fim ("Atualizar para 1.0.99"), traduz o
+        // comeco fixo e mantem o valor. Duplicar isso aqui criava duas regras.
         fun setTitle(text: CharSequence): Builder { titulo = IdiomaWca.t(activity, text.toString()); return this }
         fun setMessage(text: CharSequence): Builder { mensagem = IdiomaWca.t(activity, text.toString()); return this }
         fun setView(view: View): Builder { conteudo = view; return this }

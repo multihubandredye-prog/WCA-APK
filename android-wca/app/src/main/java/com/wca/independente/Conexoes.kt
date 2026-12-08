@@ -35,7 +35,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     private val panel = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL; parent.addView(this) }
     private val list = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL }
     private val status = text("", 14f).apply { visibility = View.GONE }
-    private val listaStatus = text("Aguardando consulta à API.", 14f)
+    private val listaStatus = text(IdiomaWca.t(this, "Aguardando consulta à API."), 14f)
     private val title = text("Gerenciar Dispositivos", 16f, 0xff1aa3c2.toInt())
     private fun dp(v: Int) = (v * density).toInt()
     private fun surface(color: Int, stroke: Int, radius: Int = 12) = android.graphics.drawable.GradientDrawable().apply {
@@ -53,7 +53,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     fun exibirIndisponivel(motivo: String?) {
         list.removeAllViews(); currentDevices = emptyList()
         listaStatus.visibility = View.VISIBLE
-        listaStatus.text = motivo ?: "API indisponível. As conexões serão atualizadas quando voltar a ficar online."
+        listaStatus.text = motivo ?: IdiomaWca.t(this, "API indisponível. As conexões serão atualizadas quando voltar a ficar online.")
     }
     init {
         val header = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
@@ -79,7 +79,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         if (busy) return
         busy = true
         worker.execute {
-            try { operation() } catch (e: Exception) { ui { status.visibility = View.VISIBLE; status.text = "Não foi possível concluir: ${e.message ?: "erro"}" } }
+            try { operation() } catch (e: Exception) { ui { status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Não foi possível concluir:") + " " + (e.message ?: IdiomaWca.t(activity, "erro")) } }
             finally { ui {
                 busy = false
                 if (refreshAfter || atualizacaoPendente) { atualizacaoPendente = false; atualizar(false) }
@@ -107,7 +107,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     if (id.isBlank()) return@forEach
                     val jid = device.optString("jid").takeUnless { it == "null" }.orEmpty()
                     val state = device.optString("state", "desconhecido")
-                    val shownName = device.optString("display_name").takeUnless { it.isBlank() || it == "null" } ?: jid.substringBefore('@').ifBlank { "Dispositivo" }
+                    val shownName = device.optString("display_name").takeUnless { it.isBlank() || it == "null" } ?: jid.substringBefore('@').ifBlank { IdiomaWca.t(activity, "Dispositivo") }
                     val label = when {
                         jid.isNotBlank() && state.equals("logged_in", true) -> "CONECTADO"
                         state.equals("connected", true) || state.equals("connecting", true) -> "CONECTANDO"
@@ -165,7 +165,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 }
             }
           } catch (e: Exception) {
-            ui { listaStatus.visibility = View.VISIBLE; listaStatus.text = "Não foi possível atualizar as conexões: ${e.message ?: "erro"}. Tente novamente." }
+            ui { listaStatus.visibility = View.VISIBLE; listaStatus.text = IdiomaWca.t(activity, "Não foi possível atualizar as conexões:") + " " + (e.message ?: IdiomaWca.t(activity, "erro")) + ". " + IdiomaWca.t(activity, "Tente novamente.") }
           }
         }
     }
@@ -247,7 +247,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 check(code.matches(Regex("[A-Za-z0-9-]{6,20}"))) { "O código não foi recebido. Use a aba Conexões para continuar com o dispositivo criado." }
                 ui { progresso("Código recebido. Confirme no WhatsApp."); mostrarCodigo(id, code, true) }
             } catch (e: Exception) {
-                ui { progresso("Não foi possível concluir: ${e.message.orEmpty()} Confira Conexões antes de tentar novamente.") }
+                ui { progresso(IdiomaWca.t(activity, "Não foi possível concluir:") + " " + e.message.orEmpty() + " " + IdiomaWca.t(activity, "Confira Conexões antes de tentar novamente.")) }
             }
         }
     }
@@ -407,7 +407,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                         if (generation != pairingGeneration || !dialog.isShowing) return@ui
                         if (connected) {
                             dialog.dismiss()
-                            status.text = if (saved) "WhatsApp conectado." else "Conectado, mas não foi possível salvar a lista local."
+                            status.text = if (saved) IdiomaWca.t(activity, "WhatsApp conectado.") else IdiomaWca.t(activity, "Conectado, mas não foi possível salvar a lista local.")
                             aoConectar()
                         } else monitor.postDelayed(this, 1600)
                     }
@@ -437,7 +437,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 status.text = IdiomaWca.t(activity, "Não foi possível abrir os dispositivos conectados. Abra o WhatsApp manualmente.")
             }.onSuccess {
                 // Sem servico de acessibilidade: o codigo so e colado pelo usuario dentro do WhatsApp.
-                status.text = "WhatsApp aberto. Peça \"Conectar com número de telefone\" e cole o código copiado."
+                status.text = IdiomaWca.t(activity, "WhatsApp aberto. Peça “Conectar com número de telefone” e cole o código copiado.")
             }
         }
         // Garante que o código está na área de transferência no momento de abrir.
@@ -486,7 +486,8 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
         val all = id == null
         val snapshot = currentDevices.filter { all || it.optString("id") == id }.map { JSONObject(it.toString()) }
         if (snapshot.isEmpty()) { status.text = IdiomaWca.t(activity, "Nenhuma conexão para remover. Atualize a lista."); return }
-        val warning = if (all) "Isso pode desconectar ${snapshot.size} sessões e apagar seus dados locais. A operação pode ser parcial. Confira os dispositivos antes de continuar." else "Dispositivo: $id\n\nUma conexão ativa será desconectada e seus dados locais podem ser apagados. Uma sessão offline pode continuar salva no WhatsApp e reaparecer."
+        val warning = if (all) IdiomaWca.t(activity, "Isso pode desconectar") + " ${snapshot.size} " + IdiomaWca.t(activity, "sessões e apagar seus dados locais. A operação pode ser parcial. Confira os dispositivos antes de continuar.")
+            else IdiomaWca.t(activity, "Dispositivo:") + " $id\n\n" + IdiomaWca.t(activity, "Uma conexão ativa será desconectada e seus dados locais podem ser apagados. Uma sessão offline pode continuar salva no WhatsApp e reaparecer.")
         DialogoWca.Builder(activity).setTitle(if (all) "Remover todas as conexões?" else "Remover este dispositivo?")
             .setMessage(warning).setNegativeButton("CANCELAR", null)
             .setPositiveButton(if (all) "REVISAR REMOÇÃO" else "REVISAR") { _, _ ->
@@ -515,7 +516,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                     // Uma sessão "connecting" (CONECTANDO) também pode e deve ser
                     // removida: era exatamente o caso em que a exclusão era recusada.
                     check(state in listOf("disconnected", "logged_in", "connecting", "connected", "starting", "")) {
-                        "Estado '$state' não reconhecido. Atualize a lista e tente novamente."
+                        IdiomaWca.t(activity, "Estado não reconhecido. Atualize a lista e tente novamente.") + " ($state)"
                     }
                     check(current().any { same(it, d) }) { "O estado mudou. Confira a lista." }
                     // O logout só faz sentido com sessão aberta. Se ele falhar (ou se a
@@ -533,9 +534,9 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                     check(!current().any { it.optString("id") == id }) { "A API ainda mostra este dispositivo. Aguarde alguns segundos e confira a lista." }
                     removed++; confirmados.add(d)
                 }
-                ui { status.text = "$removed dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp." }
+                ui { status.text = "$removed " + IdiomaWca.t(activity, "dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp.") }
             } catch (e: Exception) {
-                ui { status.text = "Remoção não concluída: $removed removido(s). ${e.message ?: "Confira a lista."}" }
+                ui { status.text = IdiomaWca.t(activity, "Remoção não concluída:") + " $removed " + IdiomaWca.t(activity, "removido(s).") + " " + (e.message ?: IdiomaWca.t(activity, "Confira a lista.")) }
             } finally {
                 if (confirmados.isNotEmpty()) {
                     val resultado = runCatching {

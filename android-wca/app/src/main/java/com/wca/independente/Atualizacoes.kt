@@ -473,11 +473,12 @@ object Atualizacoes {
 
     /** Texto curto usado no menu e na notificação. */
     fun resumo(context: Context, n: Novidades): String {
-        if (!n.temAlgo) return "Tudo atualizado."
+        if (!n.temAlgo) return IdiomaWca.t(context, "Tudo atualizado.")
+        // Rotulos montados daqui vao para a notificacao: traduzir na origem.
         val partes = mutableListOf<String>()
-        n.app?.let { partes.add("aplicativo $it") }
+        n.app?.let { partes.add(IdiomaWca.t(context, "aplicativo") + " $it") }
         n.api?.let { partes.add("API $it") }
-        return "Disponível: " + partes.joinToString(" e ") + "."
+        return IdiomaWca.t(context, "Disponível:") + " " + partes.joinToString(" " + IdiomaWca.t(context, "e") + " ") + "."
     }
 
     /** Avisa uma única vez por versão nova; repetir a cada hora seria ruído. */
@@ -492,7 +493,7 @@ object Atualizacoes {
         val chave = "${n.app.orEmpty()}|${n.api.orEmpty()}"
         if (p.getString("avisado", "") == chave) return
         val texto = resumo(context, n)
-        NotificacaoAtualizacao.mostrar(context, "Atualização do WCA", "$texto Toque para ver.")
+        NotificacaoAtualizacao.mostrar(context, IdiomaWca.t(context, "Atualização do WCA"), texto + " " + IdiomaWca.t(context, "Toque para ver."))
         p.edit().putString("avisado", chave).apply()
     }
 }

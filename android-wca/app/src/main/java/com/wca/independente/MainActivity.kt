@@ -562,6 +562,9 @@ class MainActivity : Activity() {
         TemaWca.instalarEm(overlay)
         // Uma passada depois da medição: nenhum rótulo cortado nem título sobreposto.
         overlay.post { AjusteTexto.aplicar(overlay) }
+        // Gancho global: todo TextView/Button/hint da tela (inclusive os criados
+        // depois) e' passado pelo catalogo. Ver TraducaoGlobal.
+        TraducaoGlobal.ligar(overlay)
         worker.execute {
             val pronto = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
             val api = ApiLocal.status(applicationContext)
@@ -646,7 +649,7 @@ class MainActivity : Activity() {
             // O "-145dp" era um numero magico que presumia a largura dos icones. Em tela
             // larga sobrava espaco e em tela estreita o texto era espremido; agora a
             // largura vem do cartao, que ja se ajusta a tela.
-            text = "API ${IdiomaWca.t(this@MainActivity, "ONLINE")}\nWHATSAPP: ${IdiomaWca.t(this@MainActivity, whatsapp)}"; textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+            text = IdiomaWca.t(this@MainActivity, "API") + " " + IdiomaWca.t(this@MainActivity, "ONLINE") + "\n" + IdiomaWca.t(this@MainActivity, "WHATSAPP:") + " " + IdiomaWca.t(this@MainActivity, whatsapp); textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
         }
         aviso.addView(dot); aviso.addView(words)
         val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.START)
@@ -836,7 +839,7 @@ class MainActivity : Activity() {
                     ui {
                         progress.fechar()
                         premium.render()
-                        if (bloqueio != null) setApiStatus("API OFFLINE — $bloqueio")
+                        if (bloqueio != null) setApiStatus(IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + IdiomaWca.t(this@MainActivity, bloqueio))
                         ResultadoPremium.mostrar(this, resultado.getOrNull(), resultado.exceptionOrNull()?.let { "Não foi possível verificar. Sua licença foi preservada. ${it.message.orEmpty()}" })
                     }
                 }
@@ -933,10 +936,10 @@ class MainActivity : Activity() {
                 ui { cartaoProgresso.concluido(message.take(90)); atualizarInstalacao(true) }
                 ui { runCatching { ServicoApi.iniciar(this) } }
                 val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
-                catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+                catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
                 ui { setApiStatus(api) }
             } catch (e: Exception) {
-                ui { cartaoProgresso.falhou("Não foi possível instalar: ${e.message ?: "erro inesperado"}.") }
+                ui { cartaoProgresso.falhou(IdiomaWca.t(this@MainActivity, "Não foi possível instalar:") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + ".") }
             } finally { ui { install.isEnabled = true; startApi.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) } }
         }
     }
@@ -947,7 +950,7 @@ class MainActivity : Activity() {
         apiStatus.text = IdiomaWca.t(this@MainActivity, "Tentando iniciar a API…")
         worker.execute {
             val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
-            catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+            catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
             ui { setApiStatus(api); startApi.isEnabled = true; install.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) }
         }
     }
@@ -964,7 +967,7 @@ class MainActivity : Activity() {
                 setApiStatus("API INICIANDO — reiniciando…")
                 worker.execute {
                     val message = try { ApiLocal.reiniciar(applicationContext) { update -> ui { if (progressoReinicio === progress) progress.etapa(update) } } }
-                    catch (e: Exception) { "API OFFLINE — ${e.message ?: "erro inesperado"}." }
+                    catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
                     ui {
                         if (progressoReinicio === progress) { progress.fechar(); progressoReinicio = null }
                         setApiStatus(message); install.isEnabled = true; startApi.isEnabled = true
@@ -981,7 +984,8 @@ class MainActivity : Activity() {
     }
     private fun setApiStatus(message: String) {
         val online = message.startsWith("API ONLINE")
-        apiStatus.text = if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) "WCA desabilitado." else if (online) "" else message
+        apiStatus.text = if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
+            else if (online) "" else IdiomaWca.t(this@MainActivity, message)
         apiStatus.visibility = if (online) View.GONE else View.VISIBLE
         val justOnline = online && !apiOnlineReported
         val justOffline = !online && apiOnlineReported
@@ -1005,7 +1009,7 @@ class MainActivity : Activity() {
     private fun permissionButton(label: String, action: () -> Unit): Button {
         val density = resources.displayMetrics.density
         return Button(this).apply {
-            text = label
+            text = IdiomaWca.t(this@MainActivity, label)
             isAllCaps = true
             textSize = 13.5f
             letterSpacing = .06f
@@ -1047,7 +1051,7 @@ class MainActivity : Activity() {
     private fun shortcut(label: String, description: String, action: () -> Unit) {
         val density = resources.displayMetrics.density
         permissionSection.addView(TextView(this).apply {
-            text = description; textSize = 14f; setTextColor(0xffd3eeee.toInt())
+            text = IdiomaWca.t(this@MainActivity, description); textSize = 14f; setTextColor(0xffd3eeee.toInt())
             setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
         })
         permissionSection.addView(permissionButton(label, action))

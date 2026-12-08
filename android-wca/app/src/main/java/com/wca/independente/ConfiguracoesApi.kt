@@ -74,7 +74,17 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         fields.forEach { f ->
             val raw = state[f.key].orEmpty()
             val display = if (f.tipo == "mb" && raw.toLongOrNull() != null) java.math.BigDecimal(raw).divide(java.math.BigDecimal(1000000)).stripTrailingZeros().toPlainString() else raw
-            definition.put(JSONObject().put("key", f.key).put("title", f.titulo).put("group", f.grupo).put("type", f.tipo).put("help", f.ajuda).put("options", f.opcoes).put("value", display))
+            // A janela e' HTML: os rotulos precisam chegar ja' no idioma escolhido
+            // (titulo do campo, grupo, ajuda e as opcoes escritas em portugues).
+            val opcoes = f.opcoes.split('|').joinToString("|") { opcao ->
+                val valor = opcao.substringBefore(':')
+                val rotulo = opcao.substringAfter(':', valor)
+                if (opcao.contains(':')) valor + ":" + IdiomaWca.t(activity, rotulo) else IdiomaWca.t(activity, valor)
+            }
+            val campo = JSONObject().put("key", f.key).put("title", IdiomaWca.t(activity, f.titulo))
+                .put("group", IdiomaWca.t(activity, f.grupo)).put("type", f.tipo)
+                .put("help", IdiomaWca.t(activity, f.ajuda)).put("options", opcoes).put("value", display)
+            definition.put(campo)
         }
         val config = JSONObject().put("fields", definition)
         val encoded = Base64.encodeToString(config.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)

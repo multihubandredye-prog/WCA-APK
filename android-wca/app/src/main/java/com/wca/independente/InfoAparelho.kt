@@ -24,10 +24,10 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
             setTextColor(0xffb5fb2a.toInt()); setPadding(0, (4*d).toInt(), 0, (3*d).toInt())
         }
         fun text() = TextView(context).apply { textSize = 12.1f; typeface = Typeface.MONOSPACE; setTextColor(0xffd4f3d8.toInt()); setLineSpacing(2*d, 1f) }
-        addView(heading("INFORMAÇÕES"))
+        addView(heading("INFORMAÇÕES DO APARELHO"))
         val hardware = text(); addView(hardware)
         hardware.text = linhas(listOf("marca" to Build.BRAND, "modelo" to Build.MODEL, "android" to Build.VERSION.RELEASE, "arquitetura" to Build.SUPPORTED_ABIS.firstOrNull().orEmpty(), "núcleos" to Runtime.getRuntime().availableProcessors().toString()))
-        addView(heading("ARMAZENAMENTO")); storage.textSize = 12.1f; storage.typeface = Typeface.MONOSPACE
+        addView(heading("ARMAZENAMENTO PRIVADO")); storage.textSize = 12.1f; storage.typeface = Typeface.MONOSPACE
         storage.setTextColor(0xffd4f3d8.toInt()); storage.setLineSpacing(2*d, 1f); addView(storage, LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         atualizar()
     }

@@ -31,7 +31,7 @@ class BotaoMenu(context: Context) : TextView(context) {
     }
     init {
         val d = density
-        text = ""; gravity = Gravity.CENTER; contentDescription = "Abrir menu"
+        text = ""; gravity = Gravity.CENTER; contentDescription = IdiomaWca.t(context, "Abrir menu")
         minimumWidth = (44*d).toInt(); minimumHeight = (36*d).toInt()
         setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(0xff102116.toInt(), 0xffb5fb2a.toInt()))); setTypeface(null, Typeface.BOLD)
         setPadding((10*d).toInt(), (4*d).toInt(), (10*d).toInt(), (4*d).toInt())
