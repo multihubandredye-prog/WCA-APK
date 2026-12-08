@@ -34,7 +34,10 @@ object TemaWca {
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }
     fun definir(c: Context, tema: String) { require(paletas.any { it.id==tema }); prefs(c).edit().putString("tema", tema).apply() }
-    fun paleta(c: Context) = paletas.first { it.id==selecionado(c) }
+    // O contexto tambem guarda o id ja resolvido de cada paleta: buscar por id
+    // numa lista de 9, a cada rotulo, era barato mas somava em telas grandes.
+    private val porId = paletas.associateBy { it.id }
+    fun paleta(c: Context) = porId[selecionado(c)] ?: paletas.first()
     fun eclipse(c: Context) = selecionado(c)=="eclipse"
     fun fundo(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).bg
     fun superficie(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).superficie

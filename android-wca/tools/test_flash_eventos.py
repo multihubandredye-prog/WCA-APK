@@ -373,3 +373,47 @@ class PreviaDeMidiaTest(unittest.TestCase):
         self.assertIn('original ?: runCatching { registro.toString(2) }', trecho)
         servidor = (ROOT / 'app/src/main/java/com/wca/independente/receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
         self.assertIn('lerOriginal(context, it)', servidor)
+
+
+class AvisosSemTipoTest(unittest.TestCase):
+    """A API manda "Type": "Unknown" para avisos que não são mensagem.
+
+    Com o modo global ligado isso virava um cartão repetitivo sem texto. O
+    padrão passa a ser NÃO mostrar; o histórico continua guardando.
+    """
+
+    def setUp(self):
+        self.flash = FLASH.read_text(encoding='utf-8')
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_padrao_e_nao_mostrar(self):
+        self.assertIn('getBoolean("sem_tipo", false)', self.flash)
+
+    def test_modo_global_filtra_unknown(self):
+        trecho = self.flash[self.flash.index('fun mostrarDoRecebimento'):]
+        trecho = trecho[:trecho.index('fun enfileirar')]
+        self.assertIn('Unknown', trecho)
+        self.assertIn('semTipo(c)', trecho)
+
+    def test_configuracoes_tem_a_opcao(self):
+        self.assertIn('definirSemTipo', self.config)
+        self.assertIn('Mostrar também eventos sem tipo', self.config)
+
+
+class AberturaRapidaTest(unittest.TestCase):
+    """Configurações abria com atraso: catálogo relido a cada rótulo."""
+
+    def setUp(self):
+        self.idioma = (ROOT / 'app/src/main/java/com/wca/independente/IdiomaWca.kt').read_text(encoding='utf-8')
+
+    def test_catalogo_fica_em_cache(self):
+        trecho = self.idioma[self.idioma.index('fun catalogo'):]
+        trecho = trecho[:trecho.index('fun t(')]
+        self.assertIn('cache', trecho)
+        self.assertIn('synchronized', trecho)
+
+    def test_html_usa_uma_varredura(self):
+        trecho = self.idioma[self.idioma.index('fun html'):]
+        # Duas substituicoes, cada uma no caminho (pt / traduzido) -- e nao uma
+        # para o teclado e outra para o idioma, que varria a pagina 2x.
+        self.assertEqual(trecho.count('.replace("</head>"'), 2)

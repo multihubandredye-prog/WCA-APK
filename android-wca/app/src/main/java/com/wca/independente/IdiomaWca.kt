@@ -23,9 +23,28 @@ object IdiomaWca {
     fun definir(c: Context, idioma: String) { require(idioma == "auto" || idioma in suportados); prefs(c).edit().putString("idioma", idioma).apply() }
     fun animacoes(c: Context): Boolean = prefs(c).getBoolean("animacoes_janelas", true)
     fun definirAnimacoes(c: Context, ativo: Boolean) { prefs(c).edit().putBoolean("animacoes_janelas", ativo).apply() }
-    fun catalogo(c: Context): JSONObject = runCatching {
-        JSONObject(c.assets.open("idiomas/${idioma(c)}.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
-    }.getOrElse { JSONObject() }
+    /**
+     * Catalogo em memoria.
+     *
+     * Antes, cada `t(...)` abria o asset, lia ~330 KB e montava um JSONObject novo:
+     * uma tela com 60 rotulos fazia 60 leituras de arquivo — era o atraso ao abrir
+     * as Configuracoes (e o "coletor" trabalhando no meio da animacao).
+     * Agora o catalogo do idioma atual fica guardado; trocar o idioma limpa.
+     */
+    @Volatile private var cache: JSONObject? = null
+    @Volatile private var cacheIdioma: String? = null
+    fun catalogo(c: Context): JSONObject {
+        val atual = idioma(c)
+        cache?.let { if (cacheIdioma == atual) return it }
+        return synchronized(this) {
+            cache?.let { if (cacheIdioma == atual) return it }
+            val lido = runCatching {
+                JSONObject(c.assets.open("idiomas/$atual.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+            }.getOrElse { JSONObject() }
+            cache = lido; cacheIdioma = atual
+            lido
+        }
+    }
     /**
      * Traduz uma frase do catalogo.
      *
@@ -37,7 +56,7 @@ object IdiomaWca {
     fun t(c: Context, original: String): String {
         val dic = catalogo(c)
         val exato = dic.optString(original, original)
-        if (exato != original || idioma(c) == "pt") return exato
+        if (exato != original || cacheIdioma == "pt") return exato
         var corte = original.length
         while (corte > 1) {
             val pedaco = original.substring(0, corte)
@@ -52,8 +71,10 @@ object IdiomaWca {
     /** Traduz apenas textos estáticos já presentes no carregamento, sem tocar conteúdo do usuário. */
     fun html(c: Context, html: String): String {
         val teclado = c.assets.open("teclado-formularios.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val pagina = TemaWca.aplicarHtml(c, html).replace("</head>", "<script>" + teclado + "</script></head>", ignoreCase = true)
-        if (idioma(c) == "pt") return pagina
+        // Uma passada so': o "</head>" era procurado DUAS vezes (teclado e idioma),
+        // cada uma varrendo a pagina inteira (220-345 KB).
+        val pagina = TemaWca.aplicarHtml(c, html)
+        if (idioma(c) == "pt") return pagina.replace("</head>", "<script>" + teclado + "</script></head>", ignoreCase = true)
         val dados = catalogo(c).toString().replace("</", "<\\/")
         val js = """<script>(function(){const dic=$dados;
 window.wcaIdioma=${JSONObject.quote(idioma(c))};window.wcaTexto=function(s){
@@ -66,6 +87,6 @@ function translate(s){const k=s.trim();if(dic[k]!==undefined)return s.replace(k,
 const excluir='script,style,textarea,input,.summary,.value,.name,.text,.review-text,.reply,.target,#texto,#reviews,#list,#app,#devices,#contacts,#selectedList,.contact,.device';
 function aplicar(n){if(n.nodeType===3){let p=n.parentElement;if(!p||p.closest(excluir))return;let v=translate(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;return}if(n.nodeType!==1)return;if(n.matches(excluir)||n.closest(excluir))return;let w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),r=[];while(w.nextNode())r.push(w.currentNode);r.forEach(aplicar);n.querySelectorAll('[placeholder],[aria-label]').forEach(e=>{if(e.closest(excluir))return;['placeholder','aria-label'].forEach(a=>{let v=e.getAttribute(a);if(v&&dic[v]!==undefined)e.setAttribute(a,dic[v])})})}
 document.addEventListener('DOMContentLoaded',()=>aplicar(document.body));})();</script>"""
-        return pagina.replace("</head>",js+"</head>",ignoreCase=true)
+        return pagina.replace("</head>", "<script>" + teclado + "</script>" + js + "</head>", ignoreCase = true)
     }
 }

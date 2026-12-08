@@ -1,4 +1,8 @@
 [08/12/2026]
+➪ Configurações abre na hora: o catálogo de idiomas era lido do arquivo a cada rótulo (dezenas de leituras de 330 KB por tela) e agora fica em memória.
+➪ As páginas internas (editor, ENVIOS, RECEBIMENTOS) deixaram de varrer o arquivo duas vezes para inserir o teclado e as traduções.
+➪ Modo global não mostra mais os avisos sem tipo ("Unknown") que a API envia sem texto — recibos, sincronização de grupo. Eles continuam na aba RECEBIMENTOS; há uma opção para voltar a mostrá-los.
+[08/12/2026]
 ➪ Configurações: as caixas de marcar ficaram proporcionais (círculo de 24dp, texto alinhado) e com espaço entre as opções.
 ➪ Cores do Flash: sem as amostras fixas e sem "USAR O TEMA" — toque no quadradinho da cor e a paleta completa abre. Para voltar ao tema, há o botão na própria paleta.
 ➪ A permissão "Janela sobre outros apps" saiu das Configurações: ela já é pedida na tela principal, na abertura do aplicativo.

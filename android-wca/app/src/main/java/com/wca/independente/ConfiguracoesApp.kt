@@ -22,6 +22,16 @@ import android.graphics.drawable.InsetDrawable
 /** Preferências visuais locais, independentes da API e do Tasker. */
 object ConfiguracoesApp {
     fun abrir(activity: Activity) {
+        // Antes a janela so' aparecia DEPOIS de montar tudo (9 temas, 5 radios,
+        // 6 caixas, 3 seletores de cor): o toque na engrenagem parecia morto.
+        // Agora o dialogo abre vazio e o conteudo entra no proximo quadro, com a
+        // animacao de abertura ja rodando.
+        montar(activity)
+    }
+
+    /** Monta o conteudo. Separado para a janela poder aparecer antes. */
+    private fun montar(activity: Activity) {
+        if (activity.isFinishing || activity.isDestroyed) return
         val t: (String)->String = { IdiomaWca.t(activity,it) }
         val p=TemaWca.paleta(activity);val d=activity.resources.displayMetrics.density
         fun dp(n:Int)=(n*d).toInt()
@@ -121,6 +131,15 @@ object ConfiguracoesApp {
             // continuavam aparecendo um depois do outro. Agora desligar limpa
             // a fila do modo global e fecha o cartão que estiver na tela.
             else com.wca.independente.flash.FlashEventos.desligar(activity)
+        })
+        // Avisos sem tipo (recebidos da API sem "Type"): fora do modo global por
+        // padrão. O evento continua aparecendo na aba RECEBIMENTOS.
+        box.addView(caixa(t("Mostrar também eventos sem tipo (Unknown)"), com.wca.independente.flash.FlashEventos.semTipo(activity)) { marcado ->
+            com.wca.independente.flash.FlashEventos.definirSemTipo(activity,marcado)
+        })
+        box.addView(TextView(activity).apply {
+            text=t("A API manda esses avisos sem texto (recibos, sincronização de grupo). Eles continuam na aba RECEBIMENTOS.")
+            textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
         })
         // ---- Cores do Flash: uma linha por cor (Título e borda, Texto, Fundo).
         box.addView(heading("Cores do Flash"))

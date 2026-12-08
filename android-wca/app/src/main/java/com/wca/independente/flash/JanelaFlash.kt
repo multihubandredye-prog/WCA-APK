@@ -48,6 +48,8 @@ object JanelaFlash {
     private var contador: TextView? = null
     private var aoFechar: (() -> Unit)? = null
     private var restante = 0
+    /** Outro cartão entrou na frente: o fechamento programado não deve falar nada. */
+    private var geracao = 0
 
     /** O Android só deixa abrir janela sobre outros apps com esta permissão. */
     fun disponivel(c: Context): Boolean =
@@ -87,6 +89,7 @@ object JanelaFlash {
     }
 
     private fun fecharAgora(c: Context, avisando: Boolean) {
+        geracao++
         tempo.removeCallbacksAndMessages(null)
         val wm = gerenciador
         val vista = raiz
