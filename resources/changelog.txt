@@ -1,4 +1,9 @@
 [17/09/2026]
+➪ Painel de Botões interativos: o segundo campo "Enviar texto para" era uma duplicata do "Enviar mensagem para" e foi removido — a tarefa passa a pedir o destino uma única vez, com os mesmos botões de escolha (Conversa que acionou o perfil, Usuários escolhidos, Grupos escolhidos) e ESCOLHER DESTINATÁRIOS.
+➪ O resumo da tarefa deixou de dizer "Tarefa anterior indisponível": agora mostra "Botões interativos".
+➪ Os ajustes de encaminhada, expiração e "mostrar digitando" continuam no painel, no mesmo lugar.
+
+[17/09/2026]
 ➪ Todas as tarefas do editor de perfis voltaram a abrir o próprio painel. Um fecho de bloco perdido desde a 1.0.29 deixava o código seguinte preso dentro do trecho de “Obter avatar”: Restrição do grupo e Tópico do grupo apareciam só com REMOVER TAREFA, sem ESCOLHER GRUPO, sem Bloquear/Liberar e sem o campo do tópico. Acima delas, “Tarefa antiga indisponível” aparecia em tarefa de Texto recém-criada.
 ➪ O aviso “Tarefa antiga indisponível” agora só aparece para um tipo que o app realmente não conhece. Toda tarefa que o app sabe criar abre os seus campos — Texto, Texto com citação, Obter avatares, Restrição do grupo e Tópico do grupo inclusive.
 ➪ Tópico do grupo: o botão REMOVER TÓPICO aparece sempre que há texto escrito (deixar o campo vazio já remove o tópico ao salvar).

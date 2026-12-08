@@ -135,6 +135,25 @@ class GatilhoDeClique(unittest.TestCase):
         self.assertNotIn("selected", registro)
 
 
+class PainelSemDuplicata(unittest.TestCase):
+    """Um seletor de destinatarios por tarefa.
+
+    O bloco generico de envio (TEXTO/IMAGEM/.../LINK) roda depois do painel e
+    acrescentava um segundo campo, rotulado "Enviar texto para", logo abaixo do
+    "Enviar mensagem para" da tarefa de botoes (print 21:23).
+    """
+
+    def test_seletor_generico_nao_alcanca_botoes(self):
+        editor = ler(ASSETS / "tarefas-editor.html")
+        inicio = editor.index("if(a.tipo==='TEXTO'||a.tipo==='IMAGEM'")
+        bloco = editor[inicio:inicio + 240]
+        self.assertNotIn("a.tipo==='BOTOES_INTERATIVOS'", bloco)
+        # E o painel da tarefa continua com o campo proprio.
+        painel = editor[editor.index("}else if(a.tipo==='BOTOES_INTERATIVOS'){"):]
+        painel = painel[:painel.index("} else if(a.tipo==='LINK')")]
+        self.assertIn("Enviar mensagem para", painel)
+
+
 class TarefaNasDuasAbas(unittest.TestCase):
     """O tipo novo aparece no editor (aba EDITAR PERFIL) e na aba ENVIOS."""
 
