@@ -550,6 +550,37 @@ function normalizarJid(v){return /^[0-9]{5,20}$/.test(v)?v+'@s.whatsapp.net':v}
  * o tipo da ultima aba aberta (print 08/12 17:54).
  */
 function separarDestinatarios(jids){const contatos=[],grupos=[];for(const j of jids||[])(String(j).endsWith('@g.us')?grupos:contatos).push(j);return {contatos,grupos}}
+// Destinatarios do TOPO do perfil ("Quem pode acionar este perfil?") -- os mesmos
+// que o usuario ja escolheu. A tarefa de envio comeca apontando para eles e so'
+// pede outra coisa se o usuario quiser enviar para outro lugar (print 19:19:
+// "ja selecionei os grupos acima, por que tenho que adicionar de novo?").
+function destinosDoTopo(f){
+  // Vale tambem para o perfil de horario (print 19:19: Horario marcado + 19 conversas).
+  if(!f||f.modoOrigem!=='SELECIONADAS'||!Array.isArray(f.origensPermitidas))return [];
+  return f.origensPermitidas.map(normalizarJid).filter(Boolean)
+}
+/** true = a tarefa envia exatamente para a lista do topo (o caso comum). */
+/** Tarefa sem escolha propria passa a apontar para a lista do topo do perfil. */
+function herdarDestinosDoTopo(f,a){
+  const t=a&&a.tarefaTexto;
+  if(!t||t.citarMensagem)return;
+  const topo=destinosDoTopo(f);
+  if(!topo.length||(t.destinatarios||[]).length)return;
+  const partes=separarDestinatarios(topo);
+  t.destinatarios=topo.slice();
+  t.destino=partes.contatos.length&&partes.grupos.length?'AMBOS':(partes.grupos.length?'GRUPOS':'USUARIOS');
+  t.categoria='';
+}
+function usaDestinosDoTopo(f,t){
+  if(!t||t.citarMensagem||t.destino==='CONVERSA_DO_EVENTO')return false;
+  const topo=destinosDoTopo(f);
+  if(!topo.length)return false;
+  const lista=(t.destinatarios||[]).map(normalizarJid).filter(Boolean);
+  return lista.length===topo.length&&topo.every(j=>lista.includes(j))
+}
+function telaComTopoAtivo(f){
+  return !!f&&!window.abaAvulsa&&f.modoOrigem==='SELECIONADAS'&&destinosDoTopo(f).length>0
+}
 function aplicarDestinatarios(a,t,jids){const p=separarDestinatarios(jids);t.destinatarios=[...p.contatos,...p.grupos];t.destino=p.contatos.length&&p.grupos.length?'AMBOS':(p.grupos.length?'GRUPOS':'USUARIOS');render()}
 function abrirSeletor(valores,tipos,limite,aplicar,marcarTipo){if(!atual||!atual.dispositivo){$('status').textContent=tr('Escolha uma conta WhatsApp antes de selecionar.');return}trocarTela('editor',()=>{seletor={id:++sequenciaCatalogo,device:atual.dispositivo,tipos,aba:tipos[0],selecionados:new Set((valores||[]).map(normalizarJid)),limite,aplicar,marcarTipo:!!marcarTipo,consulta:'',erros:{},carregando:{},mostrados:100,retornoY:window.scrollY};render();window.scrollTo(0,0);for(const tipo of tipos)buscarCatalogo(tipo,false)})}
 function buscarCatalogo(tipo,forcar){
@@ -667,11 +698,19 @@ function separarTarefas(f){
  for(const e of f.etapas||[]){
   const novas=[];
   for(const a of e.acoes||[]){
-   const t=a.tarefaTexto;
+   let t=a.tarefaTexto;
+   const topo=destinosDoTopo(f);
+   // Lista do topo + tarefa sem escolha propria = a tarefa envia para o topo.
+   if(t&&!t.citarMensagem&&topo.length&&!(t.destinatarios||[]).length){
+    t.destinatarios=topo.slice();t.destino='AMBOS';t.categoria='';
+   }
    const temMidia=a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='ENQUETE'||a.tipo==='LINK'||a.tipo==='TEXTO';
    if(!t||!temMidia||t.destino!=='AMBOS'){novas.push(a);continue}
    const p=separarDestinatarios(t.destinatarios);
-   for(const [destino,lista] of [['USUARIOS',p.contatos],['GRUPOS',p.grupos]]){
+   // So' cria a tarefa do tipo que tem destinatario: lista so' de grupos nao pode
+   // gerar uma tarefa USUARIOS vazia (o motor recusa "Informe destinatarios").
+   const pares=[['USUARIOS',p.contatos],['GRUPOS',p.grupos]].filter(([,l])=>l.length);
+   for(const [destino,lista] of pares){
     const copia=JSON.parse(JSON.stringify(a));
     copia.tarefaTexto.destino=destino;
     copia.tarefaTexto.destinatarios=lista.slice();
@@ -1006,6 +1045,9 @@ function adicionarTarefa(tipo){if(!seletorTarefa)return;const citar=tipo==='CITA
 const TIPOS_DE_TAREFA=['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO];
 const semOrigem=semConversaDeOrigem(atual);// Agendamento nao tem conversa que acione o perfil.
 const tarefa={tipo:TIPOS_DE_TAREFA.includes(tipo)?tipo:'TEXTO',conteudo:'',alvos:[],opcoes:[],tarefaTexto:{categoria,destino:semOrigem?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0,citarMensagem:citar}};
+// Ja' nasce apontando para a lista do topo (print 19:19): sem isso a tarefa pedia
+// os mesmos contatos/grupos uma segunda vez.
+herdarDestinosDoTopo(atual,tarefa);
 // Consulta nao carrega tarefa de envio: sem texto, sem destinatarios, sem midia.
 if(tipo==='OBTER_AVATAR'||tipo==='ADICIONAR_AVATAR_AGENDA'||tipo==='REMOVER_AVATAR_AGENDA'||tipo==='CRIAR_GRUPO'||tipo==='GERENCIAR_ADMIN'||tipo==='GRUPO_IMAGEM'||tipo==='GRUPO_NOME'||tipo==='GRUPO_ANUNCIO'||tipo==='GRUPO_SAIR'||tipo==='PERFIL_NOME'||tipo==='MARCAR_LIDA'||tipo==='FIXAR_CONVERSA'||tipo==='MENSAGEM_TEMPORARIA'||tipo==='FLASH')delete tarefa.tarefaTexto;
 // Grupo: participantes em `alvos` e administradores em `opcoes` ("ADMIN:<jid>").
@@ -1777,8 +1819,11 @@ if(!l.atual){box.append(vincular(a,'latitude',input(box,tr('Latitude (ex.: -23,5
 const ponte=window.FluxosBridge;
 if(ponte&&ponte.permissaoLocalizacao&&!ponte.permissaoLocalizacao()){const avisoLoc=el('div',undefined,'notice');avisoLoc.append(el('p',tr('Para enviar a localização atual, permita o acesso à localização e ative a localização do aparelho.')));if(ponte.pedirPermissaoLocalizacao)avisoLoc.append(button(tr('PERMITIR LOCALIZAÇÃO'),()=>ponte.pedirPermissaoLocalizacao(),'primary'));box.append(avisoLoc)}
 if(ponte&&ponte.localizacaoLigada&&!ponte.localizacaoLigada()){const avisoAp=el('div',undefined,'notice');avisoAp.append(el('p',tr('A localização do aparelho está desligada.')));if(ponte.abrirConfiguracaoLocalizacao)avisoAp.append(button(tr('ATIVAR LOCALIZAÇÃO DO APARELHO'),()=>ponte.abrirConfiguracaoLocalizacao()));box.append(avisoAp)}
-if(t.citarMensagem){box.append(el('p',tr('Responde citando a mensagem recebida na conversa que acionou este bloco.'),'muted'))}else if(window.abaAvulsa){box.append(el('p',tr('A localização vai para os destinatários da lista "Quem vai receber", no topo da tela.'),'muted'))}else vincular(a,'destino',select(box,tr('Enviar localização para'),t.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')],...(t.destino==='AMBOS'?[['AMBOS',tr('Usuários e grupos escolhidos')]]:[])],v=>{t.destino=v;t.categoria='';t.destinatarios=[];render()}));
-if(t.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){const qtd=separarDestinatarios(t.destinatarios);box.append(el('p',qtd.contatos.length&&qtd.grupos.length?(qtd.contatos.length+' '+tr('contato(s)')+' + '+qtd.grupos.length+' '+tr('grupo(s)')+' — '+tr('ao salvar, viram duas tarefas (usuários e grupos).')):(t.destinatarios.length+' '+tr('destinatário(s) selecionado(s)')),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(t.destinatarios,t.destino==='GRUPOS'?['grupos']:['contatos'],100,v=>aplicarDestinatarios(a,t,v),true)})))}
+if(!t.citarMensagem)herdarDestinosDoTopo(f,a);
+ if(t.citarMensagem){box.append(el('p',tr('Responde citando a mensagem recebida na conversa que acionou este bloco.'),'muted'))}else if(window.abaAvulsa){box.append(el('p',tr('A localização vai para os destinatários da lista "Quem vai receber", no topo da tela.'),'muted'))}else vincular(a,'destino',select(box,tr('Enviar localização para'),t.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')],...(t.destino==='AMBOS'?[['AMBOS',tr('Usuários e grupos escolhidos')]]:[])],v=>{t.destino=v;t.categoria='';t.destinatarios=[];render()}));
+if(t.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){const qtdLoc=separarDestinatarios(t.destinatarios);box.append(el('p',qtdLoc.contatos.length&&qtdLoc.grupos.length?(qtdLoc.contatos.length+' '+tr('contato(s)')+' + '+qtdLoc.grupos.length+' '+tr('grupo(s)')+' — '+tr('ao salvar, viram duas tarefas (usuários e grupos).')):(t.destinatarios.length+' '+tr('destinatário(s) selecionado(s)')),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(t.destinatarios,t.destino==='GRUPOS'?['grupos']:['contatos'],100,v=>aplicarDestinatarios(a,t,v),true)})));
+  // Mesma regra da tarefa de texto: o topo do perfil ja' e' a escolha.
+  if(telaComTopoAtivo(f)&&!usaDestinosDoTopo(f,t))box.append(button(tr('USAR OS DESTINATÁRIOS DO TOPO'),()=>{t.destinatarios=destinosDoTopo(f);t.destino='AMBOS';t.categoria='';render()}))}
 const fwLoc=el('label',undefined,'forward-option');const cbLoc=el('input');cbLoc.type='checkbox';cbLoc.style.width='auto';cbLoc.checked=t.encaminhada;cbLoc.onchange=()=>t.encaminhada=cbLoc.checked;fwLoc.append(cbLoc,document.createTextNode(' '+tr('Marcar mensagem como encaminhada')));box.append(fwLoc);
 } else if(a.tipo==='STATUS_TEXTO'){box.append(el('p',tr('O status expira em 24 horas e aparece para os seus contatos.'),'muted'))}else if(a.tipo==='RESPONDER_STATUS'){box.append(el('p',tr('A resposta sai citando o status de quem respondeu; sem status no evento, a tarefa falha.'),'muted'))}else if(a.tipo==='APAGAR'){const t=a.tarefaTexto||(a.tarefaTexto={mensagem:''});
 // As tres opcoes escolhidas pelo usuario: mensagem do evento, ultimo envio do perfil ou identificador.
@@ -1794,7 +1839,28 @@ box.append(el('p',tr('Os status somem para todos os contatos, como no WhatsApp.'
 }else{ // Tarefa de tipo desconhecido: o aviso saiu daqui de proposito.
 // O painel ja foi montado pelos ramos acima; cair neste else sem aviso
 // evita que um tipo novo apareca como 'antigo' so por falta de ramo.
-}if(a.tipo==='TEXTO'||a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='ENQUETE'||a.tipo==='LINK'){const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});if(t.citarMensagem){box.append(el('p',tr('Responde citando a mensagem recebida na conversa que acionou este bloco.'),'muted'))}else if(window.abaAvulsa){box.append(el('p',tr('Os destinatários são os da lista "Quem vai receber", no topo da tela.'),'muted'))}else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para':a.tipo==='VIDEO'?'Enviar vídeo para':a.tipo==='AUDIO'?'Enviar áudio para':a.tipo==='DOCUMENTO'?'Enviar arquivo para':a.tipo==='ENQUETE'?'Enviar enquete para':a.tipo==='LINK'?'Enviar link para':'Enviar texto para'),t.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')],...(t.destino==='AMBOS'?[['AMBOS',tr('Usuários e grupos escolhidos')]]:[])],v=>{t.destino=v;t.categoria='';t.destinatarios=[];render()}));if(t.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){const qtd=separarDestinatarios(t.destinatarios);box.append(el('p',qtd.contatos.length&&qtd.grupos.length?(qtd.contatos.length+' '+tr('contato(s)')+' + '+qtd.grupos.length+' '+tr('grupo(s)')+' — '+tr('ao salvar, viram duas tarefas (usuários e grupos).')):(t.destinatarios.length+' '+tr('destinatário(s) selecionado(s)')),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(t.destinatarios,['contatos','grupos'],100,v=>aplicarDestinatarios(a,t,v),true)})))}const fw=el('label',undefined,'forward-option');const cbf=el('input');cbf.type='checkbox';cbf.style.width='auto';cbf.checked=t.encaminhada;cbf.onchange=()=>t.encaminhada=cbf.checked;fw.append(cbf,document.createTextNode(tr('Marcar mensagem como encaminhada')));box.append(fw);
+}if(a.tipo==='TEXTO'||a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='ENQUETE'||a.tipo==='LINK'){const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
+ // Perfil ja' salvo com a tarefa vazia e o topo escolhido: mostra a lista do topo
+ // em vez de "0 destinatario(s) selecionado(s)".
+ herdarDestinosDoTopo(f,a);if(t.citarMensagem){box.append(el('p',tr('Responde citando a mensagem recebida na conversa que acionou este bloco.'),'muted'))}else if(window.abaAvulsa){box.append(el('p',tr('Os destinatários são os da lista "Quem vai receber", no topo da tela.'),'muted'))}else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para':a.tipo==='VIDEO'?'Enviar vídeo para':a.tipo==='AUDIO'?'Enviar áudio para':a.tipo==='DOCUMENTO'?'Enviar arquivo para':a.tipo==='ENQUETE'?'Enviar enquete para':a.tipo==='LINK'?'Enviar link para':'Enviar texto para'),t.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Usuários escolhidos')],['GRUPOS',tr('Grupos escolhidos')],...(t.destino==='AMBOS'?[['AMBOS',tr('Usuários e grupos escolhidos')]]:[])],v=>{t.destino=v;t.categoria='';t.destinatarios=[];render()}));if(t.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){
+  // A lista do topo vale para a tarefa sem perguntar nada: quem escolheu os grupos
+  // em "Quem pode acionar este perfil?" nao precisa escolher de novo (print 19:19).
+  if(usaDestinosDoTopo(f,t)){
+   const topoAgora=destinosDoTopo(f),pTopo=separarDestinatarios(topoAgora);
+   const contagemTopo=pTopo.contatos.length&&pTopo.grupos.length
+     ?(pTopo.contatos.length+' '+tr('contato(s)')+' + '+pTopo.grupos.length+' '+tr('grupo(s)'))
+     :(pTopo.grupos.length?(pTopo.grupos.length+' '+tr('grupo(s)')):(pTopo.contatos.length+' '+tr('contato(s)')));
+   box.append(el('p',contagemTopo+' — '+tr('os mesmos escolhidos no topo do perfil.'),'muted'));
+   box.append(button(tr('ENVIAR PARA OUTROS DESTINATÁRIOS'),()=>{
+     limparErroCampo('destinatarios',a);
+     abrirSeletor([],['contatos','grupos'],100,v=>aplicarDestinatarios(a,t,v),true);
+   }));
+  }else{
+   const qtd=separarDestinatarios(t.destinatarios);
+   box.append(el('p',qtd.contatos.length&&qtd.grupos.length?(qtd.contatos.length+' '+tr('contato(s)')+' + '+qtd.grupos.length+' '+tr('grupo(s)')+' — '+tr('ao salvar, viram duas tarefas (usuários e grupos).')):(t.destinatarios.length+' '+tr('destinatário(s) selecionado(s)')),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(t.destinatarios,['contatos','grupos'],100,v=>aplicarDestinatarios(a,t,v),true)})));
+   if(telaComTopoAtivo(f))box.append(button(tr('USAR OS DESTINATÁRIOS DO TOPO'),()=>{t.destinatarios=destinosDoTopo(f);const pT=separarDestinatarios(t.destinatarios);t.destino=pT.contatos.length&&pT.grupos.length?'AMBOS':(pT.grupos.length?'GRUPOS':'USUARIOS');t.categoria='';render()}));
+  }
+ }const fw=el('label',undefined,'forward-option');const cbf=el('input');cbf.type='checkbox';cbf.style.width='auto';cbf.checked=t.encaminhada;cbf.onchange=()=>t.encaminhada=cbf.checked;fw.append(cbf,document.createTextNode(tr('Marcar mensagem como encaminhada')));box.append(fw);
  if(a.tipo!=='ENQUETE'&&a.tipo!=='LINK'){select(box,tr('Expiração da mensagem'),String(t.duracao),[['0',tr('Sem expiração')],['86400',tr('1 dia')],['604800',tr('7 dias')],['7776000',tr('90 dias')]],v=>t.duracao=Number(v));}select(box,tr(a.tipo==='AUDIO'?'Mostrar gravando antes de enviar':'Mostrar digitando antes de enviar'),String(t.digitando),[['0',tr('Desativado')],...Array.from({length:30},(_,i)=>[String(i+1),String(i+1)+' s'])],v=>t.digitando=Number(v))}}if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.acoes[n],e.acoes[n-1]];render()},'task-move');sobeTarefa.prepend(icone('chevron-cima'));box.append(sobeTarefa)}if(n<e.acoes.length-1){const desceTarefa=button(tr('DESCER'),()=>{[e.acoes[n+1],e.acoes[n]]=[e.acoes[n],e.acoes[n+1]];render()},'task-move');desceTarefa.prepend(icone('chevron-baixo'));box.append(desceTarefa)}box.append(button(tr('REMOVER TAREFA'),()=>{animarPainel(painel,false,()=>{if(Number.isInteger(e.posicaoMenu)&&n<e.posicaoMenu)e.posicaoMenu--;e.acoes.splice(n,1);render()})},'danger'))});
  if(!e.interno||e.modoRamo==='TAREFAS')c.append(vincular(e,'adicionar',button(tr('+ ADICIONAR TAREFA DE ENVIO'),()=>abrirSeletorTarefa(e),'btn-tarefa')));
  if(atendendo&&e.modoRamo!=='TAREFAS'){
