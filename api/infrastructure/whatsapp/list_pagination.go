@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 
@@ -177,6 +178,10 @@ func HandleListPagination(ctx context.Context, evt *events.Message, client *what
 func forwardMessageToWebhookWithPagination(ctx context.Context, client *whatsmeow.Client, evt *events.Message, result *PaginationResult) error {
 	webhookEvent, err := createWebhookEvent(ctx, client, evt)
 	if err != nil {
+		// Mesma regra do webhook comum: mensagem sem tipo reconhecido nao sai.
+		if errors.Is(err, errEventoDescartado) {
+			return nil
+		}
 		return err
 	}
 

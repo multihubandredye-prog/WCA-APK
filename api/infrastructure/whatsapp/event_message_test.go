@@ -2,6 +2,7 @@ package whatsapp
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -73,6 +74,12 @@ func TestBuildEventPayloadRevokedIncludesIsFromMe(t *testing.T) {
 	}
 	if eventType != EventTypeMessageRevoked {
 		t.Fatalf("expected event type %s, got %s", EventTypeMessageRevoked, eventType)
+	}
+	// O apagado tinha tipo próprio a caminho: o payload saía com "Unknown"
+	// porque o protocolo não tem campo de conteúdo, e o aplicativo tratava
+	// isso como aviso sem tipo. Agora o Type identifica o apagado.
+	if got := payload["Type"]; got != MessageTypeRevoked {
+		t.Fatalf("expected Type %q in revoked payload, got %v", MessageTypeRevoked, got)
 	}
 	if value, ok := payload["IsFromMe"]; !ok {
 		t.Fatalf("expected IsFromMe in payload")
@@ -480,5 +487,78 @@ func TestBuildEventPayloadContactsArrayIncludesPhoneNumbers(t *testing.T) {
 	}
 	if contacts[1].PhoneNumber != "+62 813 9876 5432" {
 		t.Fatalf("expected second phone number, got %q", contacts[1].PhoneNumber)
+	}
+}
+
+// TestBuildEventPayloadDiscardsUnknown: mensagem sem tipo reconhecido não vira
+// webhook. Antes ela saía com "Type": "Unknown" e o aplicativo tinha de
+// adivinhar (recibo, presença, sincronização de grupo chegavam assim); agora a
+// própria API descarta, com um erro que o envio trata como "nada a enviar".
+func TestBuildEventPayloadDiscardsUnknown(t *testing.T) {
+	evt := &events.Message{
+		Info: types.MessageInfo{
+			MessageSource: types.MessageSource{
+				Chat:     types.NewJID("123", types.DefaultUserServer),
+				Sender:   types.NewJID("123", types.DefaultUserServer),
+				IsFromMe: true,
+			},
+			ID:        "EMPTY1",
+			Timestamp: time.Date(2026, time.December, 8, 10, 0, 0, 0, time.UTC),
+		},
+		// Só o MessageContextInfo preenchido: nada de conteúdo reconhecível.
+		Message: &waE2E.Message{},
+	}
+
+	eventType, payload, err := buildEventPayload(context.Background(), nil, evt)
+	if !errors.Is(err, errEventoDescartado) {
+		t.Fatalf("expected errEventoDescartado, got %v (type %q)", err, eventType)
+	}
+	if payload != nil {
+		t.Fatalf("expected no payload for discarded message, got %v", payload)
+	}
+
+	// O caminho completo (createWebhookEvent) não devolve evento nenhum.
+	if webhookEvent, err := createWebhookEvent(context.Background(), nil, evt); !errors.Is(err, errEventoDescartado) || webhookEvent != nil {
+		t.Fatalf("expected createWebhookEvent to discard, got %v / %v", webhookEvent, err)
+	}
+}
+
+// TestRevokedNeverReportsUnknown: o apagado continua saindo, agora com tipo
+// próprio (MessageTypeRevoked) e nunca com "Unknown".
+func TestRevokedNeverReportsUnknown(t *testing.T) {
+	key := &waCommon.MessageKey{
+		RemoteJID: protoString("123@s.whatsapp.net"),
+		FromMe:    protoBool(true),
+		ID:        protoString("REV456"),
+	}
+	evt := &events.Message{
+		Info: types.MessageInfo{
+			MessageSource: types.MessageSource{
+				Chat:   types.NewJID("123", types.DefaultUserServer),
+				Sender: types.NewJID("123", types.DefaultUserServer),
+			},
+			ID:        "PROTO1",
+			Timestamp: time.Date(2026, time.December, 8, 10, 0, 0, 0, time.UTC),
+		},
+		Message: &waE2E.Message{
+			ProtocolMessage: &waE2E.ProtocolMessage{
+				Type: protoProtocolMessageType(waE2E.ProtocolMessage_REVOKE),
+				Key:  key,
+			},
+		},
+	}
+
+	webhookEvent, err := createWebhookEvent(context.Background(), nil, evt)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if webhookEvent.Event != EventTypeMessageRevoked {
+		t.Fatalf("expected event %s, got %s", EventTypeMessageRevoked, webhookEvent.Event)
+	}
+	if got := webhookEvent.Payload["Type"]; got != MessageTypeRevoked {
+		t.Fatalf("expected Type %q, got %v", MessageTypeRevoked, got)
+	}
+	if got := webhookEvent.Payload["RevokedMessageID"]; got != "REV456" {
+		t.Fatalf("expected RevokedMessageID REV456, got %v", got)
 	}
 }
