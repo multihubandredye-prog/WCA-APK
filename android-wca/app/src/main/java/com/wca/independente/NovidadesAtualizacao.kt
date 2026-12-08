@@ -10,6 +10,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Lista de novidades da atualização.
@@ -41,9 +42,26 @@ class NovidadesAtualizacao(
         .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         .replace("\"", "&quot;").replace("'", "&#39;")
 
+    /**
+     * Textos desta janela no idioma escolhido.
+     *
+     * A janela monta o HTML aqui no Kotlin (nao e' um asset), entao ela NAO recebe
+     * a traducao automatica que o IdiomaWca.html aplica nas paginas. Sem esta
+     * chamada os rotulos e as notas do changelog apareciam sempre em portugues.
+     */
+    private fun t(texto: String): String = IdiomaWca.t(activity, texto)
+
     private fun itens(lista: List<String>, todas: Boolean): String {
         val visiveis = if (todas) lista else lista.take(maximoResumo)
-        return visiveis.joinToString("") { "<li>${esc(it)}</li>" }
+        // A nota vem do changelog em portugues: passa pelo catalogo como qualquer
+        // outro texto. Sem traducao cadastrada, sai o original.
+        return visiveis.joinToString("") { nota ->
+            val traduzida = t(nota)
+            // Se o idioma tem traducao, o original fica no title (toque longo nao
+            // existe aqui, mas o leitor de tela le); sem traducao, mostra o proprio.
+            if (traduzida != nota) "<li title=\"${esc(nota)}\">${esc(traduzida)}</li>"
+            else "<li>${esc(nota)}</li>"
+        }
     }
 
     private fun html(): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
@@ -70,17 +88,17 @@ li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
 .vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main>
-<h2>Atualização disponível</h2>
-<p class="versao">Aplicativo: <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${
+<h2>${t("Atualização disponível")}</h2>
+<p class="versao">${t("Aplicativo:")} <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${
         if (versaoApi != null && novaApi != null) "<br>API: <b>${esc(versaoApi)} → ${esc(novaApi)}</b>" else ""
     }</p>
-<div class="resumo" id="resumo"><div class="rotulo">O QUE MUDOU</div>${if (notas.isEmpty()) "<p class='vazio'>Esta versão não trouxe lista de mudanças.</p>"
+<div class="resumo" id="resumo"><div class="rotulo">${t("O QUE MUDOU")}</div>${if (notas.isEmpty()) "<p class='vazio'>${t("Esta versão não trouxe lista de mudanças.")}</p>"
     else "<ul>" + itens(notas, false) + "</ul>"}</div>
-<div class="rolagem" id="rolagem"><div class="rotulo">TODAS AS MUDANÇAS</div><ul>${itens(notas, true)}</ul></div>
-${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO</button>" else ""}
+<div class="rolagem" id="rolagem"><div class="rotulo">${t("TODAS AS MUDANÇAS")}</div><ul>${itens(notas, true)}</ul></div>
+${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>${t("VER TUDO")}</button>" else ""}
 <div class="actions">
-<button class="action secondary" type="button" onclick="WcaNovidades.fechar()">DEPOIS</button>
-<button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) "ATUALIZAR API" else "BAIXAR E INSTALAR"}</button>
+<button class="action secondary" type="button" onclick="WcaNovidades.fechar()">${t("DEPOIS")}</button>
+<button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) t("ATUALIZAR API") else t("BAIXAR E INSTALAR")}</button>
 </div></main></div>
 <script>
 function alternar(){
@@ -90,7 +108,9 @@ function alternar(){
   // Botao sem numero: antes a contagem dependia de interpolacao dentro de uma
   // string JS com aspas simples, que nao interpola -- e o texto saia literal
   // na tela. A contagem nao acrescentava nada; o botao basta.
-  b.textContent = aberta ? 'MOSTRAR MENOS' : 'VER TUDO';
+  // As duas frases chegam prontas do Kotlin: interpolar o catalogo dentro de
+  // string JS com aspas simples NAO interpola (o texto literal ia para a tela).
+  b.textContent = aberta ? ${JSONObject.quote(t("MOSTRAR MENOS"))} : ${JSONObject.quote(t("VER TUDO"))};
 }
 </script></body></html>"""
 

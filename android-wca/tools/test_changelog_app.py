@@ -82,10 +82,12 @@ class ChangelogTest(unittest.TestCase):
         self.assertIn('max-height:calc(100vh', janela)
         self.assertIn('display:flex;flex-direction:column;overflow:hidden', janela)
         # Botao sem contagem: o numero aparecia como "$count" na tela.
-        self.assertIn('id=\'botaoMais\' onclick=\'alternar()\'>VER TUDO</button>', janela)
+        # O rotulo do botao agora vem do catalogo (a janela ficava sempre em
+        # portugues); o script continua trocando para as duas frases traduzidas.
+        self.assertIn('id=\'botaoMais\' onclick=\'alternar()\'>${t("VER TUDO")}</button>', janela)
+        self.assertIn('${JSONObject.quote(t("MOSTRAR MENOS"))} : ${JSONObject.quote(t("VER TUDO"))}', janela)
         self.assertNotIn('VER TUDO (', janela)
         self.assertNotIn('$count', janela)
-        self.assertIn("aberta ? 'MOSTRAR MENOS' : 'VER TUDO'", janela)
         # nunca ocupa a tela inteira
         self.assertIn('display.heightPixels * 0.72f', janela)
         # texto de fora nao entra como HTML
@@ -106,3 +108,32 @@ def test_changelog_comeca_com_cabecalho_de_data():
     texto = (raiz / 'resources/changelog.txt').read_text(encoding='utf-8')
     primeira = texto.splitlines()[0].strip()
     assert primeira.startswith('[') and primeira.endswith(']'), primeira
+
+
+class JanelaDeNovidadesTraduzida(unittest.TestCase):
+    """A janela de atualizacao nao usa asset: precisa traduzir pelo catalogo."""
+
+    def test_rotulos_e_notas_passam_pelo_catalogo(self):
+        janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
+        self.assertIn('private fun t(texto: String): String = IdiomaWca.t(activity, texto)', janela)
+        # cada rotulo fixo usa t(...)
+        for rotulo in ('Atualização disponível', 'Aplicativo:', 'O QUE MUDOU',
+                       'TODAS AS MUDANÇAS', 'VER TUDO', 'MOSTRAR MENOS',
+                       'DEPOIS', 'BAIXAR E INSTALAR', 'ATUALIZAR API',
+                       'Esta versão não trouxe lista de mudanças.'):
+            self.assertIn('t("%s")' % rotulo, janela, rotulo)
+        # e as notas do changelog tambem
+        self.assertIn('val traduzida = t(nota)', janela)
+
+    def test_todo_item_do_changelog_tem_traducao(self):
+        texto = (ROOT / 'resources/changelog.txt').read_text(encoding='utf-8')
+        notas = [l[2:].strip() for l in texto.splitlines() if l.startswith('➪ ')]
+        self.assertGreaterEqual(len(notas), 80)
+        for lang in ('pt', 'en', 'fr', 'it', 'ru'):
+            dic = json.loads((BASE / f'assets/idiomas/{lang}.json').read_text(encoding='utf-8'))
+            faltando = [n for n in notas if n not in dic]
+            self.assertEqual(faltando, [], f'{lang}: notas sem traducao: {faltando[:2]}')
+
+
+if __name__ == "__main__":
+    unittest.main()

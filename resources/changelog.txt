@@ -1,4 +1,8 @@
 [17/09/2026]
+➪ Janela de atualização traduzida: ela monta a página direto no código e por isso não recebia a tradução automática — os títulos "Atualização disponível", "O QUE MUDOU", "VER TUDO", "DEPOIS" e "BAIXAR E INSTALAR" apareciam sempre em português. Agora todos os rótulos passam pelo catálogo do idioma escolhido.
+➪ As notas do changelog também são traduzidas: cada item publicado aqui aparece no idioma do aparelho (as 88 notas das versões anteriores já estão nos cinco idiomas). Sem tradução cadastrada, a nota sai no original em vez de sumir.
+
+[17/09/2026]
 ➪ Guia de Ajuda sempre igual ao abrir: as caixas que você tinha expandido não ficam mais abertas ao sair e voltar. A tela nasce toda fechada, no topo, e limpar a busca também fecha tudo.
 ➪ O arrasto agora rola só o conteúdo do guia — não passa mais para a tela do app atrás da janela.
 ➪ Título "Menu — SUPORTE & CONTA" traduzido: o "e" comercial escapado (&amp;) não casava com o catálogo e o título ficava em português no guia em inglês.
