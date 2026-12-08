@@ -29,7 +29,7 @@ object GerenciadorFluxos {
         val timestamp=runCatching { Instant.parse(p.optString("Timestamp", "")).toEpochMilli() }.getOrNull() ?: run { informar("HORARIO_INVALIDO");return }
         if (kotlin.math.abs(System.currentTimeMillis()-timestamp)>5*60_000L) { informar("HORARIO_FORA_JANELA");return }
         val e=InterpretadorEvento.ler(body).orElse(null) ?: run { informar("TIPO_OU_DADOS_INVALIDOS");return }
-        try { fila.execute { runCatching { processar(context.applicationContext,e,diagnostico=::informar) }.onFailure { informar("ERRO_PROCESSAMENTO") } } }
+        try { fila.execute { runCatching { processar(context.applicationContext,e,diagnostico=::informar,registro=recebido) }.onFailure { informar("ERRO_PROCESSAMENTO") } } }
         catch (_: java.util.concurrent.RejectedExecutionException) { informar("FILA_CHEIA") }
     }
     internal interface Transporte {
@@ -45,7 +45,12 @@ object GerenciadorFluxos {
         override fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, acao: MotorFluxo.Acao) = DespachanteFluxos.enviar(c,config,chat,acao)
         override fun consultar(c: Context, dispositivo: String, acao: MotorFluxo.Acao, aoMudar: (String) -> Unit) = DespachanteFluxos.consultar(c,dispositivo,acao,aoMudar)
     }
-    @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {}) {
+    /**
+     * [registro] é o evento cru do receiver (o mesmo do histórico). O Flash usa
+     * para achar a mídia do evento: o Evento já interpretado só carrega a
+     * extensão, não o caminho do arquivo.
+     */
+    @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
         if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL)) { informar("EVENTO_NAO_APLICAVEL");return }
         val configs=LeitorFluxos.ler(c); val dbh=banco(c); val db=dbh.writableDatabase
@@ -174,7 +179,7 @@ object GerenciadorFluxos {
                     if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
-                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,acao.conteudo,acao.alvos) }
+                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,acao.conteudo,acao.alvos,registro) }
                     } else if (consulta) {
                         // Mesmo caminho do "enviar", mas sem chat: o resultado e o JSON.
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado

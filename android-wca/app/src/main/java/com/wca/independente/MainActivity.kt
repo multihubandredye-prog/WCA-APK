@@ -852,6 +852,27 @@ class MainActivity : Activity() {
             gravity = android.view.Gravity.END
             setPadding(0, dp(10), 0, 0)
         }
+        // Modo global: o mesmo cartão permite desligar o "todo evento recebido".
+        if (com.wca.independente.flash.FlashEventos.podeDesligar(cartao)) {
+            rodape.addView(TextView(this).apply {
+                text = t("DESLIGAR")
+                textSize = 11.5f
+                setTextColor(corDestaque)
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(0x22000000); cornerRadius = dp(9).toFloat(); setStroke(dp(1), corDestaque)
+                }
+                contentDescription = t("Desligar o Flash de todo evento recebido")
+                setOnClickListener {
+                    // Fecha este cartão (limparFilaGlobal) e limpa a fila global.
+                    com.wca.independente.flash.FlashEventos.desligarDoCartao(applicationContext)
+                    encerrarFlash()
+                }
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { rightMargin = dp(8) })
+        }
         val contagem = TextView(this).apply {
             text = cartao.segundos.toString() + "s"
             textSize = 11f

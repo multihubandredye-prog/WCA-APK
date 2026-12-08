@@ -201,6 +201,13 @@ object FlashEventos {
     }
 
     /**
+     * O botão "DESLIGAR" do próprio cartão vale só para o modo global: ele fecha o
+     * que está na tela e limpa a fila. O Flash de um perfil (tarefa FLASH) não tem
+     * o botão -- desligá-lo ali confundiria o teste do perfil com o do global.
+     */
+    fun podeDesligar(cartao: Cartao): Boolean = cartao.chave.startsWith("evento:")
+
+    /**
      * Tira da fila tudo que veio do modo global (chave "evento:").
      * Os cartões de perfil (chave "perfil:") seguem: eles são tarefa do usuário.
      */
@@ -297,19 +304,22 @@ object FlashEventos {
      * `segundos` vazio usa o padrão; `aparencia` traz "cor=#RRGGBB" e
      * "texto=#RRGGBB" (a mesma lista que transporta contatos/grupos).
      */
-    fun mostrarDoEvento(c: Context, e: MotorFluxo.Evento, segundos: String, aparencia: List<String>) {
+    fun mostrarDoEvento(c: Context, e: MotorFluxo.Evento, segundos: String, aparencia: List<String>, registro: JSONObject? = null) {
         val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
         val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
         val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
         val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
         // A tarefa manda; sem escolha na tarefa, vale a cor do Flash nas Configurações.
+        val midia = registro?.let { midiaDoRegistro(c, it) } // par (id, tipo) ou nulo
         enfileirar(
             c,
             montar(
                 e, tempo,
                 cor.ifBlank { corGlobal(c) },
                 texto.ifBlank { textoGlobal(c) },
-                fundo.ifBlank { fundoGlobal(c) }
+                fundo.ifBlank { fundoGlobal(c) },
+                imagem = midia?.first.orEmpty(),
+                midia = midia?.second.orEmpty()
             )
         )
     }
@@ -329,7 +339,7 @@ object FlashEventos {
                 ?.optJSONObject("Payload")?.optString("Type").orEmpty()
             if (t.isBlank() || t.equals("Unknown", ignoreCase = true)) return
         }
-        val cartao = montarDoRegistro(registro, segundosGlobais(c), original).copy(
+        val cartao = montarDoRegistro(registro, segundosGlobais(c), original, c).copy(
             cor = corGlobal(c), texto = textoGlobal(c), fundo = fundoGlobal(c)
         )
         enfileirar(c, cartao)
@@ -517,7 +527,8 @@ object FlashEventos {
      * exatamente isso, mais o que se precisa para conferir um gatilho: tipo,
      * conversa, remetente, identificador e o texto/ID clicado.
      */
-    fun montar(e: MotorFluxo.Evento, segundos: Int, cor: String, texto: String, fundo: String): Cartao {
+    fun montar(e: MotorFluxo.Evento, segundos: Int, cor: String, texto: String, fundo: String,
+               imagem: String = "", midia: String = ""): Cartao {
         val linhas = mutableListOf<Pair<String, String>>()
         linhas += "Tipo" to tipoLegivel(e.tipo.name)
         linhas += "Conta" to e.conta
@@ -552,7 +563,9 @@ object FlashEventos {
             texto = texto,
             fundo = fundo,
             chave = "perfil:" + e.conta + ":" + e.id,
-            json = jsonDoEvento(e)
+            json = jsonDoEvento(e),
+            imagem = imagem,
+            midia = midia
         )
     }
 
@@ -588,7 +601,8 @@ object FlashEventos {
      * O objetivo é descobrir o que a API mandou: por isso mostra o Event e o Type
      * exatamente como vieram, sem traduzir.
      */
-    fun montarDoRegistro(registro: JSONObject, segundos: Int, original: String? = null): Cartao {
+    fun montarDoRegistro(registro: JSONObject, segundos: Int, original: String? = null,
+                         contexto: Context? = null): Cartao {
         val dados = registro.optJSONObject("dados") ?: JSONObject()
         val body = dados.optJSONObject("body") ?: JSONObject()
         val p = body.optJSONObject("Payload") ?: JSONObject()
@@ -633,10 +647,64 @@ object FlashEventos {
             // embrulho do APK (recebido_no_apk/dados/variaveis/diagnóstico).
             json = original ?: runCatching { registro.toString(2) }.getOrDefault(registro.toString()),
             // A mesma miniatura que a aba RECEBIMENTOS mostra (imagem, vídeo, figurinha).
-            imagem = registro.optString("miniatura"),
+            // Sem ela no histórico, o cartão resolve o arquivo da API e gera a sua
+            // (era o motivo de alguns eventos chegarem sem prévia nenhuma).
+            imagem = contexto?.let { midiaDoRegistro(it, registro)?.first }.orEmpty()
+                .ifBlank { registro.optString("miniatura") },
             midia = keysMidia.firstOrNull { p.has(it) } ?: ""
         )
     }
+
+    /**
+     * Miniatura do cartão a partir do registro cru, gerando quando falta.
+     *
+     * Primeiro usa a que o histórico já gravou (aba RECEBIMENTOS). Se ela não
+     * existe -- evento antigo, arquivo podado, ou a API gravou a mídia num
+     * caminho que o histórico não aceitou -- o próprio cartão abre o arquivo
+     * dentro do runtime do aplicativo e gera uma cópia em
+     * `receiver/miniaturas-flash`. Devolve (id, tipo) ou null.
+     */
+    fun midiaDoRegistro(c: Context, registro: JSONObject): Pair<String, String>? {
+        val p = registro.optJSONObject("dados")?.optJSONObject("body")?.optJSONObject("Payload")
+            ?: return null
+        val key = listOf("Image", "Video", "VideoNote", "Sticker").firstOrNull { p.has(it) } ?: return null
+        val pronta = registro.optString("miniatura")
+        if (pronta.isNotBlank() && com.wca.independente.receiver.MiniaturasReceiver.arquivo(c, pronta) != null) {
+            return pronta to key
+        }
+        val arquivo = arquivoDaMidia(c, p) ?: return null
+        val id = com.wca.independente.receiver.MiniaturasReceiver.gerar(
+            c, arquivo, key == "Video" || key == "VideoNote", flash = true
+        ) ?: return null
+        return id to key
+    }
+
+    /** Arquivo de mídia do payload, sempre dentro do runtime privado do app. */
+    private fun arquivoDaMidia(c: Context, p: JSONObject): java.io.File? = runCatching {
+        val key = listOf("Image", "Video", "VideoNote", "Sticker").firstOrNull { p.has(it) } ?: return null
+        val bruto = p.opt(key)
+        val candidatos = mutableListOf<String>()
+        if (bruto is JSONObject) {
+            candidatos += bruto.optString("Path")
+            candidatos += bruto.optString("File")
+            candidatos += bruto.optString("URL")
+        } else if (bruto is String) candidatos += bruto
+        // Algumas versões da API mandam o caminho como irmão da mídia.
+        candidatos += p.optString("Path")
+        candidatos += p.optString("MediaPath")
+        val raiz = com.wca.independente.Preparacao.raiz(c).canonicalFile
+        val permitidos = setOf("jpg","jpeg","png","webp","gif","mp4","webm","mkv","mov","3gp","mp3","ogg","opus","m4a")
+        for (texto in candidatos) {
+            val limpo = texto.trim().removePrefix("file://")
+            if (limpo.isBlank() || limpo.length > 4096) continue
+            val f = (if (limpo.startsWith("/")) java.io.File(limpo) else java.io.File(raiz, "wca-runtime/$limpo")).canonicalFile
+            if (!f.path.startsWith(raiz.path + java.io.File.separator)) continue
+            if (!f.isFile || f.length() !in 1..100_000_000L) continue
+            if (f.extension.lowercase() !in permitidos) continue
+            return f
+        }
+        null
+    }.getOrNull()
 
     /**
      * Miniatura da mídia do cartão, lida do diretório privado do histórico.
@@ -646,9 +714,8 @@ object FlashEventos {
      * quando não há mídia ou o arquivo já foi limpo.
      */
     fun miniatura(c: Context, id: String): android.graphics.Bitmap? = runCatching {
-        if (!id.matches(Regex("[0-9a-f-]{36}\\.jpg"))) return null
-        val f = java.io.File(c.filesDir, "receiver/miniaturas/$id")
-        if (!f.isFile || f.length() !in 1..200_000L) return null
+        // Histórico ou pasta do próprio Flash: as duas são privadas do app.
+        val f = com.wca.independente.receiver.MiniaturasReceiver.arquivo(c, id) ?: return null
         android.graphics.BitmapFactory.decodeFile(f.absolutePath)
     }.getOrNull()
 

@@ -20,6 +20,7 @@ import com.wca.independente.IdiomaWca
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
+import com.wca.independente.ConfiguracoesApp
 import com.wca.independente.WebViewEscala
 
 /** Editor local. A WebView não tem acesso direto à rede, arquivos ou URIs. */
@@ -73,6 +74,21 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
         @JavascriptInterface fun fecharEditor(salvo: Boolean) {
             if (editorId == null) return
             main.post { if (!encerrada && !activity.isFinishing && !activity.isDestroyed) this@TelaTarefas.fecharEditor(salvo) }
+        }
+        /**
+         * Paleta de cores do Flash na tarefa: abre a MESMA roda das Configurações
+         * (o `<input type=color>` não abre na WebView). A página recebe
+         * escolherCorResposta com "" (usar o tema) ou null (cancelou).
+         */
+        @JavascriptInterface fun escolherCor(chave: String, atual: String) {
+            if (encerrada || chave.length > 20) return
+            main.post {
+                if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
+                val rotulo = when (chave) { "cor" -> "Cor do título e da borda"; "texto" -> "Cor do texto"; else -> "Cor do fundo" }
+                ConfiguracoesApp.paleta(activity, rotulo, atual) { hex ->
+                    js("escolherCorResposta(${JSONObject.quote(chave)},${if (hex == null) "null" else JSONObject.quote(hex)})")
+                }
+            }
         }
         @JavascriptInterface fun permissaoLocalizacao(): Boolean = LocalizacaoDispositivo.permitida(activity.applicationContext)
         @JavascriptInterface fun localizacaoLigada(): Boolean = LocalizacaoDispositivo.ligada(activity.applicationContext)

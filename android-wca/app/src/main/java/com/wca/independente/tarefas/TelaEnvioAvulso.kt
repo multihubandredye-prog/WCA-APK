@@ -212,6 +212,17 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             return ArquivosConsulta.salvarEmDownload(ctx, numero, bytes)
         }
         /** Agenda (029/030): a tela mostra o botao e o pedido acontece na MainActivity. */
+        /** Mesma paleta (roda) das Configurações, para a tarefa FLASH. */
+        @JavascriptInterface fun escolherCor(chave: String, atual: String) {
+            if (encerrada || chave.length > 20) return
+            main.post {
+                if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
+                val rotulo = when (chave) { "cor" -> "Cor do título e da borda"; "texto" -> "Cor do texto"; else -> "Cor do fundo" }
+                com.wca.independente.ConfiguracoesApp.paleta(activity, rotulo, atual) { hex ->
+                    js("escolherCorResposta(${JSONObject.quote(chave)},${if (hex == null) "null" else JSONObject.quote(hex)})")
+                }
+            }
+        }
         @JavascriptInterface fun permissaoAgenda(): Boolean = AgendaContatos.permitida(activity.applicationContext)
         @JavascriptInterface fun pedirPermissaoAgenda() {
             main.post {

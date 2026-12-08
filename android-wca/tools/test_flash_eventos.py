@@ -198,10 +198,12 @@ class PaletaDeCoresTest(unittest.TestCase):
         trecho = trecho[:trecho.index("if(a.tipo==='MARCAR_LIDA')")]
         self.assertNotIn("type='color'", trecho)
 
-    def test_paleta_com_amostras(self):
-        self.assertIn('PALETA_FLASH', self.html)
-        self.assertIn('paleta-cor', self.html)
-        self.assertIn('Cor em código hexadecimal', self.html)
+    def test_paleta_global_nos_editores(self):
+        # Pedido: uma paleta global (roda de cores), nao 14 amostras fixas.
+        # O editor abre a MESMA roda das Configuracoes pela ponte do Android.
+        self.assertIn('escolherCor', self.html)
+        self.assertIn('cor-amostra', self.html)
+        self.assertIn('corPendente', self.html)
 
     def test_rodape_nao_some(self):
         # Bug: ao trocar de conta o SALVAR desaparecia ate tocar embaixo.
@@ -355,11 +357,27 @@ class PreviaDeMidiaTest(unittest.TestCase):
     def test_cartao_carrega_a_miniatura(self):
         self.assertIn('val imagem: String = ""', self.flash)
         self.assertIn('val midia: String = ""', self.flash)
-        self.assertIn('imagem = registro.optString("miniatura")', self.flash)
+        # A miniatura vem do registro (historico) OU e' gerada pelo proprio cartao.
+        self.assertIn('midiaDoRegistro', self.flash)
+
+    def test_evento_de_perfil_tambem_leva_a_previa(self):
+        # Antes o cartao do perfil (tarefa FLASH) nao mostrava midia nenhuma,
+        # mesmo quando o evento que acionou o perfil era uma imagem.
+        trecho = self.flash[self.flash.index('fun mostrarDoEvento'):self.flash.index('fun mostrarDoRecebimento')]
+        self.assertIn('midiaDoRegistro', trecho)
+        gerenciador = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8')
+        self.assertIn('registro=recebido', gerenciador)
+        self.assertIn('mostrarDoEvento(c,e,acao.conteudo,acao.alvos,registro)', gerenciador)
 
     def test_miniatura_vem_do_mesmo_diretorio_do_recebimentos(self):
         trecho = self.flash[self.flash.index('fun miniatura'):]
-        self.assertIn('receiver/miniaturas/', trecho)
+        self.assertIn('MiniaturasReceiver.arquivo', trecho)
+        miniaturas = (ROOT / 'app/src/main/java/com/wca/independente/receiver/MiniaturasReceiver.kt').read_text(encoding='utf-8')
+        self.assertIn('"receiver/miniaturas"', miniaturas)
+        # Pasta propria para a previa gerada sob demanda: a limpeza do historico
+        # apagaria a do Flash no evento seguinte.
+        self.assertIn('"receiver/miniaturas-flash"', miniaturas)
+        self.assertIn('fun arquivo(', miniaturas)
 
     def test_janela_e_cartao_mostram_a_previa(self):
         for fonte in (self.janela, self.tela):
@@ -417,3 +435,99 @@ class AberturaRapidaTest(unittest.TestCase):
         # Duas substituicoes, cada uma no caminho (pt / traduzido) -- e nao uma
         # para o teclado e outra para o idioma, que varria a pagina 2x.
         self.assertEqual(trecho.count('.replace("</head>"'), 2)
+
+
+class DesligarNoCartaoTest(unittest.TestCase):
+    """Pedido: desmarcar o modo global também pelo próprio cartão do Flash."""
+
+    def setUp(self):
+        self.flash = FLASH.read_text(encoding='utf-8')
+        self.janela = (ROOT / 'app/src/main/java/com/wca/independente/flash/JanelaFlash.kt').read_text(encoding='utf-8')
+        self.tela = TELA.read_text(encoding='utf-8')
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_botao_so_no_modo_global(self):
+        self.assertIn('fun podeDesligar(cartao: Cartao): Boolean = cartao.chave.startsWith("evento:")', self.flash)
+
+    def test_janela_e_tela_tem_o_botao(self):
+        for fonte in (self.janela, self.tela):
+            self.assertIn('podeDesligar(cartao)', fonte)
+            self.assertIn('DESLIGAR', fonte)
+            self.assertIn('desligarDoCartao', fonte)
+
+    def test_configuracoes_tambem_desligam(self):
+        self.assertIn('caixa(t("Desligar o Flash de todo evento recebido")', self.config)
+
+
+class TestarFlashNaoFechaConfiguracoesTest(unittest.TestCase):
+    """O TESTAR FLASH fechava a tela inteira: agora esconde e volta sozinho."""
+
+    def setUp(self):
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_nao_chama_dismiss_no_botao_de_teste(self):
+        trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
+        trecho = trecho[:trecho.index('text=t("FECHAR")')]
+        self.assertNotIn('dialog.dismiss()', trecho)
+        self.assertIn('dialog.hide()', trecho)
+        self.assertIn('dialog.show()', trecho)
+
+    def test_volta_depois_do_tempo_do_cartao(self):
+        trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
+        trecho = trecho[:trecho.index('text=t("FECHAR")')]
+        self.assertIn('segundosGlobais(activity)', trecho)
+        self.assertIn('postDelayed', trecho)
+
+
+class CaixasProporcionaisTest(unittest.TestCase):
+    """Circulos iguais: miolo/anel proporcionais e mesmos 24dp em toda a tela."""
+
+    def setUp(self):
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_miolo_proporcional(self):
+        # 24dp de anel, 6dp de folga, 12dp de ponto (antes 7dp fixos).
+        trecho = self.config[self.config.index('fun redondo('):self.config.index('fun caixaRedonda(')]
+        self.assertIn('val recuo=dp(6)', trecho)
+        self.assertNotIn('dp(7)', trecho)
+
+    def test_amostra_de_cor_do_mesmo_tamanho(self):
+        self.assertIn('dp(24),dp(24)', self.config)
+        self.assertNotIn('dp(34)', self.config)
+
+    def test_idiomas_com_a_mesma_largura(self):
+        # Antes cada idioma ocupava a largura do proprio texto e a coluna balançava.
+        self.assertIn('ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT', self.config)
+
+
+class PaletaGlobalTest(unittest.TestCase):
+    """Uma paleta (roda) para tudo: Configurações e tarefa FLASH dos dois editores."""
+
+    def setUp(self):
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.tarefas = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/TelaTarefas.kt').read_text(encoding='utf-8')
+        self.avulso = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/TelaEnvioAvulso.kt').read_text(encoding='utf-8')
+        self.editor = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+        self.avulsas = (ROOT / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding='utf-8')
+
+    def test_uma_funcao_de_paleta_reutilizada(self):
+        self.assertIn('fun paleta(activity: Activity, rotulo: String, atual: String, aoEscolher: (String?) -> Unit)', self.config)
+        # Uma roda so', dentro da paleta comum: as Configuracoes e os dois
+        # editores chamam a mesma funcao.
+        self.assertEqual(self.config.count('CirculoDeCores(activity)'), 1)
+
+    def test_ponte_do_android_nos_dois_editores(self):
+        for fonte in (self.tarefas, self.avulso):
+            self.assertIn('fun escolherCor(chave: String, atual: String)', fonte)
+            self.assertIn('escolherCorResposta', fonte)
+            self.assertIn('ConfiguracoesApp.paleta', fonte)
+
+    def test_paginas_abrem_a_roda_e_nao_tem_amostras(self):
+        for html in (self.editor, self.avulsas):
+            # o painel (render), nao a validacao: o primeiro FLASH do arquivo e' o validador
+            trecho = html[html.index("// Flash de teste: um cartao na tela"):]
+            trecho = trecho[:trecho.index("if(a.tipo==='MARCAR_LIDA'")]
+            self.assertIn("ponte.escolherCor", trecho)
+            self.assertNotIn('PALETA_FLASH.forEach', trecho)
+            self.assertNotIn('Cor em código hexadecimal', trecho)
+            self.assertIn("button(tr('USAR O TEMA')", trecho)

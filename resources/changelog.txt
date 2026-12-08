@@ -1,4 +1,11 @@
 [08/12/2026]
+➪ Círculos das caixas e dos idiomas do mesmo tamanho: o ponto central ficou proporcional ao anel (antes encostava na borda e parecia torto) e cada idioma ocupa a mesma largura.
+➪ Paleta de cores única (roda de cores): a mesma das Configurações agora também abre na tarefa Flash dos perfis e dos envios, no lugar das 14 amostras fixas e do campo hexadecimal. Toque na roda, confirme em USAR; VOLTAR AO TEMA mantém o tema do app.
+➪ TESTAR FLASH não fecha mais as Configurações: o cartão aparece por cima e a tela volta sozinha quando ele termina.
+➪ O cartão do Flash tem o botão DESLIGAR no modo global — um toque desliga, fecha o cartão e limpa a fila. O Flash de um perfil não mostra esse botão.
+➪ As Configurações mostram o estado do modo global (ligado para todo evento / desligado) logo abaixo do título.
+➪ Prévia de imagem e vídeo no Flash também para o evento que aciona um perfil: antes só o modo global mostrava miniatura, e mesmo nele alguns eventos chegavam sem nenhuma. Quando o histórico não tem a miniatura, o cartão gera a sua a partir do arquivo da API.
+[08/12/2026]
 ➪ Configurações abre na hora: o catálogo de idiomas era lido do arquivo a cada rótulo (dezenas de leituras de 330 KB por tela) e agora fica em memória.
 ➪ As páginas internas (editor, ENVIOS, RECEBIMENTOS) deixaram de varrer o arquivo duas vezes para inserir o teclado e as traduções.
 ➪ Modo global não mostra mais os avisos sem tipo ("Unknown") que a API envia sem texto — recibos, sincronização de grupo. Eles continuam na aba RECEBIMENTOS; há uma opção para voltar a mostrá-los.

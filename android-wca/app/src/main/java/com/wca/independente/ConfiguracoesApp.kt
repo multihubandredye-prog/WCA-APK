@@ -21,15 +21,61 @@ import android.graphics.drawable.InsetDrawable
 
 /** Preferências visuais locais, independentes da API e do Tasker. */
 object ConfiguracoesApp {
+    /**
+     * Paleta global (roda HSV + faixa de brilho), usada aqui e nas páginas HTML.
+     *
+     * A tela de Configurações e as tarefas FLASH dos dois editores abrem a MESMA
+     * roda: antes o editor só tinha 14 amostras fixas e um campo hexadecimal, e
+     * `<input type=color>` não abre dentro do WebView (o Chromium do Android não
+     * mostra o seletor). Quem chama recebe o "#RRGGBB" ou null (cancelou).
+     */
+    fun paleta(activity: Activity, rotulo: String, atual: String, aoEscolher: (String?) -> Unit) {
+        val p=TemaWca.paleta(activity)
+        val d=activity.resources.displayMetrics.density
+        fun dp(n:Int)=(n*d).toInt()
+        val cor=runCatching { android.graphics.Color.parseColor(atual) }.getOrNull() ?: p.acento
+        var escolhida:String?=null
+        // A roda devolve cada toque; ao fechar com USAR, vale a última cor tocada
+        // (sem toque nenhum, a que já estava salva).
+        val caixa=LinearLayout(activity).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(12),dp(8),dp(12),dp(8))
+        }
+        val roda=CirculoDeCores(activity) { argb ->
+            escolhida=String.format("#%06X",argb and 0xFFFFFF)
+        }
+        roda.definir(cor)
+        caixa.addView(roda,LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val dialogo=android.app.AlertDialog.Builder(activity)
+            .setTitle(IdiomaWca.t(activity,rotulo))
+            .setView(caixa)
+            .setPositiveButton(IdiomaWca.t(activity,"USAR")) { _, _ -> aoEscolher(escolhida ?: String.format("#%06X",cor and 0xFFFFFF)) }
+            .setNeutralButton(IdiomaWca.t(activity,"VOLTAR AO TEMA")) { _, _ -> aoEscolher("") }
+            .setNegativeButton(IdiomaWca.t(activity,"CANCELAR")) { _, _ -> aoEscolher(null) }
+            .create()
+        dialogo.show()
+        dialogo.window?.setBackgroundDrawable(GradientDrawable().apply {
+            cornerRadius=dp(12).toFloat();setColor(p.bg);setStroke(dp(1).coerceAtLeast(1),p.borda)
+        })
+        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.acento) }
+        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(p.secundario) }
+        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(p.secundario) }
+    }
+
     fun abrir(activity: Activity) {
-        // Antes a janela so' aparecia DEPOIS de montar tudo (9 temas, 5 radios,
-        // 6 caixas, 3 seletores de cor): o toque na engrenagem parecia morto.
-        // Agora o dialogo abre vazio e o conteudo entra no proximo quadro, com a
-        // animacao de abertura ja rodando.
+        // Uma passada so', de proposito. A montagem custa pouco agora que o
+        // catalogo de idiomas fica em cache (antes cada t() relia 330 KB do
+        // asset) e a paleta e' resolvida por indice, em memoria.
+        //
+        // A ideia de abrir a janela vazia e preencher no proximo quadro foi
+        // descartada: o DialogoAnimado monta o conteudo no construtor e anima a
+        // abertura; preencher depois faria o cartao "crescer" na frente do
+        // usuario, trocando o atraso por um salto visual.
         montar(activity)
     }
 
-    /** Monta o conteudo. Separado para a janela poder aparecer antes. */
+    /** Monta o conteudo. Separado para o teste da tela nao depender do dialogo. */
     private fun montar(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
         val t: (String)->String = { IdiomaWca.t(activity,it) }
@@ -53,8 +99,12 @@ object ConfiguracoesApp {
                 setSize(lado,lado)
             }
             if(!marcado) return circulo
+            // O ponto central tinha 7dp de recuo fixo: ficava com 10dp num circulo
+            // de 24dp, e a borda de 2dp "comia" mais um pouco -- o resultado era um
+            // miolo grande, encostado no anel, e o conjunto parecia torto. Agora o
+            // recuo e' proporcional (anel de 24dp, folga de 6dp, ponto de 12dp).
             val ponto=GradientDrawable().apply { shape=GradientDrawable.OVAL;setColor(p.bg);setSize(lado,lado) }
-            val recuo=dp(7)
+            val recuo=dp(6)
             return android.graphics.drawable.LayerDrawable(arrayOf(circulo,InsetDrawable(ponto,recuo,recuo,recuo,recuo)))
         }
         fun caixaRedonda():StateListDrawable = StateListDrawable().apply {
@@ -62,7 +112,13 @@ object ConfiguracoesApp {
             addState(intArrayOf(), redondo(false))
         }
         val larguraCaixa=dp(24)
-        /** Caixa de marcar proporcional: circulo de 24dp, texto alinhado nele. */
+        /**
+         * Caixa de marcar proporcional: circulo de 24dp, texto alinhado nele.
+         *
+         * `tamanhoFixo` existe para as tres cores do Flash: ali varias caixas
+         * dividem a linha (o quadradinho da cor fica a direita), e sem largura
+         * fixa cada uma ficava com um tamanho diferente na tela.
+         */
         fun caixa(texto:String, marcado:Boolean, aoMudar:(Boolean)->Unit):CheckBox =
             CheckBox(activity).apply {
                 setText(texto)
@@ -105,6 +161,8 @@ object ConfiguracoesApp {
         box.addView(grid);box.addView(heading("Idioma"))
         val languages=listOf("auto" to t("Idioma do aparelho"),"pt" to "Português","en" to "English","it" to "Italiano","fr" to "Français","ru" to "Русский")
         val radio=RadioGroup(activity).apply { orientation=RadioGroup.VERTICAL }
+        // Todos os idiomas com a MESMA largura: antes "Русский" era o item mais
+        // curto e a linha dos circulos balançava de um para o outro.
         languages.forEach { (id,label) ->
             radio.addView(RadioButton(activity).apply {
                 text=label;textSize=14f
@@ -113,6 +171,9 @@ object ConfiguracoesApp {
                 buttonDrawable=caixaRedonda();minWidth=larguraCaixa;minHeight=dp(40)
                 setPadding(dp(4),dp(8),dp(8),dp(8))
                 buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)
+                layoutParams=RadioGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 setOnClickListener {
                     if(IdiomaWca.selecionado(activity)!=id) { IdiomaWca.definir(activity,id);visualAlterado=true;dialog.dismiss() }
                 }
@@ -125,12 +186,23 @@ object ConfiguracoesApp {
         // Fica aqui, e nao na tela de tarefas, porque nao depende de perfil: serve
         // para descobrir o que o webhook manda antes de montar o gatilho.
         box.addView(heading("Flash de teste"))
+        // Estado atual, para não restar dúvida de qual modo está ligado:
+        // o global (todo evento) é o que esta tela controla; o do perfil é o da
+        // tarefa FLASH, com tempo e cores próprios.
+        fun rotuloEstado():String =
+            if (com.wca.independente.flash.FlashEventos.ligado(activity)) t("Ligado para todo evento recebido")
+            else t("Desligado: só o Flash dos perfis aparece")
+        val estado=TextView(activity).apply {
+            text=rotuloEstado();textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
+        }
+        box.addView(estado)
         box.addView(caixa(t("Mostrar todo evento recebido"), com.wca.independente.flash.FlashEventos.ligado(activity)) { marcado ->
             if (marcado) com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
             // Desmarcar tinha um problema: os eventos que JÁ estavam na fila
             // continuavam aparecendo um depois do outro. Agora desligar limpa
             // a fila do modo global e fecha o cartão que estiver na tela.
             else com.wca.independente.flash.FlashEventos.desligar(activity)
+            estado.text=rotuloEstado()
         })
         // Avisos sem tipo (recebidos da API sem "Type"): fora do modo global por
         // padrão. O evento continua aparecendo na aba RECEBIMENTOS.
@@ -145,6 +217,10 @@ object ConfiguracoesApp {
         box.addView(heading("Cores do Flash"))
         // Sem amostras fixas: o pedido foi apenas tocar e abrir a paleta completa.
         // Para voltar ao tema existe o botao na propria paleta.
+        // Paleta global (roda HSV + faixa de brilho), a mesma para as tres cores.
+        // O "USAR" ANTES nao fazia nada: o valor ja era gravado a cada toque e o
+        // botao existe so para fechar. Agora tocar na roda ja pinta a amostra e
+        // grava; USAR so fecha (e mantem o que esta na tela).
         fun campoCor(rotulo:String, atual:String, guardar:(String)->Unit) {
             var marcada = if(atual.isBlank()) "" else atual.uppercase()
             val campo=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
@@ -156,29 +232,26 @@ object ConfiguracoesApp {
                 contentDescription=t("Cor atual")
             }
             fun pintar() {
+                // Amostra do tamanho do circulo das caixas (24dp): antes eram 34dp
+                // e a coluna da direita ficava maior que todo o resto da tela.
                 runCatching { Color.parseColor(marcada) }
-                    .onSuccess { mostra.background=shape(it,p.borda) }
-                    .onFailure { mostra.background=shape(p.interno,p.borda) }
+                    .onSuccess { mostra.background=android.graphics.drawable.GradientDrawable().apply {
+                        shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(it);setStroke(dp(2).coerceAtLeast(2),p.borda)
+                    } }
+                    .onFailure { mostra.background=android.graphics.drawable.GradientDrawable().apply {
+                        shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(p.interno);setStroke(dp(2).coerceAtLeast(2),p.secundario)
+                    } }
             }
             pintar()
             mostra.setOnClickListener {
-                val atualCor=runCatching { Color.parseColor(marcada.ifBlank { "#B5FB2A" }) }.getOrDefault(0xFFB5FB2A.toInt())
-                val vista=CirculoDeCores(activity) { argb ->
-                    val hex=String.format("#%06X",argb and 0xFFFFFF)
-                    marcada=hex;guardar(hex);pintar()
+                // Mesma roda usada pelas tarefas FLASH do editor (paleta global).
+                paleta(activity, rotulo, marcada) { hex ->
+                    if (hex == null) return@paleta            // CANCELAR: nada muda
+                    marcada=hex;guardar(hex);pintar()          // "" = voltar ao tema
                 }
-                vista.definir(atualCor)
-                android.app.AlertDialog.Builder(activity)
-                    .setTitle(t(rotulo))
-                    .setView(vista)
-                    .setPositiveButton(t("USAR"),null)
-                    .setNeutralButton(t("VOLTAR AO TEMA")) { _, _ ->
-                        marcada="";guardar("");pintar()
-                    }
-                    .setNegativeButton(t("CANCELAR"),null)
-                    .show()
             }
-            linha.addView(mostra,LinearLayout.LayoutParams(dp(34),dp(34)))
+            mostra.contentDescription=t("Cor atual")+" "+rotulo
+            linha.addView(mostra,LinearLayout.LayoutParams(dp(24),dp(24)))
             campo.addView(linha)
             box.addView(campo)
         }
@@ -188,6 +261,11 @@ object ConfiguracoesApp {
         box.addView(TextView(activity).apply {
             text=t("Toque no quadradinho para abrir a paleta. Sem escolha, o cartão usa o tema do aplicativo.")
             textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
+        })
+        // Desligar daqui continua valendo (e o cartão na tela também tem o botão).
+        box.addView(caixa(t("Desligar o Flash de todo evento recebido"), !com.wca.independente.flash.FlashEventos.ligado(activity)) { desligar ->
+            if (desligar) com.wca.independente.flash.FlashEventos.desligar(activity)
+            else com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
         })
         box.addView(caixa(t("Avisar pela notificação com o WCA fechado"), com.wca.independente.flash.FlashEventos.avisos(activity)) { marcado ->
             com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado)
@@ -234,8 +312,15 @@ object ConfiguracoesApp {
                     json=org.json.JSONObject().put("tipo","TESTE").put("quando",agora)
                         .put("conta",t("Teste pelas Configurações")).toString(2)
                 )
+                // O TESTAR FLASH fechava a tela inteira de Configuracoes. Agora a
+                // janela do Flash aparece por cima, o dialogo some enquanto isso e
+                // VOLTA quando o cartao termina (Configuracoes nao se perde).
+                val espera=com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
+                dialog.hide()
                 com.wca.independente.flash.FlashEventos.enfileirar(activity.applicationContext,cartao)
-                dialog.dismiss()
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    if (!activity.isFinishing && !activity.isDestroyed) runCatching { dialog.show() }
+                }, (espera.toLong() + 1) * 1000L)
             }
         })
         box.addView(Button(activity).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })

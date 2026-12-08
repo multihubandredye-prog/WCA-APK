@@ -312,6 +312,30 @@ object JanelaFlash {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
+        // ---- modo global: desligar daqui mesmo (sem voltar às Configurações)
+        if (FlashEventos.podeDesligar(cartao)) {
+            val desligar = TextView(c).apply {
+                text = t(c, "DESLIGAR")
+                textSize = 11.5f
+                setTextColor(corDestaque)
+                gravity = Gravity.CENTER
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                background = GradientDrawable().apply {
+                    setColor(0x22000000)
+                    cornerRadius = dp(9).toFloat()
+                    setStroke(dp(1), corDestaque)
+                }
+                contentDescription = t(c, "Desligar o Flash de todo evento recebido")
+            }
+            desligar.setOnClickListener {
+                // desligar() já fecha esta janela (limparFilaGlobal) e limpa a fila.
+                FlashEventos.desligarDoCartao(c)
+            }
+            corpo.addView(desligar, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) })
+        }
+
         // ---- alça de redimensionar (canto inferior direito): largura e altura
         val alca = TextView(c).apply {
             text = "⤡"
