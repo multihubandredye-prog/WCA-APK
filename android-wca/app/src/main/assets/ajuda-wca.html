@@ -1,0 +1,1073 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guia de Ajuda WCA</title>
+<style>
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:transparent;color:#deefed;font:1.8rem system-ui,sans-serif;display:flex;justify-content:center;padding:.9rem}
+.border{position:relative;width:100%;max-width:58rem;border-radius:3rem;padding:.28rem;overflow:hidden;isolation:isolate;box-shadow:0 0 3.4rem #40c78b40;animation:entrar .32s ease-out both}
+.border:before{content:"";position:absolute;inset:-80%;background:conic-gradient(transparent 0deg,#0f9dcb 50deg,#b5fb2a 110deg,transparent 170deg,transparent 360deg);animation:girar 5s linear infinite;z-index:-1}
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes entrar{from{opacity:0;transform:translateY(1.6rem) scale(.97)}to{opacity:1;transform:none}}
+main{background:#070f18;border-radius:2.8rem;padding:1.8rem;max-height:88vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#517348 transparent}
+header{position:sticky;top:-1.8rem;z-index:5;display:flex;align-items:center;gap:1rem;padding:1.2rem .4rem 1.4rem;background:linear-gradient(#070f18 78%,#070f1800);border-bottom:.14rem solid #244139}
+header h1{margin:0;font-size:2.5rem;color:#c7f66b;letter-spacing:.03em;line-height:1.15}
+header .acoes{margin-left:auto;display:flex;gap:.8rem;align-items:center}
+button{font-family:inherit}
+.fechar,.aba{background:#10262a;border:.14rem solid #32554a;border-radius:1.4rem;color:#c7f66b}
+.fechar{width:4.4rem;height:4.4rem;font-size:3rem;line-height:1;flex:0 0 auto}
+.busca{width:100%;margin:1.4rem 0 .6rem;background:#0c1e27;border:.14rem solid #2b4a44;border-radius:1.3rem;color:#eff7eb;font:1.7rem system-ui,sans-serif;padding:1.2rem 1.4rem}
+.busca::placeholder{color:#7fa092}
+.busca:focus{outline:none;border-color:#a5e636}
+.abas{display:flex;flex-wrap:wrap;gap:.6rem;margin:.6rem 0 1.4rem}
+.aba{font-size:1.35rem;font-weight:700;letter-spacing:.06em;padding:.8rem 1.2rem;border-radius:99rem;cursor:pointer}
+.aba[aria-pressed="true"]{background:#1d402c;border-color:#a5e636;color:#d8fb96}
+.indice{margin:1rem 0 1.6rem;padding:1.3rem 1.4rem;border:.14rem solid #244139;border-radius:1.6rem;background:#0a1a1c}
+.indice p{margin:.6rem 0 1rem;color:#9bbda7;font-size:1.5rem}
+.indice ol{margin:0;padding-left:2.2rem;columns:2;column-gap:1.6rem;font-size:1.55rem}
+@media(max-width:30em){.indice ol{columns:1}}
+.indice a{color:#bfe9a4;text-decoration:none}
+.indice a:active{color:#e7ffb0}
+section.secao{margin:2.2rem 0 0;scroll-margin-top:9rem}
+h2{display:flex;align-items:center;gap:1rem;margin:0 0 .4rem;font-size:2.15rem;color:#b5fb2a;letter-spacing:.02em}
+h2 .num{flex:0 0 auto;width:3.4rem;height:3.4rem;display:grid;place-items:center;border-radius:1.1rem;background:#16382c;border:.14rem solid #3a6a4f;color:#c8f18b;font-size:1.7rem}
+.lead{margin:.4rem 0 1.2rem;color:#a9c9bd;font-size:1.6rem;line-height:1.45}
+details{border:.14rem solid #244139;border-radius:1.5rem;background:linear-gradient(110deg,#0c2226,#0a1720);margin:.8rem 0;overflow:hidden}
+details[open]{border-color:#3c6b4d}
+summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:1rem;padding:1.3rem 1.4rem;font-size:1.75rem;font-weight:700;color:#c8f18b}
+summary::-webkit-details-marker{display:none}
+summary .seta{margin-left:auto;color:#93bd78;font-size:1.5rem;transition:transform .2s}
+details[open] summary .seta{transform:rotate(90deg)}
+summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35rem .7rem;border-radius:99rem;background:#1a3b2c;border:.1rem solid #3d6b4a;color:#a9dc8a;white-space:nowrap}
+.corpo{padding:0 1.5rem 1.5rem;font-size:1.62rem;line-height:1.55;color:#d7e8e4}
+.corpo p{margin:.8rem 0}
+.corpo ul,.corpo ol{margin:.8rem 0;padding-left:2.2rem}
+.corpo li{margin:.5rem 0}
+.corpo b,.corpo strong{color:#e9ffc2}
+.corpo code{background:#122c33;border:.1rem solid #2c4f45;border-radius:.5rem;padding:.1rem .5rem;font-size:1.5rem;color:#b5f3c0}
+.corpo .dica{display:block;margin:1rem 0 0;padding:.9rem 1.1rem;border-left:.4rem solid #a5e636;border-radius:.6rem;background:#11291f;color:#cfe9b0;font-size:1.55rem}
+.corpo .alerta{display:block;margin:1rem 0 0;padding:.9rem 1.1rem;border-left:.4rem solid #e0bf4d;border-radius:.6rem;background:#2a2413;color:#f3e4a8;font-size:1.55rem}
+.corpo table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:1.5rem}
+.corpo th,.corpo td{text-align:left;padding:.7rem .8rem;border-bottom:.1rem solid #244139;vertical-align:top}
+.corpo th{color:#a9dc8a;font-weight:700;background:#0d2320}
+.fluxo{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;font-size:1.4rem;color:#bfe9a4}
+.fluxo span{background:#12302a;border:.1rem solid #3a6a4f;border-radius:99rem;padding:.5rem .9rem}
+.marca{margin:2.4rem 0 0;padding-top:1.4rem;border-top:.14rem solid #244139;color:#7fa092;font-size:1.4rem;text-align:center}
+.semresultado{display:none;margin:1.4rem 0;padding:1.2rem;border:.14rem dashed #3a6a4f;border-radius:1.2rem;color:#a9c9bd;font-size:1.55rem;text-align:center}
+</style>
+
+</head><body>
+<div class="border"><main>
+<header><h1>Guia de Ajuda<br><span style="font-size:1.45rem;font-weight:400;color:#9bbda7">Tudo o que o WCA faz, passo a passo</span></h1><div class="acoes"><button class="fechar" aria-label="Fechar o guia" data-acao="fechar">×</button></div></header>
+
+<label><input id="busca" class="busca" type="search" placeholder="Buscar no guia: lista, pix, gatilho, premium, grupo…" aria-label="Buscar no guia" autocomplete="off"></label>
+<p class="semresultado" id="semresultado">Nada encontrado com esse termo. Tente uma palavra mais curta, como <b>grupo</b>, <b>status</b> ou <b>perfil</b>.</p>
+
+<nav class="indice" aria-label="Atalhos">
+  <p><b>31 tarefas · 16 gatilhos · 5 abas · 5 idiomas.</b> Toque em um assunto para pular direto. Cada caixa abre e fecha; o botão × volta ao menu.</p>
+  <ol>
+    <li><a href="#s1">Antes de começar</a></li>
+    <li><a href="#s2">As cinco abas</a></li>
+    <li><a href="#s3">Criar um perfil</a></li>
+    <li><a href="#s4">Gatilhos</a></li>
+    <li><a href="#s5">Blocos, menus e respostas</a></li>
+    <li><a href="#s6">Mensagens</a></li>
+    <li><a href="#s7">Status</a></li>
+    <li><a href="#s8">Conta e conversas</a></li>
+    <li><a href="#s9">Grupos</a></li>
+    <li><a href="#s10">Agendamento por horário</a></li>
+    <li><a href="#s11">ENVIOS avulsos</a></li>
+    <li><a href="#s12">RECEBIMENTOS e caixa postal</a></li>
+    <li><a href="#s13">Configurações da API</a></li>
+    <li><a href="#s14">Atualizações</a></li>
+    <li><a href="#s15">Premium</a></li>
+    <li><a href="#s16">Menu, suporte, avaliações e idioma</a></li>
+    <li><a href="#s17">Limites e avisos</a></li>
+    <li><a href="#s18">Problemas comuns</a></li>
+  </ol>
+</nav>
+
+<section class="secao" id="s1">
+<h2><span class="num">1</span>Antes de começar</h2>
+<p class="lead">O WCA conecta o seu WhatsApp a uma API local que roda dentro do próprio aparelho. Você monta perfis (regras), e o WCA envia, responde e organiza tudo sozinho quando algo acontece.</p>
+<details><summary>Como as peças se encaixam<span class="seta">›</span></summary><div class="corpo">
+<p><b>API local:</b> é o motor que conversa com o WhatsApp. Ela precisa estar <b>instalada</b> e <b>habilitada</b> para qualquer envio ou recebimento funcionar.</p>
+<p><b>Conexão:</b> cada WhatsApp conectado é um <b>dispositivo</b> WCA. Uma conta pode ter mais de um dispositivo, e cada perfil escolhe em qual deles trabalha.</p>
+<p><b>Perfil:</b> o conjunto de regras — <b>quando</b> agir (gatilhos) e <b>o que</b> fazer (blocos com tarefas). Perfis ficam na aba PERFIS.</p>
+<p><b>Tarefas:</b> as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 31 tipos, todos explicados na seção 6 em diante.</p>
+<div class="fluxo"><span>Instalar API</span><span>→</span><span>Conectar WhatsApp</span><span>→</span><span>Criar perfil</span><span>→</span><span>Escolher gatilhos</span><span>→</span><span>Montar blocos e tarefas</span><span>→</span><span>Publicar (conta já conectada)</span></div>
+<span class="dica">O caminho mais curto para o primeiro resultado: instale a API, conecte um número e use o perfil de exemplo de boas-vindas.</span>
+</div></details>
+<details><summary>Permissões do Android que o WCA pede<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>Permissão</th><th>Para quê</th><th>Quando é pedida</th></tr>
+<tr><td>Notificações</td><td>Manter o serviço da API em primeiro plano e avisar o estado.</td><td>Na primeira execução.</td></tr>
+<tr><td>Contatos</td><td>Escolher destinatários e gravar fotos de perfil na agenda.</td><td>Ao abrir a lista de contatos na tarefa ou no perfil.</td></tr>
+<tr><td>Armazenamento / fotos</td><td>Escolher imagens, vídeos, áudios e documentos para enviar.</td><td>Ao tocar em ESCOLHER ARQUIVO na tarefa.</td></tr>
+<tr><td>Localização</td><td>Enviar a localização atual na tarefa "Localização".</td><td>Só quando a tarefa é usada.</td></tr>
+<tr><td>Alarmes exatos</td><td>Disparar perfis agendados no horário certo.</td><td>Ao ativar um gatilho de horário.</td></tr>
+<tr><td>Bateria (otimização)</td><td>Evitar que o Android encerre a API em segundo plano.</td><td>Recomendado ao instalar.</td></tr></table>
+<span class="alerta">Sem alarmes exatos, o próprio WCA recusa ativar o perfil agendado — e avisa "Permita alarmes exatos para ativar este perfil".</span>
+</div></details>
+<details><summary>O que é gravado e onde<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Perfis, blocos, tarefas e mídias</b> ficam em uma pasta privada do app. As mídias escolhidas na galeria são copiadas para lá, então o perfil continua funcionando mesmo se você apagar a foto original.</li>
+<li><b>Configurações da API, eventos e webhook</b> ficam no servidor local, dentro do aparelho. Alterações exigem salvar — e algumas exigem reiniciar a API.</li>
+<li><b>Licença e teste</b> ficam registrados <b>no servidor de assinaturas</b>, ligados ao aparelho (Android ID) e ao número principal.</li>
+<li><b>Nada sai do aparelho</b> além das consultas de licença, das verificações de atualização e das ações que você mesmo cria (como enviar uma mensagem).</li>
+</ul>
+<span class="dica">O WCA não apaga nem altera o Tasker, as configurações da API ou o histórico de envios quando você edita um perfil: cada coisa tem a sua pasta.</span>
+</div></details>
+</section>
+<section class="secao" id="s2">
+<h2><span class="num">2</span>As cinco abas</h2>
+<p class="lead">A barra superior da tela principal tem cinco abas. Elas não são telas separadas: são partes do mesmo painel, e o estado da API aparece em todas.</p>
+<details open><summary>INSTALAÇÃO — instalar, iniciar e acompanhar a API<span class="seta">›</span></summary><div class="corpo">
+<p>É a primeira aba. Mostra o cartão de estado da API, o botão de instalar e o de iniciar/parar.</p>
+<ul>
+<li><b>INSTALAR API:</b> baixa e verifica os binários, grava no aparelho e prepara o serviço.</li>
+<li><b>INICIAR API:</b> sobe o serviço em primeiro plano e mantém o monitor ativo.</li>
+<li><b>Estado:</b> ONLINE, CONECTANDO ou PARADA, com o que está faltando quando algo não funciona.</li>
+<li><b>Conectar WhatsApp:</b> pelos atalhos de QR Code ou código, descritos na aba CONEXÕES.</li>
+</ul>
+<span class="dica">Se o cartão disser "API não instalada", nada mais funciona: comece por aqui.</span>
+</div></details>
+<details><summary>CONEXÕES — QR Code, código e dispositivos<span class="seta">›</span></summary><div class="corpo">
+<p>Cada número conectado vira um dispositivo com nome. A lista mostra CONECTADO, CONECTANDO ou DESCONECTADO.</p>
+<p><b>Conectar por QR Code:</b></p>
+<ol><li>Toque em <b>CONECTAR POR QR CODE</b> e gere o código.</li><li>No WhatsApp do celular: <b>Dispositivos conectados › Conectar dispositivo</b>.</li><li>Aponte a câmera. A tela muda para CONECTADO quando a sessão abre.</li></ol>
+<p><b>Conectar por código (pareamento):</b></p>
+<ol><li>Toque em <b>CONECTAR POR CÓDIGO</b> e gere o código de 8 caracteres.</li><li>No WhatsApp: <b>Dispositivos conectados › Conectar com número de telefone</b>.</li><li>Digite o código. Ele é copiado automaticamente; se expirar, gere outro.</li></ol>
+<ul>
+<li><b>Gerenciar Dispositivos:</b> renomeia, desconecta e apaga sessões. Apagar a sessão exige conectar de novo.</li>
+<li><b>Atualizar WhatsApps:</b> relê a lista de contas conectadas — use após conectar ou desconectar em outro aparelho.</li>
+</ul>
+<span class="alerta">Um número principal precisa existir para pedir Premium: é ele que identifica a licença.</span>
+</div></details>
+<details><summary>PERFIS — as regras de automação<span class="seta">›</span></summary><div class="corpo">
+<p>Lista todos os perfis da conta escolhida, com nome, conta usada e estado (ativo ou parado).</p>
+<ul>
+<li><b>Novo perfil:</b> abre o editor em branco.</li>
+<li><b>Tocar no perfil:</b> abre o editor para alterar.</li>
+<li><b>Chave de ativação:</b> liga ou desliga o perfil sem apagar.</li>
+<li><b>Renomear, ativar/desativar e excluir:</b> dentro do editor do perfil.</li>
+<li><b>Estado do gatilho:</b> mostra se ele está esperando, pausado ou sem conta.</li>
+</ul>
+<span class="dica">A aba PERFIS e a aba ENVIOS usam o mesmo editor: um perfil montado em uma delas aparece igual na outra.</span>
+</div></details>
+<details><summary>ENVIOS — tarefas avulsas e perfis<span class="seta">›</span></summary><div class="corpo">
+<p>Abre o editor com duas finalidades na mesma janela:</p>
+<ul>
+<li><b>Enviar agora:</b> monta as tarefas e envia na hora, sem criar regra nenhuma.</li>
+<li><b>Criar perfil:</b> monta as tarefas, define os gatilhos e salva como perfil para rodar sozinho.</li>
+</ul>
+<p>Os dois modos usam exatamente as mesmas tarefas desta seção 6 em diante. O que muda é apenas <b>quando</b> elas rodam.</p>
+<span class="dica">É a aba mais rápida para testar: envie para você mesmo antes de montar o perfil.</span>
+</div></details>
+<details><summary>RECEBIMENTOS — o que o WhatsApp mandou<span class="seta">›</span></summary><div class="corpo">
+<p>Mostra os eventos recebidos pela API: mensagens, chamadas, presença, alterações de grupo e status respondidos. Cada evento pode disparar um perfil.</p>
+<ul>
+<li><b>Filtro por conta</b> e busca por conversa.</li>
+<li><b>Detalhe do evento</b> com tipo, remetente, horário e conteúdo.</li>
+<li><b>Atualizar</b> relê a fila do servidor.</li>
+</ul>
+<span class="dica">Se um perfil não disparou, comece olhando aqui: o evento chegou? Com qual tipo?</span>
+</div></details>
+</section>
+
+<section class="secao" id="s3">
+<h2><span class="num">3</span>Criar um perfil do zero</h2>
+<p class="lead">Um perfil é montado em quatro etapas. Depois de salvo, ele roda sozinho enquanto estiver ativo e a API estiver online.</p>
+<details open><summary>Passo 1 — Conta e nome<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Conta WhatsApp:</b> escolha o dispositivo conectado que vai executar o perfil. Trocar a conta remove conversas e destinatários já escolhidos (o WCA pede confirmação).</li>
+<li><b>Nome do perfil:</b> precisa ser único. Dois perfis com o mesmo nome são recusados.</li>
+<li><b>Ativo/parado:</b> o perfil pode ser salvo parado e ativado depois.</li>
+</ul>
+<span class="alerta">Conta desconectada ou sem sessão: o perfil salva, mas não roda até a conta voltar.</span>
+</div></details>
+<details><summary>Passo 2 — Gatilhos: quando agir<span class="seta">›</span></summary><div class="corpo">
+<p>Um perfil pode ter vários gatilhos. Escolha o tipo, ajuste o filtro e, se quiser, limite por dias e horários.</p>
+<ul>
+<li><b>Tipo:</b> texto, botão, imagem, áudio, vídeo, documento, mídia, figurinha, enquete, resposta de enquete, link, localização, mensagem apagada, boas-vindas, resposta ao status, qualquer mensagem ou horário marcado.</li>
+<li><b>Conversas:</b> todos, só permitidos ou todos menos ignorados, com lista de contatos e grupos.</li>
+<li><b>Faixa de horário:</b> dias da semana e janela de início/fim. Fora da faixa, o gatilho não dispara.</li>
+<li><b>Combinação:</b> perfis podem exigir que <b>todos</b> os gatilhos batam ou que <b>qualquer um</b> bata.</li>
+</ul>
+<p>A seção 4 detalha cada gatilho, um por um.</p>
+</div></details>
+<details><summary>Passo 3 — Blocos, tarefas e respostas<span class="seta">›</span></summary><div class="corpo">
+<p>Dentro do perfil existem <b>blocos</b> (etapas). Cada bloco tem <b>tarefas</b> que rodam em ordem e, opcionalmente, <b>opções de resposta</b> que viram a continuação do fluxo.</p>
+<ul>
+<li><b>Adicionar tarefa:</b> abre a grade de 31 tipos.</li>
+<li><b>Adicionar resposta:</b> cria uma opção; o clique do usuário leva ao bloco escolhido.</li>
+<li><b>Reordenar:</b> arraste as tarefas ou use as setas.</li>
+<li><b>Menu:</b> um bloco pode enviar botões ou lista cujas opções abrem outros blocos.</li>
+</ul>
+<p>A seção 5 explica blocos, menus e o caminho do clique.</p>
+</div></details>
+<details><summary>Passo 4 — Revisar, salvar e testar<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>Confira o resumo do perfil: conta, gatilhos, blocos e quantidade de tarefas.</li>
+<li><b>SALVAR PERFIL</b> grava a regra. Depois use a chave <b>Ativar</b> para deixá-la em execução.</li>
+<li>Teste com uma conversa real: mande a mensagem que casa com o gatilho e acompanhe o resultado em RECEBIMENTOS.</li>
+<li>Se algo falhar, o motivo aparece no estado do perfil e no histórico de execução.</li>
+</ol>
+<span class="dica">Perfis de horário só rodam com alarme exato permitido. Atrasos maiores que 5 minutos não são enviados.</span>
+</div></details>
+<details><summary>Publicar nas duas abas (EDITAR PERFIL e ENVIOS)<span class="seta">›</span></summary><div class="corpo">
+<p>As duas abas abrem o <b>mesmo editor</b> e enviam do mesmo jeito. Um perfil criado em ENVIOS aparece em PERFIS e vice-versa.</p>
+<ul>
+<li><b>ENVIOS:</b> botão ENVIAR AGORA para disparar as tarefas na hora.</li>
+<li><b>PERFIS:</b> botão SALVAR PERFIL para gravar a regra.</li>
+<li><b>Destinatários:</b> os selecionados em uma aba continuam válidos na outra, porque o dado é o mesmo.</li>
+</ul>
+</div></details>
+</section>
+<section class="secao" id="s4">
+<h2><span class="num">4</span>Gatilhos — quando o perfil age</h2>
+<p class="lead">Gatilho é a condição que faz o perfil rodar. São 16 tipos, mais a faixa de dias e horários. Um perfil aceita até <b>8 gatilhos</b> e pode exigir todos (E) ou qualquer um (OU).</p>
+<details open><summary>Texto específico<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Dispara quando a mensagem recebida tem texto. Você define o que comparar e como:</p>
+<ul>
+<li><b>Igual:</b> a mensagem precisa ser exatamente o texto — <code>oi</code> não casa com <code>oi, tudo bem?</code>.</li>
+<li><b>Contém:</b> basta a palavra aparecer em qualquer posição — <code>preço</code> casa com <code>qual o preço?</code>.</li>
+<li><b>Começa com:</b> só casa se o texto inicia com o trecho — <code>/menu</code> casa com <code>/menu 2</code>.</li>
+</ul>
+<p>A comparação ignora diferenças de maiúsculas/minúsculas e espaços sobrando.</p>
+<span class="dica">Palavra única com "Contém" é o jeito mais simples de criar comandos.</span>
+</div></details>
+<details><summary>Clique em botão<span class="tag">BOTAO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Dispara quando alguém toca em um botão ou em uma linha de lista enviada por você. O WCA compara o <b>identificador</b> (o código invisível do botão) <b>ou</b> o <b>título</b> exibido.</p>
+<ul>
+<li><b>Identificador:</b> mais seguro — continua funcionando se o texto mudar.</li>
+<li><b>Título:</b> mais simples — casa pelo que a pessoa lê na tela.</li>
+<li><b>Vazio:</b> aceita qualquer botão.</li>
+</ul>
+<p>É esse gatilho que faz o fluxo avançar de um bloco para o outro. Quando o botão abre um menu, o próprio clique já leva ao bloco escolhido.</p>
+</div></details>
+<details><summary>Qualquer mensagem<span class="tag">QUALQUER</span><span class="seta">›</span></summary><div class="corpo">
+<p>Casa com texto, foto, áudio, vídeo, arquivo, figurinha ou enquete — qualquer coisa que chegue na conversa.</p>
+<span class="alerta">É o gatilho mais amplo: use com filtro de conversas, senão o perfil responde a tudo.</span>
+</div></details>
+<details><summary>Imagem<span class="tag">IMAGEM</span> · Áudio<span class="tag">AUDIO</span> · Vídeo<span class="tag">VIDEO</span><span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Imagem:</b> fotos e imagens recebidas, com filtro de formato.</li>
+<li><b>Áudio:</b> áudios e mensagens de voz, com filtro de formato.</li>
+<li><b>Vídeo:</b> vídeos recebidos, com filtro de formato.</li>
+</ul>
+<p>O filtro de formato restringe por extensão (por exemplo, só <code>mp4</code>, só <code>jpg</code>). Deixar vazio aceita todos os formatos do tipo.</p>
+</div></details>
+<details><summary>Documento ou arquivo<span class="tag">DOCUMENTO</span> · Mídias<span class="tag">MIDIA</span> · Figurinha<span class="tag">FIGURINHA</span><span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Documento:</b> arquivos como PDF, identificados pela extensão do nome.</li>
+<li><b>Mídias:</b> fotos, áudios, vídeos e arquivos no mesmo gatilho, com filtro de formato.</li>
+<li><b>Figurinha:</b> figurinhas recebidas, sem filtro.</li>
+</ul>
+<span class="dica">Use Mídias quando a mesma automação serve para foto, áudio e vídeo — evita três perfis repetidos.</span>
+</div></details>
+<details><summary>Enquete recebida<span class="tag">ENQUETE</span> · Resposta de enquete<span class="tag">RESPONDIDA_ENQUETE</span><span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Enquete recebida:</b> quando alguém envia uma enquete.</li>
+<li><b>Resposta de enquete:</b> quando alguém vota em uma enquete já enviada, com o atualizar em tempo real.</li>
+</ul>
+<p>O evento da resposta traz a opção escolhida e o total, que você pode usar nas tarefas seguintes.</p>
+</div></details>
+<details><summary>Link recebido<span class="tag">LINK</span> · Localização recebida<span class="tag">LOCALIZACAO</span><span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Link:</b> quando a mensagem tem um link. Vazio dispara com qualquer link; com texto, só quando o link contém o trecho.</li>
+<li><b>Localização:</b> quando alguém envia a localização, fixa ou em tempo real.</li>
+</ul>
+</div></details>
+<details><summary>Mensagem apagada<span class="tag">APAGADA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Dispara quando a mensagem é apagada para todos. O evento traz o identificador de quem apagou e o da mensagem.</p>
+</div></details>
+<details><summary>Boas-vindas<span class="tag">BOAS_VINDAS</span><span class="seta">›</span></summary><div class="corpo">
+<p>Dispara na <b>primeira mensagem após um período de inatividade</b>. Você escolhe esse período em horas, de <b>1 a 720</b> (até 30 dias).</p>
+<ul>
+<li>Se a conversa está parada há mais tempo que o escolhido, a próxima mensagem conta como retorno e o perfil roda.</li>
+<li>Se já houve mensagem dentro do período, o perfil não roda.</li>
+</ul>
+<span class="dica">Um valor de 24 horas transforma o perfil numa saudação de "faz tempo que não falamos".</span>
+</div></details>
+<details><summary>Resposta ao status<span class="tag">RESPONDIDA_STATUS</span><span class="seta">›</span></summary><div class="corpo">
+<p>Dispara quando alguém responde ao seu status — texto, imagem ou vídeo. A resposta chega citando o status de quem respondeu.</p>
+<span class="alerta">Sem status no evento, a tarefa "Responder ao status" falha; use o gatilho certo antes de responder.</span>
+</div></details>
+<details><summary>Faixa de dias e horários<span class="tag">FAIXA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Além do tipo, todo gatilho pode ter uma faixa: dias da semana, hora de início e hora de fim. Fora da faixa, o perfil simplesmente não dispara.</p>
+<ul>
+<li><b>Dias:</b> de 1 a 7, sem repetir.</li>
+<li><b>Janela:</b> no formato 24 horas, por exemplo <code>08:00</code> até <code>18:30</code>.</li>
+<li><b>Depois da meia-noite:</b> se o fim for menor que o início, a janela conta o dia inteiro seguinte.</li>
+</ul>
+<span class="dica">Faixa de horário é filtro, não agendamento. Para rodar em hora marcada, use o tipo "Horário" (seção 10).</span>
+</div></details>
+<details><summary>Quem pode acionar (filtro de conversas)<span class="seta">›</span></summary><div class="corpo">
+<p>Cada gatilho escolhe de onde pode vir:</p>
+<ul>
+<li><b>Todos:</b> qualquer contato ou grupo.</li>
+<li><b>Permitidos:</b> somente a lista marcada.</li>
+<li><b>Todos menos ignorados:</b> a lista vira bloqueio.</li>
+<li><b>Contatos individuais:</b> números digitados manualmente, com DDI.</li>
+</ul>
+<p>Dá para marcar contatos e grupos na mesma lista; o WCA separa os dois tipos sozinho.</p>
+</div></details>
+<details><summary>Combinar gatilhos: E / OU<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Todos os gatilhos (E):</b> o perfil só roda quando todos batem — por exemplo, texto "pedido" <b>e</b> faixa das 9h às 18h.</li>
+<li><b>Qualquer gatilho (OU):</b> basta um bater — por exemplo, imagem <b>ou</b> vídeo.</li>
+</ul>
+<span class="alerta">Com E, se um dos gatilhos for de outro tipo de evento, a combinação raramente fecha. Prefira OU quando os tipos forem diferentes.</span>
+</div></details>
+</section>
+
+<section class="secao" id="s5">
+<h2><span class="num">5</span>Blocos, menus e o caminho da resposta</h2>
+<p class="lead">Tarefas rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.</p>
+<details open><summary>O que é um bloco<span class="seta">›</span></summary><div class="corpo">
+<p>Um bloco (etapa) é um grupo de tarefas que roda junto, na ordem da tela. O perfil começa no primeiro bloco e pode ter quantos blocos precisar.</p>
+<ul>
+<li><b>Tarefas do bloco:</b> enviam, publicam, apagam ou organizam. Rodam de cima para baixo.</li>
+<li><b>Respostas do bloco:</b> viram opções do menu — cada opção aponta para outro bloco.</li>
+<li><b>Arraste:</b> reordena tarefas e blocos. As setas fazem o mesmo sem arrastar.</li>
+<li><b>Excluir:</b> a lixeira de cada tarefa só apaga aquela tarefa.</li>
+</ul>
+</div></details>
+<details><summary>Menu por botões<span class="seta">›</span></summary><div class="corpo">
+<p>Use <b>Botões interativos</b> com respostas que apontam para blocos. O usuário toca, o gatilho "Clique em botão" é acionado e o fluxo segue para o bloco daquela opção.</p>
+<ul>
+<li>Até 3 botões por mensagem.</li>
+<li>O clique chega pelo identificador ou pelo título — os dois funcionam.</li>
+<li>Um bloco aceita até <b>50 respostas</b>.</li>
+</ul>
+</div></details>
+<details><summary>Menu por lista<span class="seta">›</span></summary><div class="corpo">
+<p>Quando as opções passam de três, use <b>Lista de opções</b>. Cada linha pode abrir um bloco diferente.</p>
+<ul>
+<li>Até <b>30 linhas</b>; acima de 10, ative a paginação.</li>
+<li>Cada página mostra <b>9 linhas</b> e a última linha abre a próxima.</li>
+<li>O toque em uma linha chega pelo mesmo gatilho "Clique em botão".</li>
+</ul>
+<span class="dica">Lista e botões são mensagens diferentes: a lista não leva imagem de cabeçalho.</span>
+</div></details>
+<details><summary>Variáveis e dados do evento<span class="seta">›</span></summary><div class="corpo">
+<p>Algumas tarefas aproveitam o que chegou, sem você digitar nada:</p>
+<ul>
+<li><b>Mensagem que acionou o perfil:</b> disponível para citação e resposta.</li>
+<li><b>Última mensagem que este perfil enviou:</b> usada para apagar a própria mensagem.</li>
+<li><b>Conversa que acionou o perfil:</b> destino natural das respostas.</li>
+<li><b>Quem respondeu o status:</b> destino da resposta ao status.</li>
+</ul>
+</div></details>
+<details><summary>Boas práticas para o fluxo não travar<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li>Sempre dê uma saída: um menu sem opção de voltar ou encerrar deixa o usuário sem caminho.</li>
+<li>Um bloco, uma ideia: envie a pergunta e deixe as respostas no mesmo bloco.</li>
+<li>Teste cada caminho antes de ativar — inclusive o "voltar".</li>
+<li>Use identificadores fixos nos botões; mudar o título não quebra o fluxo.</li>
+<li>Não empilhe menus: espere a resposta antes de mandar o próximo.</li>
+</ul>
+</div></details>
+</section>
+<section class="secao" id="s6">
+<h2><span class="num">6</span>Mensagens — 14 tarefas que enviam pela conversa</h2>
+<p class="lead">Todas aceitam escolher o destino: <b>a conversa que acionou o perfil</b>, <b>usuários escolhidos</b> ou <b>grupos escolhidos</b>. A lista de destinatários é a mesma em qualquer tarefa, e o limite é de <b>100</b> destinos por execução.</p>
+
+<details open><summary>Texto<span class="tag">TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Envia uma mensagem simples. É a tarefa mais usada para responder, avisar e confirmar.</p>
+<table><tr><th>Campo</th><th>O que faz</th></tr>
+<tr><td>Texto</td><td>O conteúdo da mensagem.</td></tr>
+<tr><td>Destino</td><td>Conversa que acionou, usuários escolhidos ou grupos escolhidos.</td></tr>
+<tr><td>Digitação (segundos)</td><td>Mostra "digitando…" antes de enviar, deixando a resposta natural.</td></tr>
+<tr><td>Encaminhada</td><td>Marca a mensagem como encaminhada, com o rótulo do WhatsApp.</td></tr></table>
+<span class="dica">Use a digitação de 1 a 3 segundos em respostas automáticas: sem ela, a resposta chega no mesmo segundo e parece robô.</span>
+</div></details>
+
+<details><summary>Texto com citação<span class="tag">CITACAO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Responde <b>citando a mensagem recebida</b> na conversa que acionou o bloco. Aparece a mensagem original com a barra de citação, como quando você segura uma mensagem e escolhe responder.</p>
+<ul>
+<li>Não aparece quando o gatilho é de horário, porque não existe mensagem para citar.</li>
+<li>O destino natural é a própria conversa do evento.</li>
+</ul>
+</div></details>
+
+<details><summary>Imagem<span class="tag">IMAGEM</span><span class="seta">›</span></summary><div class="corpo">
+<p>Envia uma ou mais fotos, com legenda por imagem ou uma legenda comum para todas.</p>
+<ul>
+<li><b>Origem do arquivo:</b> galeria do aparelho ou URL <code>http(s)</code>. A galeria copia o arquivo para a pasta privada do app.</li>
+<li><b>Legenda:</b> individual, ou uma só para o conjunto (a opção "legenda comum").</li>
+<li><b>Comprimir imagem:</b> reduz o tamanho antes de enviar, útil para fotos grandes.</li>
+<li><b>Visualização única:</b> a foto some depois de aberta, como no WhatsApp.</li>
+</ul>
+<span class="dica">Para várias fotos com a mesma legenda, ligue "legenda comum" e escreva uma vez.</span>
+</div></details>
+
+<details><summary>Vídeo<span class="tag">VIDEO</span> · Áudio<span class="tag">AUDIO</span><span class="seta">›</span></summary><div class="corpo">
+<p><b>Vídeo:</b> envia um ou mais vídeos, com legenda individual ou comum, opção de comprimir e visualização única.</p>
+<p><b>Áudio:</b> envia áudio ou mensagem de voz. Aceita arquivo da galeria ou URL. A duração pode ser informada para o WhatsApp mostrar a barra certa.</p>
+<ul>
+<li>Formatos de áudio comuns: <code>mp3</code>, <code>opus</code>, <code>ogg</code>, <code>wav</code>, <code>m4a</code>, <code>aac</code>, <code>flac</code>.</li>
+<li>O arquivo precisa existir e não ser vazio; o limite do cartão da caixa postal é 20 MB.</li>
+</ul>
+</div></details>
+
+<details><summary>Arquivo (documento)<span class="tag">DOCUMENTO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Envia arquivos como PDF, planilhas e compactados, com legenda.</p>
+<ul>
+<li><b>Legenda:</b> por arquivo ou uma legenda comum para todos.</li>
+<li><b>Nome do arquivo:</b> é o nome original; o WhatsApp mostra a extensão.</li>
+</ul>
+<span class="alerta">O tamanho máximo de arquivo e de vídeo é definido nas Configurações da API (WHATSAPP_MAX_FILE_SIZE e WHATSAPP_MAX_VIDEO_SIZE). Acima do limite, a API recusa.</span>
+</div></details>
+
+<details open><summary>Botões interativos<span class="tag">BOTOES</span><span class="seta">›</span></summary><div class="corpo">
+<p>Mensagem com corpo, cabeçalho opcional, rodapé e de <b>1 a 3 botões</b> clicáveis.</p>
+<table><tr><th>Campo</th><th>Limite</th></tr>
+<tr><td>Texto da mensagem</td><td>até 1024 caracteres</td></tr>
+<tr><td>Título do cabeçalho</td><td>opcional</td></tr>
+<tr><td>Rodapé</td><td>opcional</td></tr>
+<tr><td>Imagem do cabeçalho</td><td>opcional — galeria ou URL http(s); miniatura ao lado do campo</td></tr>
+<tr><td>Título do botão</td><td>até 20 caracteres</td></tr>
+<tr><td>Identificador</td><td>opcional; se vazio, o próprio título vira o identificador</td></tr></table>
+<p>Cada botão tem um <b>tipo de ação</b>:</p>
+<ul>
+<li><b>Resposta:</b> volta para o fluxo; o clique chega pelo gatilho "Clique em botão", comparando identificador ou título.</li>
+<li><b>Abrir link:</b> endereço <code>http(s)</code>.</li>
+<li><b>Ligar:</b> número com DDI, só dígitos.</li>
+<li><b>Copiar código:</b> copia o texto informado para a área de transferência.</li>
+</ul>
+<span class="dica">Botão de resposta é o que faz o fluxo avançar. Reserve "Abrir link" para material externo e "Copiar código" para cupons e chaves.</span>
+</div></details>
+
+<details open><summary>Lista de opções<span class="tag">LISTA</span><span class="seta">›</span></summary><div class="corpo">
+<p>É uma <b>mensagem própria</b>, separada dos botões, com várias linhas em um menu suspenso. <b>Não leva imagem de cabeçalho.</b></p>
+<table><tr><th>Campo</th><th>Limite / regra</th></tr>
+<tr><td>Título do cabeçalho</td><td>opcional</td></tr>
+<tr><td>Texto da mensagem</td><td>obrigatório, até 1024 caracteres</td></tr>
+<tr><td>Rodapé</td><td>opcional</td></tr>
+<tr><td>Texto do botão que abre a lista</td><td>até 20 caracteres</td></tr>
+<tr><td>Linhas</td><td>até 30; acima de 10, ative a paginação</td></tr>
+<tr><td>Título da linha</td><td>até 24 caracteres — obrigatório</td></tr>
+<tr><td>Descrição da linha</td><td>até 72 caracteres — opcional</td></tr>
+<tr><td>Identificador da linha</td><td>opcional; se vazio, o título identifica</td></tr></table>
+<p><b>Paginação:</b> cada página mostra 9 linhas e a última linha abre a próxima página, com o texto que você escolher ("Ver mais", por exemplo).</p>
+<span class="alerta">O toque em uma linha chega pelo gatilho "Clique em botão", igual ao botão comum. E, repetindo: lista não tem imagem — nem no cabeçalho.</span>
+</div></details>
+
+<details open><summary>Cartão Pix<span class="tag">PIX</span><span class="seta">›</span></summary><div class="corpo">
+<p>Envia um cartão com a chave Pix e o botão <b>"Copiar chave Pix"</b>. É um cartão de imagem interativo, <b>não</b> uma cobrança: quem paga usa o próprio banco.</p>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Imagem do cartão</td><td><b>obrigatória</b> — galeria ou URL http(s); miniatura ao lado do campo</td></tr>
+<tr><td>Chave Pix</td><td>até 200 caracteres</td></tr>
+<tr><td>Mensagem que acompanha</td><td>opcional</td></tr>
+<tr><td>Título do cabeçalho</td><td>opcional</td></tr>
+<tr><td>Rodapé</td><td>opcional</td></tr>
+<tr><td>Botões</td><td>até 3, com as mesmas ações dos botões interativos</td></tr></table>
+<span class="dica">A chave pode ser CPF/CNPJ, e-mail, telefone ou chave aleatória — o WCA só repassa o texto e o botão copia exatamente o que você digitou.</span>
+</div></details>
+
+<details><summary>Link<span class="tag">LINK</span><span class="seta">›</span></summary><div class="corpo">
+<p>Compartilha um endereço já com prévia montada: título e descrição aparecem ao lado do link.</p>
+<ul>
+<li><b>Link:</b> endereço <code>https://…</code>.</li>
+<li><b>Título do preview:</b> opcional, aparece em negrito.</li>
+<li><b>Descrição do preview:</b> opcional, texto menor abaixo do título.</li>
+</ul>
+<span class="dica">Sem título e descrição, o WhatsApp busca os dados do próprio site. Com eles, você controla a mensagem.</span>
+</div></details>
+
+<details><summary>Localização<span class="tag">LOCALIZACAO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Envia um ponto no mapa, de duas formas:</p>
+<ul>
+<li><b>Obter a localização atual:</b> lida do aparelho no momento do envio. Exige permissão de localização e a localização do aparelho ligada — o próprio WCA avisa quando está desligada e mostra o botão PERMITIR LOCALIZAÇÃO.</li>
+<li><b>Informar latitude e longitude:</b> ponto fixo, digitado. Aceita vírgula ou ponto decimal (por exemplo <code>-23,5505</code>).</li>
+</ul>
+</div></details>
+
+<details><summary>Apagar mensagem<span class="tag">APAGAR</span><span class="seta">›</span></summary><div class="corpo">
+<p>Apaga para todos, como no WhatsApp. Você escolhe o destino e <b>qual</b> mensagem apagar:</p>
+<ul>
+<li><b>A mensagem que acionou o perfil:</b> a última recebida na conversa do evento.</li>
+<li><b>A última mensagem que este perfil enviou:</b> o WCA usa o último identificador confirmado deste mesmo perfil nesta conversa.</li>
+<li><b>Identificador digitado:</b> para quando você sabe exatamente qual é.</li>
+</ul>
+<span class="alerta">Sem mensagem recebida e sem identificador, a tarefa não tem o que apagar. Escolha o identificador nesse caso.</span>
+</div></details>
+
+<details><summary>Apagar todos os status<span class="tag">APAGAR_STATUS</span> · Apagar status por ID<span class="tag">APAGAR_STATUS_ID</span><span class="seta">›</span></summary><div class="corpo">
+<p><b>Apagar todos:</b> revoga todos os status ativos desta conta. Os status somem para todos os contatos.</p>
+<p><b>Por ID:</b> apaga um único status pelo identificador. Use quando quiser remover só uma publicação específica.</p>
+</div></details>
+</section>
+
+<section class="secao" id="s7">
+<h2><span class="num">7</span>Status — 4 tarefas de story</h2>
+<p class="lead">Status vão para <b>todos os seus contatos</b>, como um story. Essas tarefas <b>não usam a lista de destinatários</b>.</p>
+<details open><summary>Status de texto<span class="tag">STATUS_TEXTO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Publica um status escrito. Você digita o texto e escolhe o visual quando o WhatsApp monta o story.</p>
+<p>O status expira em <b>24 horas</b> e aparece para os seus contatos enquanto estiver ativo.</p>
+</div></details>
+<details><summary>Status com imagem<span class="tag">STATUS_IMAGEM</span> · Status com vídeo<span class="tag">STATUS_VIDEO</span><span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Imagem:</b> arquivo da galeria ou URL http(s), com legenda opcional.</li>
+<li><b>Vídeo:</b> arquivo da galeria ou URL http(s), com legenda opcional.</li>
+<li>Os dois seguem a regra dos 24 horas e valem para a conta do dispositivo escolhido.</li>
+</ul>
+<span class="dica">Para apagar depois, use "Apagar todos os status" — não existe exclusão automática por horário.</span>
+</div></details>
+<details><summary>Responder ao status<span class="tag">RESPONDER_STATUS</span><span class="seta">›</span></summary><div class="corpo">
+<p>Responde ao status que acionou o perfil, <b>citando</b> a publicação de quem respondeu. É a resposta certa para o gatilho "Resposta ao status".</p>
+<span class="alerta">Sem status no evento, a tarefa falha. Use este gatilho junto do gatilho RESPONDIDA_STATUS.</span>
+</div></details>
+</section>
+<section class="secao" id="s8">
+<h2><span class="num">8</span>Conta e conversas — 6 tarefas que organizam o WhatsApp</h2>
+<p class="lead">Essas tarefas não enviam mensagem: mudam o que está no WhatsApp ou consultam dados. Por isso, quase todas pedem contatos/grupos ou um número, não um texto.</p>
+
+<details open><summary>Enquete<span class="tag">ENQUETE</span><span class="seta">›</span></summary><div class="corpo">
+<p>Cria uma enquete com pergunta e opções. Cada opção vira uma resposta possível do bloco.</p>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Pergunta</td><td>obrigatória</td></tr>
+<tr><td>Opções</td><td>mínimo 2; dá para adicionar e remover</td></tr>
+<tr><td>Encerrar automaticamente</td><td>chave liga/desliga</td></tr>
+<tr><td>Tempo até encerrar</td><td>em horas ou minutos (alternável); máximo de 525.599 minutos</td></tr>
+<tr><td>Destino</td><td>conversa do evento, usuários ou grupos</td></tr></table>
+<span class="dica">Em grupos, a votação fecha sozinha depois do prazo. Em conversas individuais o prazo é ignorado e a enquete segue aberta.</span>
+</div></details>
+
+<details><summary>Obter avatar<span class="tag">OBTER_AVATAR</span><span class="seta">›</span></summary><div class="corpo">
+<p>Uma única tarefa resolve tudo o que envolve foto: digite um número <b>ou</b> marque contatos e grupos na mesma lista. A API devolve cada foto — <b>não envia nada a ninguém</b>.</p>
+<ul>
+<li><b>Número:</b> só dígitos, com DDI, até 20 dígitos.</li>
+<li><b>Salvar a foto em Download:</b> grava o arquivo no aparelho.</li>
+<li><b>O número é um LID:</b> marque quando o número informado for um identificador interno do WhatsApp, e não o telefone.</li>
+</ul>
+<span class="alerta">Limite de 100 contatos por consulta. Sem número e sem lista marcada, a tarefa não tem o que consultar.</span>
+</div></details>
+
+<details><summary>Atualizar fotos da agenda<span class="tag">ADICIONAR_AVATAR_AGENDA</span> · Remover fotos da agenda<span class="tag">REMOVER_AVATAR_AGENDA</span><span class="seta">›</span></summary><div class="corpo">
+<p><b>Atualizar:</b> copia para a agenda do aparelho as fotos de perfil do WhatsApp dos seus contatos. Escolha "Atualizar todos" ou "Só os que estão sem foto".</p>
+<p><b>Remover:</b> apaga as fotos de perfil que estão na agenda do aparelho.</p>
+<p>As duas <b>não mexem no WhatsApp e não enviam nada</b> a ninguém.</p>
+</div></details>
+
+<details><summary>Alterar nome do perfil<span class="tag">PERFIL_NOME</span><span class="seta">›</span></summary><div class="corpo">
+<p>Troca o nome que aparece no seu perfil do WhatsApp. Usa a <b>conta do dispositivo desta tarefa</b> — não pede número.</p>
+<span class="dica">Útil para nomes que mudam por horário, como "Loja — aberto" e "Loja — fechado".</span>
+</div></details>
+
+<details><summary>Marcar como lida<span class="tag">MARCAR_LIDA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Marca a conversa como lida nos contatos e grupos escolhidos. O azul de leitura aparece para quem enviou.</p>
+</div></details>
+
+<details><summary>Fixar conversa<span class="tag">FIXAR_CONVERSA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Fixa ou desafixa contatos e grupos no topo da lista de conversas.</p>
+<ul>
+<li><b>Fixar:</b> a conversa vai para o topo.</li>
+<li><b>Desafixar:</b> volta ao lugar normal.</li>
+</ul>
+<p>Escolha o modo no campo da tarefa e marque os contatos e grupos.</p>
+</div></details>
+
+<details><summary>Mensagens temporárias<span class="tag">MENSAGEM_TEMPORARIA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Define por quanto tempo as mensagens desaparecem nos contatos e grupos escolhidos. Os valores são os mesmos que a API aceita:</p>
+<table><tr><th>Valor</th><th>Duração</th></tr>
+<tr><td>0</td><td>desligado (as mensagens não desaparecem)</td></tr>
+<tr><td>86400</td><td>24 horas</td></tr>
+<tr><td>604800</td><td>7 dias</td></tr>
+<tr><td>7776000</td><td>90 dias</td></tr></table>
+<span class="alerta">A duração vale para a conversa inteira a partir do momento em que é aplicada — inclusive mensagens antigas que ainda não tinham prazo.</span>
+</div></details>
+</section>
+
+<section class="secao" id="s9">
+<h2><span class="num">9</span>Grupos — 8 tarefas</h2>
+<p class="lead">Tarefas de grupo trabalham na <b>conta do dispositivo</b> escolhido. As que agem em grupo já existente pedem um único grupo por vez; as que criam grupo pedem nome e participantes.</p>
+
+<details open><summary>Criar grupo<span class="tag">CRIAR_GRUPO</span><span class="seta">›</span></summary><div class="corpo">
+<p>Cria um grupo novo com os participantes escolhidos.</p>
+<ul>
+<li><b>Nome do grupo:</b> obrigatório.</li>
+<li><b>Participantes:</b> até <b>50</b> números.</li>
+<li><b>Administradores:</b> o primeiro entra como administrador; toque em <b>ADM / NÃO ADM</b> para mudar quem administra.</li>
+</ul>
+<span class="dica">Escolha o administrador certo antes de salvar: depois, para mudar, use "Tornar administradores".</span>
+</div></details>
+
+<details><summary>Tornar administradores<span class="tag">GERENCIAR_ADMIN</span><span class="seta">›</span></summary><div class="corpo">
+<p>Promove participantes de um grupo que já existe. Escolha o grupo e depois os participantes; <b>todos os escolhidos são promovidos</b>.</p>
+<span class="alerta">O participante precisa estar no grupo. Administrador fora da lista de participantes é recusado.</span>
+</div></details>
+
+<details><summary>Alterar avatar do grupo<span class="tag">GRUPO_IMAGEM</span><span class="seta">›</span></summary><div class="corpo">
+<p>Troca ou remove a foto do grupo escolhido.</p>
+<ul>
+<li><b>Trocar:</b> escolha o arquivo da galeria ou informe uma URL http(s).</li>
+<li><b>Remover:</b> deixe a imagem vazia.</li>
+</ul>
+</div></details>
+
+<details><summary>Alterar nome do grupo<span class="tag">GRUPO_NOME</span> · Tópico do grupo<span class="tag">GRUPO_TOPICO</span><span class="seta">›</span></summary><div class="corpo">
+<p><b>Nome:</b> troca o nome do grupo escolhido. Um grupo por vez.</p>
+<p><b>Tópico:</b> define a descrição que aparece para todos os participantes. Deixe vazio para <b>remover</b> o tópico. Um grupo por vez.</p>
+</div></details>
+
+<details><summary>Modo anúncio do grupo<span class="tag">GRUPO_ANUNCIO</span> · Restrição do grupo<span class="tag">GRUPO_RESTRICAO</span><span class="seta">›</span></summary><div class="corpo">
+<p><b>Modo anúncio — ativado:</b> só administradores falam no grupo. <b>Desativado:</b> todos falam.</p>
+<p><b>Restrição — bloqueada:</b> só administradores mudam nome, foto e descrição. <b>Desbloqueada:</b> todos os participantes podem editar.</p>
+<p>As duas escolhem um grupo por vez e alternam entre ligado e desligado no próprio campo.</p>
+</div></details>
+
+<details><summary>Eliminar grupos (sair)<span class="tag">GRUPO_SAIR</span><span class="seta">›</span></summary><div class="corpo">
+<p>Sai de um ou de vários grupos de uma vez. Marque todos os grupos que quer deixar e confirme.</p>
+<span class="alerta">Sair de um grupo é definitivo: para voltar, alguém precisa adicionar o número de novo.</span>
+</div></details>
+</section>
+
+<section class="secao" id="s10">
+<h2><span class="num">10</span>Agendamento por horário</h2>
+<p class="lead">Além dos 16 gatilhos de evento, existe o gatilho <b>Horário</b>: ele não espera mensagem nenhuma, roda na hora marcada. É o tipo usado para bom-dia, lembretes e avisos de fechamento.</p>
+<details open><summary>Semanal ou única<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Semanal:</b> escolha a hora e os dias da semana (1 a 7). Roda toda semana nos dias marcados.</li>
+<li><b>Única:</b> escolha a data e a hora. Roda uma vez e para.</li>
+<li><b>Repetição:</b> opcional, de <b>1 a 720 minutos</b>, sempre com uma hora de término. Serve para repetir o envio dentro de uma janela (por exemplo, a cada 30 minutos das 8h às 12h).</li>
+</ul>
+</div></details>
+<details><summary>O que muda nesse tipo<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Não existe conversa de origem:</b> os destinatários precisam ser escolhidos na tarefa (usuários ou grupos).</li>
+<li><b>Texto com citação não aparece:</b> não há mensagem recebida para citar.</li>
+<li><b>Não combina com outros gatilhos:</b> horário é sozinho no perfil.</li>
+<li><b>Alarme exato obrigatório:</b> sem permissão, o perfil nem ativa. O WCA mostra o aviso e o atalho para permitir.</li>
+</ul>
+<span class="alerta">A API precisa estar ativa. Alarmes atrasados mais de 5 minutos não são enviados — é melhor não enviar do que enviar na hora errada.</span>
+</div></details>
+</section>
+<section class="secao" id="s11">
+<h2><span class="num">11</span>ENVIOS — tarefas avulsas, sem perfil</h2>
+<p class="lead">Na aba ENVIOS você monta as mesmas tarefas da seção 6 e envia <b>na hora</b>. Não cria regra, não espera gatilho — o disparo é imediato.</p>
+<details open><summary>Como montar um envio avulso<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>Escolha a <b>conta WhatsApp</b> que vai enviar.</li>
+<li>Toque em <b>Adicionar tarefa de envio</b> e escolha o tipo (texto, imagem, lista, Pix…).</li>
+<li>Preencha os campos e <b>ESCOLHER DESTINATÁRIOS</b>.</li>
+<li>Repita para quantas tarefas quiser — elas rodam na ordem da tela.</li>
+<li>Toque em <b>ENVIAR AGORA</b>.</li>
+</ol>
+<div class="fluxo"><span>Conta</span><span>→</span><span>Tarefas</span><span>→</span><span>Destinatários</span><span>→</span><span>ENVIAR AGORA</span></div>
+</div></details>
+<details><summary>Intervalo entre destinatários e entre tarefas<span class="seta">›</span></summary><div class="corpo">
+<p>Dois campos de tempo controlam o ritmo do envio:</p>
+<ul>
+<li><b>Intervalo entre destinatários (segundos):</b> espera entre uma conversa e outra.</li>
+<li><b>Intervalo entre tarefas (segundos):</b> espera entre uma tarefa e a seguinte.</li>
+</ul>
+<p>Sem intervalo, várias tarefas saem coladas. Um intervalo pequeno deixa o envio mais parecido com o uso humano e evita rajadas.</p>
+<span class="dica">Para listas grandes de destinatários, use alguns segundos entre cada conversa.</span>
+</div></details>
+<details><summary>Escolher destinatários<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Usuários escolhidos:</b> contatos da agenda e números digitados, com DDI.</li>
+<li><b>Grupos escolhidos:</b> grupos da conta selecionada.</li>
+<li><b>Ver selecionados:</b> confere a lista antes de enviar.</li>
+<li><b>Limite:</b> 100 destinos por execução.</li>
+</ul>
+</div></details>
+<details><summary>Salvar e reutilizar<span class="seta">›</span></summary><div class="corpo">
+<p>Na aba ENVIOS existem dois botões de saída:</p>
+<ul>
+<li><b>SALVAR:</b> guarda o rascunho das tarefas para usar depois.</li>
+<li><b>SALVAR PERFIL:</b> transforma as mesmas tarefas em um perfil completo, com gatilhos — o perfil aparece na aba PERFIS.</li>
+</ul>
+<span class="dica">O caminho ideal: monte e teste em ENVIOS, e só depois use SALVAR PERFIL para automatizar.</span>
+</div></details>
+</section>
+
+<section class="secao" id="s12">
+<h2><span class="num">12</span>RECEBIMENTOS e caixa postal</h2>
+<p class="lead">A aba RECEBIMENTOS mostra o que chegou; a caixa postal responde <b>chamadas de áudio</b> sozinha. As duas dependem da API online.</p>
+<details open><summary>Eventos recebidos<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>Evento</th><th>Quando acontece</th></tr>
+<tr><td>Mensagem</td><td>Nova mensagem enviada ou recebida (a opção "Incluir mensagens enviadas" controla o eco).</td></tr>
+<tr><td>Mensagem editada</td><td>Mensagem de texto alterada depois de enviada.</td></tr>
+<tr><td>Voto em enquete</td><td>Voto registrado, atualizado em tempo real.</td></tr>
+<tr><td>Reação</td><td>Reação a uma mensagem.</td></tr>
+<tr><td>Mensagem apagada</td><td>Apagada pelo remetente para todos.</td></tr>
+<tr><td>Mensagem excluída</td><td>Excluída do registro.</td></tr>
+<tr><td>Confirmações</td><td>Entrega e leitura, com filtros por tipo.</td></tr>
+<tr><td>Resposta ao status</td><td>Resposta do WhatsApp sobre um status publicado.</td></tr>
+<tr><td>Presença</td><td>Alguém digitando ou gravando áudio na conversa.</td></tr>
+<tr><td>Chamada</td><td>Chamada recebida, de voz ou vídeo, e chamada encerrada, recusada ou interrompida.</td></tr>
+<tr><td>Grupo</td><td>O número entrou ou foi adicionado, ou os participantes mudaram.</td></tr>
+<tr><td>Etiqueta</td><td>Etiqueta colocada ou retirada, ou etiqueta criada/alterada/apagada.</td></tr>
+<tr><td>Canal</td><td>Inscrição, saída, nova publicação e canal silenciado ou reativado.</td></tr></table>
+</div></details>
+<details><summary>Caixa postal de chamadas de áudio<span class="seta">›</span></summary><div class="corpo">
+<p>Atende chamadas de áudio individualmente, com uma resposta gravada.</p>
+<table><tr><th>Opção</th><th>O que faz</th></tr>
+<tr><td>Atender chamadas</td><td>ATIVADO/DESATIVADO — liga a caixa postal.</td></tr>
+<tr><td>Arquivo de áudio</td><td>MP3, OPUS, OGG, WAV, M4A, AAC ou FLAC, até 20 MB. O botão OUVIR ÁUDIO toca no próprio aparelho — não é uma chamada.</td></tr>
+<tr><td>Escolha a conta</td><td>Cada WhatsApp tem suas próprias regras.</td></tr>
+<tr><td>Tempo para atender</td><td>Espera antes de atender; "Sem espera" atende na hora.</td></tr>
+<tr><td>Quem atender</td><td>Todos, permitidos, ignorados ou contatos individuais (adicione o número manualmente).</td></tr>
+<tr><td>Horário</td><td>Programação opcional com início e fim. Fora do período, a chamada toca normalmente; se passar da meia-noite, conta o dia inteiro seguinte.</td></tr></table>
+<span class="alerta">O teste reproduz o arquivo neste aparelho. Ele não liga nem atende ninguém — serve só para você ouvir como vai soar.</span>
+</div></details>
+<details><summary>Chamadas: onde a caixa postal é configurada<span class="seta">›</span></summary><div class="corpo">
+<p>O atalho <b>GERENCIAR CAIXA POSTAL</b> fica nas Configurações da API, na seção "Caixa postal › Chamadas de áudio". As regras são por conta e ficam gravadas no servidor local.</p>
+</div></details>
+</section>
+
+<section class="secao" id="s13">
+<h2><span class="num">13</span>Configurações da API</h2>
+<p class="lead">São as opções do servidor local. <b>Altere somente o que precisar:</b> o que não for tocado é preservado. Algumas mudanças só valem depois de reiniciar a API.</p>
+<details open><summary>Eventos enviados ao webhook<span class="seta">›</span></summary><div class="corpo">
+<p>O webhook é o endereço que recebe os eventos em tempo real. Marque quais deseja enviar — os mesmos nomes dos eventos da seção 12:</p>
+<table><tr><th>Chave</th><th>Descrição</th></tr>
+<tr><td>message</td><td>Nova mensagem enviada ou recebida. "Incluir mensagens enviadas" controla o eco.</td></tr>
+<tr><td>message.edited</td><td>Mensagem de texto editada.</td></tr>
+<tr><td>message.poll_vote</td><td>Voto em enquete, em tempo real.</td></tr>
+<tr><td>message.reaction</td><td>Reação a uma mensagem.</td></tr>
+<tr><td>message.revoked</td><td>Mensagem apagada pelo remetente para todos.</td></tr>
+<tr><td>message.deleted</td><td>Mensagem excluída do registro.</td></tr>
+<tr><td>message.ack</td><td>Confirmações de entrega e leitura, com filtros por tipo.</td></tr>
+<tr><td>status.response</td><td>Resposta sobre um status publicado.</td></tr>
+<tr><td>chat_presence</td><td>Alguém digitando ou gravando áudio.</td></tr>
+<tr><td>call.offer</td><td>Chamada recebida, de voz ou vídeo.</td></tr>
+<tr><td>call.terminate</td><td>Chamada encerrada, recusada ou interrompida.</td></tr>
+<tr><td>group.joined</td><td>O número entrou ou foi adicionado a um grupo.</td></tr>
+<tr><td>group.participants</td><td>Alteração nos participantes de um grupo.</td></tr>
+<tr><td>label.association</td><td>Etiqueta colocada ou retirada de uma conversa.</td></tr>
+<tr><td>label.edit</td><td>Etiqueta criada, alterada ou apagada.</td></tr>
+<tr><td>newsletter.joined / newsletter.left</td><td>Inscrição ou saída de um canal.</td></tr>
+<tr><td>newsletter.message</td><td>Nova publicação de canal.</td></tr>
+<tr><td>newsletter.mute</td><td>Canal silenciado ou reativado.</td></tr></table>
+<p>Há botões para <b>MARCAR TODAS</b> e <b>DESMARCAR TODAS</b>. Ativar confirmações de leitura também liga os eventos de entrega.</p>
+</div></details>
+<details><summary>Confirmações de entrega e leitura<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Leitura pelo destinatário:</b> envia confirmações de leitura feitas por quem recebeu.</li>
+<li><b>Leitura por mim:</b> envia confirmações de leitura feitas por você.</li>
+<li><b>Incluir mensagens enviadas:</b> inclui as mensagens que você envia no fluxo do webhook.</li>
+</ul>
+</div></details>
+<details><summary>Conta e presença<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Validar conta do WhatsApp:</b> valida a conta antes das operações.</li>
+<li><b>Presença ao conectar:</b> presença enviada ao conectar (WHATSAPP_PRESENCE_ON_CONNECT).</li>
+<li><b>Manter presença atualizada:</b> atualiza a presença periodicamente (PULSE_ENABLED).</li>
+<li><b>Duração da presença</b> e <b>intervalo de atualização</b>: quanto tempo dura e de quanto em quanto tempo é renovada.</li>
+</ul>
+</div></details>
+<details><summary>Envio de mídias<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Tamanho máximo de arquivo (MB):</b> maior arquivo de documento aceito.</li>
+<li><b>Tamanho máximo de vídeo (MB):</b> maior vídeo aceito.</li>
+<li><b>Baixar mídias automaticamente:</b> controla o download e a limpeza das cópias baixadas.</li>
+<li><b>Duração do auto-delete:</b> tempo até a limpeza das mídias baixadas.</li>
+</ul>
+</div></details>
+<details><summary>Webhook: atraso e tentativas<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Atraso do webhook (ms):</b> intervalo antes do envio; pode ficar vazio.</li>
+<li><b>Tentativas de envio:</b> no mínimo 1. Se o destino falhar, a API tenta de novo.</li>
+</ul>
+</div></details>
+<details><summary>Salvar, reiniciar e desfazer<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>SALVAR:</b> grava as alterações. Se nada mudou, a janela avisa que não há o que salvar.</li>
+<li><b>SALVAR E REINICIAR:</b> grava e reinicia a API para aplicar. As sessões e arquivos são preservados.</li>
+<li><b>Duplicado:</b> uma chave repetida recusa o salvamento inteiro — nenhuma alteração é gravada.</li>
+<li><b>Campo inválido:</b> o WCA aponta o campo (por exemplo "Informe um número válido para …") e não grava.</li>
+</ul>
+<span class="dica">Com a API desabilitada, as configurações salvam, mas só valem quando você habilitar a API de novo.</span>
+</div></details>
+</section>
+<section class="secao" id="s14">
+<h2><span class="num">14</span>Atualizações</h2>
+<p class="lead">O WCA confere as versões no repositório oficial e mostra o que mudou. <b>Aplicativo</b> e <b>API</b> são atualizados separadamente.</p>
+<details open><summary>Como verificar<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>Abra o menu (botão de menu na tela principal).</li>
+<li>Toque em <b>Atualizações</b>.</li>
+<li>O WCA consulta a lista de releases e compara com a versão instalada.</li>
+<li>Se houver algo novo, abre a janela de novidades com o changelog e os botões de download.</li>
+</ol>
+<ul>
+<li><b>Tudo atualizado:</b> janela simples mostrando a versão do aplicativo e o estado da API — sem data e sem hora da verificação.</li>
+<li><b>Não foi possível verificar:</b> quando o repositório não responde (rede ou limite de requisições). O WCA <b>não</b> diz "tudo atualizado" nesse caso; mostra o motivo e oferece TENTAR DE NOVO.</li>
+</ul>
+</div></details>
+<details><summary>Atualizar o aplicativo<span class="seta">›</span></summary><div class="corpo">
+<p>O download do APK é feito pelo próprio WCA, com verificação de integridade. Ao final, o instalador do Android abre para concluir.</p>
+<span class="alerta">O Android pode pedir permissão para instalar apps desconhecidos. Autorize só para o WCA e desfaça depois, se quiser.</span>
+</div></details>
+<details><summary>Atualizar a API<span class="seta">›</span></summary><div class="corpo">
+<p>Quando há versão nova da API, a janela de novidades mostra o botão de atualização. Os binários são baixados e verificados de novo; configurações, sessões e licença continuam no aparelho.</p>
+<span class="dica">Se a API não responder depois de atualizar, use "Reiniciar API" no menu; se persistir, "Reinstalar API" baixa tudo de novo sem apagar seus dados.</span>
+</div></details>
+<details><summary>Changelog e canais usados<span class="seta">›</span></summary><div class="corpo">
+<p>As notas vêm do changelog publicado no repositório e das releases do GitHub. O WCA lê:</p>
+<ul>
+<li>Lista de releases e a release mais recente.</li>
+<li>Release de uma tag específica (a versão instalada).</li>
+<li>O changelog em texto, para as notas curtas.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="secao" id="s15">
+<h2><span class="num">15</span>Premium</h2>
+<p class="lead">O WCA instala e funciona em <b>teste de 7 dias</b>, controlado pelo servidor por aparelho. Depois disso, é preciso ativar o Premium para continuar.</p>
+<details open><summary>Teste de 7 dias<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li>O teste é contado <b>no servidor</b>, ligado ao aparelho (Android ID) e ao número principal.</li>
+<li>Reinstalar o aplicativo <b>não reinicia</b> o teste.</li>
+<li>Quando expira, o WCA avisa: "Período de teste expirado. Ative o Premium para continuar."</li>
+</ul>
+</div></details>
+<details><summary>Planos e valores<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>Plano</th><th>Valor</th></tr>
+<tr><td>1 mês</td><td>R$ 35,00</td></tr>
+<tr><td>3 meses</td><td>R$ 100,00</td></tr>
+<tr><td>6 meses</td><td>R$ 200,00</td></tr>
+<tr><td>1 ano</td><td>R$ 400,00</td></tr></table>
+<p>Os valores e a forma de pagamento aparecem na janela de renovação, aberta pelo item <b>Premium</b> do menu.</p>
+</div></details>
+<details><summary>Pedir e acompanhar o Premium<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>Conecte primeiro um número principal — sem ele o pedido não é aceito ("Conecte primeiro um número principal").</li>
+<li>Abra o menu e toque em <b>Premium</b>.</li>
+<li>Escolha o plano e envie o pedido.</li>
+<li>O cartão na tela principal mostra o estado: <b>Pedido Premium pendente</b>, <b>aprovado</b> ou <b>cancelado</b>.</li>
+<li>Enquanto estiver pendente, dá para <b>cancelar o pedido</b> pelo próprio cartão.</li>
+</ol>
+</div></details>
+<details><summary>Verificar a assinatura<span class="seta">›</span></summary><div class="corpo">
+<p>O menu tem o item <b>Verificar Premium</b>. Ele consulta o número principal no servidor de assinaturas e atualiza o cartão.</p>
+<span class="dica">Se a resposta for inconclusiva (servidor fora do ar), sua licença atual é <b>preservada</b> — você não perde o acesso por causa de uma falha de rede.</span>
+</div></details>
+<details><summary>Assinatura cancelada ou expirada<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Cancelada:</b> "Assinatura Premium cancelada. Renove para voltar a utilizar o WCA."</li>
+<li><b>Expirada:</b> mostra a data de vencimento e pede renovação.</li>
+<li>Nos dois casos, a janela de renovação abre direto no plano.</li>
+</ul>
+</div></details>
+<details><summary>Foto de perfil Premium<span class="seta">›</span></summary><div class="corpo">
+<p>Com o Premium ativo, o menu do perfil permite <b>Editar foto de perfil</b>:</p>
+<ul>
+<li><b>Atualizar foto:</b> pede confirmação e atualiza no WhatsApp. Enquanto a atualização corre, o WCA avisa "A atualização da foto já está em andamento" e não dispara duas ao mesmo tempo.</li>
+<li>O avatar do perfil aparece na lista e no editor.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="secao" id="s16">
+<h2><span class="num">16</span>Menu, suporte, avaliações e idioma</h2>
+<p class="lead">O menu reúne tudo o que não é aba. Ele mostra a versão instalada no topo e fecha com o ×.</p>
+<details open><summary>Menu — SUPORTE &amp; CONTA<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>Item</th><th>O que faz</th></tr>
+<tr><td>Suporte</td><td>Escolha falar com o atendente por <b>Telegram</b> ou <b>WhatsApp</b>. Os links abrem no app correspondente.</td></tr>
+<tr><td>Configurações da API</td><td>Abre a janela da seção 13 — eventos, presença, mídias, webhook e caixa postal.</td></tr>
+<tr><td>Verificar Premium</td><td>Consulta a assinatura no servidor e atualiza o cartão (seção 15).</td></tr>
+<tr><td>Atualizações</td><td>Confere releases e mostra o changelog (seção 14).</td></tr>
+<tr><td>Avaliações</td><td>Lê e envia avaliações do atendimento, com nota e comentário.</td></tr>
+</table>
+</div></details>
+<details><summary>Menu — GERENCIAR WCA<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>Item</th><th>O que faz</th></tr>
+<tr><td>Reinstalar API</td><td>Baixa e verifica os binários de novo. <b>Só a API</b> é reinstalada: configuração, sessões do WhatsApp e licença continuam no aparelho.</td></tr>
+<tr><td>Habilitar / Desabilitar WCA</td><td>Para ou religa a API e o monitor. Conexões e configurações são preservadas.</td></tr>
+<tr><td>Reiniciar API</td><td>Reinicia para aplicar configurações. Sessões e arquivos são preservados.</td></tr>
+<tr><td>Premium</td><td>Abre a janela de planos e renovação.</td></tr>
+</table>
+</div></details>
+<details><summary>Avaliações<span class="seta">›</span></summary><div class="corpo">
+<p>A janela lista as avaliações já publicadas e permite escrever a sua, com nota e comentário. O envio é confirmado antes de sair.</p>
+<span class="dica">Use o Suporte quando o assunto for um problema técnico; as avaliações são públicas.</span>
+</div></details>
+<details open><summary>Configurações do aplicativo (engrenagem)<span class="seta">›</span></summary><div class="corpo">
+<p>O ícone de engrenagem no alto da tela principal abre as preferências do aparelho — que são diferentes das Configurações da API.</p>
+<ul>
+<li><b>Tema:</b> <b>Padrão, Eclipse, Claro, Oceano, Floresta</b> e <b>Pôr do sol</b>. Cada tema muda fundo, cartões e cor de destaque; a escolha é imediata e vale em todas as janelas.</li>
+<li><b>Idioma:</b> o do aparelho ou um dos cinco disponíveis, com o nome de cada um escrito no próprio idioma.</li>
+<li><b>Animação ao abrir e fechar janelas:</b> desligue para eliminar o movimento; as bordas animadas não são alteradas.</li>
+</ul>
+<span class="dica">Os temas e o idioma ficam gravados no aparelho e não dependem da API estar ligada.</span>
+</div></details>
+<details><summary>Idioma: como funciona<span class="seta">›</span></summary><div class="corpo">
+<p>O WCA fala <b>português, inglês, francês, italiano e russo</b>. No modo automático ele segue o idioma do aparelho; sem tradução disponível, usa o português.</p>
+<ul>
+<li>Toda a interface é traduzida — menus, janelas, este guia, avisos e botões.</li>
+<li>Os textos que você digita (mensagens, nomes de perfil e de grupo) nunca são traduzidos.</li>
+</ul>
+</div></details>
+<details><summary>Acessibilidade e aparência<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Animações:</b> se as animações estiverem desligadas no aparelho, as janelas abrem sem movimento — a borda animada continua.</li>
+<li><b>Toque:</b> todos os botões têm nome acessível (o leitor de tela lê o que fazem).</li>
+<li><b>Texto:</b> a fonte acompanha o tamanho definido no Android.</li>
+<li><b>Contraste:</b> temas escuros com destaque verde, os mesmos em todas as janelas.</li>
+</ul>
+</div></details>
+</section>
+<section class="secao" id="s17">
+<h2><span class="num">17</span>Limites e avisos</h2>
+<p class="lead">Todos os números abaixo são verificados pelo próprio WCA antes de enviar. Se algo passar do limite, a tarefa é recusada com um aviso — nada é enviado pela metade.</p>
+<details open><summary>Tabela de limites<span class="seta">›</span></summary><div class="corpo">
+<table><tr><th>O quê</th><th>Limite</th></tr>
+<tr><td>Gatilhos por perfil</td><td>8</td></tr>
+<tr><td>Respostas por menu/bloco</td><td>50</td></tr>
+<tr><td>Botões por mensagem</td><td>3</td></tr>
+<tr><td>Título do botão</td><td>20 caracteres</td></tr>
+<tr><td>Texto da mensagem (botões/lista)</td><td>1024 caracteres</td></tr>
+<tr><td>Linhas de uma lista</td><td>30 (9 por página, com paginação acima de 10)</td></tr>
+<tr><td>Título da linha</td><td>24 caracteres</td></tr>
+<tr><td>Descrição da linha</td><td>72 caracteres</td></tr>
+<tr><td>Destinatários por execução</td><td>100</td></tr>
+<tr><td>Participantes de um grupo criado</td><td>50</td></tr>
+<tr><td>Contatos em consulta de avatar</td><td>100</td></tr>
+<tr><td>Chave Pix</td><td>200 caracteres</td></tr>
+<tr><td>Áudio da caixa postal</td><td>20 MB</td></tr>
+<tr><td>Mídia recebida no aplicativo (cabeçalho)</td><td>5 MB</td></tr>
+<tr><td>Opções de enquete</td><td>mínimo 2</td></tr>
+<tr><td>Prazo de enquete</td><td>até 525.599 minutos</td></tr>
+<tr><td>Repetição de horário</td><td>1 a 720 minutos</td></tr>
+<tr><td>Inatividade de boas-vindas</td><td>1 a 720 horas</td></tr>
+<tr><td>Formatos por gatilho</td><td>10</td></tr>
+<tr><td>Tentativas do webhook</td><td>mínimo 1</td></tr>
+</table>
+</div></details>
+<details><summary>Regras que valem em todo lugar<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Nome de perfil único:</b> dois perfis com o mesmo nome são recusados ("Já existe um perfil com este nome").</li>
+<li><b>Número com DDI:</b> em destinatários e botão de ligar, só dígitos, com o código do país.</li>
+<li><b>Link:</b> sempre <code>http</code> ou <code>https</code>.</li>
+<li><b>Localização fixa:</b> latitude e longitude aceitam vírgula ou ponto decimal.</li>
+<li><b>Mídia:</b> escolha da galeria (copia para a pasta privada) ou URL http(s).</li>
+<li><b>Lista não tem imagem:</b> o cabeçalho da lista é só título, mensagem e rodapé.</li>
+<li><b>Status:</b> não usa lista de destinatários — vai para todos os contatos.</li>
+</ul>
+</div></details>
+<details><summary>Quando uma tarefa falha<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li><b>Campo obrigatório vazio:</b> a tarefa não envia e o campo fica marcado em laranja, com a explicação abaixo.</li>
+<li><b>API desligada:</b> a tarefa espera a API subir; nada é enviado enquanto o cartão não disser ONLINE.</li>
+<li><b>Conta desconectada:</b> o envio falha naquela conta e as outras seguem.</li>
+<li><b>Sem permissão de localização:</b> a tarefa de localização atual pede a permissão e mostra o atalho.</li>
+<li><b>Mídia apagada do aparelho:</b> como a galeria é copiada para a pasta privada, isso só acontece com arquivo vindo de URL.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="secao" id="s18">
+<h2><span class="num">18</span>Problemas comuns</h2>
+<p class="lead">Os avisos mais frequentes e o que fazer em cada caso.</p>
+<details open><summary>A API não fica ONLINE<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>Confirme que a API está instalada, na aba INSTALAÇÃO.</li>
+<li>Use <b>Reiniciar API</b> no menu.</li>
+<li>Se continuar, <b>Reinstalar API</b> — configurações, sessões e licença não são apagadas.</li>
+<li>Verifique se o Android não está otimizando a bateria do WCA.</li>
+</ol>
+</div></details>
+<details><summary>"Conta salva indisponível no momento"<span class="seta">›</span></summary><div class="corpo">
+<p>A conta usada pelo perfil não está conectada. Vá em CONEXÕES, atualize a lista e conecte de novo o número — o perfil volta a rodar sozinho.</p>
+</div></details>
+<details><summary>O perfil não dispara<span class="seta">›</span></summary><div class="corpo">
+<ol>
+<li>O gatilho está específico demais? Teste com "Contém" ou aumente a faixa de horário.</li>
+<li>O filtro de conversas está como <b>Permitidos</b> e o contato ficou fora da lista?</li>
+<li>A combinação está em <b>Todos (E)</b> e um dos gatilhos nunca bate?</li>
+<li>O evento chegou? Confira em RECEBIMENTOS.</li>
+<li>O perfil está ativo e a conta conectada?</li>
+</ol>
+</div></details>
+<details><summary>"Tipo não suportado" ao abrir uma tarefa antiga<span class="seta">›</span></summary><div class="corpo">
+<p>Uma tarefa salva por uma versão anterior não é reconhecida pela versão atual. O WCA preserva os dados e mostra a tarefa como indisponível — abra, revise e salve de novo para atualizar o formato.</p>
+</div></details>
+<details><summary>A lista não envia<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li>Toda linha precisa de <b>título</b> (até 24 caracteres). A linha sem título fica marcada em laranja.</li>
+<li>Acima de 10 linhas, ative a <b>paginação</b>.</li>
+<li>Confirme o texto do botão que abre a lista (até 20 caracteres).</li>
+<li>Lembre: lista <b>não</b> tem imagem de cabeçalho.</li>
+</ul>
+</div></details>
+<details><summary>O botão não continua o fluxo<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li>Confira se o gatilho "Clique em botão" compara o <b>identificador</b> ou o <b>título</b> exato.</li>
+<li>Botão do tipo "Abrir link", "Ligar" ou "Copiar código" não volta ao fluxo — só o tipo <b>Resposta</b> volta.</li>
+<li>O bloco de destino existe e está ligado a essa opção?</li>
+</ul>
+</div></details>
+<details><summary>Mensagem enviada em duplicidade<span class="seta">›</span></summary><div class="corpo">
+<p>Geralmente são dois perfis ativos com o mesmo gatilho. Desative um deles ou combine os dois em um só, com o filtro de conversas mais estreito.</p>
+</div></details>
+<details><summary>Não consigo ativar o perfil agendado<span class="seta">›</span></summary><div class="corpo">
+<p>Falta a permissão de <b>alarmes exatos</b>. O WCA mostra o aviso "Permita alarmes exatos para ativar este perfil"; permita nas configurações do Android e volte a ativar.</p>
+</div></details>
+<details><summary>Foto de perfil Premium não atualiza<span class="seta">›</span></summary><div class="corpo">
+<ul>
+<li>O número principal precisa estar conectado.</li>
+<li>Se aparecer "A atualização da foto já está em andamento", espere terminar — o WCA evita duas atualizações ao mesmo tempo.</li>
+<li>Se a licença estiver cancelada ou expirada, renove antes.</li>
+</ul>
+</div></details>
+<details open><summary>Ainda com dúvida?<span class="seta">›</span></summary><div class="corpo">
+<p>Abra o menu e toque em <b>Suporte</b>. Escolha <b>Telegram</b> ou <b>WhatsApp</b> — os dois abrem a conversa com o atendente.</p>
+<p>Para sugerir melhorias, use <b>Avaliações</b> no mesmo menu.</p>
+</div></details>
+</section>
+
+<p class="marca">Guia do WCA · gerado a partir das funções desta versão · 31 tarefas, 16 gatilhos, 5 abas, 5 idiomas<br>Se algo aqui não bater com a tela, o menu Suporte resolve.</p>
+</main></div>
+<script>
+// Exemplos (codigo, horarios, numeros) e os codigos de tipo NAO sao traduzidos:
+// guardamos o conteudo original e restauramos depois que o catalogo troca os textos.
+(function(){
+  var protegidos=[];
+  document.querySelectorAll('code,.tag,[data-nt]').forEach(function(el){
+    protegidos.push([el,el.textContent,el.innerHTML]);
+  });
+  document.addEventListener('DOMContentLoaded',function(){
+    protegidos.forEach(function(p){ if(p[0].textContent!==p[1]) p[0].innerHTML=p[2]; });
+  });
+})();
+</script>
+<script>
+(function(){
+  var buscar=document.getElementById('busca'),sem=document.getElementById('semresultado');
+  var secoes=Array.prototype.slice.call(document.querySelectorAll('section.secao'));
+  var caixas=Array.prototype.slice.call(document.querySelectorAll('details'));
+  var indice=document.querySelector('.indice');
+  var atraso=null;
+  function texto(el){return (el.textContent||'').toLowerCase();}
+  function filtrar(){
+    var q=(buscar.value||'').trim().toLowerCase();
+    if(q.length<2){caixas.forEach(function(d){d.style.display='';d.open=false;});secoes.forEach(function(s){s.style.display='';});sem.style.display='none';if(indice)indice.style.display='';return;}
+    var achou=0;
+    secoes.forEach(function(sec){
+      var dentro=0;
+      caixas.forEach(function(d){ if(!sec.contains(d))return;
+        if(texto(d).indexOf(q)>=0){d.style.display='';d.open=true;dentro++;}else{d.style.display='none';d.open=false;} });
+      if(dentro>0){sec.style.display='';achou+=dentro;var t=sec.querySelector('h2');if(t)t.style.display='';}
+      else{sec.style.display='none';}
+    });
+    sem.style.display=achou?'none':'block';
+    if(indice)indice.style.display=q?'none':'';
+  }
+  buscar.addEventListener('input',function(){clearTimeout(atraso);atraso=setTimeout(filtrar,120);});
+  document.querySelectorAll('.indice a').forEach(function(a){
+    a.addEventListener('click',function(e){
+      var alvo=document.querySelector(a.getAttribute('href'));
+      if(!alvo)return; e.preventDefault(); alvo.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+  });
+  var fechar=document.querySelector('[data-acao="fechar"]');
+  if(fechar)fechar.addEventListener('click',function(){ if(window.AjudaBridge&&window.AjudaBridge.fechar)window.AjudaBridge.fechar(); });
+})();
+</script>
+</body></html>

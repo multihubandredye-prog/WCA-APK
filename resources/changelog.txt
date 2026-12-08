@@ -1,4 +1,9 @@
 [17/09/2026]
+➪ Guia de Ajuda no menu: o primeiro item agora é "Guia de Ajuda" e abre, dentro do app, o passo a passo de tudo o que o projeto faz. São 18 seções com busca e atalhos: instalar a API, conectar por QR Code ou código, criar um perfil do zero, os 16 gatilhos, blocos e menus, as 31 tarefas uma por uma, agendamento, ENVIOS, RECEBIMENTOS, caixa postal, Configurações da API, atualizações, Premium, suporte, limites e problemas comuns.
+➪ A lista de tarefas não tem imagem no cabeçalho, os status não usam destinatários e as mensagens temporárias aceitam 0, 24 h, 7 dias e 90 dias — cada regra dessas está escrita no lugar onde ela é usada, com os limites (3 botões, 30 linhas, 100 destinatários, 50 participantes) na mesma tabela.
+➪ O guia é local: abre sem internet, no idioma escolhido (português, inglês, francês, italiano e russo), e fecha pelo ×.
+
+[17/09/2026]
 ➪ Lista sem imagem: o campo de imagem do cabeçalho saiu da lista. A mensagem de lista do WhatsApp não tem imagem — só título, mensagem, rodapé, botão e as linhas —, então a foto escolhida ali não ia para lugar nenhum. Continuam com imagem os botões interativos e o cartão Pix.
 ➪ O texto de ajuda da lista agora diz isso: "é uma mensagem própria do WhatsApp, separada dos botões, e sem imagem".
 

@@ -752,6 +752,7 @@ class MainActivity : Activity() {
     private fun abrirMenu() {
         val paused = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
         MenuWca.abrir(this, paused, mapOf(
+            "help" to { AjudaWca.abrir(this) },
             "support" to { abrirSuporte() },
             "settings" to { editarConfiguracao() },
             "verify" to { confirmarVerificacaoPremium() },
