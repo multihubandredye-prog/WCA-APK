@@ -701,9 +701,9 @@ class MainActivity : Activity() {
         }
         var deslocX = 0f
         var deslocY = 0f
-        val arrastarFlash = android.view.View.OnTouchListener { _, evento ->
-            val caixa = flashCaixa ?: return@setOnTouchListener false
-            val params = caixa.layoutParams as? FrameLayout.LayoutParams ?: return@setOnTouchListener false
+        val arrastarFlash = android.view.View.OnTouchListener arrastar@ { _, evento ->
+            val caixa = flashCaixa ?: return@arrastar false
+            val params = caixa.layoutParams as? FrameLayout.LayoutParams ?: return@arrastar false
             when (evento.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     deslocX = evento.rawX - params.leftMargin
