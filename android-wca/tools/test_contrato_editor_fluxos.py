@@ -104,11 +104,13 @@ class ContratoEditorFluxosTest(unittest.TestCase):
             self.assertIn(nome, motor, f'{nome} ausente no MotorFluxo')
             self.assertIn(nome, self.leitor, f'{nome} ausente na leitura')
         # O catálogo do editor só pode oferecer gatilhos que o enum Java conhece.
-        catalogo = re.search(r"function itensCatalogo\(modo\)\{const base=\[([^\]]*)\]", self.html).group(1)
+        catalogo = re.search(r"const base=\[([^\]]*)\]", self.html).group(1)
         oferecidos = re.findall(r"'([A-Z_]+)'", catalogo)
         self.assertTrue(oferecidos)
         for tipo in oferecidos:
-            if tipo == 'FAIXA':
+            # FAIXA (janela com Inicio/Fim) e HORARIO (um horario so') nao sao
+            # gatilhos de mensagem: HORARIO e' o agendamento que ja' existe no enum.
+            if tipo in ('FAIXA', 'HORARIO'):
                 continue
             self.assertIn(tipo, motor, f'{tipo} oferecido pelo editor mas ausente no MotorFluxo')
         # O nome antigo não pode voltar em lugar nenhum.

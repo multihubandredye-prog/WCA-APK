@@ -143,10 +143,13 @@ class SegurancaTarefasTest(unittest.TestCase):
    self.assertIn(v,editor)
  def test_faixa_sozinha_ativa_repeticao(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in ("if(modo==='substituir'){(atual.gatilhos","primario.disabled=!catalogo.selecionados.size","f.intervaloFaixaMin=60","Na faixa de horário, ative o A cada ou adicione um gatilho."):
+  # A faixa sozinha continua ligando a repeticao; o caminho sem "A cada" (Inicio =
+  # Fim) e' o envio unico por dia e nao pode ser barrado.
+  for v in ("if(modo==='substituir'){(atual.gatilhos","primario.disabled=!catalogo.selecionados.size","f.intervaloFaixaMin=60",
+            "const umPorDia=String(f.horarioInicio||'')===String(f.horarioFim||'')"):
    self.assertIn(v,editor)
   pt=json.loads((ROOT/"assets/idiomas/pt.json").read_text())
-  self.assertIn('Na faixa de horário, ative o A cada ou adicione um gatilho.',pt)
+  self.assertIn('Na faixa de horário, ative o A cada, use Início = Fim ou adicione um gatilho.',pt)
  def test_previa_do_perfil_na_lista(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
   for v in ('previaPerfil','profile-preview','→',"tr(n===1?'tarefa':'tarefas')"):

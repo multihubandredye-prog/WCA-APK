@@ -109,7 +109,17 @@ object ArmazenamentoFluxos {
             require(!multi || tipo!=MotorFluxo.TipoEvento.HORARIO) { "Horário marcado não combina com outros gatilhos." }
             val gatilhos=if(!multi) emptyList() else {
                 val arr=array(f,"gatilhos",8);require(arr.length() in 0..8) { "Escolha ao menos um gatilho." }
-                if(arr.length()==0) require(f.optBoolean("horarioAtivo",false) && f.optInt("intervaloFaixaMin",0) in 1..1440) { "Escolha ao menos um gatilho." }
+                if(arr.length()==0) {
+                    // Perfil com a faixa como unico gatilho: vale com o "A cada"
+                    // (repeticao dentro da janela) ou com Inicio = Fim (um envio
+                    // por dia naquele horario). Sem nenhum dos dois nao ha quando
+                    // rodar -- ai sim a faixa nao serve sozinha.
+                    val ativa=f.optBoolean("horarioAtivo",false)
+                    val repeticao=f.optInt("intervaloFaixaMin",0) in 1..1440
+                    val horaOk=Regex("[0-2][0-9]:[0-5][0-9]")
+                    val umPorDia=f.optString("horarioInicio","").matches(horaOk) && f.optString("horarioInicio","")==f.optString("horarioFim","")
+                    require(ativa && (repeticao || umPorDia)) { "Escolha ao menos um gatilho." }
+                }
                 val op=texto(f,"operadorGatilhos",2);require(op in setOf("E","OU")) { "Operador de gatilhos inválido." }
                 (0 until arr.length()).map { k ->
                     val g=arr.getJSONObject(k)

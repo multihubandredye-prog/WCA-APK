@@ -26,6 +26,9 @@ public class TesteAgendaFaixa {
   catch(IllegalArgumentException ok) {}
   try { AgendaSemanal.proximaFaixa(Instant.now(),br,LocalTime.of(9,0),LocalTime.of(18,0),60,Set.of(8));throw new AssertionError("dia 8 aceito"); }
   catch(IllegalArgumentException ok) {}
-  System.out.println("Agenda: faixa com repeticao, dia de inicio, termino exclusivo e fuso OK");
+  // Inicio = Fim sem "A cada" (intervalo 1): UM envio por dia naquele horario.
+  igual("2026-09-14T12:00:00Z",faixa("2026-09-14T11:30:00Z",br,9,0,9,0,1,Set.of()));
+  igual("2026-09-15T12:00:00Z",faixa("2026-09-14T12:00:01Z",br,9,0,9,0,1,Set.of()));
+  System.out.println("Agenda: faixa com repeticao, dia de inicio, termino exclusivo, Inicio=Fim e fuso OK");
  }
 }
