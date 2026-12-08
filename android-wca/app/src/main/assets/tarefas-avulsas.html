@@ -1118,7 +1118,7 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const atendendo=window
         const pintar=()=>{amostra.style.background=/^#[0-9A-Fa-f]{6}$/.test(atualA)?atualA:'transparent';amostra.classList.toggle('vazia',!/^#[0-9A-Fa-f]{6}$/.test(atualA))};
         pintar();amostra.setAttribute('aria-hidden','true');
         const abrir=button(tr('ESCOLHER COR'),()=>{
-          const ponte=(typeof ponteAvulsa==='function'&&window.AvulsoBridge)?ponteAvulsa():(window.AvulsoBridge||window.FluxosBridge);
+          const ponte=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;
           if(ponte&&ponte.escolherCor){corPendente={chave:chave,aplicar:v=>definir(v)};ponte.escolherCor(chave,atualA&&atualA.charAt(0)==='#'?atualA.toUpperCase():'');return}
           // Sem a ponte (previa no navegador): pede o codigo, como antes.
           const v=String(window.prompt(rotulo,atualA||'')||'').trim();
@@ -2796,7 +2796,7 @@ function midiasRecebidas(lista,msg){
       delete a.tarefaImagem;delete a.midia;
       const jid=(a.alvos&&a.alvos[0])||'';
       miniaturasDeGrupo[jid]=miniaturasDeGrupo[jid]||{};
-      const ponte=(typeof ponteAvulsa==='function'&&window.AvulsoBridge)?ponteAvulsa():(window.AvulsoBridge||window.FluxosBridge);
+      const ponte=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;
       if(ponte&&ponte.miniaturaDoGrupo&&jid)try{ponte.miniaturaDoGrupo(jid,token)}catch(e){}
       else if(ponte&&ponte.miniatura)try{ponte.miniatura(token)}catch(e){}
       revalidarGrupo(a);
@@ -3082,7 +3082,7 @@ if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.t
       // em tarefaImagem e o token nunca chegava em `conteudo`, entao trocar a foto
       // de novo ficava preso na primeira imagem ate reabrir o app.
       fotoPendente=a;
-      const ponte=(typeof ponteAvulsa==='function'&&window.AvulsoBridge)?ponteAvulsa():(window.AvulsoBridge||window.FluxosBridge);
+      const ponte=(typeof ponteAvulsa==='function'&&ponteAvulsa())||window.AvulsoBridge||window.FluxosBridge;
       if(ponte&&ponte.escolherMidia)ponte.escolherMidia('IMAGEM');
       else aviso(tr('Não foi possível abrir a galeria.'));
     });
