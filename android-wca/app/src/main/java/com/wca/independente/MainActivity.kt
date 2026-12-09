@@ -122,8 +122,6 @@ class MainActivity : Activity() {
     private var abaAtual = 0
     /** Ultima aba de painel (0..2) realmente aberta; e ela que fica destacada. */
     private var abaPrincipal = 0
-    /** Fileira de abas; usada para a janela da aba abrir logo abaixo dela. */
-    private var abaFileira: View? = null
     /** Animação da troca de aba (criada no onCreate; nula se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
     /** Janela de download da atualização aberta (retomada ao voltar da permissão). */
@@ -369,7 +367,6 @@ class MainActivity : Activity() {
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
-        abaFileira = tabs
         // As abas sao criadas pelo AnimacaoAbas e trocadas a cada toque: o
         // pintor generico nao mexe nelas (quem aplica o tema e' `aplicarFundo`,
         // dentro do AnimacaoAbas). Sem esta marca, ao voltar do segundo plano a
@@ -1772,7 +1769,7 @@ class MainActivity : Activity() {
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        val tela = com.wca.independente.receiver.TelaReceiver(this, body, worker)
+        val tela = com.wca.independente.receiver.TelaReceiver(this, body)
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)
@@ -1796,27 +1793,41 @@ class MainActivity : Activity() {
     private fun folhaDaAba(dialog: android.app.Dialog?) {
         if (dialog == null) return
         runCatching {
-            folhaAbaixoDasAbas(dialog)
+            folhaQuaseTelaInteira(dialog)
             // O criador ajustou o layout depois do show; reaplicar no proximo quadro
             // garante que nada sobrescreva a posicao da folha.
-            dialog.window?.decorView?.post { runCatching { folhaAbaixoDasAbas(dialog) } }
+            dialog.window?.decorView?.post { runCatching { folhaQuaseTelaInteira(dialog) } }
         }
     }
 
-    private fun folhaAbaixoDasAbas(dialog: android.app.Dialog) {
-        val topo = runCatching { abaFileira?.bottom ?: 0 }.getOrDefault(0)
-        val altura = (resources.displayMetrics.heightPixels - topo).coerceAtLeast(
-            (resources.displayMetrics.heightPixels * .55f).toInt()
-        )
-        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.99f).toInt(), altura)
+    /**
+     * Envios, Perfis e Recebimentos: janela encostada no topo, altura máxima.
+     *
+     * 09/12 (15:26): "essa tela do recebimento também poderia ficar mais alta,
+     * preencher praticamente a tela inteira; ela fica na parte de cima e ficou
+     * um pouco baixa, então mostra informações que estão na parte de trás". No
+     * print, a folha ia de y 203 a y 2353: 89% da tela, com a faixa de status
+     * sobrando em cima e o rodapé da tela inicial aparecendo embaixo.
+     *
+     * O valor antigo (`abaFileira?.bottom`) era a posição das abas DENTRO DO
+     * CARTÃO, não na tela: 203 px era a altura em que as abas terminam dentro do
+     * cartão, e ela era usada como se fosse coordenada de tela. Por isso a folha
+     * nunca encostava em lugar nenhum -- e por isso a regra agora não depende da
+     * posição de nenhum outro elemento: 8 dp de respiro e o resto tudo.
+     */
+    private fun folhaQuaseTelaInteira(dialog: android.app.Dialog) {
+        val tela = resources.displayMetrics
+        val topo = (8 * tela.density).toInt()
+        val altura = tela.heightPixels - topo
+        dialog.window?.setLayout((tela.widthPixels*.99f).toInt(), altura)
         dialog.window?.setGravity(android.view.Gravity.TOP)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         runCatching {
             val p = dialog.window?.attributes
             if (p != null) { p.y = topo; dialog.window?.attributes = p }
         }
-        // O fundo escuro (dim) da janela sai: com ele as abas ficariam apagadas
-        // atrás de uma folha que já começa abaixo delas.
+        // Sem o dim: a folha cobre a tela quase toda, e o escurecer atrás só
+        // deixaria as faixas de status e de navegação com cara de app congelado.
         dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
     }
 

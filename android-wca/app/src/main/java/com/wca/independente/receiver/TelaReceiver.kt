@@ -9,19 +9,34 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import org.json.JSONArray
 import org.json.JSONObject
-import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import com.wca.independente.WebViewEscala
 
 /** Painel local da aba; jamais lê arquivos fora do diretório de miniaturas. */
-class TelaReceiver(private val activity: Activity, parent: ViewGroup, private val worker: ExecutorService) {
+class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
     private val handler = Handler(Looper.getMainLooper())
+    /**
+     * Fila de leitura PROPRIA. A tela usava o mesmo worker da Activity onde o
+     * relogio do resumo le o historico inteiro a cada 5 s: a lista de
+     * RECEBIMENTOS ficava atras dessa leitura (o "ta demorando para carregar as
+     * informacoes" de 09/12, 15:26). Agora cada uma tem a sua fila.
+     */
+    private val worker = Executors.newSingleThreadExecutor()
     private val web = WebView(activity)
     private var active = false
     private var pending = false
     private var loaded = false
     private var destroyed = false
     private var last = ""
+    /**
+     * Quantos eventos a pagina tem agora. Comeca em 50 e cresce de 50 em 50
+     * quando o usuario toca em "Carregar mais" (pedido de 09/12, 15:26: com
+     * quase 1.000 eventos guardados a lista demorava porque abria tudo de uma
+     * vez). O relogio de 3 s sempre reescreve s6 esta fatia -- nunca os 5.000.
+     */
+    private var limite = LOTE
     private val refresh = object : Runnable { override fun run() {
         if (!active || destroyed || activity.isDestroyed || activity.isFinishing) return
         if (!pending) {
@@ -29,15 +44,18 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
             worker.execute {
                 val result = runCatching {
                     val data=HistoricoReceiver.listar(activity.applicationContext)
-                    for(i in 0 until data.length()) {
+                    val total=data.length()
+                    val desde=(total-limite).coerceAtLeast(0)
+                    val fatia=JSONArray()
+                    for(i in desde until total) {
                         val item=data.optJSONObject(i) ?: continue
                         val id=item.optString("miniatura")
-                        if (id.isBlank()) continue
                         // Caminho do arquivo, nao base64: sao ate 5.000 eventos e
                         // cada foto virava centenas de KB de texto na ponte JS.
-                        MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
+                        if (id.isNotBlank()) MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
+                        fatia.put(item)
                     }
-                    data.toString()
+                    JSONObject().put("eventos",fatia).put("total",total).put("limite",limite).toString()
                 }
                 handler.post {
                     pending = false
@@ -69,6 +87,18 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
              */
             @JavascriptInterface fun miniatura(id: String): String =
                 runCatching { MiniaturasReceiver.ler(activity.applicationContext, id) }.getOrNull().orEmpty()
+
+            /** "Carregar mais" da pagina: entrega +50 no proximo ciclo, ja. */
+            @JavascriptInterface fun carregarMais() {
+                if (destroyed || !active) return
+                handler.post {
+                    limite += LOTE
+                    handler.removeCallbacks(refresh)
+                    // Se uma leitura ja' esta' em andamento, o novo limite vale para
+                    // ela; senao o relogio de 3 s faria o toque parecer morto.
+                    if (pending) handler.postDelayed(refresh, 400) else handler.post(refresh)
+                }
+            }
 
             @JavascriptInterface fun copiarOriginal(id: String) {
                 if (destroyed || !active || !id.matches(Regex("[0-9a-f]{32}\\.json"))) return
@@ -112,5 +142,10 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
     }
     fun ativar(show:Boolean){active=show;handler.removeCallbacks(refresh);if(show){last="";handler.post(refresh)}}
     fun atualizarAgora() { last=""; if (active && !destroyed) { handler.removeCallbacks(refresh); handler.post(refresh) } }
-    fun encerrar(){active=false;destroyed=true;handler.removeCallbacksAndMessages(null);(web.parent as? ViewGroup)?.removeView(web); web.removeJavascriptInterface("ReceiverBridge"); web.destroy()}
+    fun encerrar(){active=false;destroyed=true;worker.shutdown();handler.removeCallbacksAndMessages(null);(web.parent as? ViewGroup)?.removeView(web); web.removeJavascriptInterface("ReceiverBridge"); web.destroy()}
+
+    companion object {
+        /** Tamanho de cada lote de eventos (o "de 50 em 50" pedido pelo usuario). */
+        const val LOTE = 50
+    }
 }

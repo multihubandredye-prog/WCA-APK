@@ -157,13 +157,17 @@ class HistoricoGrandeTest(unittest.TestCase):
 class FolhaAbaixoDasAbasTest(unittest.TestCase):
     """A janela da aba nao pode tapar a propria aba (pedido de 09/12)."""
 
-    def test_janela_da_aba_comeca_no_fim_da_fileira(self):
-        self.assertIn('private fun folhaAbaixoDasAbas(', MAIN)
-        i = MAIN.index('private fun folhaAbaixoDasAbas(')
-        trecho = MAIN[i:i+1800]
-        self.assertIn('abaFileira?.bottom', trecho)
+    def test_janela_da_aba_ocupa_a_tela_quase_toda(self):
+        # 09/12 (15:26): a folha ficava em y 203..2353, com a barra de status e o
+        # rodape da tela inicial aparecendo atras dela. A altura passou a ser a
+        # tela toda; a posicao das abas DENTRO do cartao nao e' coordenada de tela.
+        self.assertIn('private fun folhaQuaseTelaInteira(', MAIN)
+        i = MAIN.index('private fun folhaQuaseTelaInteira(')
+        trecho = MAIN[i:i+1200]
+        self.assertIn('tela.heightPixels', trecho)
         self.assertIn('p.y = topo', trecho)
         self.assertIn('FLAG_DIM_BEHIND', trecho)
+        self.assertNotIn('abaFileira', trecho)
 
     def test_os_tres_lancadores_abrem_como_folha(self):
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]

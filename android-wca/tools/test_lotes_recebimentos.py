@@ -1,0 +1,217 @@
+"""Lotes de 50 em RECEBIMENTOS (pedido de 09/12, 15:26).
+
+Com quase 1.000 eventos guardados, abrir a tela demorava porque ela montava tudo
+de uma vez: o Kotlin lia o historico inteiro, procurava a miniatura de CADA
+evento (stat de arquivo, 1.000 vezes), serializava tudo numa string so' e a
+pagina desenhava 1.000 cartoes. O usuario pediu "carregando de 50 em 50".
+
+Aqui o que se verifica e' de verdade, nao de fonte lida:
+
+  1. O Kotlin (TelaReceiver.kt) entrega o objeto {eventos,total,limite} com a
+     ULTIMA fatia do array (os mais novos) e so' anota miniatura nessa fatia.
+  2. A pagina (receiver-eventos.html) e' executada no node com um DOM minimo:
+     recebe 50 de 987, mostra "50 / 987", desenha 50 cartoes + 1 botao "Carregar
+     mais"; o toque chama ReceiverBridge.carregarMais(); entao 100 de 987; e o
+     payload repetido nao redesenha nada.
+
+Se o node nao existir no ambiente, o item 2 e' pulado (o item 1 continua).
+"""
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+TELA = (ROOT / 'app/src/main/java/com/wca/independente/receiver/TelaReceiver.kt').read_text(encoding='utf-8')
+HTML = (ROOT / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
+
+NODO = r'''
+const fs = require('fs');
+const code = fs.readFileSync(process.argv[2], 'utf8');
+let pedidos = 0, desenhos = 0;
+function novo(tag) {
+  const node = {
+    tagName: tag, children: [], dataset: {}, style: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    setAttribute() {}, getAttribute() { return null; }, removeAttribute() {},
+    append(...n) { this.children.push(...n); },
+    appendChild(n) { this.children.push(n); return n; },
+    removeChild(n) { const i = this.children.indexOf(n); if (i >= 0) this.children.splice(i, 1); return n; },
+    remove() {}, replaceChildren(...n) { this.children = [...n]; },
+    querySelector() { return null; }, querySelectorAll() { return []; },
+    addEventListener() {}, focus() {}, click() {},
+  };
+  let texto = '';
+  Object.defineProperty(node, 'textContent', { get() { return texto; }, set(v) { texto = String(v); } });
+  let inner = '';
+  Object.defineProperty(node, 'innerHTML', { get() { return inner; }, set(v) { inner = String(v); } });
+  return node;
+}
+const ids = { list: novo('div'), status: novo('span') };
+const scroll = { scrollTop: 0 };
+global.window = { ReceiverBridge: { carregarMais() { pedidos++; }, miniatura() { return ''; } } };
+global.document = {
+  body: novo('body'),
+  createElement: novo,
+  getElementById: (id) => ids[id] || (ids[id] = novo('div')),
+  querySelector: () => scroll,
+  addEventListener() {},
+};
+const api = new Function(code + '\n;return {mostrar,erro};')();
+const cartoes = () => ids.list.children.filter((c) => c.className === 'card').length;
+const mais = () => ids.list.children.filter((c) => c.className === 'mais');
+function evento(i) {
+  return { recebido_no_apk: 1700000000000 + i, variaveis: { event: 'message', message_id: 'm' + i, type_message: 'text_message', message_text: 'oi ' + i }, dados: { body: { Payload: {} } } };
+}
+function mostrar(eventos, total, limite) {
+  api.mostrar(JSON.stringify({ eventos, total, limite }));
+}
+const falhas = [];
+function diz(cond, msg) { if (!cond) falhas.push(msg); }
+
+// 1) primeira pagina: 50 de 987
+const todos = Array.from({ length: 987 }, (_, i) => evento(i));
+mostrar(todos.slice(987 - 50, 987), 987, 50);
+diz(ids.status.textContent === '50 / 987', 'contador deveria ser "50 / 987", veio ' + JSON.stringify(ids.status.textContent));
+diz(cartoes() === 50, 'deveriam ser 50 cartoes, vieram ' + cartoes());
+diz(mais().length === 1, 'deveria existir 1 botao "Carregar mais", ha ' + mais().length);
+diz(mais()[0].textContent === 'Carregar mais', 'rotulo do botao: ' + mais()[0].textContent);
+
+// 2) payload repetido NAO redesenha (o ultimo json e' comparado antes)
+ids.status.textContent = 'intocado';
+mostrar(todos.slice(987 - 50, 987), 987, 50);
+diz(ids.status.textContent === 'intocado', 'payload repetido redesenhou a lista');
+
+// 3) toque pede o proximo lote e se desabilita
+mais()[0].onclick();
+diz(pedidos === 1, 'carregarMais deveria ser chamado 1 vez, foi ' + pedidos);
+diz(mais()[0].disabled === true, 'botao deveria ficar desabilitado apos o toque');
+
+// 4) segunda pagina: 100 de 987
+mostrar(todos.slice(987 - 100, 987), 987, 100);
+diz(ids.status.textContent === '100 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(cartoes() === 100, 'deveriam ser 100 cartoes, vieram ' + cartoes());
+diz(mais().length === 1, 'ainda deveria haver 1 botao');
+
+// 5) tudo carregado: sem botao, contador so com o total
+mostrar(todos, 987, 987);
+diz(mais().length === 0, 'com tudo carregado nao pode haver botao');
+diz(ids.status.textContent === '987', 'contador final: ' + JSON.stringify(ids.status.textContent));
+
+// 6) historico vazio
+mostrar([], 0, 50);
+diz(ids.status.textContent === 'Nenhum evento recebido.', 'lista vazia: ' + JSON.stringify(ids.status.textContent));
+diz(cartoes() === 0, 'lista vazia nao pode ter cartoes');
+
+// 7) payload quebrado -> erro, sem exploso
+api.mostrar('{isto não é json');
+diz(/Não foi possível ler o histórico/.test(ids.status.textContent), 'json invalido nao mostrou erro: ' + ids.status.textContent);
+
+console.log(falhas.length ? 'FALHAS:\n' + falhas.join('\n') : 'ok ' + pedidos + ' pedidos');
+process.exit(falhas.length ? 1 : 0);
+'''
+
+
+class PaginaEmLotesTest(unittest.TestCase):
+    """Executa o JavaScript da pagina num DOM minimo (node)."""
+
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which('node') is None:
+            raise unittest.SkipTest('node indisponivel neste ambiente')
+        blocos = re.findall(r'<script>(.*?)</script>', HTML, re.S)
+        assert blocos, 'receiver-eventos.html sem <script>'
+        cls.dir = tempfile.TemporaryDirectory()
+        base = pathlib.Path(cls.dir.name)
+        (base / 'pagina.js').write_text(blocos[-1], encoding='utf-8')
+        (base / 'nodo.js').write_text(NODO, encoding='utf-8')
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, 'dir'):
+            cls.dir.cleanup()
+
+    def test_a_pagina_entrega_e_desenha_50_em_50(self):
+        base = pathlib.Path(self.dir.name)
+        r = subprocess.run(['node', str(base / 'nodo.js'), str(base / 'pagina.js')],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, r.returncode, f'a pagina falhou:\n{r.stdout}\n{r.stderr}')
+        self.assertTrue(r.stdout.startswith('ok'), r.stdout)
+
+
+class KotlinEntregaUmaFatiaTest(unittest.TestCase):
+    def test_lote_e_de_cinquenta(self):
+        self.assertIn('const val LOTE = 50', TELA)
+        self.assertIn('private var limite = LOTE', TELA)
+        self.assertIn('limite += LOTE', TELA)
+
+    def test_a_fatia_sao_os_mais_novos(self):
+        # O array do historico esta' na ordem antigo -> novo; a pagina inverte.
+        self.assertIn('val desde=(total-limite).coerceAtLeast(0)', TELA)
+        self.assertIn('for(i in desde until total)', TELA)
+        self.assertNotIn('for(i in 0 until data.length())', TELA)
+
+    def test_miniatura_so_da_fatia(self):
+        trecho = TELA[TELA.index('val desde='):TELA.index('JSONObject().put("eventos"')]
+        self.assertIn('MiniaturasReceiver.arquivo', trecho)
+        self.assertEqual(1, trecho.count('MiniaturasReceiver.arquivo'))
+
+    def test_o_toque_nao_espera_o_relogio(self):
+        # Sem isto o "Carregar mais" podia ficar mudo ate 3 s (o proximo tique).
+        self.assertIn('if (pending) handler.postDelayed(refresh, 400) else handler.post(refresh)', TELA)
+
+    def test_payload_com_total(self):
+        self.assertIn('.put("eventos",fatia).put("total",total).put("limite",limite)', TELA)
+        self.assertIn('fun carregarMais()', TELA)
+
+    def test_a_pagina_usa_o_payload_novo(self):
+        self.assertIn('dados.eventos', HTML)
+        self.assertIn("rows.length<total?rows.length+' / '+total:String(total)", HTML)
+        self.assertIn("tr('Carregar mais')", HTML)
+        self.assertIn('window.ReceiverBridge.carregarMais()', HTML)
+
+
+class FilaPropriaTest(unittest.TestCase):
+    """A lista nao pode ficar atras da leitura do resumo (mesmo worker)."""
+
+    def test_a_tela_tem_fila_propria_e_a_encerra(self):
+        self.assertIn('class TelaReceiver(private val activity: Activity, parent: ViewGroup) {', TELA)
+        self.assertIn('private val worker = Executors.newSingleThreadExecutor()', TELA)
+        self.assertIn('worker.shutdown()', TELA[TELA.index('fun encerrar()'):])
+
+    def test_a_Activity_nao_empresta_mais_a_fila(self):
+        main = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('receiver.TelaReceiver(this, body)', main)
+        self.assertNotIn('TelaReceiver(this, body, worker)', main)
+
+
+class TraducionaDoLoteTest(unittest.TestCase):
+    def test_carregar_mais_tem_chave_em_todo_idioma(self):
+        import json
+        for idi in ('pt', 'en', 'fr', 'it', 'ru'):
+            d = json.loads((ROOT / f'app/src/main/assets/idiomas/{idi}.json').read_text(encoding='utf-8'))
+            self.assertIn('Carregar mais', d, f'{idi}.json sem a chave')
+
+
+class FolhaQuaseTelaInteiraTest(unittest.TestCase):
+    """09/12 15:26: a folha de RECEBIMENTOS/ENVIOS/PERFIS deve encher a tela."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.main = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+
+    def test_sem_altura_dependente_das_abas(self):
+        # O valor antigo usava abaFileira?.bottom -- a posicao das abas DENTRO do
+        # cartao -- como coordenada de tela. Nao deve voltar.
+        trecho = self.main[self.main.index('private fun folhaQuaseTelaInteira('):]
+        trecho = trecho[:trecho.index('\n    /**', 10) if '\n    /**' in trecho[10:] else 1800]
+        self.assertNotIn('abaFileira', trecho)
+        self.assertIn('tela.heightPixels', trecho)
+        self.assertIn('Gravity.TOP', trecho)
+
+    def test_o_unico_caminho_para_a_folha(self):
+        self.assertIn('folhaQuaseTelaInteira(dialog)', self.main)
+        self.assertNotIn('folhaAbaixoDasAbas', self.main.replace('folhaQuaseTelaInteira', ''))

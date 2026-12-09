@@ -1,4 +1,5 @@
 [16/09/2026]
+➪ A tela de RECEBIMENTOS agora ocupa quase a tela inteira (antes parava em 89% e deixava a barra de status e o rodapé aparecerem atrás) e os eventos chegam de 50 em 50: a lista abre com 50, o contador mostra "50 / 987" e o botão "Carregar mais" traz os outros. A leitura da lista passou a ter fila própria, sem esperar o relógio do resumo.
 ➪ A Caixa postal ficou com exatamente o mesmo tamanho da tela de Configurações da API: 96% da largura e 92% da altura. As três janelas grandes agora seguem uma régua só, aberta por cima da mesma tela.
 ➪ A Caixa postal ficou mais larga de verdade: 90% da tela. O limite que a segurava em 74% não estava na janela, estava na própria página, que travava a moldura num tamanho fixo quando a fonte encostava no teto do clamp. Configurações da API e Avaliações voltaram a ocupar 96% como antes.
 ➪ As janelas grandes (Caixa postal, Configurações da API e Avaliações) agora ocupam 90% da largura e até 96% da altura da tela; antes um limite fixo em dp, medido numa régua e aplicado em outra, as deixava em cerca de 74%.
