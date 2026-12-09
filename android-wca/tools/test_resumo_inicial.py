@@ -67,6 +67,15 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
             self.assertNotIn('Dica do dia', fonte)
 
 
+class ConstantesDeViewTest(unittest.TestCase):
+    """VIEW.VISIBLE/GONE (maiusculo) nao existe em Kotlin: o CI quebrou com isso."""
+
+    def test_sem_constantes_com_nome_errado(self):
+        import re
+        for nome in re.findall(r'\bVIEW\.[A-Z_]+', MAIN):
+            self.fail(f'{nome} nao existe; use View. (ex.: View.VISIBLE)')
+
+
 class AtalhosTest(unittest.TestCase):
     def test_tres_lancadores_e_a_unica_navegacao(self):
         # 1.1.38 (opcao B): INSTALACAO e CONEXOES sao abas; Envios, Perfis e

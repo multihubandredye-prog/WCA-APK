@@ -409,7 +409,7 @@ class MainActivity : Activity() {
         conteudo.addView(abaixoDoCartao)
         fun showTab(index: Int) {
             require(index in 0..1)
-            if (index == abaAtual && panel.visibility == View.VISIBLE && connectionPanel.visibility == VIEW.GONE) return
+            if (index == abaAtual && panel.visibility == View.VISIBLE && connectionPanel.visibility == View.GONE) return
             abaAtual = index; tabConexoes = index == 1
             runCatching { if (dialogoReceiver?.isShowing == true) dialogoReceiver?.dismiss() }
             runCatching { if (dialogoEnvios?.isShowing == true) dialogoEnvios?.dismiss() }
