@@ -46,13 +46,26 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         # Leitura de banco/arquivo fora da thread da tela.
         self.assertIn('worker.execute', trecho)
         self.assertIn('ui {', trecho)
-        # Qualquer falha vira 0: o resumo nunca derruba a tela.
-        self.assertEqual(trecho.count('getOrDefault(0)'), 3)
+        # Qualquer falha vira 0: o resumo nunca derruba a tela. (São 3 contagens;
+        # o comentário acima do contador de perfis também cita "getOrDefault(0)",
+        # por isso a conta ignora linhas de comentário.)
+        codigo = '\n'.join(l for l in trecho.splitlines() if not l.strip().startswith('//'))
+        self.assertEqual(codigo.count('getOrDefault(0)'), 3)
+
+    def test_contador_de_perfis_le_o_documento_certo(self):
+        # ArmazenamentoFluxos.listar() devolve {"versao":1,"fluxos":[...]}, NAO
+        # um array. Lido como array a excecao virava 0 e o resumo mostrava
+        # "0 perfis ativos" com perfil ligado (print de 09/12, 12:46).
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = trecho[:trecho.index('/*\n     * Fundo das abas')] if '/*\n     * Fundo das abas' in trecho else trecho
+        self.assertIn('org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
+        self.assertIn('doc.optJSONArray("fluxos")', trecho)
+        self.assertNotIn('JSONArray(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
 
     def test_contador_de_perfis_conta_so_ativos(self):
         trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
-        self.assertIn('optBoolean("ativo") == true', trecho)
+        self.assertIn('optBoolean("ativo", true) == true', trecho)
 
     def test_sem_dica_do_dia(self):
         for fonte in (MAIN, RESUMO, ATALHOS):

@@ -681,8 +681,15 @@ class MainActivity : Activity() {
         if (!::resumoApp.isInitialized) return
         worker.execute {
             val perfis = runCatching {
-                val arr = org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoFluxos.listar(applicationContext))
-                (0 until arr.length()).count { arr.optJSONObject(it)?.optBoolean("ativo") == true }
+                // listar() devolve um OBJETO {"versao":1,"fluxos":[...]} -- nao um
+                // array. Lido como array, a excecao caia no getOrDefault(0) e o
+                // resumo mostrava "0 perfis ativos" mesmo com perfil ligado
+                // (print de 09/12, 12:46).
+                val doc = org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar(applicationContext))
+                val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
+                // Perfil antigo sem o campo "ativo" conta como ATIVO (padrao do
+                // editor); so' o `false` explicito fica de fora.
+                (0 until arr.length()).count { arr.optJSONObject(it)?.optBoolean("ativo", true) == true }
             }.getOrDefault(0)
             val envios = runCatching {
                 org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoEnvios.listar(applicationContext)).length()
