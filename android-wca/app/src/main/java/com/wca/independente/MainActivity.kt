@@ -181,6 +181,10 @@ class MainActivity : Activity() {
                 // (MonitorLicencaJob) e no botao VERIFICAR PREMIUM. Este relogio so
                 // verifica a API LOCAL do aparelho.
                 if (telaVisivel && ::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+                // Estado final da fileira: se alguma troca de aba deixou o fundo ou
+                // a cor do texto do projeto, aqui ela volta ao tema -- sem depender
+                // de um toque ou de uma passada de layout.
+                if (telaVisivel && ::animacaoAbas.isInitialized) runCatching { animacaoAbas?.sincronizar(abaPrincipal) }
                 timer.postDelayed(this, if (!telaVisivel || apiOnlineReported) 5000L else 1000L)
             }
         }
@@ -265,7 +269,7 @@ class MainActivity : Activity() {
         // caber ao lado do botao de menu e a versao parecia colada no nome.
         val tituloCabecalho = TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "WHATS CONNECT API"); textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
-            setTextColor(0xffb5fb2a.toInt()); maxLines = 1
+            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
             setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
@@ -493,7 +497,7 @@ class MainActivity : Activity() {
         caixaNome.addView(primeiroNome, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         caixaNome.addView(TextView(this).apply {
             text = "?"; contentDescription = IdiomaWca.t(this@MainActivity, "Ajuda sobre o nome da sessão"); textSize = 15f; gravity = android.view.Gravity.CENTER
-            setTextColor(0xffb5fb2a.toInt()); setPadding((10*d).toInt(), (8*d).toInt(), (10*d).toInt(), (8*d).toInt())
+            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding((10*d).toInt(), (8*d).toInt(), (10*d).toInt(), (8*d).toInt())
             setOnClickListener { DialogoWca.Builder(this@MainActivity).setTitle("Nome da sessão")
                 .setMessage("Nome que o WhatsApp pode exibir em aparelhos conectados. Se deixar vazio, será usado WhatsConnectApi - Tasker.")
                 .setPositiveButton("ENTENDI", null).show() }
@@ -567,7 +571,7 @@ class MainActivity : Activity() {
         }
         val footer = TextView(this).apply {
             text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 16.2f
-            setTextColor(0xffb5fb2a.toInt()); letterSpacing = .09f; setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); letterSpacing = .09f; setTypeface(null, android.graphics.Typeface.BOLD)
         }
         val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
         footerParams.bottomMargin = (15 * resources.displayMetrics.density).toInt(); overlay.addView(footer, footerParams)
@@ -1433,7 +1437,7 @@ class MainActivity : Activity() {
             isAllCaps = true
             textSize = 13.5f
             letterSpacing = .06f
-            setTextColor(0xffb5fb2a.toInt())
+            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
             // Fundo levemente esverdeado + borda verde: diferente dos demais botoes
             // do aplicativo (que sao azul-petroleo) sem virar um bloco verde chapado.
             // O padding fica no View (e nao no Button), senao ele se junta ao padding
@@ -1517,7 +1521,7 @@ class MainActivity : Activity() {
                 }.show()
         }
         permissionSection.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xffb5fb2a.toInt()); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
+            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
         })
         if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -1586,6 +1590,10 @@ class MainActivity : Activity() {
         }
         if (restaurarRecebimentos) { restaurarRecebimentos = false; abrirRecebimentos() }
         else telaRecebimentos?.ativar(true)
+        // Volta do segundo plano: a fileira recebe o tema e o indicador na hora.
+        // Antes, o texto da aba ativa reaparecia com o verde-limao do projeto ate'
+        // a proxima passada do pintor (print de 08/12, 22:50).
+        runCatching { animacaoAbas?.sincronizar(abaPrincipal) }
         if (dialogoEnvios?.isShowing == true) telaEnvios?.atualizar()
         if (::avisos.isInitialized) avisos.iniciar()
         timer.removeCallbacks(poll); timer.post(poll)
@@ -1610,7 +1618,7 @@ class MainActivity : Activity() {
         val density = resources.displayMetrics.density
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA"); textSize = 18f; setTextColor(0xffb5fb2a.toInt()); setTypeface(null, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        bar.addView(TextView(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA"); textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setTypeface(null, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
             setTextColor(0xffff9393.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Limpar histórico de recebimentos")
@@ -1707,7 +1715,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
         bar.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "ENVIOS"); textSize = 18f; setTextColor(0xffb5fb2a.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
+            text = IdiomaWca.t(this@MainActivity, "ENVIOS"); textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setTypeface(null, android.graphics.Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
             text = "×"; textSize = 30f; gravity = android.view.Gravity.CENTER
@@ -1737,7 +1745,7 @@ class MainActivity : Activity() {
         val density=resources.displayMetrics.density
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
         val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"PERFIS");textSize=16f;setTextColor(0xffb5fb2a.toInt()) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"PERFIS");textSize=16f;setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
         val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
         bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
@@ -1757,7 +1765,7 @@ class MainActivity : Activity() {
         val density=resources.displayMetrics.density
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
         val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"EDITAR PERFIL");textSize=16f;setTextColor(0xffb5fb2a.toInt()) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"EDITAR PERFIL");textSize=16f;setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
         val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
         bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f))

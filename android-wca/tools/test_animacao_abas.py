@@ -104,6 +104,14 @@ class AnimacaoAbasTest(unittest.TestCase):
         # TemaWca antes de mostrar (print de 08/12: a aba voltava ao petroleo).
         self.assertIn("aplicarFundo(b, i == ativo)", ANIMACAO)
         self.assertIn("TemaWca.pintarDesenho(context, doProjeto)", ANIMACAO)
+
+    def test_texto_da_aba_segue_o_tema(self):
+        """Print de 08/12 22:50: a aba ativa saia verde-limao por ~1 s."""
+        self.assertIn("private fun corDoTema(cor: Int) = TemaWca.adaptar(activity, cor, true)", ANIMACAO)
+        self.assertIn("val textoAba = corDoTema(if (i == ativo) corAtiva else corInativa)", ANIMACAO)
+        # Reaplica o estado final (volta do app e relogio da tela).
+        self.assertIn("fun sincronizar(indice: Int = ativo)", ANIMACAO)
+        self.assertIn("animacaoAbas?.sincronizar(abaPrincipal)", PRINCIPAL)
         self.assertIn("corAtiva", ANIMACAO)
         for hexa in ("0xff0e2a33", "0xff0a1a22"):
             self.assertIn(hexa, PRINCIPAL)

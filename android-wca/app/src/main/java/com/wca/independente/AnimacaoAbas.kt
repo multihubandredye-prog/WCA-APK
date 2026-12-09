@@ -136,6 +136,7 @@ class AnimacaoAbas(
     private val activity: android.app.Activity,
     private val botoes: List<AbaAnimada>,
     private val fundoAba: (Boolean) -> GradientDrawable,
+    /** Cores do PROJETO; o tema e' aplicado por [corDoTema] antes de cada uso. */
     private val corAtiva: Int,
     private val corInativa: Int,
     /** Cor de fundo da aba ativa (petroleo). */
@@ -171,7 +172,7 @@ class AnimacaoAbas(
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = 2 * activity.resources.displayMetrics.density
-            setColor(0xff9fe3f2.toInt())
+            setColor(corDoRealce())
         }
         visibility = View.INVISIBLE
     }
@@ -208,6 +209,19 @@ class AnimacaoAbas(
         MarcaTema.marcar(b)
     }
 
+    /**
+     * Cor do texto para o tema escolhido.
+     *
+     * `corAtiva`/`corInativa` sao as cores do projeto (verde-limao e cinza-azul).
+     * Antes elas iam direto para o botao: ao voltar do segundo plano, a aba
+     * ativa aparecia verde-limao por 1 s, ate' o pintor da tela corrigir (print
+     * de 08/12 22:50). Convertendo na origem, o texto ja' nasce com o tema.
+     */
+    private fun corDoTema(cor: Int) = TemaWca.adaptar(activity, cor, true)
+
+    /** Acento do realce (a barrinha de 3 dp): mesma regra. */
+    private fun corDoRealce() = TemaWca.adaptar(activity, 0xff9fe3f2.toInt())
+
     private val density = activity.resources.displayMetrics.density
     private var ativo = 0
     private val corTexto = IntArray(botoes.size) { corInativa }
@@ -222,7 +236,7 @@ class AnimacaoAbas(
             b.scaleX = 1f; b.scaleY = 1f
             b.translationY = 0f
             b.brilho = 0f
-            corTexto[i] = if (i == ativo) corAtiva else corInativa
+            corTexto[i] = corDoTema(if (i == ativo) corAtiva else corInativa)
             b.setTextColor(corTexto[i])
             // O realce é o mesmo desenho de sempre: fundo da aba ativa.
             aplicarFundo(b, i == ativo)
@@ -248,8 +262,9 @@ class AnimacaoAbas(
         // a barra é que caminha com a mola. Assim nada cobre o texto da aba.
         botoes.forEachIndexed { i, b ->
             aplicarFundo(b, i == ativo)
-            b.setTextColor(if (i == ativo) corAtiva else corInativa)
-            corTexto[i] = if (i == ativo) corAtiva else corInativa
+            val textoAba = corDoTema(if (i == ativo) corAtiva else corInativa)
+            b.setTextColor(textoAba)
+            corTexto[i] = textoAba
         }
         if (anterior != ativo) moverRealce(anterior, ativo) else if (repetir && animador == null) posicionarRealce(ativo)
     }
@@ -348,6 +363,26 @@ class AnimacaoAbas(
             b.scaleX = 1f; b.scaleY = 1f; b.translationY = 0f; b.brilho = 0f
         }
         posicionarRealce(ativo)
+    }
+
+    /**
+     * Reaplica o estado final da fileira: fundo e texto de cada peca com o tema,
+     * barra na aba ativa.
+     *
+     * Chamado ao voltar do segundo plano e no fim de cada ciclo do relogio da
+     * tela. A fileira e' desenhada por varios caminhos (toque, showTab, retorno
+     * do app); este metodo garante que nenhum deles deixe a cor do projeto
+     * aparecendo, sem depender de quando o pintor generico rodar.
+     */
+    fun sincronizar(indice: Int = ativo) {
+        ativo = indice.coerceIn(0, botoes.lastIndex)
+        botoes.forEachIndexed { i, b ->
+            aplicarFundo(b, i == ativo)
+            val texto = corDoTema(if (i == ativo) corAtiva else corInativa)
+            b.setTextColor(texto)
+            corTexto[i] = texto
+        }
+        if (animador == null) posicionarRealce(ativo)
     }
 
     /** Devolve a fileira ao lugar depois de uma troca de aba. */
