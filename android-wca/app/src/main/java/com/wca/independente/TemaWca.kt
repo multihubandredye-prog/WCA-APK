@@ -24,17 +24,19 @@ import java.util.Locale
  */
 object MarcaTema {
     /**
-     * Chaves de tag (as mesmas para View e Drawable, que guardam em mapas
-     * separados). Um `Drawable` NAO tem `setTag(Object)`: so' a versao com
-     * chave existe, por isso os dois metodos abaixo.
+     * Marca do que ja' saiu desenhado com o tema. A View guarda a marca numa
+     * tag; o Drawable, numa lista fraca (ele nao tem setTag no SDK publico).
      */
     const val CHAVE_DESENHADO = 0x7ca00001
     /** View cujo `background` nao e' decoracao (ex.: filtro de cor). */
     const val CHAVE_IGNORAR = 0x7ca00002
     const val VALOR = "wca.tema.desenhado"
 
-    fun marcar(d: android.graphics.drawable.Drawable) { d.setTag(CHAVE_DESENHADO, VALOR) }
-    fun pronta(d: android.graphics.drawable.Drawable?): Boolean = d?.getTag(CHAVE_DESENHADO) == VALOR
+    // `Drawable` nao tem setTag/getTag no SDK publico (so' a View tem): os
+    // desenhos ficam numa lista fraca, que nao segura o desenho na memoria.
+    private val desenhosPintados = WeakHashMap<android.graphics.drawable.Drawable, Boolean>()
+    fun marcar(d: android.graphics.drawable.Drawable) { desenhosPintados[d] = true }
+    fun pronta(d: android.graphics.drawable.Drawable?): Boolean = d != null && desenhosPintados[d] == true
     fun marcar(v: View) { v.setTag(CHAVE_DESENHADO, VALOR) }
     fun pronta(v: View): Boolean = v.getTag(CHAVE_DESENHADO) == VALOR
     fun ignorar(v: View) { v.setTag(CHAVE_IGNORAR, VALOR) }

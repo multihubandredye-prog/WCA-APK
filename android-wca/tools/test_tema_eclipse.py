@@ -86,7 +86,7 @@ class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
   self.assertNotIn('val texts=WeakHashMap<TextView,Int>(); val draws', t)
   # O que nasceu com o tema e' respeitado pela marca, e a View marcada nao e' tocada.
   self.assertIn('MarcaTema.marcar(novo)', t)
-  self.assertIn('setTag(CHAVE_DESENHADO, VALOR)', t)
+  self.assertIn('desenhosPintados[d] = true', t)
   self.assertIn('!MarcaTema.ignorada(v) && !MarcaTema.pronta(v)', t)
   # Cor que ja' e' da paleta fica como esta' (senao o tema claro escurece).
   self.assertIn('if (alvo==rgb(p.bg) || alvo==rgb(p.superficie)', t)
