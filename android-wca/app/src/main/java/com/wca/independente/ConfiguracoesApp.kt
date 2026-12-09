@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -381,24 +380,65 @@ object ConfiguracoesApp {
         campoCor(t("Título e borda"), com.wca.independente.flash.FlashEventos.corGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirCorGlobal(activity,it) }
         campoCor(t("Texto"), com.wca.independente.flash.FlashEventos.textoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirTextoGlobal(activity,it) }
         campoCor(t("Fundo"), com.wca.independente.flash.FlashEventos.fundoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirFundoGlobal(activity,it) }
-        box.addView(caixa(t("Avisar pela notificação com o WCA fechado"), com.wca.independente.flash.FlashEventos.avisos(activity)) { marcado ->
+        box.addView(caixa(t("Avisar pela notificação"), com.wca.independente.flash.FlashEventos.avisos(activity)) { marcado ->
             com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado)
         })
-        // Segundos do modo global. A tarefa FLASH de um perfil tem o proprio tempo.
-        box.addView(EditText(activity).apply {
-            hint=t("Segundos na tela (1 a 300)")
-            textSize=14f;setTextColor(p.texto);setHintTextColor(p.secundario);inputType=android.text.InputType.TYPE_CLASS_NUMBER
-            setText(com.wca.independente.flash.FlashEventos.segundosGlobais(activity).toString())
-            setPadding(0,dp(6),0,dp(6))
-            addTextChangedListener(object : android.text.TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: android.text.Editable?) {
-                    val v=s?.toString()?.toIntOrNull() ?: return
-                    if(v in 1..300) com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity,v)
+        // Segundos do modo global, num passo compacto: antes era um EditText que
+        // ocupava a largura inteira da tela para mostrar um numero de um digito
+        // (print de 09/12). Agora e' uma caixinha "− 5s +" alinhada a direita.
+        // A tarefa FLASH de um perfil continua com o tempo dela.
+        val segundos = TextView(activity).apply {
+            text = com.wca.independente.flash.FlashEventos.segundosGlobais(activity).toString() + "s"
+            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
+            gravity = Gravity.CENTER
+            contentDescription = t("Tempo na tela") + ": " +
+                com.wca.independente.flash.FlashEventos.segundosGlobais(activity) + "s"
+        }
+        /** Soma [passo] e devolve false quando ja' esta' no limite (1..300). */
+        fun mudarSegundos(passo: Int): Boolean {
+            val atual = com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
+            val novo = (atual + passo).coerceIn(1, 300)
+            if (novo == atual) return false
+            com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity, novo)
+            segundos.text = novo.toString() + "s"
+            segundos.contentDescription = t("Tempo na tela") + ": " + novo + "s"
+            return true
+        }
+        fun botaoPasso(simbolo: String, quanto: Int) = TextView(activity).apply {
+            text = simbolo; textSize = 18f; gravity = Gravity.CENTER
+            setTextColor(p.acento); isClickable = true; isFocusable = true
+            background = shape(p.bg, p.borda)
+            setOnClickListener { mudarSegundos(quanto) }
+            // 1 a 300 segundos a um toque de cada vez seria tedioso no +: segurar
+            // o botao repete a cada 120 ms (o toque simples continua +1).
+            val repetidor = object : Runnable {
+                override fun run() {
+                    if (mudarSegundos(quanto)) postDelayed(this, 120L) else removeCallbacks(this)
                 }
-            })
-        })
+            }
+            setOnLongClickListener { postDelayed(repetidor, 350L); true }
+            setOnTouchListener { _, evento ->
+                if (evento.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                    evento.actionMasked == android.view.MotionEvent.ACTION_CANCEL) removeCallbacks(repetidor)
+                false
+            }
+        }
+        val passo = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = shape(p.interno, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
+        }
+        passo.addView(botaoPasso("−", -1), LinearLayout.LayoutParams(dp(32), dp(32)))
+        passo.addView(segundos, LinearLayout.LayoutParams(dp(50), dp(32)))
+        passo.addView(botaoPasso("+", 1), LinearLayout.LayoutParams(dp(32), dp(32)))
+        val linhaSegundos = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        linhaSegundos.addView(TextView(activity).apply {
+            text = t("Tempo na tela"); textSize = 13f; setTextColor(p.texto)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        linhaSegundos.addView(passo)
+        box.addView(linhaSegundos)
         box.addView(TextView(activity).apply {
             text=t("Servem para o modo acima. A tarefa Flash de um perfil usa o tempo definido no próprio perfil.")
             textSize=12f;setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))

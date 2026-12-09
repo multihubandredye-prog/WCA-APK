@@ -601,3 +601,38 @@ class PaletaGlobalTest(unittest.TestCase):
             self.assertNotIn('PALETA_FLASH.forEach', trecho)
             self.assertNotIn('Cor em código hexadecimal', trecho)
             self.assertIn("button(tr('USAR O TEMA')", trecho)
+
+class TempoCompactoTest(unittest.TestCase):
+    """O tempo do modo global e' uma caixinha "− 5s +", nao um EditText de tela cheia."""
+
+    def setUp(self):
+        self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_sem_campo_de_texto_de_tela_cheia(self):
+        self.assertNotIn('EditText(activity)', self.config)
+        self.assertNotIn('hint=t("Segundos na tela', self.config)
+
+    def test_caixinha_com_os_dois_botoes(self):
+        trecho = self.config[self.config.index('val segundos = TextView(activity)'):]
+        self.assertIn('botaoPasso("−", -1)', trecho)
+        self.assertIn('botaoPasso("+", 1)', trecho)
+        # 1 a 300 segundos, como antes.
+        self.assertIn('coerceIn(1, 300)', trecho)
+
+    def test_grava_a_cada_toque(self):
+        trecho = self.config[self.config.index('fun mudarSegundos('):]
+        trecho = trecho[:trecho.index('fun botaoPasso')]
+        self.assertIn('FlashEventos.definirSegundosGlobais(activity, novo)', trecho)
+
+    def test_segurar_acelera(self):
+        trecho = self.config[self.config.index('fun botaoPasso('):]
+        trecho = trecho[:trecho.index('val passo =')]
+        self.assertIn('setOnLongClickListener', trecho)
+        self.assertIn('postDelayed(repetidor, 350L)', trecho)
+        self.assertIn('removeCallbacks(repetidor)', trecho)
+
+    def test_aviso_nao_fala_em_wca_fechado(self):
+        # Pedido de 09/12: a notificacao aparece com o WCA aberto ou fechado; o
+        # "com o WCA fechado" no texto confundia.
+        self.assertIn('caixa(t("Avisar pela notificação")', self.config)
+        self.assertNotIn('Avisar pela notificação com o WCA fechado', self.config)
