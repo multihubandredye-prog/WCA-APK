@@ -24,18 +24,13 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         self.assertIn('abaixoDoCartao.addView(resumoApp', trecho)
         self.assertIn('conteudo.addView(abaixoDoCartao)', trecho)
 
-    def test_resumo_e_atalhos_so_na_aba_instalacao(self):
-        # Print de 09/12 11:53: os blocos apareciam embaixo da aba CONEXOES,
-        # repetindo o que a propria aba mostra. Agora somem com o painel.
-        self.assertIn('abaixoDoCartao.visibility = panel.visibility', MAIN)
-        # A atribuicao vem logo DEPOIS da linha que decide o painel.
-        i = MAIN.index('abaixoDoCartao.visibility = panel.visibility')
-        contexto = MAIN[i-160:i+120]
+    def test_resumo_e_lancadores_visiveis_nas_duas_abas(self):
+        # 1.1.38: sem a fileira de ENVIOS/PERFIS/RECEBIMENTOS, esconder os
+        # lancadores na aba CONEXOES deixaria as tres telas inalcancaveis.
+        self.assertIn('abaixoDoCartao.visibility = View.VISIBLE', MAIN)
+        i = MAIN.index('abaixoDoCartao.visibility = View.VISIBLE')
+        contexto = MAIN[i-200:i+120]
         self.assertIn('panel.visibility = if (index == 0) View.VISIBLE else View.GONE', contexto)
-        # E o grupo e' criado e pendurado no conteudo antes de tudo isso.
-        antes = MAIN[:MAIN.index('abaixoDoCartao.visibility = panel.visibility')]
-        self.assertIn('val abaixoDoCartao = LinearLayout(this)', antes)
-        self.assertIn('conteudo.addView(abaixoDoCartao)', antes)
 
     def test_numeros_vem_do_que_ja_existe_no_aparelho(self):
         trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
@@ -73,36 +68,32 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
 
 
 class AtalhosTest(unittest.TestCase):
-    def test_tres_atalhos_sem_repetir_aba(self):
-        # Pedido de 09/12: "Perfis" e "Envios" repetem a fileira de abas e
-        # ficaram dois botoes dizendo a mesma coisa. Só ficam os três que não
-        # têm aba: Novo envio (abre ENVIOS pelo fluxo de envio), Conexões e
-        # Recebimentos.
-        for id_ in ('"novo"', '"conexoes"', '"recebimentos"'):
+    def test_tres_lancadores_e_a_unica_navegacao(self):
+        # 1.1.38 (opcao B): INSTALACAO e CONEXOES sao abas; Envios, Perfis e
+        # Recebimentos existem SO' aqui. Nenhum atalho repete aba, e nenhuma
+        # dessas tres telas tem outro caminho na fileira.
+        for id_ in ('"envios"', '"perfis"', '"recebimentos"'):
             self.assertIn(id_, ATALHOS)
-        self.assertNotIn('"tarefas"', ATALHOS)
-        self.assertNotIn('"envios"', ATALHOS)
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
         trecho = trecho[:900]
-        self.assertIn('"novo" -> selecionarAba?.invoke(3)', trecho)
-        self.assertIn('"conexoes" -> selecionarAba?.invoke(1)', trecho)
-        self.assertIn('"recebimentos" -> selecionarAba?.invoke(4)', trecho)
+        self.assertIn('"envios" -> { abrirEnvios(); folhaDaAba(dialogoEnvios) }', trecho)
+        self.assertIn('"perfis" -> { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) }', trecho)
+        self.assertIn('"recebimentos" -> { abrirRecebimentos(); folhaDaAba(dialogoReceiver) }', trecho)
 
-    def test_atualizar_saiu(self):
-        # Pedido de 09/12: "Verificar atualizações" no atalho confundia com
-        # atualizar os dados da tela.
-        self.assertNotIn('"atualizar"', ATALHOS)
-        self.assertNotIn('"atualizar" ->', MAIN)
-        self.assertFalse((ROOT / 'app/src/main/res/drawable/ic_atalho_atualizar.xml').exists())
+    def test_fileira_de_abas_ficou_com_duas(self):
+        self.assertEqual(MAIN.count('AbaAnimada(this)'), 2)
+        self.assertIn('AnimacaoAbas(this, listOf(installTab,connectTab)', MAIN)
+        for nome in ('tasksTab', 'enviosTab', 'receiverTab'):
+            self.assertNotIn(nome, MAIN)
 
-    def test_icone_vetorial_em_cada_atalho(self):
-        for nome in ('ic_atalho_novo', 'ic_atalho_conexoes', 'ic_atalho_recebimentos'):
+    def test_icone_vetorial_em_cada_lancador(self):
+        for nome in ('ic_atalho_envios', 'ic_atalho_perfis', 'ic_atalho_recebimentos'):
             self.assertIn(nome, ATALHOS)
             arquivo = ROOT / 'app/src/main/res/drawable' / (nome + '.xml')
             self.assertTrue(arquivo.exists(), nome)
             self.assertIn('<vector', arquivo.read_text(encoding='utf-8'))
-        # Os ícones das peças que saíram também saem do APK.
-        for nome in ('ic_atalho_perfis', 'ic_atalho_envios', 'ic_atalho_atualizar'):
+        # Os ícones do que saiu também saem do APK.
+        for nome in ('ic_atalho_novo', 'ic_atalho_conexoes', 'ic_atalho_atualizar'):
             self.assertFalse((ROOT / 'app/src/main/res/drawable' / (nome + '.xml')).exists(), nome)
 
     def test_resumo_depois_de_usar_um_atalho(self):
@@ -150,12 +141,10 @@ class FolhaAbaixoDasAbasTest(unittest.TestCase):
         self.assertIn('p.y = topo', trecho)
         self.assertIn('FLAG_DIM_BEHIND', trecho)
 
-    def test_as_tres_abas_de_janela_viram_folha(self):
-        trecho = MAIN[MAIN.index('fun showTab(index: Int)'):]
-        trecho = trecho[:trecho.index('val paineis =')]
-        for alvo in ('abrirRecebimentos(); folhaDaAba(dialogoReceiver)',
-                     'abrirEnvios(); folhaDaAba(dialogoEnvios)',
-                     'abrirListaPerfis(); folhaDaAba(dialogoListaPerfis)'):
+    def test_os_tres_lancadores_abrem_como_folha(self):
+        trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
+        trecho = trecho[:900]
+        for alvo in ('folhaDaAba(dialogoEnvios)', 'folhaDaAba(dialogoListaPerfis)', 'folhaDaAba(dialogoReceiver)'):
             self.assertIn(alvo, trecho)
 
     def test_trocar_de_aba_fecha_a_folha(self):

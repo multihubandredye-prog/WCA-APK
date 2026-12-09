@@ -70,7 +70,9 @@ class AbasDpiTest(unittest.TestCase):
         self.assertIn('lp.weight = 0f', self.escala)
 
     def test_altura_da_aba_acompanha_a_referencia(self):
-        for aba in ('installTab', 'connectTab', 'tasksTab', 'enviosTab', 'receiverTab'):
+        # Duas abas desde a 1.1.38: ENVIOS/PERFIS/RECEBIMENTOS viraram a fileira
+        # de lancadores abaixo do cartao, nao abas do cartao.
+        for aba in ('installTab', 'connectTab'):
             self.assertIn(f'tabs.addView({aba}, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f)',
                           self.main)
 

@@ -134,13 +134,22 @@ class AnimacaoAbasTest(unittest.TestCase):
         trecho = PRINCIPAL[PRINCIPAL.index("val folgaAbas"):]
         self.assertIn("val folgaAbas = 0", trecho[:200])
 
-    def test_cinco_abas_usam_a_classe_nova(self):
-        self.assertEqual(PRINCIPAL.count("AbaAnimada(this)"), 5)
-        self.assertIn(
-            "AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab)",
-            PRINCIPAL)
-        for i in range(5):
+    def test_duas_abas_usam_a_classe_nova(self):
+        # 1.1.38: a fileira principal ficou com INSTALACAO e CONEXOES (as duas que
+        # trocam o conteudo do cartao). As outras tres sao lancadores.
+        self.assertEqual(PRINCIPAL.count("AbaAnimada(this)"), 2)
+        self.assertIn("AnimacaoAbas(this, listOf(installTab,connectTab)", PRINCIPAL)
+        for i in range(2):
             self.assertIn(f"toqueDaAba({i})", PRINCIPAL)
+        for i in (2, 3, 4):
+            self.assertNotIn(f"toqueDaAba({i})", PRINCIPAL)
+
+    def test_navegacao_nao_tem_dois_caminhos(self):
+        # As tres telas que sairam da fileira so' abrem pelos lancadores.
+        for alvo in ('abrirEnvios(); folhaDaAba(dialogoEnvios)',
+                     'abrirListaPerfis(); folhaDaAba(dialogoListaPerfis)',
+                     'abrirRecebimentos(); folhaDaAba(dialogoReceiver)'):
+            self.assertIn(alvo, PRINCIPAL)
 
 
 if __name__ == "__main__":

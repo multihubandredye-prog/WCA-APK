@@ -308,12 +308,14 @@ class MainActivity : Activity() {
         card.addView(pedidoPremiumHome.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
         // AbaAnimada segue o tema; o indicador (barra) é desenhado por AnimacaoAbas.
+        // DUAS abas de verdade: INSTALACAO e CONEXOES, que trocam o conteudo do
+        // cartao. ENVIOS, PERFIS e RECEBIMENTOS nunca foram painel -- abriam
+        // janela por cima -- e agora sao os tres lancadores da fileira abaixo
+        // (pedido de 09/12, opcao B: a fileira de abas e' a unica navegacao
+        // principal, sem dois caminhos para o mesmo lugar).
         val installTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "INSTALAÇÃO"); isAllCaps = false }
         val connectTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "CONEXÕES"); isAllCaps = false }
-        val enviosTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "ENVIOS"); isAllCaps = false }
-        val receiverTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS"); isAllCaps = false }
-        val tasksTab = AbaAnimada(this).apply { text = IdiomaWca.t(this@MainActivity, "PERFIS"); isAllCaps = false }
-        val abasTexto = listOf(installTab, connectTab, tasksTab, enviosTab, receiverTab)
+        val abasTexto = listOf(installTab, connectTab)
         abasTexto.forEach { button ->
             button.minWidth = 0; button.minimumWidth = 0; button.minimumHeight = 0
             button.setPadding(EscalaTela.U(this, EscalaTela.RESPIRO_INTERNO_DP), 0,
@@ -327,18 +329,6 @@ class MainActivity : Activity() {
             leftMargin = vao; rightMargin = vao
         })
         tabs.addView(connectTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
-            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
-            leftMargin = vao; rightMargin = vao
-        })
-        tabs.addView(tasksTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
-            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
-            leftMargin = vao; rightMargin = vao
-        })
-        tabs.addView(enviosTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
-            val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
-            leftMargin = vao; rightMargin = vao
-        })
-        tabs.addView(receiverTab, LinearLayout.LayoutParams(0, EscalaTela.U(this, 54f), 1f).apply {
             val vao = EscalaTela.U(this@MainActivity, EscalaTela.VAO_ENTRE_ABAS_DP)
             leftMargin = vao; rightMargin = vao
         })
@@ -357,7 +347,7 @@ class MainActivity : Activity() {
         // todas terminam do mesmo tamanho e nenhuma fica cortada.
         EscalaTela.ajustarAbas(tabs, abasTexto)
         // Animação da troca de aba (desligável em Configurações > animações).
-        val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
+        val abas = AnimacaoAbas(this, listOf(installTab,connectTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
         abaFileira = tabs
@@ -377,7 +367,7 @@ class MainActivity : Activity() {
                 // explicito evita a ambiguidade do compilador.
                 val realce: View = abas.realce
                 tabs.overlay.add(realce)
-                abas.posicionarRealce(abaAtual.coerceIn(0,4))
+                abas.posicionarRealce(abaAtual.coerceIn(0,1))
             }
         }
         // Sem onda ao abrir: só a troca de aba anima (pedido de 07/12).
@@ -405,10 +395,12 @@ class MainActivity : Activity() {
             // muito depois, quando o usuario toca, entao a referencia ja' vale.
             // So' o que NAO tem aba na fileira do cartao. "Perfis" e "Envios" saem
             // justamente porque as abas ja' estao ali a um toque (pedido de 09/12).
+            // Abre a janela da tela escolhida como FOLHA logo abaixo da fileira de
+            // abas (folhaDaAba): a aba continua visível e o resumo não some.
             when (id) {
-                "novo" -> selecionarAba?.invoke(3)       // aba ENVIOS: onde o envio mora
-                "conexoes" -> selecionarAba?.invoke(1)   // aba CONEXOES
-                "recebimentos" -> selecionarAba?.invoke(4)
+                "envios" -> { abrirEnvios(); folhaDaAba(dialogoEnvios) }
+                "perfis" -> { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) }
+                "recebimentos" -> { abrirRecebimentos(); folhaDaAba(dialogoReceiver) }
             }
             // Sem atualizar aqui: o resumo tem o proprio relogio (5 s). Atualizar
             // no toque fazia o numero velho piscar antes do novo.
@@ -416,46 +408,25 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         conteudo.addView(abaixoDoCartao)
         fun showTab(index: Int) {
-            require(index in 0..4)
-            // As tres abas de janela abrem como folha abaixo da fileira: a aba
-            // continua visivel e o resumo nao some (pedido de 09/12).
-            abaAtual = index
-            if (index == 4) { abrirRecebimentos(); folhaDaAba(dialogoReceiver); return }
-            if (index == 3) { abrirEnvios(); folhaDaAba(dialogoEnvios); return }
-            if (index == 2) { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis); return }
-            val paineis = listOf(panel,connectionPanel,tarefasPanel)
-            if (index == abaAtual && paineis[index].visibility == View.VISIBLE) return
+            require(index in 0..1)
+            if (index == abaAtual && panel.visibility == View.VISIBLE && connectionPanel.visibility == VIEW.GONE) return
             abaAtual = index; tabConexoes = index == 1
-            // Trocou para uma aba de painel: as folhas das abas de janela fecham.
             runCatching { if (dialogoReceiver?.isShowing == true) dialogoReceiver?.dismiss() }
             runCatching { if (dialogoEnvios?.isShowing == true) dialogoEnvios?.dismiss() }
             runCatching { if (dialogoListaPerfis?.isShowing == true) dialogoListaPerfis?.dismiss() }
             panel.visibility = if (index == 0) View.VISIBLE else View.GONE
-            abaixoDoCartao.visibility = panel.visibility
+            abaixoDoCartao.visibility = View.VISIBLE
             connectionPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
-            tarefasPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
-            if (index == 2 && telaTarefas == null) telaTarefas=com.wca.independente.tarefas.TelaTarefas(this,tarefasPanel,worker,
-                escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) }, localizacao={ acao,cb -> tratarLocalizacao(acao,cb) }, abrirPerfil={ id -> abrirEditorPerfil(id) })
-            val activePanel = paineis[index]
-            // O painel entra só com o fade. O deslize de 8 dp começava no mesmo
-            // instante e no mesmo espaço do dominó: enquanto as abas desciam, o
-            // painel subia, e os dois se cruzavam na margem entre as duas faixas.
-            // Sem o deslize, nada do conteúdo encosta na fileira das abas.
+            val activePanel = if (index == 0) panel else connectionPanel
             activePanel.alpha=0f
             activePanel.translationY=0f
             activePanel.animate().alpha(1f).setDuration(220).start()
-            // A troca de aba passa pela animacao: a barra caminha ate a escolhida e o
-            // fundo/texto trocam (ou na hora, sem animacao).
-            // Envios/Perfis/Recebimentos abrem por cima (janela): o destaque fica na
-            // ultima aba de painel usada, senao a fileira mostraria uma aba que nao esta
-            // na tela quando a janela fechar.
-            if (index in 0..2) abaPrincipal = index
+            abaPrincipal = index
             abas.definirAtiva(abaPrincipal, repetir = false)
-            if (index == 1 && ::conexoes.isInitialized) conexoes.atualizar(false)
         }
         /** Toque numa aba: o indicador desliza com mola e a tela abre/marca a escolhida. */
         fun toqueDaAba(index: Int) {
-            if (index in 0..4) abas.toque(index)
+            if (index in 0..1) abas.toque(index)
             showTab(index)
             // Depois da mola, a barra volta exatamente ao começo da aba escolhida.
             tabs.postDelayed({ runCatching { abas.estabilizar() } }, 700L)
@@ -476,14 +447,9 @@ class MainActivity : Activity() {
             }
         }.also { timer.post(it) }
         // O toque anima so a fileira (barra + pulso); a troca de tela acontece no
-        // mesmo instante. Sempre por toqueDaAba: a fileira anima uma vez so e a aba
-        // marcada continua sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS
-        // abrem por cima).
+        // mesmo instante.
         installTab.setOnClickListener { toqueDaAba(0) }
         connectTab.setOnClickListener { toqueDaAba(1) }
-        tasksTab.setOnClickListener { toqueDaAba(2) }
-        enviosTab.setOnClickListener { toqueDaAba(3) }
-        receiverTab.setOnClickListener { toqueDaAba(4) }
         fun line(text: String, size: Float, color: Int): TextView = TextView(this).apply {
             this.text = IdiomaWca.t(this@MainActivity, text); textSize = size; setTextColor(color)
             val d = resources.displayMetrics.density
@@ -751,7 +717,7 @@ class MainActivity : Activity() {
                 if (kotlin.math.abs(dy) > 60*density && kotlin.math.abs(dy) > kotlin.math.abs(dx)) swipeAtivo = false
                 else if (kotlin.math.abs(dx) >= 115*density && kotlin.math.abs(dx) > kotlin.math.abs(dy)*1.3f) {
                     swipeAtivo = false
-                    if (dx < 0 && abaAtual < 3) selecionarAba?.invoke(abaAtual+1)
+                    if (dx < 0 && abaAtual < 1) selecionarAba?.invoke(abaAtual+1)
                     else if (dx > 0 && abaAtual > 0) selecionarAba?.invoke(abaAtual-1)
                 }
             }
@@ -1939,7 +1905,7 @@ class MainActivity : Activity() {
         // Janela modal aberta (ENVIOS, editor de perfil): ela mesma trata o voltar;
         // aqui so a rede de seguranca, para o evento nunca cair na aba principal.
         if (tratarVoltarEmJanelas()) return
-        if (abaAtual == 2 && telaTarefas != null) telaTarefas?.voltar { selecionarAba?.invoke(0) }
+        if (telaTarefas != null) telaTarefas?.voltar { selecionarAba?.invoke(0) }
         super.onBackPressed()
     }
     /** Pedido de localização vindo do editor de tarefas: permissão, depois a tela do sistema. */

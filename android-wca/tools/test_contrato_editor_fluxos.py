@@ -129,8 +129,10 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('tratarLocalizacao', atividade)
         self.assertIn('ACTION_LOCATION_SOURCE_SETTINGS', atividade)
         # Toda instanciação da tela precisa repassar a ponte, senão o botão não responde.
-        self.assertEqual(atividade.count('TelaTarefas('), 3)
-        self.assertEqual(atividade.count('localizacao={'), 4)  # TelaTarefas, editor de perfil, TelaEnvioAvulso e o wrapper
+        self.assertEqual(atividade.count('TelaTarefas('), 2)  # lista de perfis + editor
+        # 1.1.38: a fileira de abas ficou com duas abas; TelaTarefas entra em 2
+        # pontos (lista + editor) e TelaEnvioAvulso em 1.
+        self.assertEqual(atividade.count('localizacao={'), 3)
 
 
 if __name__ == '__main__':
