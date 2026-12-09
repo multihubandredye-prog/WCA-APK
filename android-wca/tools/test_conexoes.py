@@ -190,20 +190,26 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v,m)
         for v in ('prazoEmDias(hoje, it.expiracao)', 'VENCE HOJE', '1 dia restante', 'dias restantes', 'ultimaDataExibida'):
             self.assertIn(v,p)
-        for v in ('SweepGradient', '3_000_000_000L', 'removeFrameCallback', 'R.drawable.whatsapp_marca'):
+        for v in ('SweepGradient', '3_000_000_000L', 'removeFrameCallback', 'R.drawable.ic_whats_wca'):
             self.assertIn(v,logo)
-        self.assertTrue((BASE/'res/drawable-nodpi/whatsapp_marca.png').exists())
+        # A marca agora e' vetorial: nitida em qualquer tamanho.
+        self.assertTrue((BASE/'res/drawable/ic_whats_wca.xml').exists())
     def test_logo_startup_avoids_vector_parser_failure(self):
         logo=(BASE/'java/com/wca/independente/LogoWhatsAnimado.kt').read_text()
-        self.assertIn('runCatching { context.getDrawable(R.drawable.whatsapp_marca)?.mutate() }', logo)
+        self.assertIn('runCatching { context.getDrawable(R.drawable.ic_whats_wca)?.mutate() }', logo)
         self.assertNotIn('requireNotNull(context.getDrawable', logo)
         self.assertNotIn('override fun onVisibilityChanged', logo)
-        self.assertFalse((BASE/'res/drawable/whatsapp_marca.xml').exists())
-        self.assertEqual((BASE/'res/drawable-nodpi/whatsapp_marca.png').read_bytes()[:8],b'\x89PNG\r\n\x1a\n')
+        marca=(BASE/'res/drawable/ic_whats_wca.xml').read_text()
+        # Vetor com evenOdd: o vao entre o balao e o fone tem de ficar vazado.
+        self.assertIn('android:fillType="evenOdd"', marca)
+        self.assertIn('<vector', marca)
     def test_device_information_and_review_flow_are_separate_and_safe(self):
         main=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         info=(BASE/'java/com/wca/independente/InfoAparelho.kt').read_text()
-        self.assertEqual(info.count('textSize = 12.1f'), 3)  # mais 10% sobre a dev21
+        # Resumo de uma linha no topo; o bloco completo so' abre ao tocar.
+        self.assertIn('private fun resumoDoAparelho()', info)
+        self.assertIn('detalhes.visibility = if (aberto) VISIBLE else GONE', info)
+        self.assertIn('fun alternar()', info)
         review=(BASE/'java/com/wca/independente/Avaliacoes.kt').read_text()
         html=(BASE/'assets/avaliacoes.html').read_text()
         for v in ('root.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):

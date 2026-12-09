@@ -4,15 +4,18 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.StateListDrawable
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import kotlin.math.cos
 
-/** Pulso e brilho da Central: ciclo de 2,5 segundos, escala de 1 a 1,08. */
+/**
+ * Icone de tres tracos do menu.
+ *
+ * Mantem o toque de escala e o brilho da Central (ciclo de 2,5 s, 1 a 1,08), mas
+ * sem caixa: o quadrado com borda verde competia com o titulo do aplicativo.
+ */
 class BotaoMenu(context: Context) : TextView(context) {
     private var running = false
     private var startNanos = 0L
@@ -33,13 +36,11 @@ class BotaoMenu(context: Context) : TextView(context) {
         val d = density
         text = ""; gravity = Gravity.CENTER; contentDescription = IdiomaWca.t(context, "Abrir menu")
         minimumWidth = (44*d).toInt(); minimumHeight = (36*d).toInt()
-        setTextColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()), intArrayOf(0xff102116.toInt(), 0xffb5fb2a.toInt()))); setTypeface(null, Typeface.BOLD)
-        setPadding((10*d).toInt(), (4*d).toInt(), (10*d).toInt(), (4*d).toInt())
-        fun bg(color: Int, stroke: Int) = GradientDrawable().apply { cornerRadius = 12*d; setColor(color); setStroke((1.5f*d).toInt().coerceAtLeast(1), stroke) }
-        background = StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), bg(TemaWca.acento(context,0xffb5fb2a.toInt()), TemaWca.acento(context,0xffffd54f.toInt())))
-            addState(intArrayOf(), bg(0x143f6124, TemaWca.acento(context,0xff8bc52b.toInt())))
-        }
+        setTextColor(TemaWca.acento(context, 0xffb5fb2a.toInt())); setTypeface(null, Typeface.BOLD)
+        setPadding((8*d).toInt(), (4*d).toInt(), (6*d).toInt(), (4*d).toInt())
+        // Sem fundo: a caixa com borda verde pesava tanto quanto o titulo do
+        // aplicativo. Fica so' o icone, e o toque continua com 44x36dp.
+        background = null
         isClickable = true; isFocusable = true
     }
     private val linhas = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f * density; strokeCap = Paint.Cap.ROUND }

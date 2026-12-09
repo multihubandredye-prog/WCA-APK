@@ -208,14 +208,16 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = android.view.Gravity.TOP
             val d = resources.displayMetrics.density
-            setPadding((20*d).toInt(), (64*d).toInt(), (20*d).toInt(), (32*d).toInt())
+            setPadding((20*d).toInt(), (20*d).toInt(), (20*d).toInt(), (32*d).toInt())
             setBackgroundColor(0xff030508.toInt())
         }
         // Reservar espaço para a barra de status e a navegação em telas edge-to-edge.
         root.setOnApplyWindowInsetsListener { view, insets ->
             val d = resources.displayMetrics.density
-            view.setPadding((20*d).toInt(), (64*d).toInt() + insets.systemWindowInsetTop,
-                (20*d).toInt(), ((32 + if (avisoPublicoVisivel) 120 else 0)*d).toInt() + insets.systemWindowInsetBottom)
+            // O topo era 64dp porque a tela abria com oito linhas de diagnostico do
+            // aparelho. Agora e' uma linha: 20dp bastam e o cartao sobe ~40dp.
+            view.setPadding((20*d).toInt(), (20*d).toInt() + insets.systemWindowInsetTop,
+                (20*d).toInt(), ((104 + if (avisoPublicoVisivel) 120 else 0)*d).toInt() + insets.systemWindowInsetBottom)
             insets
         }
         // Toque na notificação de vencimento: abre a renovação assim que a tela monta.
@@ -269,7 +271,10 @@ class MainActivity : Activity() {
         // caber ao lado do botao de menu e a versao parecia colada no nome.
         val tituloCabecalho = TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "WHATS CONNECT API"); textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
-            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); maxLines = 1
+            // O nome do aplicativo era lima, como as abas e o menu: tres acentos na
+            // mesma area. Aqui ele fica no texto do tema; o verde marca o que e'
+            // acionavel (aba ativa, menu) e o estado da conexao.
+            setTextColor(TemaWca.adaptar(this@MainActivity, 0xfff0f6f2.toInt(), true)); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
             setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
@@ -285,7 +290,9 @@ class MainActivity : Activity() {
             addView(versaoCabecalho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
-        header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, (5*headerDensity).toInt(), (7*headerDensity).toInt(), (5*headerDensity).toInt()) })
+        // Sem caixa e sem brilho: o quadrado com borda verde tinha o mesmo peso do
+        // titulo do aplicativo, e os dois disputavam a atencao na mesma linha.
+        header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, (2*headerDensity).toInt(), 0) })
         card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         pedidoPremiumHome = PedidoPremiumHome(this) { solicitarPremium() }
         // Se esta mesma execucao ja consultou o servidor (ciclo de 6 h, VERIFICAR
@@ -373,10 +380,6 @@ class MainActivity : Activity() {
         val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
         card.addView(panel); card.addView(connectionPanel)
         card.addView(tarefasPanel,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels*0.72f).toInt().coerceAtLeast((360*resources.displayMetrics.density).toInt())))
-        val logo = LogoWhatsAnimado(this)
-        conteudo.addView(logo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (90 * resources.displayMetrics.density).toInt()).apply {
-            topMargin = (20 * resources.displayMetrics.density).toInt(); bottomMargin = (12 * resources.displayMetrics.density).toInt()
-        })
         fun showTab(index: Int) {
             require(index in 0..4)
             if (index == 4) { abrirRecebimentos(); return }
@@ -570,11 +573,20 @@ class MainActivity : Activity() {
             insets
         }
         val footer = TextView(this).apply {
-            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 16.2f
-            setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); letterSpacing = .09f; setTypeface(null, android.graphics.Typeface.BOLD)
+            // Discreto de proposito: repetia o nome que ja' esta' no cartao Premium e,
+            // em lima negrito, era o elemento mais forte do rodape da tela.
+            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 12.5f
+            setTextColor(TemaWca.adaptar(this@MainActivity, 0xff78939f.toInt(), true)); letterSpacing = .09f
         }
         val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
         footerParams.bottomMargin = (15 * resources.displayMetrics.density).toInt(); overlay.addView(footer, footerParams)
+        // O anel do WhatsApp desce para o rodape, logo acima da assinatura. Antes ele
+        // morava no meio do conteudo: num aparelho alto sobrava um vazio de ~30% da
+        // tela entre o fim do cartao e o nome, com o anel perdido no meio do buraco.
+        val logo = LogoWhatsAnimado(this)
+        val logoParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (74 * configDensity).toInt(), android.view.Gravity.BOTTOM)
+        logoParams.bottomMargin = (15 * configDensity).toInt() + (28 * configDensity).toInt()
+        overlay.addView(logo, logoParams)
         avisos = Avisos(this, overlay) { visivel ->
             if (visivel != avisoPublicoVisivel) {
                 val delta = (120 * resources.displayMetrics.density).toInt() * if (visivel) 1 else -1

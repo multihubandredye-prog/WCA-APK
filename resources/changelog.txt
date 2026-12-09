@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ Redesenhada a tela de instalação: as oito linhas de dados do aparelho viraram uma linha discreta (com o restante atrás de "Detalhes"), o anel do WhatsApp desceu para junto da assinatura com as três bolinhas agora orbitando no lugar de ficarem soltas e paradas, o nome e a assinatura do rodapé ficaram discretos, o menu perdeu a caixa verde, ficou um só verde por área e o cartão de status diz "Online" e "CONECTADO" sem repetir destaque.
+
+[16/09/2026]
 ➪ Corrigido o resto do piscar do tema: o fundo das abas já vinha certo, mas o texto da aba ativa e da barra indicadora ainda apareciam em verde-limão por cerca de um segundo ao voltar para o app ou fechar RECEBIMENTOS. Agora a cor do texto das abas e a barrinha também nascem com o tema, e a fileira se corrige sozinha ao voltar e a cada ciclo do relógio da tela.
 
 [16/09/2026]

@@ -55,7 +55,11 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         contentDescription = IdiomaWca.t(activity, "Editar foto de perfil"); isClickable = true; isFocusable = true; setOnClickListener { editar() }
         elevation = dp(4).toFloat()
     }
-    private val welcome = BoasVindasPremium(activity).apply { layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74)); visibility = View.GONE }
+    /*
+     * A coroa + o nome dourado (BoasVindasPremium) sairam do cartao: eram o terceiro
+     * e o quarto aviso de "esta conta e' Premium", junto com o selo do avatar e a
+     * linha PREMIUM ATIVO logo abaixo. Ficaram dois: o selo e a validade.
+     */
     private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = 17f }
     private val linhaValidade = LinearLayout(activity).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL; setPadding(0,0,0,dp(8)) }
     private val dataValidade = TextView(activity).apply { textSize = 14f }
@@ -69,7 +73,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
     private val botaoRenovar = BotaoRenovacaoPremium(activity, renovar).apply { visibility=View.GONE }
     init {
         photoWrap.addView(photo); photoWrap.addView(edit)
-        box.addView(photoWrap); box.addView(welcome); box.addView(label)
+        box.addView(photoWrap); box.addView(label)
         linhaValidade.addView(dataValidade); linhaValidade.addView(diasValidade); box.addView(linhaValidade)
         box.addView(botaoRenovar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity=Gravity.CENTER; leftMargin=dp(16); rightMargin=dp(16); bottomMargin=dp(18) })
         render()
@@ -82,8 +86,6 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         ultimoBloqueio = ControleLicenca.motivo(activity.applicationContext)
         val active = license != null && license.tipo == "premium" && !license.expired && ultimoBloqueio == null
         photoWrap.visibility = if (active) View.VISIBLE else View.GONE
-        welcome.visibility = if (active) View.VISIBLE else View.GONE
-        if (active) welcome.nome = license?.nome.orEmpty()
         atualizarValidade(license)
         if (active) {
             val picture = if (custom.isFile) BitmapFactory.decodeFile(custom.absolutePath) else null
@@ -136,7 +138,10 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         // verde; quem avisa e o destaque vermelho dos dias restantes (abaixo).
         val emTeste = license != null && license.tipo == "teste" && valido
         val cor = if (emTeste) laranja else verde
-        label.setTextColor(cor)
+        // O nome era verde-limao e a validade logo abaixo repetia a mesma cor: dois
+        // textos brigando pelo mesmo destaque. O nome fica discreto (texto padrao
+        // do tema) e o unico verde fica na validade/dias.
+        label.setTextColor(TemaWca.adaptar(activity, 0xffe3f1ed.toInt(), true))
         dataValidade.setTextColor(cor)
         diasValidade.setTextColor(if (alerta && !emTeste) vermelho else cor)
         diasValidade.paintFlags = if (alerta) diasValidade.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else diasValidade.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()

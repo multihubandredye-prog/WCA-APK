@@ -82,7 +82,11 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         apiValor.text = IdiomaWca.t(context, api)
         conexaoValor.text = IdiomaWca.t(context, state)
         telefone.text = phone; telefone.visibility = if (phone.isBlank()) GONE else VISIBLE
-        apiValor.setTextColor(TemaWca.adaptar(context, if (online) 0xffb5fb2a.toInt() else 0xffffc078.toInt(), true))
+        // Um unico verde por cartao. Antes "Online" E "CONECTADO" saiam em lima,
+        // junto com o ponto e a borda: quatro acentos iguais na mesma caixa. O
+        // destaque verde fica no estado da CONEXAO, que e' o que o usuario
+        // acompanha; a API usa o texto padrao quando esta' tudo certo.
+        apiValor.setTextColor(TemaWca.adaptar(context, if (online) 0xffe3f1ed.toInt() else 0xffffc078.toInt(), true))
         val conectado = state.equals("CONECTADO", true)
         conexaoValor.setTextColor(TemaWca.adaptar(context, if (conectado) 0xffb5fb2a.toInt() else 0xffd4e4e3.toInt(), true))
         indicador.background = shape(if (online) 0xffb5fb2a.toInt() else 0xffffb66e.toInt(), Color.TRANSPARENT, 20)

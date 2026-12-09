@@ -58,8 +58,10 @@ class AbasDpiTest(unittest.TestCase):
         self.assertIn('while (tamanho >= legivel)', trecho)
 
     def test_assinatura_5_por_cento_menor(self):
-        # 17.1f -> 16.2f (=
-        self.assertIn('textSize = 16.2f', self.main)
+        # A assinatura era lima em negrito no rodape (16.2f) e virou texto
+        # discreto: ela repetia o nome que ja' aparece no cartao Premium.
+        self.assertIn('text = "Andredye Oliveira Melo"', self.main)
+        self.assertIn('textSize = 12.5f', self.main)
         self.assertNotIn('textSize = 17.1f', self.main)
 
     def test_largura_das_abas_acompanha_o_texto(self):
