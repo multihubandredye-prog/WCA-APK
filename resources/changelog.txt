@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ A janela VER MAPA do atendimento passou a ocupar a mesma régua das janelas grandes: 96% da largura e 92% da altura da tela. Antes ela tinha só um teto de altura e encolhia até o tamanho do conteúdo, ficando com cerca de um terço da tela. O FECHAR ficou sempre no pé da janela e a lista de blocos é quem rola por dentro.
+
+[16/09/2026]
 ➪ Na tarefa de citação do perfil entrou a escolha da mensagem citada: por padrão ela continua sendo a mensagem recebida que acionou o gatilho, e agora dá para informar o ID de uma mensagem (o mesmo que aparece em RECEBIMENTOS, em Ver informações). Com o ID informado, a citação também passa a valer em perfil de horário e nos destinatários escolhidos — antes a tela barrava com "A citação precisa de uma mensagem recebida na conversa de origem".
 ➪ Abaixo de "Repetir gatilho durante atendimento" entrou o tempo de repetição, em minutos ou horas. Ele funciona como freio: o reinício da resposta inicial só acontece depois desse tempo passar desde a última movimentação do atendimento. Deixando vazio, continua como sempre — toda mensagem que bate no gatilho reinicia.
 

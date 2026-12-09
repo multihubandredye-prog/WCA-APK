@@ -52,6 +52,7 @@
   "A descrição aparece para todos os participantes. Deixe vazio para remover o tópico. Escolha um grupo por vez.": "The description is visible to every participant. Leave it empty to remove the topic. Choose one group at a time.",
   "A foto do grupo será removida.": "The group photo will be removed.",
   "A foto será trocada pela imagem escolhida.": "The photo will be replaced with the selected image.",
+  "A janela VER MAPA do atendimento passou a ocupar a mesma régua das janelas grandes: 96% da largura e 92% da altura da tela. Antes ela tinha só um teto de altura e encolhia até o tamanho do conteúdo, ficando com cerca de um terço da tela. O FECHAR ficou sempre no pé da janela e a lista de blocos é quem rola por dentro.": "The VER MAPA service-window now uses the same size as the big windows: 96% of the width and 92% of the screen height. Before it only had a height cap and shrank to fit its content, ending up around a third of the screen. FECHAR now stays at the bottom of the window and the block list is what scrolls inside.",
   "A localização atual é lida do aparelho no momento do envio.": "The current location is read from the device when sending.",
   "A localização do aparelho está desligada.": "The device location is turned off.",
   "A localização vai para os destinatários da lista \"Quem vai receber\", no topo da tela.": "The location goes to the recipients in the \"Who will receive\" list at the top of the screen.",
