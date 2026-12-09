@@ -170,7 +170,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
         }, "ReviewBridge")
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window, TamanhoPainel.LARGURA_AMPLA, TamanhoPainel.ALTURA_MEDIA) }
+        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window) }
         web.loadDataWithBaseURL("https://avaliacoes.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
 }
