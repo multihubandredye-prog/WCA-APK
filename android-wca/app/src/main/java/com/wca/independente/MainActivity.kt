@@ -389,10 +389,13 @@ class MainActivity : Activity() {
         resumoApp = CartaoResumo(this)
         conteudo.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
         conteudo.addView(AtalhosRapidos(this) { id ->
+            // selecionarAba (e nao showTab direto): showTab e' uma funcao local
+            // declarada mais abaixo, depois da fileira de abas. Este lambda roda
+            // muito depois, quando o usuario toca, entao a referencia ja' vale.
             when (id) {
-                "novo" -> showTab(3)
-                "perfis" -> showTab(2)
-                "conexoes" -> showTab(1)
+                "novo" -> selecionarAba?.invoke(3)
+                "perfis" -> selecionarAba?.invoke(2)
+                "conexoes" -> selecionarAba?.invoke(1)
                 "atualizar" -> verificarAtualizacoes(true)
             }
             // Depois de abrir e fechar ENVIOS ou PERFIS o resumo pode ter mudado.

@@ -51,9 +51,9 @@ class AtalhosTest(unittest.TestCase):
             self.assertIn(id_, ATALHOS)
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
         trecho = trecho[:trecho.index('}.let')] if '}.let' in trecho else trecho[:1200]
-        self.assertIn('"novo" -> showTab(3)', trecho)
-        self.assertIn('"perfis" -> showTab(2)', trecho)
-        self.assertIn('"conexoes" -> showTab(1)', trecho)
+        self.assertIn('"novo" -> selecionarAba?.invoke(3)', trecho)
+        self.assertIn('"perfis" -> selecionarAba?.invoke(2)', trecho)
+        self.assertIn('"conexoes" -> selecionarAba?.invoke(1)', trecho)
         self.assertIn('"atualizar" -> verificarAtualizacoes(true)', trecho)
 
     def test_icone_vetorial_em_cada_atalho(self):
