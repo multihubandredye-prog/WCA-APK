@@ -28,6 +28,17 @@ public class TesteTarefaTexto {
   falha(()->new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",true));
   falha(()->new TarefaTexto(GRUPOS,List.of("1234567890@g.us"),"Oi",false,0,0,"",true));
   ok(!resposta.citarMensagem);
+  // Citacao com ID informado: o ID libera o destino escolhido (perfil sem conversa
+  // de origem, ex.: horario marcado), mas so' quando o ID e' utilizavel.
+  TarefaTexto citId=new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",true," ABC123DEF456 ");
+  ok(citId.citarMensagem && citId.idCitar.equals("ABC123DEF456") && citId.resolver(null).size()==1);
+  ok(new TarefaTexto(CONVERSA_DO_EVENTO,List.of(),"Oi",false,0,0,"",true,"3EB0087G2ASKJ").idCitar.equals("3EB0087G2ASKJ"));
+  ok(new TarefaTexto(CONVERSA_DO_EVENTO,List.of(),"Oi",false,0,0,"",true).idCitar.equals(""));
+  falha(()->new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",true,"ab"));
+  falha(()->new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",true,"3EB0!@#"));
+  falha(()->new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",true,"   "));
+  falha(()->new TarefaTexto(USUARIOS,List.of("5581999999999"),"Oi",false,0,0,"",false,"ABC123"));
+  falha(()->new TarefaTexto(CONVERSA_DO_EVENTO,List.of(),"ABC123",false,0,0,"",false,true,"ABC123"));
   System.out.println("Parâmetros de tarefa de texto individual/grupo OK");
  }
 }

@@ -55,8 +55,12 @@ def main():
     else:
         arquivos = sorted(TOOLS.glob("test_*_dom.cjs"))
         print(f"[DOM] {len(arquivos)} arquivos")
+        # os testes .cjs abrem "android-wca/app/src/main/...": o curriculo deles e' a
+        # raiz do repositorio, nao a pasta do projeto Android (era assim que todos
+        # falhavam quando o jsdom existia).
+        raiz = PROJETO.parent
         for arq in arquivos:
-            r = subprocess.run(["node", str(arq)], cwd=PROJETO)
+            r = subprocess.run(["node", str(arq)], cwd=raiz)
             if r.returncode:
                 print(f"  falhou: {arq.name}")
                 codigo = codigo or r.returncode

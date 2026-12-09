@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ Na tarefa de citação do perfil entrou a escolha da mensagem citada: por padrão ela continua sendo a mensagem recebida que acionou o gatilho, e agora dá para informar o ID de uma mensagem (o mesmo que aparece em RECEBIMENTOS, em Ver informações). Com o ID informado, a citação também passa a valer em perfil de horário e nos destinatários escolhidos — antes a tela barrava com "A citação precisa de uma mensagem recebida na conversa de origem".
+➪ Abaixo de "Repetir gatilho durante atendimento" entrou o tempo de repetição, em minutos ou horas. Ele funciona como freio: o reinício da resposta inicial só acontece depois desse tempo passar desde a última movimentação do atendimento. Deixando vazio, continua como sempre — toda mensagem que bate no gatilho reinicia.
+
+[16/09/2026]
 ➪ Em RECEBIMENTOS, rolar até perto do fim já pede o próximo lote de 50 sozinho — não é preciso tocar em nada. O rodapé mostra "Carregando…" enquanto o lote chega, e o botão continua lá para quando a tela não tem o que rolar.
 ➪ A tela de RECEBIMENTOS agora ocupa quase a tela inteira (antes parava em 89% e deixava a barra de status e o rodapé aparecerem atrás) e os eventos chegam de 50 em 50: a lista abre com 50, o contador mostra "50 / 987" e o botão "Carregar mais" traz os outros. A leitura da lista passou a ter fila própria, sem esperar o relógio do resumo.
 ➪ A Caixa postal ficou com exatamente o mesmo tamanho da tela de Configurações da API: 96% da largura e 92% da altura. As três janelas grandes agora seguem uma régua só, aberta por cima da mesma tela.

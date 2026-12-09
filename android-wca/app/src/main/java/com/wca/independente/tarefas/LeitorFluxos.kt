@@ -8,7 +8,7 @@ import java.security.MessageDigest
 /** Lê somente configurações já validadas pelo armazenamento privado. */
 object LeitorFluxos {
     data class Config(val fluxo: MotorFluxo.Fluxo, val dispositivo: String, val revisao: String,
-                      val horarioAtivo: Boolean, val inicio: String, val fim: String, val dias: Set<Int>, val origens: Set<String>, val horasInatividade: Int = 24, val intervaloFaixaMin: Int = 0) {
+                      val horarioAtivo: Boolean, val inicio: String, val fim: String, val dias: Set<Int>, val origens: Set<String>, val horasInatividade: Int = 24, val intervaloFaixaMin: Int = 0, val intervaloRepeticaoMin: Int = 0) {
         /**
          * Tarefas que a execucao automatica do perfil sabe rodar.
          *
@@ -62,11 +62,14 @@ object LeitorFluxos {
         // Botoes interativos usam a mesma tarefa de texto: o titulo e o rodape do
         // cabecalho ficam em campos proprios da acao, fora dos destinatarios.
         if (a.getString("tipo") in setOf("BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
-            require(!t.optBoolean("citarMensagem",false)) { "Mensagem interativa não cita outra." }
+            require(!t.optBoolean("citarMensagem",false) && t.optString("idMensagemCitar","").isBlank()) { "Mensagem interativa não cita outra." }
         // No cartao Pix o `conteudo` e' a chave Pix, entao a mensagem que acompanha
         // vem de `tarefaTexto.mensagem`; nos demais tipos ela e' o proprio conteudo.
         val mensagem = if (a.getString("tipo")=="PIX_CARD") t.optString("mensagem","") else a.getString("conteudo")
-        return TarefaTexto(TarefaTexto.Destino.valueOf(t.getString("destino")),lista,mensagem,t.getBoolean("encaminhada"),t.getInt("duracao"),t.getInt("digitando"),t.optString("categoria",""),t.optBoolean("citarMensagem",false))
+        // A fonte da citacao: vazio = a mensagem do gatilho; preenchido = o ID digitado
+        // na tarefa (unica saida para perfil de horario, que nao tem mensagem recebida).
+        require(!t.has("idMensagemCitar") || t.opt("idMensagemCitar") is String) { "Identificador da citação inválido." }
+        return TarefaTexto(TarefaTexto.Destino.valueOf(t.getString("destino")),lista,mensagem,t.getBoolean("encaminhada"),t.getInt("duracao"),t.getInt("digitando"),t.optString("categoria",""),t.optBoolean("citarMensagem",false),t.optString("idMensagemCitar",""))
     }
     /**
      * Campos proprios das tarefas novas: mencao fantasma (lista `mencoes`),
@@ -177,7 +180,11 @@ object LeitorFluxos {
             val hash=MessageDigest.getInstance("SHA-256").digest(canonical(f).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
             val dias=f.optJSONArray("diasAtivos") ?: JSONArray()
             val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
-            Config(fluxo,f.getString("dispositivo"),hash,f.optBoolean("horarioAtivo",false),f.optString("horarioInicio","00:00"),f.optString("horarioFim","00:00"),(0 until dias.length()).map { dias.getInt(it) }.toSet(),(0 until origens.length()).map { FiltroOrigens.normalizar(origens.getString(it)) }.toSet(),f.optInt("horasInatividade",24),f.optInt("intervaloFaixaMin",0))
+            // Tempo de repeticao do gatilho durante o atendimento, sempre em minutos
+            // para o motor; a unidade escolhida na tela so' muda a escrita do numero.
+            val valorRep=f.opt("repetirGatilhoValor"); val unidadeRep=f.optString("repetirGatilhoUnidade","MIN")
+            val repeticaoMin=if(f.optBoolean("repetirGatilho",false)&&valorRep is Int&&valorRep>0) (if(unidadeRep=="HORA") valorRep*60 else valorRep).coerceAtMost(10080) else 0
+            Config(fluxo,f.getString("dispositivo"),hash,f.optBoolean("horarioAtivo",false),f.optString("horarioInicio","00:00"),f.optString("horarioFim","00:00"),(0 until dias.length()).map { dias.getInt(it) }.toSet(),(0 until origens.length()).map { FiltroOrigens.normalizar(origens.getString(it)) }.toSet(),f.optInt("horasInatividade",24),f.optInt("intervaloFaixaMin",0),repeticaoMin)
         }
     }
 }

@@ -103,6 +103,14 @@ object ArmazenamentoFluxos {
             }
             require(!f.has("incluirProprias") || f.opt("incluirProprias") is Boolean)
             require(!f.has("repetirGatilho") || f.opt("repetirGatilho") is Boolean)
+            // O tempo de repeticao e' um freio: so' existe com o gatilho repetindo, e
+            // a unidade muda a leitura do numero (minutos ate 1440, horas ate 168).
+            val valorRep=f.opt("repetirGatilhoValor")
+            require(valorRep==null || valorRep is Int && valorRep in 1..1440) { "Informe o tempo de repetição de 1 a 1440." }
+            val unidadeRep=f.optString("repetirGatilhoUnidade","MIN")
+            require(unidadeRep in setOf("MIN","HORA")) { "Unidade de repetição inválida." }
+            require(!(valorRep is Int && !f.optBoolean("repetirGatilho",false))) { "O tempo de repetição só vale com o gatilho repetindo." }
+            require(!(unidadeRep=="HORA" && valorRep is Int && valorRep>168)) { "Informe de 1 a 168 horas." }
             val origem = MotorFluxo.Origem.valueOf(texto(f, "origem", 20))
             val tipo = MotorFluxo.TipoEvento.valueOf(texto(f, "tipoGatilho", 30))
             val multi=f.has("gatilhos")

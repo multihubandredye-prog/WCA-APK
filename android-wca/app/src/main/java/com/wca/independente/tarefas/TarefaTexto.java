@@ -14,6 +14,15 @@ public final class TarefaTexto {
     public final List<String> destinatarios;
     public final String mensagem;
     public final boolean encaminhada, citarMensagem;
+    /**
+     * Identificador da mensagem a citar, quando a citação não é a do gatilho.
+     *
+     * Vazio significa "cita a mensagem recebida que acionou o perfil" (o caminho
+     * antigo). Preenchido, a citação passa a ser aquela mensagem, e o destino pode
+     * ser uma lista escolhida: sem evento não há mensagem do gatilho para citar, e
+     * era isso que tornava a tarefa impossível num perfil de horário.
+     */
+    public final String idCitar;
     public final int duracaoSegundos, digitandoSegundos;
 
     public TarefaTexto(Destino destino, List<String> destinatarios, String mensagem,
@@ -31,11 +40,24 @@ public final class TarefaTexto {
     }
     public TarefaTexto(Destino destino, List<String> destinatarios, String mensagem,
                        boolean encaminhada, int duracaoSegundos, int digitandoSegundos, String categoria, boolean citarMensagem) {
-        this(destino,destinatarios,mensagem,encaminhada,duracaoSegundos,digitandoSegundos,categoria,citarMensagem,false);
+        this(destino,destinatarios,mensagem,encaminhada,duracaoSegundos,digitandoSegundos,categoria,citarMensagem,false,"");
+    }
+    /** Citação com identificador próprio (o editor chama de "ID informado"). */
+    public TarefaTexto(Destino destino, List<String> destinatarios, String mensagem,
+                       boolean encaminhada, int duracaoSegundos, int digitandoSegundos, String categoria, boolean citarMensagem, String idCitar) {
+        this(destino,destinatarios,mensagem,encaminhada,duracaoSegundos,digitandoSegundos,categoria,citarMensagem,false,idCitar);
     }
     public TarefaTexto(Destino destino, List<String> destinatarios, String mensagem,
                        boolean encaminhada, int duracaoSegundos, int digitandoSegundos, String categoria, boolean citarMensagem, boolean identificador) {
-        if (citarMensagem && destino != Destino.CONVERSA_DO_EVENTO) throw new IllegalArgumentException("Citação exige a conversa do evento");
+        this(destino,destinatarios,mensagem,encaminhada,duracaoSegundos,digitandoSegundos,categoria,citarMensagem,identificador,"");
+    }
+    public TarefaTexto(Destino destino, List<String> destinatarios, String mensagem,
+                       boolean encaminhada, int duracaoSegundos, int digitandoSegundos, String categoria, boolean citarMensagem, boolean identificador, String idCitar) {
+        this.idCitar = idCitar == null ? "" : idCitar.trim();
+        if (!this.idCitar.isEmpty() && !citarMensagem) throw new IllegalArgumentException("Identificador de citação sem citação");
+        if (identificador && !this.idCitar.isEmpty()) throw new IllegalArgumentException("Exclusão não cita mensagem");
+        if (!this.idCitar.isEmpty() && !this.idCitar.matches("[0-9A-Za-z._-]{3,200}")) throw new IllegalArgumentException("Identificador da mensagem a citar inválido");
+        if (citarMensagem && this.idCitar.isEmpty() && destino != Destino.CONVERSA_DO_EVENTO) throw new IllegalArgumentException("Citação exige a conversa do evento");
         if (identificador) {
             this.citarMensagem=false;
             if (categoria == null || !categoria.isEmpty()) throw new IllegalArgumentException("Tipo de tarefa inválido");

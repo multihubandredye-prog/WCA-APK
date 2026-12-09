@@ -82,7 +82,12 @@ object GerenciadorFluxos {
             if (session!=null) {
                 val vigente=cfg!!
                 if(!vigente.horarioPermite(e.instante) || !vigente.origemPermite(e)) { db.setTransactionSuccessful();informar("ORIGEM_OU_HORARIO");return }
-                decisao=if(vigente.fluxo.repetirGatilho) MotorFluxo.avaliar(vigente.fluxo,e,null,null,permiteBoas(vigente)).orElse(null) else null
+                // O freio de repeticao: com um tempo marcado, o reinicio so' vale
+                // depois dele passar desde a ultima movimentacao do atendimento
+                // (sessoes.atualizado). Sem tempo, cada mensagem que bate no gatilho
+                // reinicia, como sempre reiniciou.
+                val semFreio=vigente.intervaloRepeticaoMin<=0||now-session.atualizado>=vigente.intervaloRepeticaoMin*60_000L
+                decisao=if(vigente.fluxo.repetirGatilho&&semFreio) MotorFluxo.avaliar(vigente.fluxo,e,null,null,permiteBoas(vigente)).orElse(null) else null
                 if(decisao==null) decisao=MotorFluxo.avaliar(vigente.fluxo,e,session.etapa,session.enquete).orElse(null)
             } else {
                 val matches=configs.filter { it.textoSomente() && it.horarioPermite(e.instante) && it.origemPermite(e) }.mapNotNull { f -> MotorFluxo.avaliar(f.fluxo,e,null,null,permiteBoas(f)).orElse(null)?.let { f to it } }
@@ -165,8 +170,18 @@ object GerenciadorFluxos {
                             acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     acao.tarefaTexto?.citarMensagem==true -> {
-                        require(e.id.isNotBlank() && e.id.length<=200 && destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,e.id,acao.imagem,0,null,null,acao.alvos,
+                        // Dois caminhos, um identificador.Automatico: a mensagem que
+                        // acionou o perfil (so' vale na conversa do evento, senao a
+                        // citacao apontaria para uma mensagem que nao existe no chat).
+                        // Informado: o ID digitado na tarefa, que libera a citação em
+                        // perfil de horario e em destinatarios escolhidos -- o WhatsApp
+                        // recusa se o ID nao for desta conversa, e o erro aparece no
+                        // diagnostico do envio.
+                        val idManual = acao.tarefaTexto!!.idCitar
+                        val id = if (idManual.isNotBlank()) idManual else e.id
+                        if (idManual.isBlank()) require(destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
+                        require(id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Mensagem para citação indisponível." }
+                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id,acao.imagem,0,null,null,acao.alvos,
                             acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
                             acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }

@@ -8,4 +8,9 @@ class AvisosRemovidosTest(unittest.TestCase):
   self.assertNotIn('Tradução em andamento: algumas telas ainda aparecem em português.',ajustes)
   self.assertNotIn('perfil-descricao',editor)
   self.assertIn('PERFIS_CONFLITANTES',motor)
-  self.assertIn('if(vigente.fluxo.repetirGatilho) MotorFluxo.avaliar(vigente.fluxo,e,null,null,permiteBoas(vigente))',motor)
+  # O reinicio do gatilho continua no motor; agora com um freio opcional (o tempo
+  # marcado na tela) medido desde a ultima movimentacao do atendimento.
+  self.assertIn('vigente.fluxo.repetirGatilho&&semFreio',motor)
+  self.assertIn('MotorFluxo.avaliar(vigente.fluxo,e,null,null,permiteBoas(vigente))',motor)
+  self.assertIn('now-session.atualizado>=vigente.intervaloRepeticaoMin*60_000L',motor)
+  self.assertIn('vigente.intervaloRepeticaoMin<=0',motor)
