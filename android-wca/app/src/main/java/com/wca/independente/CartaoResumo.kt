@@ -58,7 +58,11 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             cornerRadius = dp(18).toFloat(); setStroke(dp(1).coerceAtLeast(1), 0xff285464.toInt())
         })
         addView(TextView(context).apply {
-            text = IdiomaWca.t(context, "Recebidas hoje"); textSize = 11f; letterSpacing = .14f
+            // O bloco tem TRES numeros (perfis, envios e recebidas): o titulo tem
+            // de ser do conjunto, nao de um deles so'. "Recebidas hoje" como
+            // titulo fazia parecer que "0 perfis ativos" era um erro de conta
+            // (print de 09/12, 13:47).
+            text = IdiomaWca.t(context, "Resumo de hoje"); textSize = 11f; letterSpacing = .14f
             setTextColor(cor(0xff8ba7ae.toInt())); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
         })

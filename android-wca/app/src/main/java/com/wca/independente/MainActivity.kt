@@ -653,9 +653,20 @@ class MainActivity : Activity() {
                 // (print de 09/12, 12:46).
                 val doc = org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar(applicationContext))
                 val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
-                // Perfil antigo sem o campo "ativo" conta como ATIVO (padrao do
-                // editor); so' o `false` explicito fica de fora.
-                (0 until arr.length()).count { arr.optJSONObject(it)?.optBoolean("ativo", true) == true }
+                // ESTADO REAL do interruptor: so' conta o que esta' com ativo=true.
+                // Contar perfil sem o campo como ativo fazia o resumo dizer "1"
+                // com o botao visivelmente desligado (print de 09/12, 13:47).
+                // Leitura tolerante (aceita "true" como texto), sem inventar valor.
+                fun ativoDe(item: org.json.JSONObject?): Boolean {
+                    val v = item?.opt("ativo") ?: return false
+                    return when (v) {
+                        is Boolean -> v
+                        is String -> v.trim().equals("true", true)
+                        is Number -> v.toInt() != 0
+                        else -> false
+                    }
+                }
+                (0 until arr.length()).count { ativoDe(arr.optJSONObject(it)) }
             }.getOrDefault(0)
             val envios = runCatching {
                 org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoEnvios.listar(applicationContext)).length()

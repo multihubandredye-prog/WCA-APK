@@ -57,10 +57,25 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         self.assertIn('doc.optJSONArray("fluxos")', trecho)
         self.assertNotIn('JSONArray(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
 
+    def test_perfil_sem_campo_nao_conta_como_ativo(self):
+        # O resumo tem de refletir o INTERRUPTOR. Contar perfil sem o campo como
+        # ativo fazia aparecer "1" com o botao desligado (print de 09/12, 13:47).
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = trecho[:trecho.index('val envios = runCatching')]
+        self.assertIn('fun ativoDe(', trecho)
+        self.assertIn('?: return false', trecho)
+        self.assertIn('equals("true", true)', trecho)
+        self.assertNotIn('optBoolean("ativo", true)', trecho)
+
+    def test_titulo_do_resumo_e_do_conjunto(self):
+        # O bloco tem tres numeros; o titulo nao pode ser o nome de um deles.
+        self.assertIn('IdiomaWca.t(context, "Resumo de hoje")', RESUMO)
+        self.assertNotIn('IdiomaWca.t(context, "Recebidas hoje")', RESUMO)
+
     def test_contador_de_perfis_conta_so_ativos(self):
         trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
-        self.assertIn('optBoolean("ativo", true) == true', trecho)
+        self.assertIn('count { ativoDe(arr.optJSONObject(it)) }', trecho)
 
     def test_sem_dica_do_dia(self):
         for fonte in (MAIN, RESUMO, ATALHOS):
