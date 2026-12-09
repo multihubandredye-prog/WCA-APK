@@ -4,7 +4,10 @@ class TemaTest(unittest.TestCase):
  def test_padrao_persistencia_e_escolha(self):
   t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text(); c=(BASE/'java/com/wca/independente/ConfiguracoesApp.kt').read_text(); i=(BASE/'java/com/wca/independente/IdiomaWca.kt').read_text()
   self.assertIn('getString("tema", "padrao")',t); self.assertIn('paleta(c).bg',t)
-  self.assertIn('putString("tema", tema)',t); self.assertIn("TemaWca.paletas.chunked(2)",c); self.assertIn("TemaWca.definir(activity,tema.id)",c)
+  self.assertIn('putString("tema", tema)',t); self.assertIn("TemaWca.definir(activity, id)",c)
+  # Tema e idioma em campos de selecao: a lista abre so quando o usuario toca.
+  self.assertIn("campoSelecao(",c)
+  self.assertIn("seletor(activity, t(\"Tema\"), TemaWca.paletas.map",c)
   self.assertIn('activity.recreate()',c); self.assertIn('TemaWca.aplicarHtml(c, html)',i);self.assertIn('return pagina',i)
   for lang in ('pt','en','it','fr','ru'):
    d=json.loads((BASE/'assets/idiomas'/f'{lang}.json').read_text());self.assertTrue(all(d.get(x) for x in ('Tema','Padrão','Eclipse','Claro','Oceano','Floresta','Pôr do sol','Selecionado','Musgo')))

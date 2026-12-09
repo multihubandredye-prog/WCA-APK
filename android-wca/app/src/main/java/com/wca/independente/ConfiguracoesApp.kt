@@ -12,8 +12,6 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.graphics.drawable.StateListDrawable
@@ -60,6 +58,91 @@ object ConfiguracoesApp {
         runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.acento) }
         runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(p.secundario) }
         runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(p.secundario) }
+    }
+
+    /** Uma opção de um campo de seleção: identificador, nome e as cores do desenho. */
+    private data class Opcao(val id: String, val nome: String, val cores: List<Int> = emptyList())
+
+    /**
+     * Folha de opções de um campo de seleção, no desenho do aplicativo.
+     *
+     * Substitui a grade de 15 cartões de tema e a lista de seis radios de idioma:
+     * o mesmo conteúdo, agora sob demanda, em linhas curtas com a marca de
+     * selecionado. [colunas] = 2 para os temas (com as amostras de cor) e 1 para
+     * o idioma, que é só texto.
+     */
+    private fun seletor(activity: Activity, titulo: String, opcoes: List<Opcao>, atual: String, colunas: Int, aoEscolher: (String) -> Unit) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        val t: (String) -> String = { IdiomaWca.t(activity, it) }
+        val p = TemaWca.paleta(activity)
+        val d = activity.resources.displayMetrics.density
+        fun dp(n: Int) = (n * d).toInt()
+        fun shape(color: Int, stroke: Int) = GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat(); setColor(color)
+            setStroke(dp(1).coerceAtLeast(1), stroke)
+        }
+        val dialog = DialogoAnimado(activity); dialog.setCanceledOnTouchOutside(true)
+        val box = CartaoAnimado(activity)
+        box.addView(TextView(activity).apply {
+            text = titulo; textSize = 17f; setTypeface(null, Typeface.BOLD)
+            setTextColor(p.acento); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(12))
+        })
+        val lista = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        opcoes.chunked(colunas).forEach { grupo ->
+            val linha = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+            grupo.forEach { opcao ->
+                val marcado = opcao.id == atual
+                val item = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(11), dp(9), dp(11), dp(9))
+                    background = shape(p.interno, if (marcado) p.acento else p.borda)
+                    isClickable = true; isFocusable = true
+                    contentDescription = opcao.nome + (if (marcado) ", " + t("Selecionado") else "")
+                    setOnClickListener { dialog.dismiss(); aoEscolher(opcao.id) }
+                }
+                if (opcao.cores.isNotEmpty()) {
+                    val swatches = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+                    opcao.cores.forEach { cor ->
+                        swatches.addView(View(activity).apply { background = shape(cor, p.borda) },
+                            LinearLayout.LayoutParams(0, dp(16), 1f).apply { marginEnd = dp(3) })
+                    }
+                    item.addView(swatches, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) })
+                }
+                val nome = TextView(activity).apply {
+                    text = (if (marcado) "✓  " else "") + opcao.nome
+                    textSize = 13f; maxLines = 1
+                    setTypeface(null, if (marcado) Typeface.BOLD else Typeface.NORMAL)
+                    setTextColor(if (marcado) p.acento else p.texto)
+                }
+                item.addView(nome, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                linha.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    .apply { setMargins(0, 0, dp(6), dp(6)) })
+            }
+            if (grupo.size < colunas) linha.addView(View(activity), LinearLayout.LayoutParams(0, 1, 1f))
+            lista.addView(linha)
+        }
+        box.addView(lista)
+        box.addView(Button(activity).apply {
+            text = t("FECHAR"); textSize = 13f; setTextColor(p.texto)
+            background = shape(p.interno, p.borda)
+            setOnClickListener { dialog.dismiss() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(8) })
+        val scroll = object : ScrollView(activity) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val max = (activity.resources.displayMetrics.heightPixels * .62f).toInt()
+                super.onMeasure(widthMeasureSpec, View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST))
+            }
+        }.apply { isFillViewport = false; addView(box) }
+        dialog.setContentView(scroll)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setGravity(Gravity.CENTER)
+        dialog.setOnShowListener {
+            dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(460)), ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        dialog.show()
     }
 
     fun abrir(activity: Activity) {
@@ -151,55 +234,84 @@ object ConfiguracoesApp {
                 isChecked=marcado
                 setOnCheckedChangeListener { _,on -> aoMudar(on) }
             }
+        /**
+         * Linha de seleção: rótulo pequeno em cima, valor em negrito e o desenho
+         * do que está escolhido à direita (as cores do tema, por exemplo), com
+         * um "›" no fim. É o "select" desta tela, sem a caixa nativa do Android.
+         */
+        fun campoSelecao(rotulo:String, valor:String, previa:List<Int>?, aoTocar:()->Unit):LinearLayout {
+            val linha=LinearLayout(activity).apply {
+                orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
+                setPadding(dp(14),dp(10),dp(10),dp(10))
+                background=shape(p.interno,p.borda)
+                isClickable=true;isFocusable=true
+                contentDescription=t(rotulo)+": "+valor
+                setOnClickListener { aoTocar() }
+            }
+            val coluna=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
+            coluna.addView(TextView(activity).apply {
+                text=t(rotulo).uppercase();textSize=10.5f;letterSpacing=.1f
+                setTextColor(p.secundario);setPadding(0,0,0,dp(3))
+            })
+            coluna.addView(TextView(activity).apply {
+                text=valor;textSize=14.5f;setTypeface(null,Typeface.BOLD);setTextColor(p.texto)
+            })
+            linha.addView(coluna,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+            if (previa!=null && previa.isNotEmpty()) {
+                val amostras=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL }
+                previa.forEach { cor ->
+                    amostras.addView(View(activity).apply { background=shape(cor,p.borda) },
+                        LinearLayout.LayoutParams(dp(20),dp(14)).apply { marginEnd=dp(4) })
+                }
+                linha.addView(amostras)
+            }
+            linha.addView(TextView(activity).apply {
+                text="›";textSize=22f;gravity=Gravity.CENTER;setTextColor(p.acento)
+                setPadding(dp(10),0,dp(2),0);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            })
+            return linha
+        }
         val dialog=DialogoAnimado(activity);dialog.setCanceledOnTouchOutside(true)
         var visualAlterado=false
         dialog.setOnDismissListener { if (visualAlterado && !activity.isFinishing && !activity.isDestroyed) activity.recreate() }
         val box=CartaoAnimado(activity).apply { tag="wca_theme_manual" }
         box.addView(TextView(activity).apply { text=t("Configurações do aplicativo");textSize=19f;setTypeface(null,Typeface.BOLD);setTextColor(p.acento);gravity=Gravity.CENTER;setPadding(0,0,0,dp(14)) })
         fun heading(label:String)=TextView(activity).apply { text=t(label);textSize=14f;setTypeface(null,Typeface.BOLD);setTextColor(p.texto);setPadding(0,dp(10),0,dp(8)) }
-        box.addView(heading("Tema"))
-        val grid=LinearLayout(activity).apply { orientation=LinearLayout.VERTICAL }
-        TemaWca.paletas.chunked(2).forEach { pair ->
-            val row=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL }
-            pair.forEach { tema ->
-                val selecionado=TemaWca.selecionado(activity)==tema.id
-                val card=LinearLayout(activity).apply {
-                    orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(9),dp(10),dp(8));background=shape(p.interno,if(selecionado)p.acento else p.borda)
-                    isClickable=true;isFocusable=true;contentDescription=t(tema.nome)+(if(selecionado) ", "+t("Selecionado") else "")
-                    setOnClickListener { if(TemaWca.selecionado(activity)!=tema.id) { TemaWca.definir(activity,tema.id);visualAlterado=true;dialog.dismiss() } }
+        // ---- Tema e idioma em CAMPOS DE SELEÇÃO.
+        // Antes eram 15 cartões (14 temas + o padrão) numa grade de duas colunas
+        // e mais seis opções de idioma em radios: a tela de Configurações virava
+        // duas páginas de rolagem só para mostrar escolhas que já estão feitas.
+        // Agora cada uma ocupa UMA linha — "Tema: Noite de gala" com as cores
+        // atuais à vista — e a lista completa abre ao tocar.
+        box.addView(View(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
+        val temaAtual = TemaWca.paletas.firstOrNull { it.id == TemaWca.selecionado(activity) } ?: TemaWca.paletas.first()
+        box.addView(campoSelecao(
+            "Tema", t(temaAtual.nome),
+            listOf(temaAtual.bg, temaAtual.superficie, temaAtual.acento)
+        ) {
+            seletor(activity, t("Tema"), TemaWca.paletas.map { tema ->
+                Opcao(tema.id, t(tema.nome), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
+            }, TemaWca.selecionado(activity), 2) { id ->
+                if (TemaWca.selecionado(activity) != id) {
+                    TemaWca.definir(activity, id); visualAlterado = true; dialog.dismiss()
                 }
-                // Marca de seleção monocromática.
-                card.addView(TextView(activity).apply { text=(if(selecionado) "✓  " else "")+t(tema.nome);textSize=13f;maxLines=1;setTypeface(null,if(selecionado)Typeface.BOLD else Typeface.NORMAL);setTextColor(if(selecionado)p.acento else p.texto) })
-                val swatches=LinearLayout(activity).apply { orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(7),0,0) }
-                listOf(tema.bg,tema.superficie,tema.interno,tema.acento).forEach { cor ->
-                    swatches.addView(View(activity).apply { background=shape(cor,tema.borda) },LinearLayout.LayoutParams(0,dp(16),1f).apply { marginEnd=dp(3) })
-                }
-                card.addView(swatches);row.addView(card,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f).apply { setMargins(0,0,dp(6),dp(6)) })
             }
-            if(pair.size==1)row.addView(View(activity),LinearLayout.LayoutParams(0,1,1f));grid.addView(row)
-        }
-        box.addView(grid);box.addView(heading("Idioma"))
-        val languages=listOf("auto" to t("Idioma do aparelho"),"pt" to "Português","en" to "English","it" to "Italiano","fr" to "Français","ru" to "Русский")
-        val radio=RadioGroup(activity).apply { orientation=RadioGroup.VERTICAL }
-        // Todos os idiomas com a MESMA largura: antes "Русский" era o item mais
-        // curto e a linha dos circulos balançava de um para o outro.
-        languages.forEach { (id,label) ->
-            radio.addView(RadioButton(activity).apply {
-                text=label;textSize=13f
-                isChecked=id==IdiomaWca.selecionado(activity)
-                setTextColor(p.texto)
-                buttonDrawable=caixaRedonda();minWidth=larguraCaixa
-                setPadding(dp(2),dp(6),dp(6),dp(6))
-                buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)
-                layoutParams=RadioGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-                setOnClickListener {
-                    if(IdiomaWca.selecionado(activity)!=id) { IdiomaWca.definir(activity,id);visualAlterado=true;dialog.dismiss() }
+        })
+        val idiomas = listOf(
+            "auto" to t("Idioma do aparelho"), "pt" to "Português", "en" to "English",
+            "it" to "Italiano", "fr" to "Français", "ru" to "Русский"
+        )
+        val idiomaAtual = IdiomaWca.selecionado(activity)
+        box.addView(TextView(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
+        box.addView(campoSelecao(
+            "Idioma", idiomas.firstOrNull { it.first == idiomaAtual }?.second ?: t("Idioma do aparelho"), null
+        ) {
+            seletor(activity, t("Idioma"), idiomas.map { (id, nome) -> Opcao(id, nome) }, idiomaAtual, 1) { id ->
+                if (IdiomaWca.selecionado(activity) != id) {
+                    IdiomaWca.definir(activity, id); visualAlterado = true; dialog.dismiss()
                 }
-            })
-        }
-        box.addView(radio)
+            }
+        })
         box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })
         // ---- Flash de teste: mostra TODO evento recebido, mesmo sem perfil.

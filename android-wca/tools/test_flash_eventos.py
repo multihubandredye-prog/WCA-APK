@@ -545,10 +545,10 @@ class CaixasProporcionaisTest(unittest.TestCase):
         self.assertNotIn('if(!marcado) return', trecho)
 
     def test_botoes_reservam_o_mesmo_espaco(self):
-        # CheckBox e RadioButton usam o mesmo desenho e a mesma largura de 22dp,
-        # entao marcar/desmarcar nao muda a altura da linha.
-        self.assertEqual(self.config.count("buttonDrawable=caixaRedonda()"), 2)
-        self.assertEqual(self.config.count("buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)"), 2)
+        # A caixa de marcar continua no desenho de 22dp; o idioma deixou de ser
+        # uma lista de radios e virou campo de selecao (um desenho so').
+        self.assertEqual(self.config.count("buttonDrawable=caixaRedonda()"), 1)
+        self.assertEqual(self.config.count("buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)"), 1)
         self.assertIn('val larguraCaixa=dp(22)', self.config)
 
     def test_caixa_no_padrao_do_painel_da_api(self):

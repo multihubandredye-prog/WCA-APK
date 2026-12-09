@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ Configurações: tema e idioma viraram campos de seleção. A tela abre com "Tema: Noite de gala" e "Idioma: Português" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.
+
+[16/09/2026]
 ➪ Redesenhada a tela de instalação: as oito linhas de dados do aparelho viraram uma linha discreta (com o restante atrás de "Detalhes"), o anel do WhatsApp desceu para junto da assinatura com as três bolinhas agora orbitando no lugar de ficarem soltas e paradas, o nome e a assinatura do rodapé ficaram discretos, o menu perdeu a caixa verde, ficou um só verde por área e o cartão de status diz "Online" e "CONECTADO" sem repetir destaque.
 
 [16/09/2026]
