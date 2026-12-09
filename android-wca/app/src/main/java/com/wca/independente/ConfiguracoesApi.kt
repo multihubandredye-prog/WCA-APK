@@ -207,10 +207,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         }, "ConfigBridge")
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnShowListener {
-            val dm = activity.resources.displayMetrics
-            dialog.window?.setLayout((dm.widthPixels - (20 * dm.density).toInt()).coerceAtMost((600 * dm.density).toInt()), (dm.heightPixels * .88f).toInt())
-        }
+        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window, TamanhoPainel.ALTURA_MEDIA) }
         web.loadDataWithBaseURL("https://configuracao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
 }

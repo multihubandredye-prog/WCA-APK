@@ -219,7 +219,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         val html=activity.assets.open("caixa-postal.html").bufferedReader().use{it.readText()}
         dialog.setContentView(web);dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.setCanceledOnTouchOutside(true)
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnShowListener { val dm=activity.resources.displayMetrics;dialog.window?.setLayout((dm.widthPixels-(20*dm.density).toInt()).coerceAtMost((600*dm.density).toInt()),(dm.heightPixels*.9f).toInt()) }
+        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window) }
         web.loadDataWithBaseURL("https://caixapostal.wca.invalid/",MolduraDialogo.aplicar(html, activity),"text/html","UTF-8",null);dialog.show()
     }
 }
