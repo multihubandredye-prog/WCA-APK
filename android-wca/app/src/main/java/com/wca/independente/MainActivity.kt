@@ -343,6 +343,11 @@ class MainActivity : Activity() {
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
+        // As abas sao criadas pelo AnimacaoAbas e trocadas a cada toque: o
+        // pintor generico nao mexe nelas (quem aplica o tema e' `aplicarFundo`,
+        // dentro do AnimacaoAbas). Sem esta marca, ao voltar do segundo plano a
+        // fileira voltava ao petroleo do projeto por alguns segundos.
+        abasTexto.forEach { it.tag = MarcaTema.DESENHADO }
         // A barra do indicador entra no ViewOverlay da fileira: nao ocupa espaco no
         // layout (como filho do LinearLayout viraria mais uma coluna) e nao esconde
         // texto nenhum, porque fica nos 3 dp de baixo da peca.

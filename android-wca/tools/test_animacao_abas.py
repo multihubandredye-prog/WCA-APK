@@ -100,7 +100,10 @@ class AnimacaoAbasTest(unittest.TestCase):
 
     # ------------------------------------------------------------------- cores
     def test_cores_das_abas_sao_as_do_tema(self):
-        self.assertIn("fundoAba(i == ativo)", ANIMACAO)
+        # O fundo vem de `aplicarFundo`, que passa o desenho do projeto pelo
+        # TemaWca antes de mostrar (print de 08/12: a aba voltava ao petroleo).
+        self.assertIn("aplicarFundo(b, i == ativo)", ANIMACAO)
+        self.assertIn("TemaWca.pintarDesenho(context, doProjeto)", ANIMACAO)
         self.assertIn("corAtiva", ANIMACAO)
         for hexa in ("0xff0e2a33", "0xff0a1a22"):
             self.assertIn(hexa, PRINCIPAL)

@@ -63,6 +63,10 @@ class AbaAnimada @JvmOverloads constructor(
      *
      * O mesmo GradientDrawable fica guardado: mudar a cor dele a cada quadro nao
      * realoca nada e a peca nao pisca.
+     *
+     * O desenho chega do projeto (petroleo) porque o [AnimacaoAbas] guarda um
+     * desenho por estado; quem o aplica e' [aplicarFundo], que passa o tema
+     * ANTES -- senao a aba piscava com a cor antiga a cada troca de fundo.
      */
     fun usarFundo(novo: GradientDrawable, cor: Int) {
         fundo = novo
@@ -73,6 +77,19 @@ class AbaAnimada @JvmOverloads constructor(
 
     private fun pintarFundo() {
         fundo?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)
+    }
+
+    /**
+     * Aplica o desenho do PROJETO passando o tema escolhido ANTES de mostrar.
+     *
+     * Recebe o desenho ainda com as cores do projeto (petroleo/verde-limao) e
+     * faz a conversao aqui dentro. O `Background` do Button nao e' mais tocado
+     * por fora: sem passar por este metodo o desenho bruto voltava a aparecer
+     * (o relato do print: abas petroleo por 3-4 s depois de voltar ao app).
+     */
+    fun aplicarDesenho(doProjeto: GradientDrawable) {
+        val pintado = TemaWca.pintarDesenho(context, doProjeto)
+        usarFundo(pintado, pintado.color?.defaultColor ?: corRepouso)
     }
 
     init {
@@ -159,6 +176,38 @@ class AnimacaoAbas(
         visibility = View.INVISIBLE
     }
 
+    /**
+     * Fundo de cada estado, criado UMA vez e repintado com o tema ao aplicar.
+     *
+     * Antes, `definirAtiva`/`pintarSemAnimacao` chamavam `fundoAba(...)` a cada
+     * troca e jogavam o resultado direto no `background` do botao: a cor do
+     * projeto aparecia por um instante antes de o pintor generico corrigir --
+     * e quando o pintor ja' tinha marcado a tela, ela ficava de vez.
+     */
+    private var desenhoAtivo: GradientDrawable? = null
+    private var desenhoInativo: GradientDrawable? = null
+
+    private fun desenho(ativo: Boolean): GradientDrawable {
+        val guardado = if (ativo) desenhoAtivo else desenhoInativo
+        if (guardado != null) return guardado
+        // O desenho guardado precisa sair do projeto, nao do tema: `fundoAba`
+        // usa as cores fixas, e aplicarDesenho passa o tema em cima. Guardar o
+        // ja' pintado impediria uma segunda troca de tema.
+        val novo = fundoAba(ativo)
+        if (ativo) desenhoAtivo = novo else desenhoInativo = novo
+        return novo
+    }
+
+    /** Coloca o fundo certo no botao, sempre passando o tema. */
+    private fun aplicarFundo(b: AbaAnimada, ativo: Boolean) {
+        // O desenho do projeto (`fundoAba`) e' guardado uma vez e repintado a
+        // cada aplicacao: o botao recebe SEMPRE o desenho ja' com o tema.
+        b.aplicarDesenho(desenho(ativo))
+        // O pintor generico do TemaWca nao pode desfazer o que acabou de ser
+        // aplicado aqui: a peca carrega a marca na propria View.
+        b.tag = MarcaTema.DESENHADO
+    }
+
     private val density = activity.resources.displayMetrics.density
     private var ativo = 0
     private val corTexto = IntArray(botoes.size) { corInativa }
@@ -176,7 +225,7 @@ class AnimacaoAbas(
             corTexto[i] = if (i == ativo) corAtiva else corInativa
             b.setTextColor(corTexto[i])
             // O realce é o mesmo desenho de sempre: fundo da aba ativa.
-            b.background = fundoAba(i == ativo)
+            aplicarFundo(b, i == ativo)
         }
         // Sem animação a barra nem aparece: o fundo cheio do botão já marca a aba.
         realce.visibility = View.INVISIBLE
@@ -198,7 +247,7 @@ class AnimacaoAbas(
         // O fundo cheio continua no PRÓPRIO botão (visual de sempre) e troca na hora;
         // a barra é que caminha com a mola. Assim nada cobre o texto da aba.
         botoes.forEachIndexed { i, b ->
-            b.background = fundoAba(i == ativo)
+            aplicarFundo(b, i == ativo)
             b.setTextColor(if (i == ativo) corAtiva else corInativa)
             corTexto[i] = if (i == ativo) corAtiva else corInativa
         }

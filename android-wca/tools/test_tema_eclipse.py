@@ -70,3 +70,34 @@ class TemasFemininosTest(unittest.TestCase):
 
 if __name__ == "__main__":
  unittest.main()
+
+class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
+ """Bug do print de 08/12 21:14: abas com o petroleo do projeto por 3-4 s.
+
+ O pintor generico marcava desenho e texto como \"ja' pintado\" na primeira
+ passada. As abas e o cartao de status sao recriados em tempo de execucao, entao
+ voltavam com as cores do projeto e o pintor se recusava a corrigi-los ate' a
+ proxima troca de aba.
+ """
+
+ def test_pintor_nao_marca_o_que_ainda_vai_mudar(self):
+  t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text()
+  # Nada de guardar "ja' pintei esta View/texto" no pintor generico.
+  self.assertNotIn('val texts=WeakHashMap<TextView,Int>(); val draws', t)
+  # O que nasceu com o tema e' respeitado pela marca, e a View marcada nao e' tocada.
+  self.assertIn('MarcaTema.DESENHADO', t)
+  self.assertIn('v.tag!=MarcaTema.IGNORAR && v.tag!=MarcaTema.DESENHADO', t)
+  # Cor que ja' e' da paleta fica como esta' (senao o tema claro escurece).
+  self.assertIn('if (alvo==rgb(p.bg) || alvo==rgb(p.superficie)', t)
+
+ def test_abas_aplicam_o_tema_antes_de_mostrar(self):
+  a=(BASE/'java/com/wca/independente/AnimacaoAbas.kt').read_text()
+  self.assertIn('fun aplicarDesenho(doProjeto: GradientDrawable)', a)
+  self.assertIn('TemaWca.pintarDesenho(context, doProjeto)', a)
+  self.assertIn('aplicarFundo(b, i == ativo)', a)
+
+ def test_cartao_de_status_nasce_com_o_tema(self):
+  c=(BASE/'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text()
+  self.assertIn('TemaWca.pintarDesenho(context, GradientDrawable().apply {', c)
+  # O verde-limao de Online/CONECTADO passa pelo acento do tema.
+  self.assertIn('TemaWca.adaptar(context, if (online) 0xffb5fb2a.toInt()', c)

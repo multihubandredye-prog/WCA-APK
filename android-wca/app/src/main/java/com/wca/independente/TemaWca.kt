@@ -14,6 +14,20 @@ import android.content.res.ColorStateList
 import java.util.WeakHashMap
 import java.util.Locale
 
+/**
+ * Marca de um desenho que ja' foi pintado COM o tema.
+ *
+ * Quem recria um fundo em tempo de execucao (abas do topo, cartao de status)
+ * desenha a partir das cores originais do projeto e aplica o tema em cima. Com
+ * a marca, o pintor generico de [TemaWca.instalarEm] nao mexe duas vezes no que
+ * ja' esta' certo (no tema claro o cartao escureceria a cada passada).
+ */
+object MarcaTema {
+    const val DESENHADO = "wca.tema.desenho"
+    /** View cujo `background` nao e' decoracao (ex.: filtro de cor). */
+    const val IGNORAR = "wca.tema.ignorar"
+}
+
 /** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
 object TemaWca {
     data class Paleta(val id:String, val nome:String, val bg:Int, val superficie:Int, val interno:Int, val texto:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
@@ -46,6 +60,40 @@ object TemaWca {
         // Noite de gala: preto neutro com dourado de joia.
         Paleta("gala","Noite de gala",cor("#0b0a0d"),cor("#141319"),cor("#1c1b22"),cor("#f5f1e6"),cor("#a9a294"),cor("#35323d"),cor("#e6c069"),cor("#241b06"))
     )
+    /**
+     * Recria [original] com as cores do tema e devolve o desenho novo.
+     *
+     * O `GradientDrawable` guarda cor E borda: repintar so' o preenchimento
+     * deixava a borda antiga (verde-limao) aparecendo. Raio, formato e o
+     * preenchimento em gradiente sao preservados.
+     */
+    fun repintar(c: Context, original: GradientDrawable): GradientDrawable {
+        val cores = try { original.colors } catch (_: Throwable) { null }
+        val novo: GradientDrawable
+        if (cores != null && cores.size >= 2) {
+            novo = GradientDrawable(original.orientation ?: GradientDrawable.Orientation.TOP_BOTTOM, cores.map { adaptar(c, it) }.toIntArray())
+        } else {
+            novo = GradientDrawable()
+            novo.shape = original.shape
+            val cor = original.color?.defaultColor
+            novo.setColor(if (cor != null) adaptar(c, cor) else Color.TRANSPARENT)
+        }
+        novo.cornerRadii = original.cornerRadii?.copyOf()
+        novo.cornerRadius = original.cornerRadius
+        val espessura = original.strokeWidth
+        if (espessura > 0) novo.setStroke(espessura, adaptar(c, original.strokeColor))
+        novo.gradientType = original.gradientType
+        novo.setGradientCenter(original.gradientCenterX, original.gradientCenterY)
+        return novo
+    }
+
+    /** Desenho do projeto convertido para o tema e marcado como pronto. */
+    fun pintarDesenho(c: Context, original: GradientDrawable): GradientDrawable {
+        val novo = repintar(c, original)
+        novo.setTag(MarcaTema.DESENHADO)
+        return novo
+    }
+
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }
     fun definir(c: Context, tema: String) { require(paletas.any { it.id==tema }); prefs(c).edit().putString("tema", tema).apply() }
@@ -61,7 +109,14 @@ object TemaWca {
     /** Não remapeia vermelho/laranja de erros ou conteúdo de mensagens; mantém alfa. */
     fun adaptar(c: Context, original:Int, texto:Boolean=false):Int {
         if (selecionado(c)=="padrao" || Color.alpha(original)==0) return original
-        val p=paleta(c); val a=Color.alpha(original); val hsv=FloatArray(3);Color.colorToHSV(original,hsv)
+        val p=paleta(c)
+        // A cor JA' e' do tema: fica como esta'. O pintor roda a cada mudanca de
+        // layout e, sem esta guarda, os cartoes do tema claro (branco/creme)
+        // escureciam a cada passada.
+        val alvo=rgb(original)
+        if (alvo==rgb(p.bg) || alvo==rgb(p.superficie) || alvo==rgb(p.interno) || alvo==rgb(p.texto)
+            || alvo==rgb(p.secundario) || alvo==rgb(p.borda) || alvo==rgb(p.acento) || alvo==rgb(p.textoAcento)) return original
+        val a=Color.alpha(original); val hsv=FloatArray(3);Color.colorToHSV(original,hsv)
         val h=hsv[0];val sat=hsv[1];val v=hsv[2]
         // Avisos e operações destrutivas são semânticos, não apenas decoração.
         if (sat>.45f && (h<25f || h>340f) && v>.45f) return original
@@ -105,8 +160,19 @@ object TemaWca {
     }
     /** Atualiza somente cores visuais das views nativas; WebViews e imagens ficam isoladas. */
     fun instalarEm(root:View) {
-        val context=root.context;if(selecionado(context)=="padrao")return
-        val texts=WeakHashMap<TextView,Int>(); val draws=WeakHashMap<android.graphics.drawable.Drawable,Boolean>(); val checks=WeakHashMap<CompoundButton,Boolean>()
+        val context=root.context
+        // O pintor roda a cada passada de layout -- e' isso que conserta telas
+        // criadas depois. Duas travas para nao estragar o que ja' esta' certo:
+        // as memorias abaixo (nada e' ajustado duas vezes) e a marca
+        // [MarcaTema.DESENHADO] (quem desenhou com o tema nao e' tocado).
+        //
+        // BUG do print de 08/12 21:14: a versao anterior marcava TUDO na
+        // primeira passada, inclusive as abas -- que o AnimacaoAbas recria a
+        // cada troca. Ao voltar do segundo plano elas reapareciam com o
+        // petroleo/verde-limao do projeto por 3-4 s.
+        val texts=WeakHashMap<TextView,Int>()
+        val draws=WeakHashMap<android.graphics.drawable.Drawable,Boolean>()
+        val checks=WeakHashMap<CompoundButton,Boolean>()
         fun aplicar(v:View) {
             if(v is WebView)return
             if(v is TextView) {
@@ -117,20 +183,24 @@ object TemaWca {
                 checks[v]=true;val p=paleta(context)
                 v.buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario))
             }
-            val bg=v.background
-            if(bg!=null && draws[bg]!=true) {
-                draws[bg]=true
-                when(bg) {
-                    is ColorDrawable -> { val x=bg.color; bg.color=adaptar(context,x) }
-                    is GradientDrawable -> {
-                        if(Build.VERSION.SDK_INT>=29 && bg.colors!=null) bg.colors=bg.colors!!.map { adaptar(context,it) }.toIntArray()
-                        else bg.color?.defaultColor?.let { bg.setColor(adaptar(context,it)) }
+            if(v.tag!=MarcaTema.IGNORAR && v.tag!=MarcaTema.DESENHADO) {
+                val bg=v.background
+                if(bg!=null && draws[bg]!=true) {
+                    draws[bg]=true
+                    if(bg.getTag()!=MarcaTema.DESENHADO) when(bg) {
+                        is ColorDrawable -> { val x=bg.color; bg.color=adaptar(context,x) }
+                        is GradientDrawable -> {
+                            if(Build.VERSION.SDK_INT>=29 && bg.colors!=null) bg.colors=bg.colors!!.map { adaptar(context,it) }.toIntArray()
+                            else bg.color?.defaultColor?.let { bg.setColor(adaptar(context,it)) }
+                        }
                     }
                 }
             }
             if(v is ViewGroup) for(i in 0 until v.childCount) aplicar(v.getChildAt(i))
         }
-        root.viewTreeObserver.addOnGlobalLayoutListener { aplicar(root) }
-        aplicar(root)
+        if(selecionado(context)!="padrao") {
+            root.viewTreeObserver.addOnGlobalLayoutListener { if(selecionado(context)!="padrao") aplicar(root) }
+            aplicar(root)
+        }
     }
 }
