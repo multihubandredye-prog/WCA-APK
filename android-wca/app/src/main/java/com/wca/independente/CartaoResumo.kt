@@ -30,7 +30,6 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
     private val rotuloPerfis = TextView(context)
     private val rotuloEnvios = TextView(context)
     private val rotuloRecebidos = TextView(context)
-    private val rodape: TextView
 
     /** Uma coluna do resumo: número grande em cima, rótulo pequeno embaixo. */
     private fun coluna(numero: TextView, rotulo: TextView): LinearLayout {
@@ -78,11 +77,6 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         linha.addView(divisor())
         linha.addView(cRecebidos, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(linha)
-        rodape = TextView(context).apply {
-            textSize = 10.5f; setTextColor(cor(0xff78939f.toInt()))
-            setPadding(0, dp(10), 0, 0); gravity = Gravity.CENTER
-        }
-        addView(rodape)
     }
 
     private fun divisor() = View(context).apply {
@@ -101,8 +95,11 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
      * cresce e não diz nada sobre agora. A contagem do dia usa a data LOCAL
      * gravada em cada evento (`recebido_local`), não o timestamp UTC — no
      * Brasil a virada por UTC zerava e voltava a contar três horas antes.
+     *
+     * [perfisAtivos] vem do INTERRUPTOR de cada perfil (ver MainActivity). Perfil
+     * sem o campo `ativo` NAO conta: o número tem de bater com a lista.
      */
-    fun atualizar(app: String, api: String, perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int) {
+    fun atualizar(perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int) {
         fun s(n: Int, singular: String, plural: String) = IdiomaWca.t(context, if (n == 1) singular else plural)
         perfis.text = perfisAtivos.toString()
         envios.text = enviosSalvos.toString()
@@ -110,7 +107,7 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         rotuloPerfis.text = s(perfisAtivos, "perfil ativo", "perfis ativos")
         rotuloEnvios.text = s(enviosSalvos, "envio salvo", "envios salvos")
         rotuloRecebidos.text = s(recebidasHoje, "recebida hoje", "recebidas hoje")
-        rodape.text = IdiomaWca.t(context, "Aplicativo") + " " + app.ifBlank { "—" } +
-            "  ·  API " + api.ifBlank { IdiomaWca.t(context, "não instalada") }
+        // "Aplicativo X · API Y" saiu daqui: virou a linha de versao do titulo do
+        // cartao (print de 09/12: parecia que a linha pertencia aos lancadores).
     }
 }

@@ -33,7 +33,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         self.assertIn('panel.visibility = if (index == 0) View.VISIBLE else View.GONE', contexto)
 
     def test_numeros_vem_do_que_ja_existe_no_aparelho(self):
-        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
         self.assertIn('ArmazenamentoFluxos.listar(applicationContext)', trecho)
         self.assertIn('ArmazenamentoEnvios.listar(applicationContext)', trecho)
@@ -51,7 +51,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         # ArmazenamentoFluxos.listar() devolve {"versao":1,"fluxos":[...]}, NAO
         # um array. Lido como array a excecao virava 0 e o resumo mostrava
         # "0 perfis ativos" com perfil ligado (print de 09/12, 12:46).
-        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/*\n     * Fundo das abas')] if '/*\n     * Fundo das abas' in trecho else trecho
         self.assertIn('org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
         self.assertIn('doc.optJSONArray("fluxos")', trecho)
@@ -60,7 +60,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
     def test_perfil_sem_campo_nao_conta_como_ativo(self):
         # O resumo tem de refletir o INTERRUPTOR. Contar perfil sem o campo como
         # ativo fazia aparecer "1" com o botao desligado (print de 09/12, 13:47).
-        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('val envios = runCatching')]
         self.assertIn('fun ativoDe(', trecho)
         self.assertIn('?: return false', trecho)
@@ -73,7 +73,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         self.assertNotIn('IdiomaWca.t(context, "Recebidas hoje")', RESUMO)
 
     def test_contador_de_perfis_conta_so_ativos(self):
-        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
         self.assertIn('count { ativoDe(arr.optJSONObject(it)) }', trecho)
 
@@ -212,6 +212,35 @@ class MiniaturaNaAbaTest(unittest.TestCase):
         self.assertIn('image.onerror', self.html)
 
 
+class PosicaoNaTelaTest(unittest.TestCase):
+    def test_fileira_antes_do_resumo(self):
+        # 09/12 (13:47): as TELAS sao navegacao e vem primeiro; o resumo informa.
+        trecho = MAIN[MAIN.index('val abaixoDoCartao = LinearLayout(this)'):]
+        trecho = trecho[:trecho.index('conteudo.addView(abaixoDoCartao)')]
+        self.assertLess(trecho.index('addView(AtalhosRapidos(this)'),
+                        trecho.index('abaixoDoCartao.addView(resumoApp'))
+
+    def test_tela_centralizada(self):
+        # A coluna ficava no TOPO com todo o vazio embaixo (print de 09/12).
+        trecho = MAIN[MAIN.index('val root = LinearLayout(this).apply {'):]
+        trecho = trecho[:trecho.index('root.addView(infoAparelho')]
+        self.assertIn('gravity = android.view.Gravity.CENTER_VERTICAL', trecho)
+
+
+class VersoesNoTituloTest(unittest.TestCase):
+    def test_versoes_moram_no_titulo_do_cartao(self):
+        # "Aplicativo 1.1.41 · API 1.3.52" deixou de flutuar abaixo dos lancadores
+        # e virou a segunda linha do titulo (onde ja' havia um "v1.1.x" solto).
+        self.assertIn('text = rotuloDasVersoes()', MAIN)
+        self.assertIn('private fun rotuloDasVersoes()', MAIN)
+        self.assertIn('IdiomaWca.t(this, "Aplicativo")', MAIN)
+
+    def test_resumo_nao_repete_as_versoes(self):
+        self.assertNotIn('IdiomaWca.t(context, "Aplicativo")', RESUMO)
+        # so' em comentario, nunca montando texto na tela
+        self.assertNotIn('"  ·  API "', RESUMO)
+
+
 class RecebidasHojeTest(unittest.TestCase):
     """O resumo passou a contar o DIA, pela data local do aparelho."""
 
@@ -221,7 +250,7 @@ class RecebidasHojeTest(unittest.TestCase):
         self.assertIn('SimpleDateFormat("yyyy-MM-dd"', registro)
 
     def test_contagem_usa_a_data_local(self):
-        trecho = MAIN[MAIN.index('private fun atualizarResumoApp()'):]
+        trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
         self.assertIn('recebido_local', trecho)
         self.assertIn('TimeZone.getDefault()', trecho)
@@ -231,7 +260,8 @@ class RecebidasHojeTest(unittest.TestCase):
         # Limpar histórico e editar perfil não podem exigir sair e entrar no app.
         for alvo in ('dialogoReceiver = null; telaRecebimentos = null }; atualizarResumoApp()',
                      'dialogoEnvios = null; telaEnvios = null }; atualizarResumoApp()',
-                     'dialogoListaPerfis=null;overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L)'):
+                     'runCatching { atualizarResumoApp(agora = true) }',
+                     'overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L)'):
             self.assertIn(alvo, MAIN)
         self.assertIn('telaRecebimentos?.atualizarAgora(); atualizarResumoApp()', MAIN)
 

@@ -68,6 +68,8 @@ class MainActivity : Activity() {
     private lateinit var resumoApp: CartaoResumo
     /** Relógio de 5 s que recalcula o resumo (cancelado no onDestroy). */
     private var relogioResumo: Runnable? = null
+    /** Numero do ultimo pedido de leitura do resumo (ver atualizarResumoApp). */
+    private var resumoLeitura = 0
     private lateinit var avisos: Avisos
     /** Cartão do Flash visível agora (um por vez; a fila fica em FlashEventos). */
     private var flashAtual: com.wca.independente.flash.FlashEventos.Cartao? = null
@@ -199,6 +201,14 @@ class MainActivity : Activity() {
     /** Texto do app no idioma escolhido (mesma regra do resto da interface). */
     private fun t(texto: String): String = IdiomaWca.t(this, texto)
     /** Versao instalada (versionName do build), sem depender de texto fixo no codigo. */
+    /** "Aplicativo 1.1.41 · API 1.3.52" — a mesma linha que o resumo mostrava. */
+    private fun rotuloDasVersoes(): String {
+        val app = versaoDoApp().ifBlank { "—" }
+        val api = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
+        return IdiomaWca.t(this, "Aplicativo") + " " + app + "  ·  API " +
+            api.ifBlank { IdiomaWca.t(this, "não instalada") }
+    }
+
     private fun versaoDoApp(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
@@ -212,7 +222,10 @@ class MainActivity : Activity() {
         restaurarRecebimentos = savedInstanceState?.getBoolean("recebimentos_abertos") == true
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = android.view.Gravity.TOP
+            // 1.1.41: a coluna fica CENTRADA na tela. Com gravity TOP sobrava
+            // todo o vazio embaixo do bloco (print de 09/12, 13:47). O peso
+            // interno e' o do "conteudo"; a linha do aparelho sobe junto.
+            gravity = android.view.Gravity.CENTER_VERTICAL
             val d = resources.displayMetrics.density
             setPadding((20*d).toInt(), (20*d).toInt(), (20*d).toInt(), (32*d).toInt())
             setBackgroundColor(0xff030508.toInt())
@@ -286,8 +299,14 @@ class MainActivity : Activity() {
             setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
         }
         val versaoCabecalho = TextView(this).apply {
-            text = "v${versaoDoApp()}"; textSize = 11f; letterSpacing = .18f; gravity = android.view.Gravity.CENTER
+            // As DUAS versoes na linha do titulo: "Aplicativo 1.1.41 · API 1.3.52".
+            // Antes ela vivia num rodape dentro do resumo, longe do nome do cartao,
+            // e o titulo mostrava so' "v1.1.41" -- a mesma informacao em dois lugares.
+            text = rotuloDasVersoes(); textSize = 11f; letterSpacing = .18f; gravity = android.view.Gravity.CENTER
             setTextColor(0xff7fb0a8.toInt()); maxLines = 1
+            setAutoSizeTextTypeUniformWithConfiguration(
+                (8 * escala).toInt(), (11 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
+            setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
         }
         val titulos = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
@@ -387,8 +406,9 @@ class MainActivity : Activity() {
         // instalação: no print de 09/12 (11:53) eles apareciam embaixo da aba
         // CONEXÕES, repetindo o que a própria aba já mostrava.
         val abaixoDoCartao = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        resumoApp = CartaoResumo(this)
-        abaixoDoCartao.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        // Ordem pedida em 09/12 (13:47): primeiro as TELAS (sao navegacao), depois o
+        // resumo (e' informacao). Antes o resumo vinha em cima e a fileira de
+        // lancadores parecia um apendice do bloco de numeros.
         abaixoDoCartao.addView(AtalhosRapidos(this) { id ->
             // selecionarAba (e nao showTab direto): showTab e' uma funcao local
             // declarada mais abaixo, depois da fileira de abas. Este lambda roda
@@ -404,8 +424,14 @@ class MainActivity : Activity() {
             }
             // Sem atualizar aqui: o resumo tem o proprio relogio (5 s). Atualizar
             // no toque fazia o numero velho piscar antes do novo.
-            runCatching { atualizarResumoApp() }
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
+            // Atualiza JA' no toque: sem isso o numero so' mudava no relogio de 5 s
+            // e parecia travado (observacao de 09/12: "ta' funcionando, mas lento").
+            runCatching { atualizarResumoApp(agora = true) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        // Resumo com uma cerquilha discreta: e' um bloco diferente dos lancadores.
+        // O titulo "Resumo de hoje" sepera os dois grupos sem moldura extra.
+        resumoApp = CartaoResumo(this)
+        abaixoDoCartao.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         conteudo.addView(abaixoDoCartao)
         fun showTab(index: Int) {
             require(index in 0..1)
@@ -433,7 +459,7 @@ class MainActivity : Activity() {
         }
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
         abas.definirAtiva(0)
-        atualizarResumoApp()
+        atualizarResumoApp(agora = true)
         // O resumo se atualiza sozinho a cada 5 s, junto com o relogio da tela.
         // Antes ele so' lia ao abrir o app e ao fechar as janelas: ativar um
         // perfil e voltar deixava o numero velho na tela (relato de 09/12).
@@ -643,8 +669,13 @@ class MainActivity : Activity() {
      * o resultado pronto. Falha em qualquer um dos três vira 0 — o resumo é
      * informativo e nunca deve derrubar a tela.
      */
-    private fun atualizarResumoApp() {
+    private fun atualizarResumoApp(agora: Boolean = false) {
         if (!::resumoApp.isInitialized) return
+        // Cada pedido leva um numero. Se o tique de 5 s e um toque do usuario
+        // leem ao mesmo tempo, a leitura que termina por ULTIMO e' a que vale;
+        // sem isso o numero antigo podia cair por cima do novo (a "lentidao"
+        // que sobrava era um valor velho reaplicado).
+        val pedido = ++resumoLeitura
         worker.execute {
             val perfis = runCatching {
                 // listar() devolve um OBJETO {"versao":1,"fluxos":[...]} -- nao um
@@ -689,9 +720,7 @@ class MainActivity : Activity() {
                     }
                 }
             }.getOrDefault(0)
-            val api = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
-            val app = versaoDoApp()
-            ui { if (::resumoApp.isInitialized) resumoApp.atualizar(app, api, perfis, envios, recebidos) }
+            ui { if (::resumoApp.isInitialized && pedido == resumoLeitura) resumoApp.atualizar(perfis, envios, recebidos) }
         }
     }
 
@@ -1886,7 +1915,12 @@ class MainActivity : Activity() {
         telaTarefas=tela
         fechar.setOnClickListener { dialog.dismiss() }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null;overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L) }
+        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null
+            // Na hora (o interruptor ja' foi gravado) e de novo depois de 700 ms:
+            // a segunda leitura pega o que o editor terminar de gravar. Antes so'
+            // existia a de 700 ms -- era o atraso que dava a impressao de travado.
+            runCatching { atualizarResumoApp(agora = true) }
+            overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L) }
         janelaModal(dialog)
         dialogoListaPerfis=dialog;dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),-1);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
