@@ -184,7 +184,7 @@ class MainActivity : Activity() {
                 // Estado final da fileira: se alguma troca de aba deixou o fundo ou
                 // a cor do texto do projeto, aqui ela volta ao tema -- sem depender
                 // de um toque ou de uma passada de layout.
-                if (telaVisivel && ::animacaoAbas.isInitialized) runCatching { animacaoAbas?.sincronizar(abaPrincipal) }
+                if (telaVisivel) runCatching { animacaoAbas?.sincronizar(abaPrincipal) }
                 timer.postDelayed(this, if (!telaVisivel || apiOnlineReported) 5000L else 1000L)
             }
         }

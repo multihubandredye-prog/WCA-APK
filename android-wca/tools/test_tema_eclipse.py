@@ -129,6 +129,8 @@ class CoresDasAbasSeguemOTema(unittest.TestCase):
   # tambem passa por corDoTema antes de ser guardado).
   self.assertNotIn('b.setTextColor(if (i == ativo) corAtiva else corInativa)', a)
   self.assertNotIn('corTexto[i] = if (i == ativo) corAtiva else corInativa', a)
+  # `::propriedade` so' existe para lateinit; animacaoAbas e' nullable.
+  self.assertNotIn('::animacaoAbas', (BASE/'java/com/wca/independente/MainActivity.kt').read_text())
 
  def test_verde_limao_vira_o_acento_do_tema(self):
   # O verde-limao do projeto (#b5fb2a) e' o que aparecia na aba ativa. Em todos
