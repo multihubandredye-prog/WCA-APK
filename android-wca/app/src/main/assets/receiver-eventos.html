@@ -25,6 +25,17 @@ function nome(k){let key=String(k), n=key.toLowerCase();if(rotulos[n])return rot
 function tr(k){return typeof window.wcaTexto==='function'?window.wcaTexto(k):k}function tipo(k){return tipos[String(k||'').toLowerCase()]||nome(k||'Evento')}
 function texto(v){if(v===null||v===undefined)return '';if(v===true||v==='true')return tr('Sim');if(v===false||v==='false')return tr('Não');return String(v)}
 let ultimo='',abertos=new Set();function erro(s){const el=document.getElementById('status');el.textContent=s;el.className='count error'}
+// 09/12 (15:58): "quando eu rolo e chega no final das 50 deveria carregar o
+// restante, ir carregando de 50 em 50". O rolar passa a pedir o proximo lote
+// sozinho; o botao continua ahi como rota quando a pagina nao tem rolagem.
+let lote={linhas:0,total:0,pedindo:false},maisEl=null;
+function pedirMais(){if(lote.pedindo||lote.linhas>=lote.total)return;lote.pedindo=true;
+if(maisEl){maisEl.textContent=tr('Carregando…');maisEl.disabled=true}
+if(window.ReceiverBridge&&window.ReceiverBridge.carregarMais)window.ReceiverBridge.carregarMais();
+else{if(maisEl){maisEl.textContent=tr('Carregar mais');maisEl.disabled=false}erro('Navegação indisponível.')}}
+function vigiarRolagem(scroll){if(scroll.wcaRolagem)return;scroll.wcaRolagem=true;scroll.addEventListener('scroll',()=>{
+// 40% da altura visivel antes do fim: o lote chega antes de o dedo parar.
+if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-scroll.clientHeight*0.4)pedirMais()})}
 function resultadoCopia(id,ok){document.querySelectorAll('.copy-json').forEach(b=>{if(b.dataset.originalId===id)b.nextElementSibling.textContent=tr(ok?'JSON original copiado.':'Não foi possível copiar o JSON original.')})}
 function mostrar(json){if(json===ultimo)return;let dados;try{dados=JSON.parse(json)}catch(e){erro('Não foi possível ler o histórico.');return}ultimo=json;const rows=Array.isArray(dados.eventos)?dados.eventos:[],total=Number(dados.total)||rows.length;const scroll=document.querySelector('.scroll'),pos=scroll.scrollTop,list=document.getElementById('list');list.replaceChildren();const status=document.getElementById('status');status.className='count';// 0/12 15:26: com quase 1.000 eventos, dizer so' o total escondia que a lista
 // esta' sendo entregue de 50 em 50. O contador passa a mostrar "50 / 987".
@@ -66,5 +77,9 @@ if(tem('RevokedMessageID')||String(v.event||'').includes('revoked'))variaveis([[
 // exibir os próprios campos fornecidos, sem gerar variáveis padrão do Tasker.
 const known=midias.some(([k])=>tem(k))||tem('Body','Message','LinkTitle','Poll','PollQuestion','PollVotes','Location','LiveLocation','Contact','ContactsArray','ButtonsSent','ListSent','InteractiveReply','CarouselReply','ListReply','ButtonsReply','PaginationSent','ReceiptType','State','Call','CallID','RevokedMessageID');
 if(!known)Object.entries(p).forEach(([k,val])=>{if(!/^(ChatID|From|FromName|FromLid|ChatLid|IsFromMe|IsGroup|GroupName|ID|Type|Timestamp)$/i.test(k)&&!/thumbnail|base64|key|hash/i.test(k))add(nome(k),val)});
-const copy=document.createElement('button');copy.type='button';copy.className='copy-json';copy.textContent=tr('COPIAR JSON ORIGINAL');const copyResult=document.createElement('p');copyResult.className='copy-result';copyResult.setAttribute('role','status');const originalId=r.original_id;if(originalId&&/^[0-9a-f]{32}\.json$/.test(originalId)){copy.dataset.originalId=originalId;copy.onclick=()=>{if(window.ReceiverBridge)window.ReceiverBridge.copiarOriginal(originalId);else copyResult.textContent=tr('Cópia indisponível.')}}else{copy.disabled=true;copyResult.textContent=tr('JSON original indisponível para este evento antigo.')}const info=document.createElement('p');info.className='copy-info';info.textContent=tr('O JSON pode conter dados pessoais e informações sensíveis. Revise antes de compartilhar.');fields.append(copy,copyResult,info);details.append(label,fields);card.append(top,row,details);list.appendChild(card)});if(rows.length<total){const mais=document.createElement('button');mais.type='button';mais.className='mais';mais.textContent=tr('Carregar mais');mais.onclick=()=>{mais.disabled=true;if(window.ReceiverBridge)window.ReceiverBridge.carregarMais();else{mais.disabled=false;erro('Navegação indisponível.')}};list.appendChild(mais)}scroll.scrollTop=pos}
+const copy=document.createElement('button');copy.type='button';copy.className='copy-json';copy.textContent=tr('COPIAR JSON ORIGINAL');const copyResult=document.createElement('p');copyResult.className='copy-result';copyResult.setAttribute('role','status');const originalId=r.original_id;if(originalId&&/^[0-9a-f]{32}\.json$/.test(originalId)){copy.dataset.originalId=originalId;copy.onclick=()=>{if(window.ReceiverBridge)window.ReceiverBridge.copiarOriginal(originalId);else copyResult.textContent=tr('Cópia indisponível.')}}else{copy.disabled=true;copyResult.textContent=tr('JSON original indisponível para este evento antigo.')}const info=document.createElement('p');info.className='copy-info';info.textContent=tr('O JSON pode conter dados pessoais e informações sensíveis. Revise antes de compartilhar.');fields.append(copy,copyResult,info);details.append(label,fields);card.append(top,row,details);list.appendChild(card)});lote.linhas=rows.length;lote.total=total;lote.pedindo=false;maisEl=null;
+if(rows.length<total){const mais=document.createElement('button');mais.type='button';mais.className='mais';mais.textContent=tr('Carregar mais');mais.onclick=()=>pedirMais();list.appendChild(mais);maisEl=mais}
+vigiarRolagem(scroll);scroll.scrollTop=pos;
+// Pagina sem rolagem (poucos eventos, tela alta): o rolar nunca aconteceria.
+if(scroll.scrollHeight<=scroll.clientHeight)pedirMais()}
 </script></body></html>

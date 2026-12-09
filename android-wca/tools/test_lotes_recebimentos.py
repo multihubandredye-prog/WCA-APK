@@ -13,6 +13,10 @@ Aqui o que se verifica e' de verdade, nao de fonte lida:
      recebe 50 de 987, mostra "50 / 987", desenha 50 cartoes + 1 botao "Carregar
      mais"; o toque chama ReceiverBridge.carregarMais(); entao 100 de 987; e o
      payload repetido nao redesenha nada.
+  3. Rolar ate perto do fim (09/12, 15:58: "quando eu rolo e chega no final das
+     50 deveria carregar o restante") pede o lote sozinho, uma vez por pedido em
+     andamento, e mostra "Carregando…" no rodape; e uma pagina sem rolagem pede
+     o proximo lote assim que e' desenhada.
 
 Se o node nao existir no ambiente, o item 2 e' pulado (o item 1 continua).
 """
@@ -51,7 +55,12 @@ function novo(tag) {
   return node;
 }
 const ids = { list: novo('div'), status: novo('span') };
-const scroll = { scrollTop: 0 };
+const scroll = {
+  scrollTop: 0, scrollHeight: 2000, clientHeight: 1400, oyentes: {},
+  addEventListener(t, f) { this.oyentes[t] = f; },
+  // Rolar ate o fim: e' o que dispara o proximo lote sem toque (09/12 15:58).
+  rolar() { this.scrollTop = this.scrollHeight - this.clientHeight; if (this.oyentes.scroll) this.oyentes.scroll(); },
+};
 global.window = { ReceiverBridge: { carregarMais() { pedidos++; }, miniatura() { return ''; } } };
 global.document = {
   body: novo('body'),
@@ -96,10 +105,39 @@ diz(ids.status.textContent === '100 / 987', 'contador: ' + JSON.stringify(ids.st
 diz(cartoes() === 100, 'deveriam ser 100 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'ainda deveria haver 1 botao');
 
+// 4.5) rolar ate perto do fim pede o proximo lote sozinho, e nao pede duas vezes
+pedidos = 0;
+mostrar(todos.slice(987 - 150, 987), 987, 150);
+diz(ids.status.textContent === '150 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(mais()[0].textContent === 'Carregar mais', 'rotulo logo apos o lote: ' + mais()[0].textContent);
+scroll.rolar();
+diz(pedidos === 1, 'rolar ate o fim deveria pedir 1 lote, pediu ' + pedidos);
+diz(mais()[0].textContent === 'Carregando…', 'pedindo deveria mostrar "Carregando…", veio ' + JSON.stringify(mais()[0].textContent));
+scroll.rolar();
+diz(pedidos === 1, 'com um pedido em andamento nao pode pedir de novo: ' + pedidos);
+// o lote chega: o rodape volta ao rotulo normal e um novo rolar pode pedir
+mostrar(todos.slice(987 - 200, 987), 987, 200);
+diz(ids.status.textContent === '200 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(mais()[0].textContent === 'Carregar mais', 'rotulo depois que o lote chega: ' + mais()[0].textContent);
+scroll.rolar();
+diz(pedidos === 2, 'o proximo rolar deveria pedir mais um, totais ' + pedidos);
+
+// 4.6) pagina sem rolagem (tela alta / poucos eventos): pede sozinho tambem
+pedidos = 0;
+scroll.scrollHeight = 900;   // menor que clientHeight (1400) => nao ha o que rolar
+mostrar(todos.slice(987 - 250, 987), 987, 250);
+diz(pedidos === 1, 'sem rolagem a pagina deve pedir o proximo lote: ' + pedidos);
+scroll.scrollHeight = 2000;
+
 // 5) tudo carregado: sem botao, contador so com o total
 mostrar(todos, 987, 987);
 diz(mais().length === 0, 'com tudo carregado nao pode haver botao');
 diz(ids.status.textContent === '987', 'contador final: ' + JSON.stringify(ids.status.textContent));
+
+// 5.5) com tudo carregado, rolar nao pede nada
+pedidos = 0;
+scroll.rolar();
+diz(pedidos === 0, 'com tudo carregado nao pode haver pedido: ' + pedidos);
 
 // 6) historico vazio
 mostrar([], 0, 50);
@@ -167,6 +205,12 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
         self.assertIn('.put("eventos",fatia).put("total",total).put("limite",limite)', TELA)
         self.assertIn('fun carregarMais()', TELA)
 
+    def test_a_rolagem_pede_o_proximo_lote(self):
+        self.assertIn('addEventListener(\'scroll\'', HTML)
+        self.assertIn('scrollHeight-scroll.clientHeight*0.4', HTML)
+        self.assertIn('scroll.scrollHeight<=scroll.clientHeight', HTML)
+        self.assertIn('function pedirMais()', HTML)
+
     def test_a_pagina_usa_o_payload_novo(self):
         self.assertIn('dados.eventos', HTML)
         self.assertIn("rows.length<total?rows.length+' / '+total:String(total)", HTML)
@@ -193,7 +237,8 @@ class TraducionaDoLoteTest(unittest.TestCase):
         import json
         for idi in ('pt', 'en', 'fr', 'it', 'ru'):
             d = json.loads((ROOT / f'app/src/main/assets/idiomas/{idi}.json').read_text(encoding='utf-8'))
-            self.assertIn('Carregar mais', d, f'{idi}.json sem a chave')
+            for frase in ('Carregar mais', 'Carregando…'):
+                self.assertIn(frase, d, f'{idi}.json sem a chave {frase}')
 
 
 class FolhaQuaseTelaInteiraTest(unittest.TestCase):
