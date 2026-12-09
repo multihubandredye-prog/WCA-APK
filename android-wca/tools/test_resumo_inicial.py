@@ -60,15 +60,19 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
 
 
 class AtalhosTest(unittest.TestCase):
-    def test_cinco_atalhos_com_destino_de_verdade(self):
-        for id_ in ('"novo"', '"tarefas"', '"conexoes"', '"envios"', '"recebimentos"'):
+    def test_tres_atalhos_sem_repetir_aba(self):
+        # Pedido de 09/12: "Perfis" e "Envios" repetem a fileira de abas e
+        # ficaram dois botoes dizendo a mesma coisa. Só ficam os três que não
+        # têm aba: Novo envio (abre ENVIOS pelo fluxo de envio), Conexões e
+        # Recebimentos.
+        for id_ in ('"novo"', '"conexoes"', '"recebimentos"'):
             self.assertIn(id_, ATALHOS)
+        self.assertNotIn('"tarefas"', ATALHOS)
+        self.assertNotIn('"envios"', ATALHOS)
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
-        trecho = trecho[:trecho.index('}.let')] if '}.let' in trecho else trecho[:1400]
+        trecho = trecho[:900]
         self.assertIn('"novo" -> selecionarAba?.invoke(3)', trecho)
-        self.assertIn('"tarefas" -> selecionarAba?.invoke(2)', trecho)
         self.assertIn('"conexoes" -> selecionarAba?.invoke(1)', trecho)
-        self.assertIn('"envios" -> selecionarAba?.invoke(3)', trecho)
         self.assertIn('"recebimentos" -> selecionarAba?.invoke(4)', trecho)
 
     def test_atualizar_saiu(self):
@@ -79,12 +83,14 @@ class AtalhosTest(unittest.TestCase):
         self.assertFalse((ROOT / 'app/src/main/res/drawable/ic_atalho_atualizar.xml').exists())
 
     def test_icone_vetorial_em_cada_atalho(self):
-        for nome in ('ic_atalho_novo', 'ic_atalho_perfis', 'ic_atalho_conexoes',
-                     'ic_atalho_envios', 'ic_atalho_recebimentos'):
+        for nome in ('ic_atalho_novo', 'ic_atalho_conexoes', 'ic_atalho_recebimentos'):
             self.assertIn(nome, ATALHOS)
             arquivo = ROOT / 'app/src/main/res/drawable' / (nome + '.xml')
             self.assertTrue(arquivo.exists(), nome)
             self.assertIn('<vector', arquivo.read_text(encoding='utf-8'))
+        # Os ícones das peças que saíram também saem do APK.
+        for nome in ('ic_atalho_perfis', 'ic_atalho_envios', 'ic_atalho_atualizar'):
+            self.assertFalse((ROOT / 'app/src/main/res/drawable' / (nome + '.xml')).exists(), nome)
 
     def test_resumo_depois_de_usar_um_atalho(self):
         self.assertIn('atualizarResumoApp()', MAIN)
@@ -106,15 +112,78 @@ class HistoricoGrandeTest(unittest.TestCase):
         # O arquivo cresce: o limite de bytes e' a proteção que sobrou.
         self.assertIn('MAX_BYTES', self.historico)
 
-    def test_aba_nao_manda_base64(self):
-        # 5.000 fotos em base64 = centenas de MB de texto na ponte do WebView.
+    def test_aba_nao_manda_base64_de_tudo(self):
+        # 5.000 fotos em base64 = centenas de MB na ponte do WebView. O caminho
+        # normal e' file://; o base64 so' existe no onerror da imagem.
         tela = (ROOT / 'app/src/main/java/com/wca/independente/receiver/TelaReceiver.kt').read_text(encoding='utf-8')
         self.assertIn('preview_arquivo', tela)
-        self.assertNotIn('MiniaturasReceiver.ler(', tela)
         self.assertIn('allowFileAccess=true', tela)
+        # Nao ha mais o loop que preenchia preview_data para cada evento.
+        self.assertNotIn('preview_data', tela)
+        self.assertEqual(tela.count('MiniaturasReceiver.ler('), 1)
         html = (ROOT / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
         self.assertIn('preview_arquivo', html)
         self.assertNotIn('preview_data', html)
+
+
+class FolhaAbaixoDasAbasTest(unittest.TestCase):
+    """A janela da aba nao pode tapar a propria aba (pedido de 09/12)."""
+
+    def test_janela_da_aba_comeca_no_fim_da_fileira(self):
+        self.assertIn('private fun folhaAbaixoDasAbas(', MAIN)
+        i = MAIN.index('private fun folhaAbaixoDasAbas(')
+        trecho = MAIN[i:i+1800]
+        self.assertIn('abaFileira?.bottom', trecho)
+        self.assertIn('p.y = topo', trecho)
+        self.assertIn('FLAG_DIM_BEHIND', trecho)
+
+    def test_as_tres_abas_de_janela_viram_folha(self):
+        trecho = MAIN[MAIN.index('fun showTab(index: Int)'):]
+        trecho = trecho[:trecho.index('val paineis =')]
+        for alvo in ('abrirRecebimentos(); folhaDaAba(dialogoReceiver)',
+                     'abrirEnvios(); folhaDaAba(dialogoEnvios)',
+                     'abrirListaPerfis(); folhaDaAba(dialogoListaPerfis)'):
+            self.assertIn(alvo, trecho)
+
+    def test_trocar_de_aba_fecha_a_folha(self):
+        self.assertIn('dialogoReceiver?.isShowing == true) dialogoReceiver?.dismiss()', MAIN)
+        self.assertIn('dialogoEnvios?.isShowing == true) dialogoEnvios?.dismiss()', MAIN)
+        self.assertIn('dialogoListaPerfis?.isShowing == true) dialogoListaPerfis?.dismiss()', MAIN)
+
+
+class ResumoEmTempoRealTest(unittest.TestCase):
+    """O resumo tem de acompanhar a tela sem sair e entrar no app."""
+
+    def test_relogio_de_cinco_segundos(self):
+        self.assertIn('private var relogioResumo: Runnable?', MAIN)
+        trecho = MAIN[MAIN.index('relogioResumo = object : Runnable'):]
+        trecho = trecho[:trecho.index('}.also')]
+        self.assertIn('atualizarResumoApp()', trecho)
+        self.assertIn('timer.postDelayed(this, 5000L)', trecho)
+
+    def test_relogio_cancelado_ao_fechar(self):
+        # O mesmo Handler roda o poll da API: sem remover, o Runnable ficaria
+        # vivo depois da tela morrer.
+        self.assertIn('relogioResumo?.let { timer.removeCallbacks(it) }', MAIN)
+
+
+class MiniaturaNaAbaTest(unittest.TestCase):
+    """Print de 09/12 12:09: as miniaturas sumiram da aba RECEBIMENTOS."""
+
+    def setUp(self):
+        self.tela = (ROOT / 'app/src/main/java/com/wca/independente/receiver/TelaReceiver.kt').read_text(encoding='utf-8')
+        self.html = (ROOT / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
+
+    def test_base_de_arquivo_para_o_webview_aceitar_file(self):
+        # Com origem https o WebView recusa imagem file://.
+        self.assertIn('loadDataWithBaseURL("file:///android_asset/"', self.tela)
+        self.assertNotIn('"https://receiver.wca.invalid/"', self.tela)
+
+    def test_plano_b_em_base64_so_para_o_que_falhar(self):
+        self.assertIn('fun miniatura(id: String): String', self.tela)
+        self.assertIn('MiniaturasReceiver.ler(', self.tela)
+        self.assertIn('ReceiverBridge.miniatura(', self.html)
+        self.assertIn('image.onerror', self.html)
 
 
 class RecebidasHojeTest(unittest.TestCase):
@@ -136,7 +205,7 @@ class RecebidasHojeTest(unittest.TestCase):
         # Limpar histórico e editar perfil não podem exigir sair e entrar no app.
         for alvo in ('dialogoReceiver = null; telaRecebimentos = null }; atualizarResumoApp()',
                      'dialogoEnvios = null; telaEnvios = null }; atualizarResumoApp()',
-                     'dialogoListaPerfis=null;atualizarResumoApp()'):
+                     'dialogoListaPerfis=null;overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L)'):
             self.assertIn(alvo, MAIN)
         self.assertIn('telaRecebimentos?.atualizarAgora(); atualizarResumoApp()', MAIN)
 

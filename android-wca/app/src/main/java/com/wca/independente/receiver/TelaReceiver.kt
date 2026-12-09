@@ -60,6 +60,16 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
             false
         }
         web.addJavascriptInterface(object {
+            /**
+             * Miniatura em base64, pedida pela propria pagina quando a imagem
+             * file:// nao carrega (o WebView bloqueia arquivo local quando a
+             * origem da pagina e' outra). So' as que falham passam por aqui:
+             * mandar as 5.000 de uma vez era o problema que o file:// veio
+             * resolver.
+             */
+            @JavascriptInterface fun miniatura(id: String): String =
+                runCatching { MiniaturasReceiver.ler(activity.applicationContext, id) }.getOrNull().orEmpty()
+
             @JavascriptInterface fun copiarOriginal(id: String) {
                 if (destroyed || !active || !id.matches(Regex("[0-9a-f]{32}\\.json"))) return
                 worker.execute {
@@ -94,7 +104,11 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
         // borda dos cartoes junto com o resto do app (antes ela nunca recebia isso).
         val pagina = html.replace("<script>",
             "<script>window.wcaAnimacoes=${com.wca.independente.IdiomaWca.animacoes(activity)};</script><script>", ignoreCase = true)
-        web.loadDataWithBaseURL("https://receiver.wca.invalid/",com.wca.independente.IdiomaWca.html(activity,pagina),"text/html","UTF-8",null)
+        // Base file:///android_asset/ (era https://receiver.wca.invalid/): com
+        // origem https o WebView recusa imagem file://, e as miniaturas voltaram
+        // a nao aparecer (print de 09/12, 12:09). A pagina em si continua sendo
+        // HTML montado aqui; nada de rede (blockNetworkLoads).
+        web.loadDataWithBaseURL("file:///android_asset/",com.wca.independente.IdiomaWca.html(activity,pagina),"text/html","UTF-8",null)
     }
     fun ativar(show:Boolean){active=show;handler.removeCallbacks(refresh);if(show){last="";handler.post(refresh)}}
     fun atualizarAgora() { last=""; if (active && !destroyed) { handler.removeCallbacks(refresh); handler.post(refresh) } }

@@ -66,6 +66,8 @@ class MainActivity : Activity() {
     private lateinit var infoAparelho: InfoAparelho
     /** Cartão de resumo abaixo do principal (perfis, envios e recebidos guardados). */
     private lateinit var resumoApp: CartaoResumo
+    /** Relógio de 5 s que recalcula o resumo (cancelado no onDestroy). */
+    private var relogioResumo: Runnable? = null
     private lateinit var avisos: Avisos
     /** Cartão do Flash visível agora (um por vez; a fila fica em FlashEventos). */
     private var flashAtual: com.wca.independente.flash.FlashEventos.Cartao? = null
@@ -118,6 +120,8 @@ class MainActivity : Activity() {
     private var abaAtual = 0
     /** Ultima aba de painel (0..2) realmente aberta; e ela que fica destacada. */
     private var abaPrincipal = 0
+    /** Fileira de abas; usada para a janela da aba abrir logo abaixo dela. */
+    private var abaFileira: View? = null
     /** Animação da troca de aba (criada no onCreate; nula se a tela falhar antes). */
     private var animacaoAbas: AnimacaoAbas? = null
     /** Janela de download da atualização aberta (retomada ao voltar da permissão). */
@@ -356,6 +360,7 @@ class MainActivity : Activity() {
         val abas = AnimacaoAbas(this, listOf(installTab,connectTab,tasksTab,enviosTab,receiverTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
         animacaoAbas = abas
+        abaFileira = tabs
         // As abas sao criadas pelo AnimacaoAbas e trocadas a cada toque: o
         // pintor generico nao mexe nelas (quem aplica o tema e' `aplicarFundo`,
         // dentro do AnimacaoAbas). Sem esta marca, ao voltar do segundo plano a
@@ -398,27 +403,33 @@ class MainActivity : Activity() {
             // selecionarAba (e nao showTab direto): showTab e' uma funcao local
             // declarada mais abaixo, depois da fileira de abas. Este lambda roda
             // muito depois, quando o usuario toca, entao a referencia ja' vale.
+            // So' o que NAO tem aba na fileira do cartao. "Perfis" e "Envios" saem
+            // justamente porque as abas ja' estao ali a um toque (pedido de 09/12).
             when (id) {
-                "novo" -> selecionarAba?.invoke(3)      // ENVIOS: e' onde o envio mora
-                "tarefas" -> selecionarAba?.invoke(2)   // aba PERFIS
-                "conexoes" -> selecionarAba?.invoke(1)
-                "envios" -> selecionarAba?.invoke(3)
+                "novo" -> selecionarAba?.invoke(3)       // aba ENVIOS: onde o envio mora
+                "conexoes" -> selecionarAba?.invoke(1)   // aba CONEXOES
                 "recebimentos" -> selecionarAba?.invoke(4)
             }
-            // Logo depois do toque e de novo um instante mais tarde: a janela que
-            // abre por cima (ENVIOS, PERFIS, RECEBIMENTOS) ja' pode ter mudado algo.
+            // Sem atualizar aqui: o resumo tem o proprio relogio (5 s). Atualizar
+            // no toque fazia o numero velho piscar antes do novo.
             runCatching { atualizarResumoApp() }
-            overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 600L)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         conteudo.addView(abaixoDoCartao)
         fun showTab(index: Int) {
             require(index in 0..4)
-            if (index == 4) { abrirRecebimentos(); return }
-            if (index == 3) { abrirEnvios(); return }
-            if (index == 2) { abrirListaPerfis(); return }
+            // As tres abas de janela abrem como folha abaixo da fileira: a aba
+            // continua visivel e o resumo nao some (pedido de 09/12).
+            abaAtual = index
+            if (index == 4) { abrirRecebimentos(); folhaDaAba(dialogoReceiver); return }
+            if (index == 3) { abrirEnvios(); folhaDaAba(dialogoEnvios); return }
+            if (index == 2) { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis); return }
             val paineis = listOf(panel,connectionPanel,tarefasPanel)
             if (index == abaAtual && paineis[index].visibility == View.VISIBLE) return
             abaAtual = index; tabConexoes = index == 1
+            // Trocou para uma aba de painel: as folhas das abas de janela fecham.
+            runCatching { if (dialogoReceiver?.isShowing == true) dialogoReceiver?.dismiss() }
+            runCatching { if (dialogoEnvios?.isShowing == true) dialogoEnvios?.dismiss() }
+            runCatching { if (dialogoListaPerfis?.isShowing == true) dialogoListaPerfis?.dismiss() }
             panel.visibility = if (index == 0) View.VISIBLE else View.GONE
             abaixoDoCartao.visibility = panel.visibility
             connectionPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
@@ -452,6 +463,18 @@ class MainActivity : Activity() {
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
         abas.definirAtiva(0)
         atualizarResumoApp()
+        // O resumo se atualiza sozinho a cada 5 s, junto com o relogio da tela.
+        // Antes ele so' lia ao abrir o app e ao fechar as janelas: ativar um
+        // perfil e voltar deixava o numero velho na tela (relato de 09/12).
+        // A leitura e' pequena (arquivos locais) e roda no worker.
+        relogioResumo = object : Runnable {
+            override fun run() {
+                if (!isFinishing && !isDestroyed) {
+                    if (telaVisivel) atualizarResumoApp()
+                    timer.postDelayed(this, 5000L)
+                }
+            }
+        }.also { timer.post(it) }
         // O toque anima so a fileira (barra + pulso); a troca de tela acontece no
         // mesmo instante. Sempre por toqueDaAba: a fileira anima uma vez so e a aba
         // marcada continua sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS
@@ -1748,6 +1771,43 @@ class MainActivity : Activity() {
     }
 
     /**
+     * Faz a janela aberta virar uma FOLHA no lugar abaixo da fileira de abas.
+     *
+     * ENVIOS, PERFIS e RECEBIMENTOS abrem por cima de tudo (com o fundo escuro
+     * e a barra de título própria), cobrindo as abas e escondendo o resumo.
+     * Como essas três já têm aba na fileira, ao abrir por ela a janela não pode
+     * tapar a própria aba: o topo dela passa a começar no fim da fileira. A
+     * janela continua sendo a mesma tela, com o mesmo botão de fechar.
+     */
+    /** Aplica a folha no diálogo que o criador acabou de mostrar. */
+    private fun folhaDaAba(dialog: android.app.Dialog?) {
+        if (dialog == null) return
+        runCatching {
+            folhaAbaixoDasAbas(dialog)
+            // O criador ajustou o layout depois do show; reaplicar no proximo quadro
+            // garante que nada sobrescreva a posicao da folha.
+            dialog.window?.decorView?.post { runCatching { folhaAbaixoDasAbas(dialog) } }
+        }
+    }
+
+    private fun folhaAbaixoDasAbas(dialog: android.app.Dialog) {
+        val topo = runCatching { abaFileira?.bottom ?: 0 }.getOrDefault(0)
+        val altura = (resources.displayMetrics.heightPixels - topo).coerceAtLeast(
+            (resources.displayMetrics.heightPixels * .55f).toInt()
+        )
+        dialog.window?.setLayout((resources.displayMetrics.widthPixels*.99f).toInt(), altura)
+        dialog.window?.setGravity(android.view.Gravity.TOP)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        runCatching {
+            val p = dialog.window?.attributes
+            if (p != null) { p.y = topo; dialog.window?.attributes = p }
+        }
+        // O fundo escuro (dim) da janela sai: com ele as abas ficariam apagadas
+        // atrás de uma folha que já começa abaixo delas.
+        dialog.window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    }
+
+    /**
      * Voltar do sistema (botao ou gesto) com janelas modais: a janela mais nova fecha
      * primeiro e o evento NUNCA sobe para a Activity, senao o app caia na aba principal
      * em vez de voltar um passo. A janela monta o proprio listener em [janelaModal].
@@ -1842,7 +1902,7 @@ class MainActivity : Activity() {
         telaTarefas=tela
         fechar.setOnClickListener { dialog.dismiss() }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null;atualizarResumoApp() }
+        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null;overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L) }
         janelaModal(dialog)
         dialogoListaPerfis=dialog;dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),-1);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
@@ -1988,5 +2048,5 @@ class MainActivity : Activity() {
             if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
         }
     }
-    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); relogioResumo?.let { timer.removeCallbacks(it) }; avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
 }
