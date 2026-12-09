@@ -3773,5 +3773,17 @@
   "Configurações: tema e idioma viraram campos de seleção. A tela abre com \"Tema: Noite de gala\" e \"Idioma: Português\" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.": "Configurações: tema e idioma viraram campos de seleção. A tela abre com \"Tema: Noite de gala\" e \"Idioma: Português\" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.",
   "Tempo na tela": "Tempo na tela",
   "Avisar pela notificação": "Avisar pela notificação",
-  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão."
+  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.",
+  "Resumo do aplicativo": "Resumo do aplicativo",
+  "Atalhos": "Atalhos",
+  "Novo envio": "Novo envio",
+  "Perfis": "Perfis",
+  "Conexões": "Conexões",
+  "perfil ativo": "perfil ativo",
+  "perfis ativos": "perfis ativos",
+  "envio salvo": "envio salvo",
+  "envios salvos": "envios salvos",
+  "recebido": "recebido",
+  "recebidos": "recebidos",
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro."
 }

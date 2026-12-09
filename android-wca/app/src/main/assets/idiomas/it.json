@@ -3773,5 +3773,17 @@
   "Configurações: tema e idioma viraram campos de seleção. A tela abre com \"Tema: Noite de gala\" e \"Idioma: Português\" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.": "Impostazioni: tema e lingua sono diventati campi di selezione. La schermata si apre con \"Tema: Noite de gala\" e \"Lingua: Português\" su due righe, con i colori del tema visibili, e l'elenco completo (15 temi o 6 lingue) si apre al tocco. Prima erano 15 schede e 6 opzioni radio sempre aperte, per due pagine di scorrimento.",
   "Tempo na tela": "Tempo sullo schermo",
   "Avisar pela notificação": "Avvisa con notifica",
-  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Impostazioni: l'avviso ora è solo \"Avvisa con notifica\" — la notifica appare con WCA aperto o chiuso — e il tempo del Flash di test ha lasciato il campo a larghezza intera per un riquadro compatto \"− 5s +\", che accelera tenendo premuto il pulsante."
+  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Impostazioni: l'avviso ora è solo \"Avvisa con notifica\" — la notifica appare con WCA aperto o chiuso — e il tempo del Flash di test ha lasciato il campo a larghezza intera per un riquadro compatto \"− 5s +\", che accelera tenendo premuto il pulsante.",
+  "Resumo do aplicativo": "Riepilogo dell'applicazione",
+  "Atalhos": "Scorciatoie",
+  "Novo envio": "Nuovo invio",
+  "Perfis": "Profili",
+  "Conexões": "Connessioni",
+  "perfil ativo": "profilo attivo",
+  "perfis ativos": "profili attivi",
+  "envio salvo": "invio salvato",
+  "envios salvos": "invii salvati",
+  "recebido": "ricevuto",
+  "recebidos": "ricevuti",
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Schermata iniziale: sotto la scheda ora c'è un riepilogo dell'applicazione (profili attivi, invii salvati e ricevuti) e quattro scorciatoie — Nuovo invio, Profili, Connessioni e Aggiorna. La scheda del Flash ora mostra l'immagine nitida (miniatura da 512 px invece di 256) e le Impostazioni tornano subito alla chiusura del Flash di test, senza aspettare tutto il tempo."
 }

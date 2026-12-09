@@ -3773,5 +3773,17 @@
   "Configurações: tema e idioma viraram campos de seleção. A tela abre com \"Tema: Noite de gala\" e \"Idioma: Português\" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.": "Настройки: тема и язык стали полями выбора. Экран открывается строками «Тема: Noite de gala» и «Язык: Português» с видимыми цветами темы, а полный список (15 тем или 6 языков) открывается по нажатию. Раньше это были 15 карточек и 6 переключателей, всегда развёрнутых на две страницы прокрутки.",
   "Tempo na tela": "Время на экране",
   "Avisar pela notificação": "Уведомлять в уведомлении",
-  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Настройки: предупреждение теперь называется просто «Уведомлять в уведомлении» — уведомление появляется и при открытом, и при закрытом WCA, — а время тестового Flash переехало из поля во всю ширину в компактный блок «− 5s +», ускоряющийся при удержании кнопки."
+  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Настройки: предупреждение теперь называется просто «Уведомлять в уведомлении» — уведомление появляется и при открытом, и при закрытом WCA, — а время тестового Flash переехало из поля во всю ширину в компактный блок «− 5s +», ускоряющийся при удержании кнопки.",
+  "Resumo do aplicativo": "Сводка приложения",
+  "Atalhos": "Быстрые действия",
+  "Novo envio": "Новая отправка",
+  "Perfis": "Профили",
+  "Conexões": "Подключения",
+  "perfil ativo": "активный профиль",
+  "perfis ativos": "активных профилей",
+  "envio salvo": "сохранённая отправка",
+  "envios salvos": "сохранённых отправок",
+  "recebido": "получено",
+  "recebidos": "получено",
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Главный экран: под карточкой появилась сводка приложения (активные профили, сохранённые отправки и полученные события) и четыре ярлыка — Новая отправка, Профили, Подключения и Обновить. Карточка Flash теперь показывает чёткое изображение (миниатюра 512 px вместо 256), а Настройки возвращаются сразу после закрытия тестового Flash, не дожидаясь всего отсчёта."
 }

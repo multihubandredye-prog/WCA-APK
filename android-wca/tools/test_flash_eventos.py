@@ -505,11 +505,76 @@ class TestarFlashNaoFechaConfiguracoesTest(unittest.TestCase):
         self.assertIn('dialog.hide()', trecho)
         self.assertIn('dialog.show()', trecho)
 
+    def test_volta_na_hora_quando_o_cartao_sai(self):
+        # Relato de 09/12: fechar o cartao no X deixava as Configuracoes presas
+        # ate o fim do relogio. Agora a saida do cartao devolve a tela na hora,
+        # e o postDelayed fica so como rede de seguranca.
+        trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
+        trecho = trecho[:trecho.index('text=t("FECHAR")')]
+        self.assertIn('FlashEventos.registrarSaidaDaTela { principal.post { voltar() } }', trecho)
+        self.assertIn('principal.postDelayed({ voltar()', trecho)
+
+    def test_volta_uma_vez_so(self):
+        trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
+        trecho = trecho[:trecho.index('text=t("FECHAR")')]
+        self.assertIn('if (voltou) return', trecho)
+
     def test_volta_depois_do_tempo_do_cartao(self):
         trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
         trecho = trecho[:trecho.index('text=t("FECHAR")')]
         self.assertIn('segundosGlobais(activity)', trecho)
         self.assertIn('postDelayed', trecho)
+
+
+class MiniaturaNitidaTest(unittest.TestCase):
+    """A previa do cartao aparecia embacada (print de 09/12, 11:34)."""
+
+    def setUp(self):
+        self.flash = (ROOT / 'app/src/main/java/com/wca/independente/flash/FlashEventos.kt').read_text(encoding='utf-8')
+        self.gerador = (ROOT / 'app/src/main/java/com/wca/independente/receiver/MiniaturasReceiver.kt').read_text(encoding='utf-8')
+
+    def test_miniatura_gerada_em_512(self):
+        # Era 256 px e o cartao ampliava; agora gera 512 e o cartao mostra 160dp.
+        self.assertIn('> 512 || bounds.outHeight/sample > 512', self.gerador)
+        self.assertIn('512f / maxOf(bitmap.width, bitmap.height)', self.gerador)
+        self.assertNotIn('> 256 ||', self.gerador)
+
+    def test_qualidade_do_jpeg(self):
+        self.assertIn('CompressFormat.JPEG,88', self.gerador)
+        self.assertNotIn('CompressFormat.JPEG,75', self.gerador)
+
+    def test_previa_maior_no_cartao(self):
+        main = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('LinearLayout.LayoutParams(dp(160), dp(160))', main)
+        self.assertNotIn('LinearLayout.LayoutParams(dp(96), dp(96))', main)
+
+
+class FilaNaoTravaTest(unittest.TestCase):
+    """Fechar o cartao sem passar por encerrarFlash nao pode prender a fila."""
+
+    def test_fechar_flash_nao_mexe_no_ouvinte_das_configuracoes(self):
+        # fecharFlash so' tira a view do cartao. Zerar o ouvinte aqui apagava a
+        # volta da tela de Configuracoes sem nem avisa-la.
+        main = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+        trecho = main[main.index('private fun fecharFlash()'):]
+        trecho = trecho[:trecho.index('private fun iniciarAviso()')]
+        self.assertNotIn('registrarSaidaDaTela', trecho)
+
+    def test_toda_saida_avisa_pelo_concluido(self):
+        flash = (ROOT / 'app/src/main/java/com/wca/independente/flash/FlashEventos.kt').read_text(encoding='utf-8')
+        trecho = flash[flash.index('fun concluido('):]
+        trecho = trecho[:trecho.index('fun avisoGuardado(')]
+        self.assertIn('avisarSaidaDaTela()', trecho)
+
+    def test_configuracoes_usa_ouvinte_proprio(self):
+        # registrarFechamento e' da tela principal: usar o mesmo tirava o
+        # botao DESLIGAR do cartao de teste.
+        flash = (ROOT / 'app/src/main/java/com/wca/independente/flash/FlashEventos.kt').read_text(encoding='utf-8')
+        self.assertIn('fun registrarSaidaDaTela(', flash)
+        self.assertIn('private fun avisarSaidaDaTela()', flash)
+        config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.assertIn('FlashEventos.registrarSaidaDaTela {', config)
+        self.assertNotIn('FlashEventos.registrarFechamento {', config)
 
 
 class CaixasProporcionaisTest(unittest.TestCase):

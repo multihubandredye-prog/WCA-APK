@@ -1,0 +1,8 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Novo envio: folha com o sinal de mais. Mesmo traco cheio dos outros icones. -->
+    <path android:fillColor="#B5FB2A" android:pathData="M12,2a10,10 0 1 0 0,20a10,10 0 0 0 0,-20zM13,7v4h4v2h-4v4h-2v-4H7v-2h4V7z"/>
+</vector>

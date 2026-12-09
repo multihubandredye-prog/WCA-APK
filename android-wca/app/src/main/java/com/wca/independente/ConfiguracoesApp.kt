@@ -468,13 +468,24 @@ object ConfiguracoesApp {
                 )
                 // O TESTAR FLASH fechava a tela inteira de Configuracoes. Agora a
                 // janela do Flash aparece por cima, o dialogo some enquanto isso e
-                // VOLTA quando o cartao termina (Configuracoes nao se perde).
+                // VOLTA assim que o cartao sai (fechado no X ou ao fim da contagem).
+                // Antes a volta era um postDelayed do tempo INTEIRO: fechar o cartao
+                // no X deixava a tela de Configuracoes "presa" ate o relogio acabar
+                // (relato de 09/12: "demora muito para retornar").
                 val espera=com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
                 dialog.hide()
                 com.wca.independente.flash.FlashEventos.enfileirar(activity.applicationContext,cartao)
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                val principal=android.os.Handler(android.os.Looper.getMainLooper())
+                var voltou=false
+                fun voltar() {
+                    if (voltou) return
+                    voltou=true
                     if (!activity.isFinishing && !activity.isDestroyed) runCatching { dialog.show() }
-                }, (espera.toLong() + 1) * 1000L)
+                }
+                com.wca.independente.flash.FlashEventos.registrarSaidaDaTela { principal.post { voltar() } }
+                // Rede de seguranca: se o cartao nao chegar a abrir (sem permissao
+                // de sobreposicao, por exemplo), a tela volta no fim do tempo.
+                principal.postDelayed({ voltar(); com.wca.independente.flash.FlashEventos.registrarSaidaDaTela(null) }, (espera.toLong() + 1) * 1000L)
             }
         })
         box.addView(Button(activity).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })

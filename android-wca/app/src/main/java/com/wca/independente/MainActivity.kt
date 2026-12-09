@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private lateinit var premium: Premium
     private lateinit var pedidoPremiumHome: PedidoPremiumHome
     private lateinit var infoAparelho: InfoAparelho
+    /** Cartão de resumo abaixo do principal (perfis, envios e recebidos guardados). */
+    private lateinit var resumoApp: CartaoResumo
     private lateinit var avisos: Avisos
     /** Cartão do Flash visível agora (um por vez; a fila fica em FlashEventos). */
     private var flashAtual: com.wca.independente.flash.FlashEventos.Cartao? = null
@@ -380,6 +382,22 @@ class MainActivity : Activity() {
         val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
         card.addView(panel); card.addView(connectionPanel)
         card.addView(tarefasPanel,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels*0.72f).toInt().coerceAtLeast((360*resources.displayMetrics.density).toInt())))
+        // Abaixo do cartão principal: o resumo do que existe no aparelho e quatro
+        // atalhos. Nasceu do print de 09/12 — a metade de baixo da tela ficava
+        // vazia entre o cartão e o anel do WhatsApp. Nada aqui é contado "por
+        // fora": são os mesmos perfis, envios e recebidos que as abas mostram.
+        resumoApp = CartaoResumo(this)
+        conteudo.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        conteudo.addView(AtalhosRapidos(this) { id ->
+            when (id) {
+                "novo" -> showTab(3)
+                "perfis" -> showTab(2)
+                "conexoes" -> showTab(1)
+                "atualizar" -> verificarAtualizacoes(true)
+            }
+            // Depois de abrir e fechar ENVIOS ou PERFIS o resumo pode ter mudado.
+            overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 600L)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         fun showTab(index: Int) {
             require(index in 0..4)
             if (index == 4) { abrirRecebimentos(); return }
@@ -419,6 +437,7 @@ class MainActivity : Activity() {
         }
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
         abas.definirAtiva(0)
+        atualizarResumoApp()
         // O toque anima so a fileira (barra + pulso); a troca de tela acontece no
         // mesmo instante. Sempre por toqueDaAba: a fileira anima uma vez so e a aba
         // marcada continua sendo a que esta na tela (ENVIOS/PERFIS/RECEBIMENTOS
@@ -616,6 +635,31 @@ class MainActivity : Activity() {
         timer.postDelayed(poll, 5000)
     }
     /**
+     * Números do resumo: perfis ativos, envios salvos e recebidos guardados.
+     * A leitura mexe em banco e arquivos, então roda no worker; a tela só recebe
+     * o resultado pronto. Falha em qualquer um dos três vira 0 — o resumo é
+     * informativo e nunca deve derrubar a tela.
+     */
+    private fun atualizarResumoApp() {
+        if (!::resumoApp.isInitialized) return
+        worker.execute {
+            val perfis = runCatching {
+                val arr = org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoFluxos.listar(applicationContext))
+                (0 until arr.length()).count { arr.optJSONObject(it)?.optBoolean("ativo") == true }
+            }.getOrDefault(0)
+            val envios = runCatching {
+                org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoEnvios.listar(applicationContext)).length()
+            }.getOrDefault(0)
+            val recebidos = runCatching {
+                com.wca.independente.receiver.HistoricoReceiver.listar(applicationContext).length()
+            }.getOrDefault(0)
+            val api = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
+            val app = versaoDoApp()
+            ui { if (::resumoApp.isInitialized) resumoApp.atualizar(app, api, perfis, envios, recebidos) }
+        }
+    }
+
+    /**
      * Fundo das abas (escolha do usuario na 1.0.75): petroleo, a mesma familia da
      * borda das abas, sem nada de amarelo. A ativa e' um petroleo mais claro que o
      * das demais, e o brilho da animacao clareia as duas sem sair desse tom.
@@ -799,9 +843,9 @@ class MainActivity : Activity() {
                 quadro.addView(com.wca.independente.PlayMarcador(this, corDestaque),
                     FrameLayout.LayoutParams(dp(36), dp(36), android.view.Gravity.CENTER))
             }
-            // Quadradinho de 96dp: a prévia serve para reconhecer a mídia, não
-            // para ocupar o cartão inteiro (era 150dp de largura cheia).
-            corpo.addView(quadro, LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(8) })
+            // 160dp (era 96dp): com a miniatura de 512 px, este tamanho aparece
+            // nítido em qualquer densidade. Continua sem ocupar o cartão inteiro.
+            corpo.addView(quadro, LinearLayout.LayoutParams(dp(160), dp(160)).apply { bottomMargin = dp(10) })
         }
         for ((rotulo, valor) in cartao.linhas) {
             val linha = TextView(this).apply {

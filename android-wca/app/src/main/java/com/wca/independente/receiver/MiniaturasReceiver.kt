@@ -51,15 +51,19 @@ object MiniaturasReceiver {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(source.absolutePath,bounds)
             if (bounds.outWidth !in 1..12000 || bounds.outHeight !in 1..12000) return null
-            var sample=1; while (bounds.outWidth/sample > 256 || bounds.outHeight/sample > 256) sample *= 2
+            // 512 e nao 256: o cartao do Flash mostra a previa com o dobro do
+            // tamanho de antes e ampliava uma miniatura de 256 px -- era ela que
+            // aparecia embacada no print de 09/12 (11:34). 512 px em JPEG continua
+            // pequeno (dezenas de KB) e cobre a previa em qualquer densidade.
+            var sample=1; while (bounds.outWidth/sample > 512 || bounds.outHeight/sample > 512) sample *= 2
             BitmapFactory.decodeFile(source.absolutePath, BitmapFactory.Options().apply { inSampleSize=sample })
         } ?: return null
         try {
-            val scale = minOf(1f, 192f / maxOf(bitmap.width, bitmap.height)); val scaled = Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)
+            val scale = minOf(1f, 512f / maxOf(bitmap.width, bitmap.height)); val scaled = Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)
             try {
                 val folder=if (flash) dirFlash(context) else dir(context)
                 check(folder.isDirectory || folder.mkdirs()); val id=UUID.randomUUID().toString()+".jpg"; val f=File(folder,id)
-                f.outputStream().use { check(scaled.compress(Bitmap.CompressFormat.JPEG,75,it)) }
+                f.outputStream().use { check(scaled.compress(Bitmap.CompressFormat.JPEG,88,it)) }
                 if (flash) podarFlash(context)
                 id
             } finally { if (scaled !== bitmap) scaled.recycle() }

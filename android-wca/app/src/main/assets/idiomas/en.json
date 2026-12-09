@@ -2697,7 +2697,7 @@
   "o WCA aponta o campo (por exemplo \"Informe um número válido para …\") e não grava.": "WCA points to the field (for example \"Enter a valid number for …\") and does not record it.",
   "Com a API desabilitada, as configurações salvam, mas só valem quando você habilitar a API de novo.": "With the API disabled, the settings are saved, but they are only valid when you enable the API again.",
   "O WCA confere as versões no repositório oficial e mostra o que mudou.": "WCA checks the versions in the official repository and shows what has changed.",
-  "Aplicativo": "Application",
+  "Aplicativo": "App",
   "API": "API",
   "são atualizados separadamente.": "are updated separately.",
   "Como verificar": "How to check",
@@ -3773,5 +3773,17 @@
   "Configurações: tema e idioma viraram campos de seleção. A tela abre com \"Tema: Noite de gala\" e \"Idioma: Português\" em duas linhas, com as cores do tema à vista, e a lista completa (15 temas ou 6 idiomas) abre ao tocar. Antes eram 15 cartões e 6 opções de rádio sempre abertos, ocupando duas páginas de rolagem.": "Settings: theme and language became selection fields. The screen opens with \"Theme: Noite de gala\" and \"Language: Portuguese\" on two lines, showing the theme colours, and the full list (15 themes or 6 languages) opens on tap. Before, it was 15 cards and 6 radio options always open, taking two pages of scrolling.",
   "Tempo na tela": "Time on screen",
   "Avisar pela notificação": "Notify by notification",
-  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Settings: the warning is now just \"Notify by notification\" — the notification appears whether WCA is open or closed — and the test Flash time left the full-width field for a compact \"− 5s +\" box that speeds up when the button is held."
+  "Configurações: o aviso virou só \"Avisar pela notificação\" — a notificação aparece com o WCA aberto ou fechado — e o tempo do Flash de teste saiu do campo de largura inteira para uma caixinha \"− 5s +\", que acelera ao segurar o botão.": "Settings: the warning is now just \"Notify by notification\" — the notification appears whether WCA is open or closed — and the test Flash time left the full-width field for a compact \"− 5s +\" box that speeds up when the button is held.",
+  "Resumo do aplicativo": "Application summary",
+  "Atalhos": "Shortcuts",
+  "Novo envio": "New send",
+  "Perfis": "Profiles",
+  "Conexões": "Connections",
+  "perfil ativo": "active profile",
+  "perfis ativos": "active profiles",
+  "envio salvo": "saved send",
+  "envios salvos": "saved sends",
+  "recebido": "received",
+  "recebidos": "received",
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Home screen: below the card there is now an app summary (active profiles, saved sends and received events) plus four shortcuts — New send, Profiles, Connections and Update. The Flash card now shows a sharp image (512 px thumbnail instead of 256) and Settings returns immediately when the test Flash closes, instead of waiting for the whole countdown."
 }

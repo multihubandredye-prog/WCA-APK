@@ -217,7 +217,7 @@ object FlashEventos {
             removidos.forEach { runCatching { esquecer(c, it) } }
             runCatching { c.getSystemService(NotificationManager::class.java)?.cancel(ID_AVISO) }
             if (emAviso?.startsWith("evento:") == true) emAviso = null
-            if (ocupado && flashGlobalNaTela) { ocupado = false; flashGlobalNaTela = false; fecharTela?.invoke() }
+            if (ocupado && flashGlobalNaTela) { ocupado = false; flashGlobalNaTela = false; fecharTela?.invoke(); avisarSaidaDaTela() }
             runCatching { if (JanelaFlash.ativa()) JanelaFlash.fechar(c, avisando = false) }
             if (fila.isEmpty()) encerrarFilaSeVazia(c)
         }
@@ -230,6 +230,19 @@ object FlashEventos {
 
     /** A tela informa que sabe fechar o cartão que está mostrando. */
     fun registrarFechamento(acao: (() -> Unit)?) { fecharTela = acao }
+
+    /**
+     * Ouvinte extra para "o cartão saiu da tela".
+     *
+     * Existe para as Configurações: ao tocar em TESTAR FLASH o diálogo some e
+     * precisa voltar quando o cartão terminar (no X ou no fim da contagem), e
+     * não só quando o relógio do tempo inteiro acabar. É um ouvinte separado de
+     * [registrarFechamento] de propósito -- aquele é da tela principal e
+     * sobrescrevê-lo tirava o botão DESLIGAR do cartão de teste.
+     */
+    @Volatile private var aoSairDaTela: (() -> Unit)? = null
+    fun registrarSaidaDaTela(acao: (() -> Unit)?) { aoSairDaTela = acao }
+    private fun avisarSaidaDaTela() { val a = aoSairDaTela; if (a != null) runCatching { a() } }
 
     /** A tela avisa de qual origem é o cartão que ela está mostrando. */
     fun marcarCartaoNaTela(chave: String) { flashGlobalNaTela = chave.startsWith("evento:") }
@@ -428,6 +441,7 @@ object FlashEventos {
     /** A tela avisa que o cartão terminou: o próximo da fila pode aparecer. */
     fun concluido(c: Context, cartao: Cartao) {
         ocupado = false
+        avisarSaidaDaTela()
         if (emAviso == cartao.chave) emAviso = null
         synchronized(lock) { fila.removeAll { it.chave == cartao.chave } }
         esquecer(c, cartao)
