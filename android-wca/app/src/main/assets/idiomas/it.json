@@ -3785,5 +3785,11 @@
   "envios salvos": "invii salvati",
   "recebido": "ricevuto",
   "recebidos": "ricevuti",
-  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Schermata iniziale: sotto la scheda ora c'è un riepilogo dell'applicazione (profili attivi, invii salvati e ricevuti) e quattro scorciatoie — Nuovo invio, Profili, Connessioni e Aggiorna. La scheda del Flash ora mostra l'immagine nitida (miniatura da 512 px invece di 256) e le Impostazioni tornano subito alla chiusura del Flash di test, senza aspettare tutto il tempo."
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Schermata iniziale: sotto la scheda ora c'è un riepilogo dell'applicazione (profili attivi, invii salvati e ricevuti) e quattro scorciatoie — Nuovo invio, Profili, Connessioni e Aggiorna. La scheda del Flash ora mostra l'immagine nitida (miniatura da 512 px invece di 256) e le Impostazioni tornano subito alla chiusura del Flash di test, senza aspettare tutto il tempo.",
+  "Recebidas hoje": "Ricevuti oggi",
+  "recebida hoje": "ricevuto oggi",
+  "recebidas hoje": "ricevuti oggi",
+  "Envios": "Invii",
+  "Recebimentos": "Ricevuti",
+  "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO.": "Riepilogo e scorciatoie della schermata iniziale: la cronologia conserva 5.000 eventi (erano 50), il riepilogo mostra i ricevuti di oggi (azzera a mezzanotte, con l'orologio del dispositivo) e si aggiorna alla chiusura delle finestre Invii, Profili e Ricevuti. Le scorciatoie perdono \"Aggiorna\", \"Profili\" apre l'elenco dei profili, entrano Invii e Ricevuti, e i blocchi compaiono solo nella scheda INSTALLAZIONE."
 }

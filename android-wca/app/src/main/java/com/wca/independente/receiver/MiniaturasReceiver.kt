@@ -87,6 +87,13 @@ object MiniaturasReceiver {
         return null
     }
 
+    /**
+     * Miniatura em base64. Usado por quem transporta o histórico como JSON.
+     *
+     * A aba RECEBIMENTOS NÃO usa mais isto: ela recebe o caminho do arquivo e
+     * deixa o WebView carregar com `allowFileAccess` + `file://`. Em base64, 5.000
+     * eventos com foto davam centenas de MB de texto para dentro do WebView.
+     */
     fun ler(context: Context, id: String): String? = runCatching {
         val f = arquivo(context, id) ?: return null
         "data:image/jpeg;base64,"+android.util.Base64.encodeToString(f.readBytes(),android.util.Base64.NO_WRAP)

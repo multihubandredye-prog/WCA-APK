@@ -3785,5 +3785,11 @@
   "envios salvos": "envios salvos",
   "recebido": "recebido",
   "recebidos": "recebidos",
-  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro."
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.",
+  "Recebidas hoje": "Recebidas hoje",
+  "recebida hoje": "recebida hoje",
+  "recebidas hoje": "recebidas hoje",
+  "Envios": "Envios",
+  "Recebimentos": "Recebimentos",
+  "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO.": "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO."
 }

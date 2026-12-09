@@ -386,21 +386,31 @@ class MainActivity : Activity() {
         // atalhos. Nasceu do print de 09/12 — a metade de baixo da tela ficava
         // vazia entre o cartão e o anel do WhatsApp. Nada aqui é contado "por
         // fora": são os mesmos perfis, envios e recebidos que as abas mostram.
+        // Os dois blocos pertencem à aba INSTALAÇÃO -- o resumo repete números das
+        // outras abas e os atalhos abrem justamente elas. Ficam FORA do cartão
+        // (para respirar) mas dentro de um grupo que some junto com o painel de
+        // instalação: no print de 09/12 (11:53) eles apareciam embaixo da aba
+        // CONEXÕES, repetindo o que a própria aba já mostrava.
+        val abaixoDoCartao = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         resumoApp = CartaoResumo(this)
-        conteudo.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
-        conteudo.addView(AtalhosRapidos(this) { id ->
+        abaixoDoCartao.addView(resumoApp, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*headerDensity).toInt() })
+        abaixoDoCartao.addView(AtalhosRapidos(this) { id ->
             // selecionarAba (e nao showTab direto): showTab e' uma funcao local
             // declarada mais abaixo, depois da fileira de abas. Este lambda roda
             // muito depois, quando o usuario toca, entao a referencia ja' vale.
             when (id) {
-                "novo" -> selecionarAba?.invoke(3)
-                "perfis" -> selecionarAba?.invoke(2)
+                "novo" -> selecionarAba?.invoke(3)      // ENVIOS: e' onde o envio mora
+                "tarefas" -> selecionarAba?.invoke(2)   // aba PERFIS
                 "conexoes" -> selecionarAba?.invoke(1)
-                "atualizar" -> verificarAtualizacoes(true)
+                "envios" -> selecionarAba?.invoke(3)
+                "recebimentos" -> selecionarAba?.invoke(4)
             }
-            // Depois de abrir e fechar ENVIOS ou PERFIS o resumo pode ter mudado.
+            // Logo depois do toque e de novo um instante mais tarde: a janela que
+            // abre por cima (ENVIOS, PERFIS, RECEBIMENTOS) ja' pode ter mudado algo.
+            runCatching { atualizarResumoApp() }
             overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 600L)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
+        conteudo.addView(abaixoDoCartao)
         fun showTab(index: Int) {
             require(index in 0..4)
             if (index == 4) { abrirRecebimentos(); return }
@@ -410,6 +420,7 @@ class MainActivity : Activity() {
             if (index == abaAtual && paineis[index].visibility == View.VISIBLE) return
             abaAtual = index; tabConexoes = index == 1
             panel.visibility = if (index == 0) View.VISIBLE else View.GONE
+            abaixoDoCartao.visibility = panel.visibility
             connectionPanel.visibility = if (index == 1) View.VISIBLE else View.GONE
             tarefasPanel.visibility = if (index == 2) View.VISIBLE else View.GONE
             if (index == 2 && telaTarefas == null) telaTarefas=com.wca.independente.tarefas.TelaTarefas(this,tarefasPanel,worker,
@@ -653,8 +664,23 @@ class MainActivity : Activity() {
             val envios = runCatching {
                 org.json.JSONArray(com.wca.independente.tarefas.ArmazenamentoEnvios.listar(applicationContext)).length()
             }.getOrDefault(0)
+            // "Recebidas hoje": a data LOCAL gravada em cada evento. Evento antigo,
+            // sem o campo, entra pela data de recebimento convertida para o fuso do
+            // aparelho (nada de comparar UTC: no Brasil virada errada por 3 h).
             val recebidos = runCatching {
-                com.wca.independente.receiver.HistoricoReceiver.listar(applicationContext).length()
+                val arr = com.wca.independente.receiver.HistoricoReceiver.listar(applicationContext)
+                val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                val fuso = java.util.TimeZone.getDefault()
+                val formato = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = fuso }
+                (0 until arr.length()).count { i ->
+                    val item = arr.optJSONObject(i) ?: return@count false
+                    val local = item.optString("recebido_local")
+                    if (local.isNotBlank()) local == hoje
+                    else {
+                        val quando = item.optLong("recebido_no_apk", 0L)
+                        quando > 0L && formato.format(java.util.Date(quando)) == hoje
+                    }
+                }
             }.getOrDefault(0)
             val api = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
             val app = versaoDoApp()
@@ -1691,7 +1717,10 @@ class MainActivity : Activity() {
                             val result = runCatching { com.wca.independente.receiver.HistoricoReceiver.limpar(applicationContext) }
                             runOnUiThread {
                                 if (!isFinishing && !isDestroyed) {
-                                    if (result.isSuccess) telaRecebimentos?.atualizarAgora()
+                                    // O resumo conta "recebidas hoje": limpar o
+                                    // histórico tem de zerar na hora, sem esperar
+                                    // fechar a janela (relato de 09/12).
+                                    if (result.isSuccess) { telaRecebimentos?.atualizarAgora(); atualizarResumoApp() }
                                     else DialogoWca.Builder(this@MainActivity).setTitle("Não foi possível limpar").setMessage("O histórico não pôde ser apagado. Tente novamente.").setPositiveButton("OK", null).show()
                                 }
                             }
@@ -1711,7 +1740,7 @@ class MainActivity : Activity() {
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar(); if (dialogoReceiver === dialog) { dialogoReceiver = null; telaRecebimentos = null } }
+        dialog.setOnDismissListener { tela.encerrar(); if (dialogoReceiver === dialog) { dialogoReceiver = null; telaRecebimentos = null }; atualizarResumoApp() }
         dialogoReceiver = dialog; telaRecebimentos = tela
         dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent); setLayout((resources.displayMetrics.widthPixels*.99f).toInt(), ViewGroup.LayoutParams.MATCH_PARENT) }
@@ -1790,7 +1819,7 @@ class MainActivity : Activity() {
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar(); if (dialogoEnvios === dialog) { dialogoEnvios = null; telaEnvios = null } }
+        dialog.setOnDismissListener { tela.encerrar(); if (dialogoEnvios === dialog) { dialogoEnvios = null; telaEnvios = null }; atualizarResumoApp() }
         dialogoEnvios = dialog; telaEnvios = tela
         dialog.show()
         janelaModal(dialog)
@@ -1813,7 +1842,7 @@ class MainActivity : Activity() {
         telaTarefas=tela
         fechar.setOnClickListener { dialog.dismiss() }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
-        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null }
+        dialog.setOnDismissListener { tela.encerrar();if(telaTarefas===tela)telaTarefas=null;if(dialogoListaPerfis===dialog)dialogoListaPerfis=null;atualizarResumoApp() }
         janelaModal(dialog)
         dialogoListaPerfis=dialog;dialog.show()
         dialog.window?.apply { setBackgroundDrawableResource(android.R.color.transparent);setLayout((resources.displayMetrics.widthPixels*.99f).toInt(),-1);setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }

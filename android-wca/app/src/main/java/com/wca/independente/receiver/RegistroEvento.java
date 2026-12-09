@@ -16,7 +16,13 @@ public final class RegistroEvento {
         if (parsed instanceof String) parsed = new JSONTokener(((String) parsed).trim()).nextValue();
         if (!(parsed instanceof JSONObject)) throw new IllegalArgumentException("Corpo não é um objeto JSON");
         JSONObject safe = (JSONObject) limpar(parsed, 0);
-        return new JSONObject().put("recebido_no_apk", System.currentTimeMillis()).put("dados", safe);
+        // A data LOCAL do aparelho vai junto: o resumo conta "recebidas hoje" pelo
+        // fuso do usuário. receivedAtTimestamp (UTC) serve para expor no cartão,
+        // mas contar o dia por ele errava por até 3 horas no Brasil.
+        String local = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(new java.util.Date());
+        return new JSONObject().put("recebido_no_apk", System.currentTimeMillis())
+                .put("recebido_local", local).put("dados", safe);
     }
     /**
      * O evento serve para o aplicativo?

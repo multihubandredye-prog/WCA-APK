@@ -3785,5 +3785,11 @@
   "envios salvos": "saved sends",
   "recebido": "received",
   "recebidos": "received",
-  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Home screen: below the card there is now an app summary (active profiles, saved sends and received events) plus four shortcuts — New send, Profiles, Connections and Update. The Flash card now shows a sharp image (512 px thumbnail instead of 256) and Settings returns immediately when the test Flash closes, instead of waiting for the whole countdown."
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Home screen: below the card there is now an app summary (active profiles, saved sends and received events) plus four shortcuts — New send, Profiles, Connections and Update. The Flash card now shows a sharp image (512 px thumbnail instead of 256) and Settings returns immediately when the test Flash closes, instead of waiting for the whole countdown.",
+  "Recebidas hoje": "Received today",
+  "recebida hoje": "received today",
+  "recebidas hoje": "received today",
+  "Envios": "Sends",
+  "Recebimentos": "Received",
+  "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO.": "Home summary and shortcuts: history now keeps 5,000 events (was 50), the summary shows today's received count (resetting at midnight, using the device clock) and refreshes when the Sends, Profiles and Received windows close. The shortcuts lost \"Update\", \"Profiles\" now opens the profile list, Sends and Received were added, and the blocks only appear on the INSTALLATION tab."
 }

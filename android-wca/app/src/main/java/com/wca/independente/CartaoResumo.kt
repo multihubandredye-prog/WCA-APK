@@ -58,7 +58,7 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             cornerRadius = dp(18).toFloat(); setStroke(dp(1).coerceAtLeast(1), 0xff285464.toInt())
         })
         addView(TextView(context).apply {
-            text = IdiomaWca.t(context, "Resumo do aplicativo"); textSize = 11f; letterSpacing = .14f
+            text = IdiomaWca.t(context, "Recebidas hoje"); textSize = 11f; letterSpacing = .14f
             setTextColor(cor(0xff8ba7ae.toInt())); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
         })
@@ -90,14 +90,22 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
      * Números do aparelho. Chamado em segundo plano (lê banco e arquivos) e
      * aplicado na thread da tela por [atualizar].
      */
-    fun atualizar(app: String, api: String, perfisAtivos: Int, enviosSalvos: Int, recebidosGuardados: Int) {
+    /**
+     * Números do aparelho.
+     *
+     * [recebidasHoje] é o que dá sentido ao resumo: o total de recebidos só
+     * cresce e não diz nada sobre agora. A contagem do dia usa a data LOCAL
+     * gravada em cada evento (`recebido_local`), não o timestamp UTC — no
+     * Brasil a virada por UTC zerava e voltava a contar três horas antes.
+     */
+    fun atualizar(app: String, api: String, perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int) {
         fun s(n: Int, singular: String, plural: String) = IdiomaWca.t(context, if (n == 1) singular else plural)
         perfis.text = perfisAtivos.toString()
         envios.text = enviosSalvos.toString()
-        recebidos.text = recebidosGuardados.toString()
+        recebidos.text = recebidasHoje.toString()
         rotuloPerfis.text = s(perfisAtivos, "perfil ativo", "perfis ativos")
         rotuloEnvios.text = s(enviosSalvos, "envio salvo", "envios salvos")
-        rotuloRecebidos.text = s(recebidosGuardados, "recebido", "recebidos")
+        rotuloRecebidos.text = s(recebidasHoje, "recebida hoje", "recebidas hoje")
         rodape.text = IdiomaWca.t(context, "Aplicativo") + " " + app.ifBlank { "—" } +
             "  ·  API " + api.ifBlank { IdiomaWca.t(context, "não instalada") }
     }

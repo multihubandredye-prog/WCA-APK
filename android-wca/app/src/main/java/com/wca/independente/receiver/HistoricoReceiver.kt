@@ -10,6 +10,14 @@ import java.util.UUID
 /** Armazenamento privado. Não expõe ou inicia um endpoint. */
 object HistoricoReceiver {
     private val lock = Any()
+    /**
+     * Quantos eventos o histórico guarda.
+     *
+     * Era 50: o usuário pedia 5.000 (09/12). O arquivo cresce, então o limite de
+     * BYTES continua valendo como trava de segurança -- quando estourar, a
+     * gravação é recusada e o registro não entra (os antigos ficam).
+     */
+    const val MAX_EVENTOS = 5_000
     private const val MAX_BYTES = 12_000_000L
     private fun file(context: Context) = File(context.filesDir, "receiver/historico.json")
     private fun ler(context: Context): JSONArray = synchronized(lock) {
@@ -17,7 +25,7 @@ object HistoricoReceiver {
         if (!f.exists()) return@synchronized JSONArray()
         require(f.isFile && f.length() <= MAX_BYTES) { "Histórico indisponível ou excede o limite." }
         val arr = JSONArray(f.readText(Charsets.UTF_8))
-        require(arr.length() <= 50) { "Histórico inválido; arquivo preservado." }
+        require(arr.length() <= MAX_EVENTOS) { "Histórico inválido; arquivo preservado." }
         arr
     }
     /**
@@ -72,7 +80,8 @@ object HistoricoReceiver {
     /**
      * O evento ja' esta' no historico? (mesmo Event + identificador da mensagem)
      *
-     * O historico guarda os 50 ultimos eventos; e' essa a janela de deduplicacao.
+     * O historico guarda os [MAX_EVENTOS] ultimos eventos; e' essa a janela de
+     * deduplicacao.
      * Evento sem identificador nunca e' considerado repetido.
      */
     fun jaExiste(context: Context, event: JSONObject): Boolean {
@@ -85,7 +94,7 @@ object HistoricoReceiver {
     fun adicionar(context: Context, event: JSONObject, original: ByteArray? = null) = synchronized(lock) {
         val current = listar(context)   // ja' sem os avisos sem tipo antigos
         val next = JSONArray()
-        val from = (current.length() - 49).coerceAtLeast(0)
+        val from = (current.length() - (MAX_EVENTOS - 1)).coerceAtLeast(0)
         for (i in from until current.length()) next.put(current.getJSONObject(i))
         // Arquivo privado separado mantém os bytes exatos sem multiplicar o tráfego da WebView.
         // Falhar ao guardar o original não deve interromper o tratamento de mensagens.

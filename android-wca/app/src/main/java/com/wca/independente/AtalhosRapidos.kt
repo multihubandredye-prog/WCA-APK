@@ -10,7 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Quatro atalhos logo abaixo do resumo, para as ações do dia a dia não morrerem
+ * Cinco atalhos logo abaixo do resumo, para as ações do dia a dia não morrerem
  * dentro do menu de três traços. Cada peça é um ícone vetorial (o mesmo traço do
  * resto do aplicativo) com o rótulo embaixo — nada de texto solto apertado.
  *
@@ -35,11 +35,16 @@ class AtalhosRapidos(context: Context, private val aoTocar: (String) -> Unit) : 
         })
         val linha = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         // id, ícone, rótulo. "novo" abre ENVIOS, que é onde a tela de envio mora.
+        // Sem "Perfis" (a aba já está na fileira do cartão, como o usuário
+        // apontou em 09/12) e sem "Atualizar" (o menu já tem "Verificar
+        // atualizações"; no atalho o nome enganava). No lugar entraram a lista
+        // de perfis com o mesmo nome que a aba dela usa e os recebimentos.
         val pecas = listOf(
             Triple("novo", R.drawable.ic_atalho_novo, "Novo envio"),
-            Triple("perfis", R.drawable.ic_atalho_perfis, "Perfis"),
+            Triple("tarefas", R.drawable.ic_atalho_perfis, "Perfis"),
             Triple("conexoes", R.drawable.ic_atalho_conexoes, "Conexões"),
-            Triple("atualizar", R.drawable.ic_atalho_atualizar, "Atualizar")
+            Triple("envios", R.drawable.ic_atalho_envios, "Envios"),
+            Triple("recebimentos", R.drawable.ic_atalho_recebimentos, "Recebimentos")
         )
         pecas.forEachIndexed { i, (id, icone, rotulo) ->
             if (i > 0) linha.addView(View(context).apply { setBackgroundColor(TemaWca.adaptar(context, 0xff25404a.toInt(), true)) },

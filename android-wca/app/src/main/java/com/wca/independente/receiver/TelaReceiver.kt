@@ -32,7 +32,10 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
                     for(i in 0 until data.length()) {
                         val item=data.optJSONObject(i) ?: continue
                         val id=item.optString("miniatura")
-                        if (id.isNotBlank()) MiniaturasReceiver.ler(activity.applicationContext,id)?.let { item.put("preview_data",it) }
+                        if (id.isBlank()) continue
+                        // Caminho do arquivo, nao base64: sao ate 5.000 eventos e
+                        // cada foto virava centenas de KB de texto na ponte JS.
+                        MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
                     }
                     data.toString()
                 }
@@ -76,7 +79,11 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup, private va
         }, "ReceiverBridge")
         web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled=true
         WebViewEscala.telaCheia(web)
-        web.settings.allowFileAccess=false; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
+        // file:// liberado para carregar a miniatura do diretorio privado do app;
+        // `allowFileAccessFromFileURLs` continua FALSO, entao nada de script lendo
+        // arquivo. A pagina nao tem rede (blockNetworkLoads) e so' mostra o que a
+        // ponte mandou.
+        web.settings.allowFileAccess=true; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
         web.webViewClient=object:WebViewClient(){
             override fun shouldOverrideUrlLoading(view:WebView?,request:WebResourceRequest?)=true
             override fun onPageFinished(view: WebView?, url: String?) { loaded=true; last=""; if(active) { handler.removeCallbacks(refresh); handler.post(refresh) } }

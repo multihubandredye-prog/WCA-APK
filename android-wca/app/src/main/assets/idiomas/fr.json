@@ -3785,5 +3785,11 @@
   "envios salvos": "envois enregistrés",
   "recebido": "reçu",
   "recebidos": "reçus",
-  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Écran d'accueil : sous la carte, un résumé de l'application (profils actifs, envois enregistrés et reçus) et quatre raccourcis — Nouvel envoi, Profils, Connexions et Mettre à jour. La carte du Flash affiche désormais une image nette (miniature de 512 px au lieu de 256) et les Paramètres reviennent immédiatement à la fermeture du Flash de test, sans attendre toute la durée."
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Écran d'accueil : sous la carte, un résumé de l'application (profils actifs, envois enregistrés et reçus) et quatre raccourcis — Nouvel envoi, Profils, Connexions et Mettre à jour. La carte du Flash affiche désormais une image nette (miniature de 512 px au lieu de 256) et les Paramètres reviennent immédiatement à la fermeture du Flash de test, sans attendre toute la durée.",
+  "Recebidas hoje": "Reçus aujourd'hui",
+  "recebida hoje": "reçu aujourd'hui",
+  "recebidas hoje": "reçus aujourd'hui",
+  "Envios": "Envois",
+  "Recebimentos": "Reçus",
+  "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO.": "Résumé et raccourcis de l'écran d'accueil : l'historique garde 5 000 événements (au lieu de 50), le résumé affiche les reçus du jour (remis à zéro à minuit, selon l'horloge de l'appareil) et se met à jour quand les fenêtres Envois, Profils et Reçus se ferment. Les raccourcis perdent « Mettre à jour », « Profils » ouvre la liste des profils, Envois et Reçus sont ajoutés, et les blocs n'apparaissent que dans l'onglet INSTALLATION."
 }

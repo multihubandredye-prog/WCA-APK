@@ -3785,5 +3785,11 @@
   "envios salvos": "сохранённых отправок",
   "recebido": "получено",
   "recebidos": "получено",
-  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Главный экран: под карточкой появилась сводка приложения (активные профили, сохранённые отправки и полученные события) и четыре ярлыка — Новая отправка, Профили, Подключения и Обновить. Карточка Flash теперь показывает чёткое изображение (миниатюра 512 px вместо 256), а Настройки возвращаются сразу после закрытия тестового Flash, не дожидаясь всего отсчёта."
+  "Tela inicial: abaixo do cartão entrou um resumo do aplicativo (perfis ativos, envios salvos e recebidos) e quatro atalhos — Novo envio, Perfis, Conexões e Atualizar. O cartão do Flash agora mostra a imagem nítida (miniatura em 512 px em vez de 256) e a tela de Configurações volta na hora ao fechar o Flash de teste, em vez de esperar o tempo inteiro.": "Главный экран: под карточкой появилась сводка приложения (активные профили, сохранённые отправки и полученные события) и четыре ярлыка — Новая отправка, Профили, Подключения и Обновить. Карточка Flash теперь показывает чёткое изображение (миниатюра 512 px вместо 256), а Настройки возвращаются сразу после закрытия тестового Flash, не дожидаясь всего отсчёта.",
+  "Recebidas hoje": "Получено сегодня",
+  "recebida hoje": "получено сегодня",
+  "recebidas hoje": "получено сегодня",
+  "Envios": "Отправки",
+  "Recebimentos": "Полученные",
+  "Resumo e atalhos da tela inicial: o histórico guarda 5.000 eventos (era 50), o resumo passou a mostrar as recebidas de hoje (zerando na virada do dia, pelo horário do aparelho) e se atualiza ao fechar as janelas de Envios, Perfis e Recebimentos. Os atalhos perderam \"Atualizar\" e \"Perfis\" virou a lista de perfis; entraram Envios e Recebimentos, e os blocos só aparecem na aba INSTALAÇÃO.": "Сводка и ярлыки на главном экране: история хранит 5 000 событий (было 50), сводка показывает полученные за сегодня (обнуляется в полночь по часам устройства) и обновляется при закрытии окон «Отправки», «Профили» и «Полученные». У ярлыков убрано «Обновить», «Профили» открывает список профилей, добавлены «Отправки» и «Полученные», а блоки видны только на вкладке «УСТАНОВКА»."
 }
