@@ -85,8 +85,9 @@ class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
   # Nada de guardar "ja' pintei esta View/texto" no pintor generico.
   self.assertNotIn('val texts=WeakHashMap<TextView,Int>(); val draws', t)
   # O que nasceu com o tema e' respeitado pela marca, e a View marcada nao e' tocada.
-  self.assertIn('MarcaTema.DESENHADO', t)
-  self.assertIn('v.tag!=MarcaTema.IGNORAR && v.tag!=MarcaTema.DESENHADO', t)
+  self.assertIn('MarcaTema.marcar(novo)', t)
+  self.assertIn('setTag(CHAVE_DESENHADO, VALOR)', t)
+  self.assertIn('!MarcaTema.ignorada(v) && !MarcaTema.pronta(v)', t)
   # Cor que ja' e' da paleta fica como esta' (senao o tema claro escurece).
   self.assertIn('if (alvo==rgb(p.bg) || alvo==rgb(p.superficie)', t)
 
@@ -95,6 +96,14 @@ class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
   self.assertIn('fun aplicarDesenho(doProjeto: GradientDrawable)', a)
   self.assertIn('TemaWca.pintarDesenho(context, doProjeto)', a)
   self.assertIn('aplicarFundo(b, i == ativo)', a)
+
+ def test_marca_nao_usa_api_inexistente(self):
+  # `Drawable.setTag(Object)` nao existe (a 1.1.26 quebrou no CI por isso) e
+  # `GradientDrawable.strokeWidth/strokeColor` sao @hide.
+  t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text()
+  self.assertNotIn('.strokeWidth', t); self.assertNotIn('.strokeColor', t)
+  self.assertNotIn('getTag()!=', t)
+  self.assertIn('getDeclaredField("mStrokeWidth")', t)
 
  def test_cartao_de_status_nasce_com_o_tema(self):
   c=(BASE/'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text()

@@ -347,7 +347,7 @@ class MainActivity : Activity() {
         // pintor generico nao mexe nelas (quem aplica o tema e' `aplicarFundo`,
         // dentro do AnimacaoAbas). Sem esta marca, ao voltar do segundo plano a
         // fileira voltava ao petroleo do projeto por alguns segundos.
-        abasTexto.forEach { it.tag = MarcaTema.DESENHADO }
+        abasTexto.forEach { MarcaTema.marcar(it) }
         // A barra do indicador entra no ViewOverlay da fileira: nao ocupa espaco no
         // layout (como filho do LinearLayout viraria mais uma coluna) e nao esconde
         // texto nenhum, porque fica nos 3 dp de baixo da peca.

@@ -23,9 +23,22 @@ import java.util.Locale
  * ja' esta' certo (no tema claro o cartao escureceria a cada passada).
  */
 object MarcaTema {
-    const val DESENHADO = "wca.tema.desenho"
+    /**
+     * Chaves de tag (as mesmas para View e Drawable, que guardam em mapas
+     * separados). Um `Drawable` NAO tem `setTag(Object)`: so' a versao com
+     * chave existe, por isso os dois metodos abaixo.
+     */
+    const val CHAVE_DESENHADO = 0x7ca00001
     /** View cujo `background` nao e' decoracao (ex.: filtro de cor). */
-    const val IGNORAR = "wca.tema.ignorar"
+    const val CHAVE_IGNORAR = 0x7ca00002
+    const val VALOR = "wca.tema.desenhado"
+
+    fun marcar(d: android.graphics.drawable.Drawable) { d.setTag(CHAVE_DESENHADO, VALOR) }
+    fun pronta(d: android.graphics.drawable.Drawable?): Boolean = d?.getTag(CHAVE_DESENHADO) == VALOR
+    fun marcar(v: View) { v.setTag(CHAVE_DESENHADO, VALOR) }
+    fun pronta(v: View): Boolean = v.getTag(CHAVE_DESENHADO) == VALOR
+    fun ignorar(v: View) { v.setTag(CHAVE_IGNORAR, VALOR) }
+    fun ignorada(v: View): Boolean = v.getTag(CHAVE_IGNORAR) == VALOR
 }
 
 /** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
@@ -80,8 +93,20 @@ object TemaWca {
         }
         novo.cornerRadii = original.cornerRadii?.copyOf()
         novo.cornerRadius = original.cornerRadius
-        val espessura = original.strokeWidth
-        if (espessura > 0) novo.setStroke(espessura, adaptar(c, original.strokeColor))
+        // `strokeWidth`/`strokeColor` sao @hide (nao existem no SDK publico):
+        // leitura por reflexao, com defaults seguros se o campo sumir.
+        val campos = runCatching {
+            val e = GradientDrawable::class.java.getDeclaredField("mStrokeWidth").apply { isAccessible = true }
+            val k = GradientDrawable::class.java.getDeclaredField("mStrokeColor").apply { isAccessible = true }
+            (e.getInt(original)) to (k.get(original))
+        }.getOrNull()
+        val espessura = campos?.first ?: 0
+        val corBorda = when (val k = campos?.second) {
+            is Int -> k
+            is android.content.res.ColorStateList -> k.defaultColor
+            else -> Color.TRANSPARENT
+        }
+        if (espessura > 0) novo.setStroke(espessura, adaptar(c, corBorda))
         novo.gradientType = original.gradientType
         novo.setGradientCenter(original.gradientCenterX, original.gradientCenterY)
         return novo
@@ -90,7 +115,7 @@ object TemaWca {
     /** Desenho do projeto convertido para o tema e marcado como pronto. */
     fun pintarDesenho(c: Context, original: GradientDrawable): GradientDrawable {
         val novo = repintar(c, original)
-        novo.setTag(MarcaTema.DESENHADO)
+        MarcaTema.marcar(novo)
         return novo
     }
 
@@ -164,7 +189,7 @@ object TemaWca {
         // O pintor roda a cada passada de layout -- e' isso que conserta telas
         // criadas depois. Duas travas para nao estragar o que ja' esta' certo:
         // as memorias abaixo (nada e' ajustado duas vezes) e a marca
-        // [MarcaTema.DESENHADO] (quem desenhou com o tema nao e' tocado).
+        // [MarcaTema.pronta] (quem desenhou com o tema nao e' tocado).
         //
         // BUG do print de 08/12 21:14: a versao anterior marcava TUDO na
         // primeira passada, inclusive as abas -- que o AnimacaoAbas recria a
@@ -183,11 +208,11 @@ object TemaWca {
                 checks[v]=true;val p=paleta(context)
                 v.buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario))
             }
-            if(v.tag!=MarcaTema.IGNORAR && v.tag!=MarcaTema.DESENHADO) {
+            if(!MarcaTema.ignorada(v) && !MarcaTema.pronta(v)) {
                 val bg=v.background
                 if(bg!=null && draws[bg]!=true) {
                     draws[bg]=true
-                    if(bg.getTag()!=MarcaTema.DESENHADO) when(bg) {
+                    if(!MarcaTema.pronta(bg)) when(bg) {
                         is ColorDrawable -> { val x=bg.color; bg.color=adaptar(context,x) }
                         is GradientDrawable -> {
                             if(Build.VERSION.SDK_INT>=29 && bg.colors!=null) bg.colors=bg.colors!!.map { adaptar(context,it) }.toIntArray()

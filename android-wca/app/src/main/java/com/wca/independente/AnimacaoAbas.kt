@@ -205,7 +205,7 @@ class AnimacaoAbas(
         b.aplicarDesenho(desenho(ativo))
         // O pintor generico do TemaWca nao pode desfazer o que acabou de ser
         // aplicado aqui: a peca carrega a marca na propria View.
-        b.tag = MarcaTema.DESENHADO
+        MarcaTema.marcar(b)
     }
 
     private val density = activity.resources.displayMetrics.density
