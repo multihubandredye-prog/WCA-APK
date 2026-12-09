@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ Nomenclatura dos caminhos do perfil: no seletor "Ao receber esta resposta", a opção "Mostrar mais respostas" passou a se chamar "Abrir um submenu" (inclusive no mapa do atendimento) e, na enquete, "ADICIONAR RESPOSTA" virou "ADICIONAR OPÇÃO". Os rótulos seguem uma regra só: "resposta" é sempre o que o cliente envia, "opção" e "menu" são sempre o que o bot mostra — assim a opção deixou de parecer o botão de adicionar resposta.
+
+[16/09/2026]
 ➪ A janela VER MAPA do atendimento passou a ocupar a mesma régua das janelas grandes: 96% da largura e 92% da altura da tela. Antes ela tinha só um teto de altura e encolhia até o tamanho do conteúdo, ficando com cerca de um terço da tela. O FECHAR ficou sempre no pé da janela e a lista de blocos é quem rola por dentro.
 
 [16/09/2026]
