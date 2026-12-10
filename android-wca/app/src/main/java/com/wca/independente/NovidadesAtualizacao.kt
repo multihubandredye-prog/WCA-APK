@@ -37,6 +37,13 @@ class NovidadesAtualizacao(
     private val aoBaixarApi: (() -> Unit)? = null
 ) {
     private val maximoResumo = 3
+    /**
+     * Caracteres de cada nota no resumo. As notas do changelog viraram paragrafos de
+     * mil e poucas letras; tres deles nao cabem em nenhuma tela. Sem corte, o que passa
+     * do quadro se perde -- foto do usuario em 10/12, 15:02: frase cortada no meio e os
+     * botoes DEPOIS / BAIXAR E INSTALAR fora do que aparece.
+     */
+    private val limiteResumo = 240
 
     private fun esc(valor: String): String = valor
         .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -57,12 +64,31 @@ class NovidadesAtualizacao(
         // outro texto. Sem traducao cadastrada, sai o original.
         return visiveis.joinToString("") { nota ->
             val traduzida = t(nota)
+            val mostra = if (todas) traduzida else resumo(traduzida)
             // Se o idioma tem traducao, o original fica no title (toque longo nao
-            // existe aqui, mas o leitor de tela le); sem traducao, mostra o proprio.
-            if (traduzida != nota) "<li title=\"${esc(nota)}\">${esc(traduzida)}</li>"
-            else "<li>${esc(nota)}</li>"
+            // existe aqui, mas o leitor de tela le). No resumo o title carrega sempre a
+            // nota inteira: o texto visivel pode estar cortado pelo limiteResumo.
+            val titulo = if (traduzida != nota) esc(nota) else if (mostra != traduzida) esc(traduzida) else ""
+            if (titulo.isEmpty()) "<li>${esc(mostra)}</li>" else "<li title=\"$titulo\">${esc(mostra)}</li>"
         }
     }
+
+    /** Nota longa vira uma frase: corta no ultimo espaco antes do limite e marca com … */
+    private fun resumo(nota: String): String {
+        val limpa = nota.trim()
+        if (limpa.length <= limiteResumo) return limpa
+        val base = limpa.take(limiteResumo)
+        val espaco = base.lastIndexOf(' ')
+        val ate = if (espaco >= limiteResumo - 60) base.take(espaco) else base
+        return ate.trimEnd().trimEnd(',', ';', ':') + "…"
+    }
+
+    /**
+     * VER TUDO precisa existir sempre que ficou texto de fora -- com nota cortada nao
+     * adianta ter poucos itens: a frase continua incompleta na tela.
+     */
+    private fun precisaAbrir(): Boolean =
+        notas.size > maximoResumo || notas.take(maximoResumo).any { resumo(t(it)) != t(it).trim() }
 
     private fun html(): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 body{font-size:2.222222rem}
@@ -77,7 +103,7 @@ h2{color:#b5fb2a;text-align:center;font-size:2.5rem;margin:0 0 1.666667rem}
 ul{margin:0;padding:0 0 0 1.666667rem;list-style:none}
 li{position:relative;font-size:1.805556rem;line-height:1.5;margin:0 0 1.111111rem;color:#d7e9eb}
 li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
-.resumo{flex:0 0 auto}
+.resumo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem}
 .rolagem{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem;display:none}
 .rolagem.aberta{display:block}
 .resumo.escondido{display:none}
@@ -86,6 +112,7 @@ li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
 .action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .secondary{color:#bac9cb;background:#0b2028}
 .vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
+h2,.versao,.mais,.actions{flex:0 0 auto}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main>
 <h2>${t("Atualização disponível")}</h2>
@@ -95,7 +122,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 <div class="resumo" id="resumo"><div class="rotulo">${t("O QUE MUDOU")}</div>${if (notas.isEmpty()) "<p class='vazio'>${t("Esta versão não trouxe lista de mudanças.")}</p>"
     else "<ul>" + itens(notas, false) + "</ul>"}</div>
 <div class="rolagem" id="rolagem"><div class="rotulo">${t("TODAS AS MUDANÇAS")}</div><ul>${itens(notas, true)}</ul></div>
-${if (notas.size > maximoResumo) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>${t("VER TUDO")}</button>" else ""}
+${if (precisaAbrir()) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>${t("VER TUDO")}</button>" else ""}
 <div class="actions">
 <button class="action secondary" type="button" onclick="WcaNovidades.fechar()">${t("DEPOIS")}</button>
 <button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) t("ATUALIZAR API") else t("BAIXAR E INSTALAR")}</button>
