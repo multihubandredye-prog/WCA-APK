@@ -182,9 +182,15 @@ if(ix<1) throw new Error('a caixa nao esta no cartao');
 const linha=box.children[ix-1];
 if(linha.className!=='var-linha') throw new Error('a linha que cola na caixa nao e o botao: '+
   box.children.map(x=>x.tag+'.'+x.className).join(' '));
-if(linha.children.length!==1) throw new Error('mais de um botao na linha');
-if(linha.children[0].textContent!=='VARIÁVEIS { }') throw new Error('rotulo: '+linha.children[0].textContent);
-if(linha.children[0].getAttribute('aria-haspopup')!=='dialog') throw new Error('o botao nao declara a janela');
+if(linha.children.length!==2) throw new Error('a linha nao e dica + botao: '+
+  linha.children.map(x=>x.tag+'.'+x.className).join(' '));
+const botao=linha.children.filter(x=>x.className==='var-botao')[0];
+const dica=linha.children.filter(x=>x.className==='var-dica')[0];
+if(!botao) throw new Error('sumiu o botao da linha');
+if(!dica) throw new Error('sumiu a dica que da ar ao botao (10/12, 15:46)');
+if(dica.textContent!=='Toque para inserir no texto') throw new Error('dica: '+dica.textContent);
+if(botao.textContent!=='VARIÁVEIS { }') throw new Error('rotulo: '+botao.textContent);
+if(botao.getAttribute('aria-haspopup')!=='dialog') throw new Error('o botao nao declara a janela');
 caixaVariaveis(box);
 if(box.children.filter(x=>x.className==='var-linha').length!==1) throw new Error('botao duplicado no cartao');
 if(box.children[box.children.indexOf(msg)-1].className!=='var-linha') throw new Error('o segundo render moveu o botao');
@@ -200,7 +206,7 @@ const VARIAVEIS_GRUPOS=[['quem','Quem enviou'],['mensagem','A mensagem'],['tempo
 const VARIAVEIS_CRUZADAS=['sender_name','call_sender_number','poll_question_text'];
 const box=el('div');const msg=campo('textarea');box.append(msg);
 caixaVariaveis(box);
-box.children[0].children[0].onclick();
+box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 const fundo=document.body.children.filter(x=>x.className==='var-overlay')[0];
 if(!fundo) throw new Error('o botao nao abriu janela nenhuma');
 const dlg=fundo.children[0];
@@ -239,7 +245,7 @@ if(!itens.filter(x=>!x.hidden).some(x=>x.children[1].textContent==='{sender_name
 busca.value='';busca.oninput();
 if(itens.some(x=>x.hidden)) throw new Error('limpar a busca nao devolveu a lista');
 // abrir de novo nao empilha uma segunda janela
-box.children[0].children[0].onclick();
+box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 if(document.body.children.filter(x=>x.className==='var-overlay').length!==1) throw new Error('janelas empilhadas');
 console.log('ok');"""
         r = rodar_node(js)
@@ -257,7 +263,7 @@ msg.value='oi ';msg.selectionStart=msg.selectionEnd=3;
 box.append(msg,resp);
 caixaVariaveis(box);
 registrarFocoTexto(msg);
-box.children[0].children[0].onclick();
+box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
 const itens=[];dlg.children.filter(x=>x.className==='var-corpo')[0].children[0]
   .children.forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
@@ -273,7 +279,7 @@ const box2=el('div');const msg2=campo('textarea');box2.append(msg2);
 ultimoCampoTexto=null;
 caixaVariaveis(box2);
 fecharJanela(document.body.children.filter(x=>x.className==='var-overlay')[0]);
-box2.children[0].children[0].onclick();
+box2.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 const dlg2=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
 const it2=[];dlg2.children.filter(x=>x.className==='var-corpo')[0].children[0]
   .children.forEach(g=>g.children[1].children.forEach(x=>it2.push(x)));
@@ -530,7 +536,11 @@ class CaixaDeTextoTest(unittest.TestCase):
         self.assertIn('.salvos-overlay,.var-overlay{--wca-vv:100vh}', css)
         self.assertIn('.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}', css)
         self.assertIn(".task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay'", css)
-        self.assertIn('.var-linha{display:flex;justify-content:flex-end', css, 'o botao saiu do canto da caixa')
+        self.assertIn('.var-linha{display:flex;align-items:center;justify-content:space-between', css,
+                      'o botao saiu da linha acima da caixa')
+        # 10/12, 15:46: sem ar em cima e embaixo a linha cola na caixa de texto
+        self.assertIn('margin:1.2rem 0 .9rem', css, 'a linha voltou a colar na caixa')
+        self.assertIn('.var-dica{', css, 'a dica do botao sumiu do CSS')
 
     def test_o_campo_Mensagem_do_cartao_de_texto_fica_sob_o_painel(self):
         """10/12, 13:43: o botao nao aparecia.

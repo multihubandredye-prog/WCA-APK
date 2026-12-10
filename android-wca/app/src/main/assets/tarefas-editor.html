@@ -14,7 +14,7 @@
 .catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay{--wca-vv:100vh}
 .catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
 .catalog-dialog>.catalog-list,.select-dialog .select-list,.galeria-dialog .galeria-list{min-height:0}
-@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{max-height:calc(100vh - 1rem)}}
+@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{max-height:calc(var(--wca-vv,100vh) - 1rem)}}
 
 /*
  * As janelas de trabalho (midias da tarefa, catalogos, selecao de contatos)
@@ -38,7 +38,7 @@
 .lista-linha.pendente input:first-of-type{border-color:#c8862b}
 .poll-remove{width:2.9rem;height:2.9rem;min-width:2.9rem;padding:0;font-size:1.6rem;line-height:1;display:flex;align-items:center;justify-content:center}.poll-options>button{align-self:flex-start;margin-top:.3rem}.poll-end{display:block;margin:1.2rem 0 .4rem}.poll-end-extras{display:block;margin:.9rem 0 .2rem}.poll-end-extras>label{display:block;margin:0 0 .4rem;color:#a9c5c9}.poll-end-linha{display:flex;align-items:center;gap:.8rem;margin:0 0 .2rem}.poll-end-linha input[type=number]{max-width:14rem;margin:0}.poll-end-linha span{color:#a8bdc1}
 .poll-end-unidade{color:#a8bdc1}
-.poll-end-linha .unit-toggle{min-width:4.6rem;font-weight:700;margin:0}.opcao-box{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;margin:.4rem 0;padding:1.2rem 1.4rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;text-align:left;font:inherit;cursor:pointer}.opcao-box[aria-pressed=true]{border-color:#b5fb2a;background:linear-gradient(120deg,#203e20,#10313a)}.opcao-box-rotulo{flex:1;min-width:0}.opcao-box-estado{flex:none;color:#a8bdc1;font-weight:700}.opcao-box[aria-pressed=true] .opcao-box-estado{color:#b5fb2a}.notice{background:#3b2912;padding:1.66667rem;border-radius:1.11111rem;color:#ffe6a5}.card{margin:1.3rem 0;padding:1.5rem;border:0.138889rem solid #285464;border-radius:1.66667rem;background:#0b202a}.row{display:flex;gap:1.11111rem;flex-wrap:wrap}.row>*{flex:1;min-width:16.6667rem}label{display:block;margin:1.38889rem 0 0.416667rem;color:#a9c5c9}input,textarea,select{width:100%;padding:1.05rem;border:0.138889rem solid #36545d;border-radius:0.972222rem;background:#07151e;color:#fff;font:inherit}textarea{min-height:29.16667rem;resize:vertical}/* O botao fica na linha logo acima da caixa, encostado na direita: e' o canto superior direito da caixa que o usuario pediu (10/12 14:07), nao um rodape do cartao. */.var-linha{display:flex;justify-content:flex-end;gap:.5rem;margin:.2rem 0 0}.var-linha>button{margin:0;padding:.4rem .9rem;border-color:#3f7d8c;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem;letter-spacing:.03em;border-radius:.7rem}.var-overlay{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.var-dialog{width:min(100%,72rem);max-width:96vw;max-height:92vh;display:flex;flex-direction:column;padding:1.3rem 1.5rem 1rem;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;overflow:hidden}.var-head{display:flex;align-items:center;gap:1rem;margin:0 0 .8rem}.var-head h2{margin:.2rem 0;flex:1;font-size:2.3rem}.var-head button{margin:0;flex:none;min-width:4rem;padding:.7rem 1rem;font-size:2rem}.var-busca{margin:0 0 .9rem}.var-fechar{display:grid;place-items:center;min-width:4.2rem}.var-corpo{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1.1rem;padding-right:.2rem}.var-grupo h3{margin:.2rem 0 .5rem;font-size:1.7rem;color:#80d3d8;border-bottom:.1rem solid #285464;padding-bottom:.3rem}.var-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:.6rem}.var-item{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;margin:0;text-align:left;padding:.8rem 1rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;cursor:pointer}.var-item strong{color:#eaffda;font-size:1.65rem;line-height:1.25}.var-item code{color:#9fd8dd;font-size:1.45rem;letter-spacing:.02em}.var-item[aria-pressed=true]{border-color:#b5fb2a;background:#1b3521}.var-item[aria-pressed=true] code{color:#b5fb2a}.var-rodape{margin:.9rem 0 .2rem;padding-top:.7rem;border-top:.1rem solid #285464}.var-contagem{color:#b5fb2a;font-weight:700}.var-vazio{margin:.4rem 0;color:#a8bdc1}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
+.poll-end-linha .unit-toggle{min-width:4.6rem;font-weight:700;margin:0}.opcao-box{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;margin:.4rem 0;padding:1.2rem 1.4rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;text-align:left;font:inherit;cursor:pointer}.opcao-box[aria-pressed=true]{border-color:#b5fb2a;background:linear-gradient(120deg,#203e20,#10313a)}.opcao-box-rotulo{flex:1;min-width:0}.opcao-box-estado{flex:none;color:#a8bdc1;font-weight:700}.opcao-box[aria-pressed=true] .opcao-box-estado{color:#b5fb2a}.notice{background:#3b2912;padding:1.66667rem;border-radius:1.11111rem;color:#ffe6a5}.card{margin:1.3rem 0;padding:1.5rem;border:0.138889rem solid #285464;border-radius:1.66667rem;background:#0b202a}.row{display:flex;gap:1.11111rem;flex-wrap:wrap}.row>*{flex:1;min-width:16.6667rem}label{display:block;margin:1.38889rem 0 0.416667rem;color:#a9c5c9}input,textarea,select{width:100%;padding:1.05rem;border:0.138889rem solid #36545d;border-radius:0.972222rem;background:#07151e;color:#fff;font:inherit}textarea{min-height:29.16667rem;resize:vertical}/* O botao fica na linha logo acima da caixa, encostado na direita: e' o canto superior direito da caixa que o usuario pediu (10/12 14:07), nao um rodape do cartao. */.var-linha{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem 1.2rem;margin:1.2rem 0 .9rem;padding:0 .2rem;min-width:0}.var-linha>button{display:inline-flex;align-items:center;gap:.45rem;margin:0;flex:none;padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem;letter-spacing:.03em;line-height:1.15;box-shadow:0 .12rem .55rem #00000055}.var-linha>button:hover,.var-linha>button:focus-visible{border-color:#b5fb2a;outline:none}.var-linha>button:focus-visible{box-shadow:0 0 0 .18rem #b5fb2a55}.var-dica{font-size:1.32rem;color:#a8bdc1;letter-spacing:.02em;min-width:0;line-height:1.3}.var-fechar svg{width:2.6rem;height:2.6rem;fill:none;stroke:#dffaf9;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.var-fechar:hover svg{stroke:#b5fb2a}.var-overlay{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.var-dialog{width:min(100%,72rem);max-width:96vw;max-height:calc(var(--wca-vv,100vh) - 1.2rem);display:flex;flex-direction:column;padding:1.3rem 1.5rem 1rem;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;overflow:hidden}.var-head{display:flex;align-items:center;gap:1rem;margin:0 0 .8rem;flex:0 0 auto}.var-head h2{margin:.2rem 0;flex:1;font-size:2.3rem}.var-head button{margin:0;flex:none;min-width:4rem;padding:.7rem 1rem;font-size:2rem}.var-busca{margin:0 0 .9rem;flex:0 0 auto}.var-fechar{display:grid;place-items:center;min-width:4.2rem}.var-corpo{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1.1rem;padding-right:.2rem}.var-grupo h3{margin:.2rem 0 .5rem;font-size:1.7rem;color:#80d3d8;border-bottom:.1rem solid #285464;padding-bottom:.3rem}.var-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:.6rem}.var-item{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;margin:0;text-align:left;padding:.8rem 1rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;cursor:pointer}.var-item strong{color:#eaffda;font-size:1.65rem;line-height:1.25}.var-item code{color:#9fd8dd;font-size:1.45rem;letter-spacing:.02em}.var-item[aria-pressed=true]{border-color:#b5fb2a;background:#1b3521}.var-item[aria-pressed=true] code{color:#b5fb2a}.var-rodape{margin:.9rem 0 .2rem;padding-top:.7rem;border-top:.1rem solid #285464;flex:0 0 auto}.var-contagem{color:#b5fb2a;font-weight:700}.var-vazio{margin:.4rem 0;color:#a8bdc1}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
 /* A fonte raiz encolheu (1.7vw -> 1.5vw): sem piso, os botoes ficavam com 27dp de
    altura. O minimo confortavel do Android e 48dp; 44dp aqui equivale ao que ja se
    via antes da reducao e nao estoura o layout. */
@@ -514,7 +514,6 @@ function abrirJanelaVariaveis(pegarAlvo){
  fundo.onclick=e=>{if(e.target===fundo)fechar()};
  document.body.append(fundo);
  animarEntrada(fundo,'janela');
- if(busca.focus)busca.focus();
  filtrar();
 }
 function caixaVariaveis(parent,campo){
@@ -528,7 +527,7 @@ function caixaVariaveis(parent,campo){
  abrir.setAttribute('aria-haspopup','dialog');
  abrir.onclick=()=>abrirJanelaVariaveis(()=>alvoDoPainel(parent,campo));
  const linha=el('div',undefined,'var-linha');
- linha.append(abrir);
+ linha.append(el('span',tr('Toque para inserir no texto'),'var-dica'),abrir);
  // A linha entra logo acima da caixa do cartao, nao no fim do cartao.
  const primeiro=alvoDoPainel(parent,campo);
  if(primeiro&&primeiro.parentNode&&primeiro.parentNode.insertBefore)primeiro.parentNode.insertBefore(linha,primeiro);
@@ -638,6 +637,27 @@ function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').te
 // subir o necessario para nao ficar atras do teclado.
 // ---------------------------------------------------------------------------
 const JANELAS_COM_TECLADO='.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay';
+let janelaFoco=null;
+// Sobe o campo tocado dentro do scroll da PROPRIA janela. scrollIntoView() tambem rola a
+// pagina atras do overlay, e com o teclado aberto isso embaralhava a tela inteira
+// (10/12, 15:46) - por isso o caminho de descida aqui mexe so no rolador interno.
+function manterCampoVisivel(ativo,overlay){
+ const quadro=overlay.getBoundingClientRect(),r=ativo.getBoundingClientRect();
+ const margem=8;
+ if(r.bottom<=quadro.bottom-margem&&r.top>=quadro.top+margem)return;
+ let rolador=null,x=ativo.parentNode;
+ while(x&&x!==document){
+  const estilo=getComputedStyle(x);
+  if(/(auto|scroll)/.test(estilo.overflowY)&&x.scrollHeight>x.clientHeight+1){rolador=x;break}
+  x=x.parentNode
+ }
+ if(rolador){
+  const b=rolador.getBoundingClientRect();
+  rolador.scrollTop+=(r.top-b.top)-(rolador.clientHeight/2-r.height/2);
+  return
+ }
+ try{ativo.scrollIntoView({block:'center'})}catch(erro){}
+}
 function encaixarJanelas(){
  // `visualViewport` e' a unica medida que se atualiza quando o teclado abre: em
  // alguns aparelhos o `100vh` do CSS continua com a altura ANTIGA e a janela
@@ -650,7 +670,15 @@ function encaixarJanelas(){
   no.style.setProperty('--wca-vv',altura+'px');
   no.style.height=altura+'px';
   no.style.top=topo+'px';
-  no.style.bottom='auto'});
+  no.style.bottom='auto';
+  // O campo tocado nao pode ficar atras do teclado nem fora do quadro: e' o que
+  // fazia a busca da janela de variaveis sumir quando o teclado abria (10/12, 15:46).
+  const ativo=document.activeElement;
+  if(ativo&&janelaFoco!==ativo&&dentroDe(ativo,no)){
+   janelaFoco=ativo;
+   manterCampoVisivel(ativo,no);
+   setTimeout(function(){janelaFoco=null},400);
+  }});
 }
 if(window.visualViewport){
  // `resize` a cada quadro do teclado animando: so' posicao, sem recalcular tamanho.

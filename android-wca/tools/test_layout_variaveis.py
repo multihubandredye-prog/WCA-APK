@@ -1,0 +1,276 @@
+# -*- coding: utf-8 -*-
+"""Guardas do cartao da tarefa: a linha do botao VARIÁVEIS e a janela de variaveis.
+
+Nasceu das duas capturas de tela de 10/12, 15:46:
+  - "o botao ficou desproporcional, ta emendado junto com a linha da caixa de texto";
+  - "quando o keyboard esta aberto meio que bagunca toda a tela";
+  - "tem que alterar atraves do tema" e "nao sei se foi adicionado todas essas novas
+    questoes as traducoes".
+
+Cada guarda le o CSS/JS literal de tarefas-editor.html. O arquivo nao passa por build:
+o que esta escrito ali e exatamente o que o WebView executa, entao uma guarda de texto
+pega a regressao antes de publicar. A conferencia de pixel esta em
+tools/render_janela_variaveis.py (roda na maquina, nao no runner do CI, que nao tem
+chromium - por isso as duas camadas existem).
+
+A prova de que cada guarda morde esta em tools/mutacao_layout_variaveis.py.
+"""
+from __future__ import annotations
+
+import collections
+import json
+import pathlib
+import re
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+EDITOR = RAIZ / "app/src/main/assets/tarefas-editor.html"
+TEMA = RAIZ / "app/src/main/java/com/wca/independente/TemaWca.kt"
+IDIOMAS = ("pt", "en", "fr", "it", "ru")
+BRUTO = EDITOR.read_text(encoding="utf-8")
+CSS = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", BRUTO, re.S))
+FUNCJS = BRUTO[BRUTO.find("<script>"):]
+
+
+def regras(seletor: str):
+    """Todas as declaracoes exatas daquele seletor, na ordem do arquivo."""
+    return re.findall(r"(?<![\w.>-])" + re.escape(seletor) + r"\s*\{([^}]*)\}", CSS)
+
+
+def regra(seletor: str) -> str:
+    """A ultima: e' a que vence a cascata quando a especificidade e' a mesma."""
+    achadas = regras(seletor)
+    assert achadas, f"nenhuma regra CSS para {seletor}"
+    return achadas[-1]
+
+
+def regra_vencedora(seletor: str, propriedade: str) -> str:
+    """Ultima regra do seletor que define a propriedade: quem manda na cascata."""
+    candidatas = [c for c in regras(seletor) if re.search(r"[\s;{]?" + propriedade + r":", c)]
+    assert candidatas, f"{seletor} nao define {propriedade}"
+    return candidatas[-1]
+
+
+def funcao(nome: str) -> str:
+    """Corpo de `function nome(...)` em tarefas-editor.html, fechado por chaves."""
+    m = re.search(r"\bfunction\s+" + re.escape(nome) + r"\s*\([^)]*\)\s*\{", FUNCJS)
+    assert m, f"funcao {nome} nao existe no editor"
+    i, saldo = m.end() - 1, 0
+    while i < len(FUNCJS):
+        c = FUNCJS[i]
+        if c == "{":
+            saldo += 1
+        elif c == "}":
+            saldo -= 1
+            if saldo == 0:
+                return FUNCJS[m.start():i + 1]
+        i += 1
+    raise AssertionError(f"{nome} sem fim")
+
+
+class LinhaDoBotaoTest(unittest.TestCase):
+    def test_a_linha_tem_ar_em_cima_e_embaixo(self):
+        """O botao nao pode colar na caixa: margem vertical dos dois lados (print 15:46)."""
+        css = regra(".var-linha").replace(" ", "")
+        self.assertIn("align-items:center", css, "sem center o pill flutua na linha")
+        self.assertIn("justify-content:space-between", css, "sem space-between os dois filhos amontoam")
+        m = re.search(r"margin:([\d.]+)rem([\d.]+)rem", css)
+        self.assertIsNotNone(m, f".var-linha sem margem vertical explicita: {css[:120]}")
+        topo, fundo = float(m.group(1)), float(m.group(2))
+        self.assertGreaterEqual(topo, 0.9, f"margem de cima pequena: {topo}rem")
+        self.assertGreaterEqual(fundo, 0.6, f"margem de baixo pequena: {fundo}rem")
+
+    def test_a_dica_da_esquerda_existe_e_e_traduzida(self):
+        corpo = funcao("caixaVariaveis")
+        self.assertIn(".var-dica{", CSS, "a classe .var-dica nao tem CSS")
+        self.assertIn("min-width:0", regra(".var-dica"), "sem min-width a dica esmaga o botao")
+        self.assertIn("linha.append(el('span',tr('Toque para inserir no texto'),'var-dica'),abrir)", corpo,
+                      "a dica sumiu da linha: sobra um botao solto a direita")
+
+    def test_o_botao_e_pill_na_escala_do_arquivo(self):
+        css = regra(".var-linha>button")
+        limpo = css.replace(" ", "")
+        m_raio = re.search(r"border-radius:([\d.]+)rem", css)
+        self.assertIsNotNone(m_raio, "o botao voltou a ser retangulo quadrado")
+        self.assertGreaterEqual(float(m_raio.group(1)), 20,
+                                "raio abaixo de 20rem nao fecha a pilula: %srem" % m_raio.group(1))
+        self.assertNotIn("px", css, "px no CSS: o projeto so usa rem (test_telas_rem)")
+        m = re.search(r"padding:([\d.]+)rem\s+([\d.]+)rem", css)
+        self.assertIsNotNone(m, f"padding do botao sumiu: {css[:120]}")
+        # o botao padrao do arquivo usa padding 1.1rem 1.5rem; o pill tem de ficar na mesma ordem
+        self.assertGreaterEqual(float(m.group(1)), 0.5, "padding vertical minusculo")
+        self.assertGreaterEqual(float(m.group(2)), 1.2, "padding horizontal minusculo")
+        f = re.search(r"font-size:([\d.]+)rem", css)
+        self.assertIsNotNone(f, "font-size do botao sumiu")
+        self.assertGreaterEqual(float(f.group(1)), 1.3,
+                                f"botao menor que os vizinhos: {f.group(1)}rem")
+        self.assertTrue("flex:none" in limpo or "flex:00auto" in limpo,
+                        "sem flex:none o botao estica e empurra a caixa")
+        self.assertIn("margin:0", limpo, "herdou a margem do button global e desalinhou a linha")
+
+
+class PaletaTest(unittest.TestCase):
+    def hexes_usados(self):
+        """Cor do projeto = hex que aparece mais de uma vez em qualquer tela do app.
+
+        TemaWca.reescreverSoEstilo varre todo o CSS e mapeia por peso (claro/escuro), entao
+        um hex que so existe numa regra nova e' risco: em outro tema pode virar ilegivel.
+        """
+        achados = []
+        for arquivo in sorted((RAIZ / "app/src/main/assets").glob("*.html")):
+            achados += re.findall(r"#[0-9a-fA-F]{6}\b", arquivo.read_text(encoding="utf-8"))
+        contador = collections.Counter(h.lower() for h in achados)
+        return {h for h, n in contador.items() if n >= 2}, contador
+
+    def test_o_conjunto_novo_so_usa_cor_que_o_aplicativo_ja_conhece(self):
+        """Cor nova = cor que o TemaWca nao mapeia = tela errada em outro tema."""
+        conhecidos, _ = self.hexes_usados()
+        self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
+        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-dialog", ".var-item"):
+            for hex_ in re.findall(r"#[0-9a-fA-F]{6}\b", regra(seletor)):
+                self.assertIn(hex_, conhecidos, f"{seletor}: cor {hex_} nunca usada no app")
+
+    def test_o_conjunto_nao_usa_cor_fora_de_hex(self):
+        """TemaWca so reescreve hex dentro de <style>: rgb()/hsl() ficariam presos no escuro."""
+        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg"):
+            css = regra(seletor)
+            self.assertNotIn("rgb(", css, f"{seletor}: cor em rgb() nao passa pelo tema")
+            self.assertNotIn("hsl(", css, f"{seletor}: cor em hsl() nao passa pelo tema")
+
+    def test_o_tema_reescreve_as_cores_do_style(self):
+        """Sem aplicarHtml() nada disso obedece ao TemaWca - e o pedido do usuario."""
+        kotlin = TEMA.read_text(encoding="utf-8")
+        self.assertIn("fun aplicarHtml", kotlin, "TemaWca perdeu aplicarHtml()")
+        bloco = funcao_kotlin(kotlin, "aplicarHtml")
+        self.assertIn("style", bloco, "aplicarHtml nao delimita <style>: reescreveria texto comum")
+        self.assertIn("[a-zA-Z-]", bloco, "aplicarHtml perdeu a expressao das declarations")
+
+    def test_o_X_do_fechar_e_desenhado(self):
+        """Sem esta regra o botao aparecia como um quadrado vazio no print de 15:46."""
+        css = regra(".var-fechar svg")
+        self.assertIn("fill:none", css.replace(" ", ""), "svg com fill desenha bloco, nao traco")
+        self.assertIn("stroke:", css, "svg sem stroke: o X nao aparece (icone some)")
+        m = re.search(r"width:([\d.]+)rem", css)
+        self.assertIsNotNone(m, "svg sem largura: o icone nao e desenhado")
+        self.assertGreaterEqual(float(m.group(1)), 2.0, "icone minusculo dentro do botao")
+        self.assertIn(".var-fechar:hover svg", CSS, "o X nao da retorno de accentuacao no toque")
+
+
+class JanelaComTecladoTest(unittest.TestCase):
+    def test_toda_altura_maxima_passa_por_wca_vv(self):
+        """100vh nao encolhe com o teclado em varios aparelhos; --wca-vv encolhe."""
+        vistas = 0
+        for css in regras(".var-dialog"):
+            if "max-height" not in css:
+                continue
+            vistas += 1
+            altura = re.search(r"max-height:([^;}]+)", css).group(1)
+            self.assertIn("--wca-vv", altura, f"max-height {altura!r} ignora o teclado")
+        self.assertGreaterEqual(vistas, 2, "as regras de altura da janela sumiram")
+
+    def test_a_regra_que_vence_usa_o_token(self):
+        """A cascata ja derrubou esse conserto uma vez: a ultima regra e a que vale."""
+        vitoria = regra_vencedora(".var-dialog", "max-height")
+        self.assertIn("--wca-vv", re.search(r"max-height:([^;}]+)", vitoria).group(1))
+        for css in regras(".var-dialog"):
+            self.assertNotIn("92vh", css, "voltou o max-height:92vh, que passa do teclado")
+
+    def test_cabecalho_busca_e_rodape_nao_sao_esmagados(self):
+        for seletor in (".var-head", ".var-busca", ".var-rodape"):
+            limpo = regra(seletor).replace(" ", "")
+            self.assertIn("flex:00auto", limpo,
+                          f"{seletor} encolhe com o teclado: {regra(seletor)[:90]}")
+
+    def test_a_janela_nao_abre_com_o_teclado_na_mao(self):
+        """busca.focus() ao abrir forcava o teclado e deixava ~4 linhas visiveis."""
+        self.assertNotIn("busca.focus()", funcao("abrirJanelaVariaveis").replace(" ", ""),
+                         "a janela voltou a focar a busca ao abrir")
+
+    def test_encaixar_janelas_so_mexe_no_scroll_da_janela(self):
+        corpo = funcao("encaixarJanelas")
+        self.assertIn("manterCampoVisivel(ativo,no)", corpo.replace(" ", ""))
+        self.assertNotIn("scrollIntoView", corpo,
+                         "scrollIntoView rola a pagina atras do overlay e embaralha a tela")
+
+    def test_manter_campo_visivel_procura_o_rolador_interno(self):
+        corpo = funcao("manterCampoVisivel")
+        self.assertIn("overflowY", corpo, "sem olhar overflow a funcao nao acha a lista rolavel")
+        self.assertIn("scrollTop+=", corpo.replace(" ", ""), "sem scrollTop interno ela rola a pagina")
+        self.assertIn("getBoundingClientRect", corpo.replace(" ", ""), "nao compara com o quadro da janela")
+
+    def test_o_overlay_de_variaveis_esta_lista_para_o_teclado(self):
+        m = re.search(r"const JANELAS_COM_TECLADO='([^']*)'", BRUTO)
+        self.assertIsNotNone(m)
+        self.assertIn(".var-overlay", m.group(1), "a janela de variaveis ficou de fora do encaixe")
+
+
+class ChamadasTest(unittest.TestCase):
+    def test_a_linha_entra_antes_da_caixa(self):
+        corpo = funcao("caixaVariaveis")
+        self.assertIn("insertBefore(linha,primeiro)", corpo.replace(" ", ""),
+                      "a linha voltou para o pe do cartao")
+        self.assertIn("caixaVariaveis(box)", BRUTO, "o cartao de tarefa parou de montar a linha")
+
+    def test_a_aba_avulsa_nao_ganha_o_botao(self):
+        corpo = funcao("caixaVariaveis")
+        self.assertIn("window.abaAvulsa", corpo,
+                      "na aba avulsa nao ha evento acionando o perfil: variavel ali mente")
+
+    def test_a_linha_sozinha_nao_se_repete_no_cartao(self):
+        corpo = funcao("caixaVariaveis")
+        self.assertIn("dataset.vars", corpo.replace(" ", ""),
+                      "sem trava, um re-render empilha linhas de variaveis no mesmo cartao")
+
+
+def funcao_kotlin(texto: str, nome: str) -> str:
+    m = re.search(r"\bfun\s+" + re.escape(nome) + r"\s*\([^)]*\)[^{]*\{", texto)
+    assert m, f"fun {nome} nao existe no Kotlin"
+    i, saldo = m.end() - 1, 0
+    while i < len(texto):
+        c = texto[i]
+        if c == "{":
+            saldo += 1
+        elif c == "}":
+            saldo -= 1
+            if saldo == 0:
+                return texto[m.start():i + 1]
+        i += 1
+    raise AssertionError(f"{nome} sem fim")
+
+
+class CatalogoTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        base = RAIZ / "app/src/main/assets/idiomas"
+        cls.catalogos = {i: json.loads((base / f"{i}.json").read_text(encoding="utf-8")) for i in IDIOMAS}
+
+    def test_a_dica_existe_nos_cinco_idiomas(self):
+        chave = "Toque para inserir no texto"
+        for idioma, catalogo in self.catalogos.items():
+            self.assertIn(chave, catalogo, f"{idioma}.json sem a chave da dica")
+            self.assertTrue(catalogo[chave].strip(), f"{idioma}.json com valor vazio")
+
+    def test_toda_string_tr_do_editor_esta_no_catalogo(self):
+        """Falta a chave => a janela sai em portugues mesmo com o app em outro idioma."""
+        faltando = {}
+        for m in re.finditer(r"tr\(\s*'((?:\\.|[^'\\])*)'", FUNCJS):
+            chave = m.group(1)
+            if not chave or chave in self.catalogos["pt"]:
+                continue
+            faltando[chave] = FUNCJS[:m.start()].count("\n")
+        self.assertEqual(faltando, {}, f"chaves tr() fora do catalogo: {faltando}")
+
+    def test_os_cinco_catalogos_tem_o_mesmo_conjunto(self):
+        refer = sorted(self.catalogos["pt"])
+        for idioma in IDIOMAS[1:]:
+            self.assertEqual(sorted(self.catalogos[idioma]), refer, f"{idioma}.json divergente de pt.json")
+
+    def test_o_catalogo_pt_nao_repete_chave(self):
+        bruto = (RAIZ / "app/src/main/assets/idiomas/pt.json").read_text(encoding="utf-8")
+        chaves = re.findall(r'^\s*"((?:\\.|[^"\\])*)"\s*:', bruto, re.M)
+        duplicadas = [k for k, n in collections.Counter(chaves).items() if n > 1]
+        self.assertEqual(duplicadas, [], f"chaves repetidas em pt.json: {duplicadas[:5]}")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
