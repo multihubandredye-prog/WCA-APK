@@ -371,6 +371,74 @@ class ResponderQuemAcionouTest(unittest.TestCase):
                     Path(caminho).unlink()
 
 
+class ChamadaDeGrupoIgnoradaTest(unittest.TestCase):
+    """Pedido do usuario (10/12, depois da 1.1.62): "Encerrar chamada" so deve agir em
+    chamada individual; numa chamada de grupo a tarefa tem de ser ignorada.
+
+    Nao e' detalhe estetico: a oferta de um grupo pertence ao grupo (pending_calls.go
+    guarda `target = groupJID`) e o /call/reject derruba pelo CallID, entao um POST ali
+    encerraria a conferencia de todo o grupo -- quem ligou nao era o alvo.
+    """
+
+    GER = (TAREFAS / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
+    RECEB = (RAIZ / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
+    CODIGO = 'CHAMADA_DE_GRUPO_IGNORADA'
+    CONDICAO = 'ENCERRAR_CHAMADA && e.origem==MotorFluxo.Origem.GRUPO'
+
+    def _ramo(self):
+        """Corpo do `if` que salta a tarefa, do `{` ate o `}` da mesma linha."""
+        i = self.GER.index(self.CONDICAO)
+        abre = self.GER.index('{', i)
+        return self.GER[abre + 1:self.GER.index('}', abre)]
+
+    def test_a_tarefa_e_saltada_antes_de_qualquer_post(self):
+        i = self.GER.index(self.CONDICAO)
+        # antes do ramo que envia e antes de qualquer reserva de envio
+        self.assertLess(i, self.GER.index('enviada.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA)'))
+        self.assertLess(i, self.GER.index('dbh.reservarEnvio(db,e.conta,destino)'))
+        corpo = self._ramo()
+        self.assertIn('continue', corpo)
+        self.assertIn('ignorouChamadaDeGrupo=true', corpo)
+        for proibido in ('transporte.enviar(', 'reservarEnvio', 'error(', 'require('):
+            self.assertNotIn(proibido, corpo, 'ramo de ignorar nao pode conter: ' + proibido)
+
+    def test_as_outras_tarefas_do_perfil_continuam(self):
+        # Um `return` no lugar do `continue` derrubaria o evento inteiro: a tarefa de
+        # texto que o usuario colocou depois do "Encerrar chamada" deixaria de sair.
+        self.assertNotIn('return', self._ramo(), 'saltar a tarefa nao pode abortar o evento')
+
+    def test_o_diagnostico_distingue_ignorado_de_enviado(self):
+        ini = self.GER.index('mostraMenu=next.mostrarMenu')
+        fim = self.GER.index('informar(if(next.acoes.isEmpty()')
+        trecho = self.GER[ini:fim]
+        salto = self.GER[self.GER.index('ignorouChamadaDeGrupo=true'):self.GER.index('algumEnvio=true')]
+        # As duas flags precisam existir: sem algumEnvio, "encerrar + texto" num grupo
+        # seria reportado como ignorado quando o texto foi realmente enviado.
+        self.assertIn('var ignorouChamadaDeGrupo=false', trecho)
+        self.assertIn('var algumEnvio=false', trecho)
+        linha = self.GER[fim:self.GER.index(chr(10), fim)]
+        self.assertIn('ignorouChamadaDeGrupo && !algumEnvio', linha)
+        self.assertIn('"%s"' % self.CODIGO, linha)
+        # a flag de "houve envio" tem de ser ligada DENTRO do laco, depois do salto
+        self.assertIn('algumEnvio=true', self.GER[:fim])
+        self.assertLess(self.GER.index('ignorouChamadaDeGrupo=true'), self.GER.index('algumEnvio=true'),
+                        'algumEnvio=true antes do salto contaria a tarefa ignorada como enviada')
+
+    def test_todo_codigo_de_diagnostico_tem_rotulo_na_tela(self):
+        linha = self.GER[self.GER.index('informar(if(next.acoes.isEmpty()'):]
+        linha = linha[:linha.index(chr(10))]
+        codigos = set(re.findall(r'"([A-Z][A-Z_]{6,})"', linha))
+        codigos |= set(re.findall(r'informar\("([A-Z][A-Z_]{6,})"\)', self.GER))
+        self.assertTrue(codigos, 'nenhum codigo de diagnostico na linha final')
+        self.assertIn(self.CODIGO, codigos)
+        for codigo in sorted(codigos):
+            with self.subTest(codigo=codigo):
+                self.assertIn(codigo + ":'", self.RECEB, '%s sem rotulo em receiver-eventos' % codigo)
+        rotulo = self.RECEB.split(self.CODIGO + ":'")[1].split("'")[0]
+        self.assertIn('grupo', rotulo.lower())
+
+
+
 class CatalogoTest(unittest.TestCase):
     NOVAS = [
         'Abrir as configurações da API?',
@@ -379,6 +447,7 @@ class CatalogoTest(unittest.TestCase):
         'Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático.',
         'Esta tarefa não envia mensagem de texto.',
         'MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL',
+        'Em chamada de grupo a tarefa é ignorada: a oferta pertence ao grupo e derrubá-la encerraria a conferência de todos.',
         'A tarefa não foi aceita. Revise os campos dela; se continuar, remova a tarefa e adicione de novo.',
     ]
 

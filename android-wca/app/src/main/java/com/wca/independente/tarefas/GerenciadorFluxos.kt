@@ -105,6 +105,9 @@ object GerenciadorFluxos {
         } finally { db.endTransaction() }
         val config=cfg ?: run { informar("SEM_PERFIL_CORRESPONDENTE");return }; val next=decisao ?: run { informar("AGUARDANDO_OPCAO");return }
         if(next.acoes.isEmpty() && !(next.mostrarMenu && next.opcoes.isNotEmpty())) { informar("SEM_TAREFA_DE_ENVIO") }
+        val mostraMenu=next.mostrarMenu && next.opcoes.isNotEmpty()
+        var ignorouChamadaDeGrupo=false   // "Encerrar chamada" em call.offer de grupo
+        var algumEnvio=false             // houve tarefa que chegou a ser tratada?
         var fase="VERIFICACAO"
         try {
             transporte.verificar(c,config)
@@ -127,6 +130,16 @@ object GerenciadorFluxos {
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
                 if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
+                // 10/12, o pedido do usuario: "Encerrar chamada" so vale em chamada
+                // individual. A oferta de um grupo pertence ao grupo -- a API derruba
+                // pelo CallID (pending_calls.go: target = groupJID), entao um "sim"
+                // ali jogaria fora a chamada do grupo inteiro, que nao era o alvo.
+                // A tarefa e' saltada sem POST, sem reserva e sem erro: as outras
+                // tarefas do perfil seguem rodando normalmente.
+                if (acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA && e.origem==MotorFluxo.Origem.GRUPO) {
+                    ignorouChamadaDeGrupo=true; continue
+                }
+                algumEnvio=true
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
                 val espera=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(espera>0) Thread.sleep(espera)
@@ -266,7 +279,7 @@ object GerenciadorFluxos {
             }
             if(next.posicaoMenu==next.acoes.size) enviarMenu()
             if (next.encerrado) dbh.remover(db,e) else dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,enquete,"AGUARDANDO")
-            informar(if(next.acoes.isEmpty() && !(next.mostrarMenu && next.opcoes.isNotEmpty())) "SEM_TAREFA_DE_ENVIO" else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")
+            informar(if(next.acoes.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")
         } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; else -> "FALHA_PREPARACAO" }) }
     }
     /**

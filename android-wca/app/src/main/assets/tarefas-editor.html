@@ -1645,6 +1645,7 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
   box.append(el('p',tr('A chamada que acionou este perfil é encerrada antes de você atender.'),'muted'));
   box.append(el('p',tr('Só funciona enquanto a chamada está tocando: depois de atendida o WhatsApp não aceita a recusa.'),'notice'));
   box.append(el('p',tr('Combine com a lista Quem pode acionar, no topo do perfil, para encerrar só os números escolhidos.'),'muted'));
+  box.append(el('p',tr('Em chamada de grupo a tarefa é ignorada: a oferta pertence ao grupo e derrubá-la encerraria a conferência de todos.'),'notice'));
 } else if(a.tipo==='CARROSSEL'){
  // Carrossel (POST /send/carousel): de 2 a 10 imagens, um titulo por cartao e um
  // rotulo de botao comum a todos.
