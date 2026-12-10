@@ -36,6 +36,12 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         Campo("WHATSAPP_MAX_IMAGE_SIZE", "Tamanho máximo de imagem (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para imagens."),
         Campo("WHATSAPP_MAX_FILE_SIZE", "Tamanho máximo de arquivo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para documentos."),
         Campo("WHATSAPP_MAX_VIDEO_SIZE", "Tamanho máximo de vídeo (MB)", "Envio de mídias", "mb", "Maior tamanho aceito para vídeos."),
+        // 10/12, 14:07: "quero ter a opcao de ativar ou desativar, manter esse padrao".
+        // ligado e' o que ja acontecia; pelo_aplicativo manda o mesmo JSON que a tela
+        // RECEBIMENTOS mostra (com dados e variaveis), desligado nao manda nada.
+        Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", "Redirecionamento do webhook", "opcoes",
+            "Desligado não envia nada. Como a API é o comportamento de sempre: o núcleo da API manda o aviso cru. Pelo aplicativo manda exatamente o registro que aparece em RECEBIMENTOS, com variáveis e tudo.",
+            "ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo (igual a RECEBIMENTOS)|desligado:Desligado"),
         Campo("WCA_REDIRECIONAMENTO_PORTA", "Porta do redirecionamento", "Redirecionamento do webhook", "porta", "Porta do aparelho que recebe o redirecionamento (o Tasker escuta em 3129). O endereço é sempre 127.0.0.1."),
         Campo("WCA_REDIRECIONAMENTO_CAMINHO", "Caminho do redirecionamento", "Redirecionamento do webhook", "caminho", "Caminho usado no redirecionamento, como /Tasker. Vazio remove o redirecionamento."),
         Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do envio; pode ficar vazio."),

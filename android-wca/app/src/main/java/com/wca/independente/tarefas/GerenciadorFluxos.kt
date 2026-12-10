@@ -14,7 +14,25 @@ object GerenciadorFluxos {
     fun disponivel(): Boolean = EXECUCAO_LIBERADA
     private val fila=ThreadPoolExecutor(1,1,0L,TimeUnit.SECONDS,ArrayBlockingQueue(128))
     @Volatile private var banco: BancoTarefas?=null
-    private var ultimaAcao=0L
+    /**
+     * O piso de intervalo entre envios vale por CONVERSA (10/12, 14:07: "o delay na
+     * resposta esta muito grande"). Era uma variavel unica para o aplicativo inteiro,
+     * entao um envio para A atrasava a resposta de B -- e um aviso enviado por voce
+     * mesmo, que volta pelo webhook, atrasava quem estava esperando resposta.
+     */
+    private val ultimaAcaoPorConversa=java.util.concurrent.ConcurrentHashMap<String,Long>()
+
+    /** Quanto falta para o proximo envio naquela conversa. */
+    private fun esperaDe(conversa: String, intervaloMs: Long): Long {
+        val ultima=ultimaAcaoPorConversa[conversa] ?: 0L
+        return intervaloMs-(SystemClock.elapsedRealtime()-ultima)
+    }
+
+    private fun marcado(conversa: String) {
+        // A agenda do usuario passa por dezenas de conversas: o mapa nao pode crescer sem teto.
+        if(ultimaAcaoPorConversa.size>512) ultimaAcaoPorConversa.clear()
+        ultimaAcaoPorConversa[conversa]=SystemClock.elapsedRealtime()
+    }
     private fun banco(c: Context): BancoTarefas = banco ?: synchronized(this) {
         banco ?: BancoTarefas(c.applicationContext).also { it.recuperarInterrompidos(); banco=it }
     }
@@ -27,6 +45,11 @@ object GerenciadorFluxos {
         // Chamada tem evento proprio e o carimho vem no corpo do evento, nao no Payload
         // (as mensagens trazem nos dois). Sem esta excecao o aviso de chamada morria aqui.
         val chamada=eventoRecebido=="call.offer"||eventoRecebido=="call.terminate"
+        // Eco do que o proprio aplicativo acabou de enviar (WHATSAPP_WEBHOOK_INCLUDE_OUTGOING
+        // = true por padrao). Todo perfil e' "quando eu receber": responder a si mesmo so'
+        // gastava a fila serial e o intervalo entre envios -- o atraso relatado em 10/12.
+        // Continua no historico, no Flash e no redirecionamento; so' nao aciona perfil.
+        if ("true".equals(p.optString("IsFromMe",""), ignoreCase = true)) { informar("EVENTO_MEU"); return }
         if(!chamada && eventoRecebido!="message" && eventoRecebido!="message.revoked" && eventoRecebido!="status.response") { informar("EVENTO_NAO_APLICAVEL");return }
         val timestamp=runCatching { Instant.parse(p.optString("Timestamp", "")).toEpochMilli() }
             .getOrElse { runCatching { Instant.parse(body.optString("Timestamp", "")).toEpochMilli() }.getOrNull() } ?: run { informar("HORARIO_INVALIDO");return }
@@ -117,10 +140,10 @@ object GerenciadorFluxos {
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
                 val menu=next.opcoes.joinToString("\n") { o -> if (o.descricao.isBlank()) o.resposta else o.resposta + " — " + o.descricao }
-                val espera=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(espera>0) Thread.sleep(espera)
+                val espera=esperaDe(e.conversa,intervaloMs);if(espera>0) Thread.sleep(espera)
                 dbh.reservarEnvio(db,e.conta,e.conversa)
                 fase="ENVIO"
-                val idMenu=transporte.enviar(c,config,e.conversa,MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO,menu,emptyList()),conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                val idMenu=transporte.enviar(c,config,e.conversa,MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO,menu,emptyList()),conferirConta=false);marcado(e.conversa)
                 dbh.confirmarEnvio(db,e.conta,e.conversa,idMenu)
                 dbh.guardarEnvioPerfil(db,e.conta,e.conversa,config.fluxo.id,idMenu)
             }
@@ -135,8 +158,13 @@ object GerenciadorFluxos {
             // midia); sem ele -- tarefa agendada, transporte de teste -- nao ha o que
             // trocar e a tarefa sai intacta.
             val variaveisDoEvento = registro?.optJSONObject("variaveis")
-            val fonte = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte { chave ->
+            val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte { chave ->
                 if (variaveisDoEvento.has(chave)) variaveisDoEvento.optString(chave, "") else null
+            }
+            // Aviso de chamada nao traz nome (so' o numero). Sem a agenda como reserva,
+            // "{name}" sairia vazio na ligacao -- o que o usuario testou em 10/12, 14:04.
+            val fonte = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->
+                runCatching { AgendaContatos.nome(c, numero) }.getOrDefault("")
             }
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
@@ -153,7 +181,7 @@ object GerenciadorFluxos {
                 algumEnvio=true
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
-                val espera=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(espera>0) Thread.sleep(espera)
+                val espera=esperaDe(e.conversa,intervaloMs);if(espera>0) Thread.sleep(espera)
                 // Apagar status nunca age na conversa do evento: o destino e o proprio status.
                 val ehStatus=acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || acao.publicaStatus()
                 // Consultas (031/032) nao tem destinatario nem reserva de envio: leem a API
@@ -238,7 +266,7 @@ object GerenciadorFluxos {
                 for (destino in destinos) {
                     val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
-                    val intervalo=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(intervalo>0) Thread.sleep(intervalo)
+                    val intervalo=esperaDe(e.conversa,intervaloMs);if(intervalo>0) Thread.sleep(intervalo)
                     if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
@@ -250,11 +278,11 @@ object GerenciadorFluxos {
                         fase="ENVIO"
                         // Consulta nao envia nada: uma falha aqui (ex.: tarefa sem a mensagem
                         // de origem) fica registrada, mas nao bloqueia o perfil.
-                        runCatching { transporte.consultar(c,config.dispositivo,enviada) };ultimaAcao=SystemClock.elapsedRealtime()
+                        runCatching { transporte.consultar(c,config.dispositivo,enviada) };marcado(e.conversa)
                     } else if (enviada.tipo==MotorFluxo.TipoAcao.APAGAR || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
                     } else if (enviada.tipo==MotorFluxo.TipoAcao.CHAMADA || enviada.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) {
                         // Chamada e "encerrar chamada" nao produzem mensagem: o call_id
                         // devolvido pela API nao e' citavel nem serve como "ultima enviada",
@@ -268,16 +296,16 @@ object GerenciadorFluxos {
                         // anterior neste destino sem confirmacao." antes de enviar. Por isso a
                         // tarefa funcionou so na primeira chamada (10/12, print 10:16).
                         fase="ENVIO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
                     } else if (enviada.publicaStatus()) {
                         // Status sobe para status@broadcast: nao ha conversa nem destinatario
                         // para registrar, e o message_id nao serve como ultima mensagem.
                         fase="ENVIO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
                     } else {
                         dbh.reservarEnvio(db,e.conta,destino)
                         fase="ENVIO"
-                        val id=transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                        val id=transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
                         // confirmacao exige identificador; sem ele a reserva do destino tem de
                         // ser solta na hora, senao o proximo evento deste numero esbarra em
                         // "Envio anterior neste destino sem confirmacao." por dez minutos.
@@ -336,10 +364,10 @@ object GerenciadorFluxos {
                 val destino=item.destino; val posicao=item.posicao; val acao=item.acao
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
-                val espera=intervaloMs-(SystemClock.elapsedRealtime()-ultimaAcao);if(espera>0)Thread.sleep(espera)
+                val espera=esperaDe(destino,intervaloMs);if(espera>0)Thread.sleep(espera)
                 try {
                     dbh.reservarEnvio(db,cfg.fluxo.conta,destino)
-                    val msg=transporte.enviar(c,cfg,destino,acao,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                    val msg=transporte.enviar(c,cfg,destino,acao,conferirConta=false);marcado(destino)
                     dbh.confirmarEnvio(db,cfg.fluxo.conta,destino,msg)
                     dbh.marcarDestinoFeito(id,rev,quando,posicao,destino,msg)
                     if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.conta,destino,cfg.fluxo.id,msg)

@@ -84,7 +84,8 @@ class MotorJavaTest(unittest.TestCase):
 
 @unittest.skipUnless(TEM_NODE, 'node indisponivel neste ambiente')
 class InsercaoTest(unittest.TestCase):
-    PAINEL = ('inserirVariavel', 'registrarFocoTexto', 'dentroDe', 'alvoDoPainel', 'caixaVariaveis')
+    PAINEL = ('inserirVariavel', 'registrarFocoTexto', 'dentroDe', 'alvoDoPainel',
+              'grupoDaVariavel', 'rotuloDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis')
 
     def prelude(self):
         return '\n'.join([
@@ -94,11 +95,25 @@ class InsercaoTest(unittest.TestCase):
             "get textContent(){return this._text},set textContent(v){this._text=String(v)},"
             "set className(v){this._classe=v},get className(){return this._classe||''},"
             "append(...xs){for(const x of xs){if(x&&typeof x==='object'){x.parentNode=n;n.children.push(x)}}},"
+            "insertBefore(filho,antes){if(!antes)return n.append(filho);const i=n.children.indexOf(antes);"
+            "if(i<0)return n.append(filho);filho.parentNode=n;n.children.splice(i,0,filho);return filho},"
+            "remove(){if(!n.parentNode)return;const p=n.parentNode,i=p.children.indexOf(n);"
+            "if(i>=0)p.children.splice(i,1);n.parentNode=null},"
+            "get isConnected(){let x=n;while(x){if(x.tag==='body')return true;x=x.parentNode}return false},"
             "setAttribute(k,v){this['_a'+k]=String(v)},getAttribute(k){return this['_a'+k]},"
             "focus(){this._foco=(this._foco||0)+1},"
             "querySelector(){const anda=(x)=>{for(const c of x.children){if(c.tag==='textarea'||c.tag==='input')return c;"
             "const d=anda(c);if(d)return d}return null};return anda(n)},querySelectorAll(){return[]}};return n}",
-            "global.document={createElement:(tag)=>novoNo(tag,null),addEventListener:()=>{}};",
+            "global.document=(function(){const corpo=novoNo('body',null);return {createElement:(tag)=>novoNo(tag,null),"
+            "body:corpo,querySelector:(se)=>se==='.var-overlay'?(corpo.children.find(x=>x.className==='var-overlay')||null):null,"
+            "querySelectorAll:()=>[],addEventListener:()=>{},removeEventListener:()=>{}};})();",
+            "global.setTimeout=()=>0;global.window=global.window||{abaAvulsa:false};",
+            "function icone(){return el('span')}",
+            "function button(texto,fn,classe){const b=el('button',texto,classe);if(fn)b.onclick=fn;return b}",
+            "function encaixarJanelas(){}",
+            "function animarEntrada(){}",
+            "function fecharJanela(no){if(no&&no.parentNode){const i=no.parentNode.children.indexOf(no);"
+            "if(i>=0)no.parentNode.children.splice(i,1);no.parentNode=null}}",
             "global.window = {abaAvulsa:false};",
             "function el(tag,texto,classe){const n=novoNo(tag,null);if(texto!==undefined)n.textContent=texto;"
             "if(classe)n.className=classe;return n}",
@@ -109,8 +124,15 @@ class InsercaoTest(unittest.TestCase):
     def script(self, *funcoes):
         html = EDITOR.read_text(encoding='utf-8')
         nomes = list(dict.fromkeys(list(funcoes) + list(self.PAINEL)))
-        return (self.prelude() + '\nlet ultimoCampoTexto=null;\n'
+        return (self.prelude() + self.tabela(html) + '\nlet ultimoCampoTexto=null;\n'
                 + '\n'.join(funcao_js(html, f) for f in nomes))
+
+    @staticmethod
+    def tabela(html):
+        """A tabela real de prefixos, do arquivo. Agrupar e' decisao do produto: os
+        testes usam a mesma tabela que roda no celular, nao uma copia."""
+        i = html.index('const VARIAVEIS_AFIXOS=[')
+        return html[i:html.index(']];', i) + 3] + '\n'
 
     def test_a_chave_entra_na_posicao_do_cursor(self):
         js = self.script() + """
@@ -145,97 +167,178 @@ console.log('ok');"""
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-600:])
         self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout)
 
-    def test_um_painel_por_cartao_mira_o_campo_em_foco(self):
+    def test_o_botao_fica_logo_acima_da_caixa(self):
+        """10/12, 14:07: "deveria ter um local mais proximo da caixa de texto, poderia ser
+        no canto superior direito da caixa"."""
         js = self.script() + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome'],['number','Número'],['time','Hora']];
-const VARIAVEIS_CRUZADAS=['sender_name','poll_response_vote'];
+const VARIAVEIS_DO_EVENTO=[['name','Nome','quem']];
+const VARIAVEIS_GRUPOS=[['quem','Quem enviou']];
+const VARIAVEIS_CRUZADAS=['sender_name'];
 const box=el('div');
-const msg=campo('textarea'),resp=campo('input');
-box.append(msg,resp);
+const rotulo=el('label','Mensagem');const msg=campo('textarea');box.append(rotulo,msg);
 caixaVariaveis(box);
-registrarFocoTexto(resp);                 // o usuario esta digitando na RESPOSTA
-const linha=box.children.filter(x=>x.className==='var-linha');
-if(linha.length!==1) throw new Error('painel por cartao: '+linha.length);
-const painel=linha[0].children[1];
-if(!painel.hidden) throw new Error('o painel deveria comecar fechado');
-painel.children.filter(x=>x.className==='var-chip')[0].onclick();
-if(resp.value!=='{name}') throw new Error('ignorou o campo em foco (resp='+resp.value+')');
-if(msg.value!=='') throw new Error('escreveu no campo errado: '+msg.value);
-if(msg.chamadas!==0||resp.chamadas!==1) throw new Error('o modelo nao foi avisado no campo certo');
-if(resp._foco!==1) throw new Error('o campo nao recebeu o foco de volta');
-// sem foco em nada, cai no primeiro campo de texto do cartao
-const box2=el('div');const msg2=campo('textarea');box2.append(msg2);
-ultimoCampoTexto=null;
-caixaVariaveis(box2);
-box2.children.filter(x=>x.className==='var-linha')[0].children[1]
-   .children.filter(x=>x.className==='var-chip')[2].onclick();
-if(msg2.value!=='{time}') throw new Error('sem foco: nada entrou no cartao ('+msg2.value+')');
-// foco de OUTRO cartao nao e usado
-const box3=el('div');const msg3=campo('textarea');box3.append(msg3);
-ultimoCampoTexto=msg;                      // msg pertence a box, nao a box3
-caixaVariaveis(box3);
-box3.children.filter(x=>x.className==='var-linha')[0].children[1]
-   .children.filter(x=>x.className==='var-chip')[0].onclick();
-if(msg.value!=='') throw new Error('a variavel vazou para o cartao de outro campo');
-if(resp.value!=='{name}') throw new Error('perdeu o campo em foco de outro cartao: '+resp.value);
-if(msg3.value!=='{name}') throw new Error('nao usou o primeiro campo do proprio cartao');
-// a lista tecnica entra no campo em foco do cartao
-registrarFocoTexto(msg3);
-const s=box3.children.filter(x=>x.className==='var-linha')[0].children[1]
-   .children.filter(x=>x.tag==='select')[0];
-s.value='poll_response_vote';s.onchange();
-if(msg3.value!=='{name}{poll_response_vote}') throw new Error('lista tecnica: '+msg3.value);
-if(s.value!=='') throw new Error('a lista nao foi reiniciada');
+const ix=box.children.indexOf(msg);
+if(ix<1) throw new Error('a caixa nao esta no cartao');
+const linha=box.children[ix-1];
+if(linha.className!=='var-linha') throw new Error('a linha que cola na caixa nao e o botao: '+
+  box.children.map(x=>x.tag+'.'+x.className).join(' '));
+if(linha.children.length!==1) throw new Error('mais de um botao na linha');
+if(linha.children[0].textContent!=='VARIÁVEIS { }') throw new Error('rotulo: '+linha.children[0].textContent);
+if(linha.children[0].getAttribute('aria-haspopup')!=='dialog') throw new Error('o botao nao declara a janela');
+caixaVariaveis(box);
+if(box.children.filter(x=>x.className==='var-linha').length!==1) throw new Error('botao duplicado no cartao');
+if(box.children[box.children.indexOf(msg)-1].className!=='var-linha') throw new Error('o segundo render moveu o botao');
+console.log('ok');"""
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-700:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-500:])
+
+    def test_a_janela_traz_tudo_agrupado_e_a_busca_filtra(self):
+        js = self.script() + """
+const VARIAVEIS_DO_EVENTO=[['name','Nome de quem enviou','quem'],['time','Hora do evento','tempo']];
+const VARIAVEIS_GRUPOS=[['quem','Quem enviou'],['mensagem','A mensagem'],['tempo','Data e hora'],['conversa','Conversa e grupo'],['midia','Midia recebida'],['interacao','Enquete, botoes e lista'],['chamada','Chamada'],['perfil','Perfil e dispositivo'],['outras','Outras']];
+const VARIAVEIS_CRUZADAS=['sender_name','call_sender_number','poll_question_text'];
+const box=el('div');const msg=campo('textarea');box.append(msg);
+caixaVariaveis(box);
+box.children[0].children[0].onclick();
+const fundo=document.body.children.filter(x=>x.className==='var-overlay')[0];
+if(!fundo) throw new Error('o botao nao abriu janela nenhuma');
+const dlg=fundo.children[0];
+const dlg0=dlg;
+if(dlg.className!=='var-dialog') throw new Error('classe da janela: '+dlg.className);
+if(dlg.getAttribute('role')!=='dialog'||dlg.getAttribute('aria-modal')!=='true') throw new Error('janela sem a11y');
+const grupos=dlg.children.filter(x=>x.className==='var-corpo')[0].children[0].children;
+if(grupos.length!==VARIAVEIS_GRUPOS.length) throw new Error('secoes: '+grupos.length);
+if(!grupos.every(g=>g.children.length===2&&g.children[0].tag==='h3'&&g.children[1].className==='var-grade'))
+  throw new Error('secao sem titulo+grade');
+const titulos=grupos.map(g=>g.children[0].textContent);
+if(titulos[0]!=='Quem enviou') throw new Error('titulos: '+titulos);
+const itens=[];grupos.forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
+if(itens.length!==VARIAVEIS_DO_EVENTO.length+VARIAVEIS_CRUZADAS.length) throw new Error('itens: '+itens.length);
+if(itens[0].children[0].textContent!=='Nome de quem enviou') throw new Error('nome amigavel perdido');
+if(itens[0].children[1].textContent!=='{name}') throw new Error('a chave nao aparece: '+itens[0].children[1].textContent);
+// cada nome tecnico cai no grupo do prefixo
+const achado=n=>grupos.filter(g=>g.children[1].children.some(x=>x.children[1].textContent==='{'+n+'}'))[0];
+if(achado('call_sender_number').children[0].textContent!=='Chamada') throw new Error('call_* fora de Chamada');
+if(achado('poll_question_text').children[0].textContent!=='Enquete, botoes e lista') throw new Error('poll_* fora de enquete');
+// a busca esconde o que nao combina e some com as secoes vazias
+const busca=dlg.children.filter(x=>x.tag==='input')[0];
+busca.value='call';busca.oninput();
+const visiveis=itens.filter(x=>!x.hidden).map(x=>x.children[1].textContent);
+if(visiveis.length!==1||visiveis[0]!=='{call_sender_number}') throw new Error('busca call: '+visiveis);
+if(grupos.filter(g=>!g.hidden).length!==1) throw new Error('secoes vazias continuam visiveis: '+
+  grupos.filter(g=>!g.hidden).map(g=>g.children[0].textContent));
+const corpoJ=dlg0.children.filter(x=>x.className==='var-corpo')[0];
+const vazia=corpoJ.children.filter(x=>x.className==='var-vazio')[0];
+if(!vazia.hidden) throw new Error('o aviso de nada-achado apareceu com resultado');
+busca.value='zzzz';busca.oninput();
+if(vazia.hidden) throw new Error('a busca vazia nao mostrou o aviso');
+busca.value='sender name';busca.oninput();
+if(!itens.filter(x=>!x.hidden).some(x=>x.children[1].textContent==='{sender_name}'))
+  throw new Error('digitar o nome com espaco nao achou a tecnica');
+busca.value='';busca.oninput();
+if(itens.some(x=>x.hidden)) throw new Error('limpar a busca nao devolveu a lista');
+// abrir de novo nao empilha uma segunda janela
+box.children[0].children[0].onclick();
+if(document.body.children.filter(x=>x.className==='var-overlay').length!==1) throw new Error('janelas empilhadas');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
-        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-600:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
 
-    def test_o_painel_e_montado_uma_sozinha_por_cartao(self):
+    def test_a_janela_escreve_no_campo_em_foco_do_cartao(self):
         js = self.script() + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome'],['time','Hora']];
+const VARIAVEIS_DO_EVENTO=[['name','Nome','quem'],['time','Hora','tempo']];
+const VARIAVEIS_GRUPOS=[['quem','Quem'],['mensagem','Mensagem'],['tempo','Tempo'],['conversa','Conversa'],['midia','Midia'],['interacao','Interacao'],['chamada','Chamada'],['perfil','Perfil'],['outras','Outras']];
 const VARIAVEIS_CRUZADAS=['sender_name'];
-const box=el('div');const c=campo();box.append(c);
-caixaVariaveis(box,c);
-caixaVariaveis(box,c);   // segundo render do mesmo cartao
-if(box.children.filter(x=>x.className==='var-linha').length!==1) throw new Error('painel duplicado');
-const painel=box.children.filter(x=>x.className==='var-linha')[0].children[1];
-const chips=painel.children.filter(x=>x.className==='var-chip');
-if(chips.length!==VARIAVEIS_DO_EVENTO.length) throw new Error('chips: '+chips.length);
-if(chips[0].textContent!=='Nome') throw new Error('chip sem rotulo: '+chips[0].textContent);
-if(chips[0].title!=='{name}') throw new Error('chip sem a chave no title: '+chips[0].title);
-const selects=painel.children.filter(x=>x.tag==='select');
-if(selects.length!==1) throw new Error('falta a lista das variaveis tecnicas');
-if(selects[0].children.length!==VARIAVEIS_CRUZADAS.length+1) throw new Error('opcoes: '+selects[0].children.length);
-if(selects[0].children[1].textContent!=='{sender_name}') throw new Error('opcao crua: '+selects[0].children[1].textContent);
-// o botao abre e fecha o painel
-const abrir=box.children.filter(x=>x.className==='var-linha')[0].children[0];
-abrir.onclick();
-if(painel.hidden) throw new Error('o botao nao abriu o painel');
-abrir.onclick();
-if(!painel.hidden) throw new Error('o botao nao fechou o painel');
+const box=el('div');
+const msg=campo('textarea'),resp=campo('input');
+msg.value='oi ';msg.selectionStart=msg.selectionEnd=3;
+box.append(msg,resp);
+caixaVariaveis(box);
+registrarFocoTexto(msg);
+box.children[0].children[0].onclick();
+const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
+const itens=[];dlg.children.filter(x=>x.className==='var-corpo')[0].children[0]
+  .children.forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
+itens[0].onclick();                     // {name}
+if(msg.value!=='oi {name}') throw new Error('nao escreveu no campo em foco: '+msg.value);
+if(msg.selectionStart!==9) throw new Error('cursor em '+msg.selectionStart);
+itens.filter(x=>x.children[1].textContent==='{time}')[0].onclick();
+if(msg.value!=='oi {name}{time}') throw new Error('segunda variavel: '+msg.value);
+const conta=dlg.children.filter(x=>String(x.className).split(' ').indexOf('var-rodape')>=0)[0].children[0];
+if(conta.textContent.indexOf('2')<0) throw new Error('o contador nao acompanhou: '+conta.textContent);
+// sem foco em nada, o primeiro campo do cartao recebe
+const box2=el('div');const msg2=campo('textarea');box2.append(msg2);
+ultimoCampoTexto=null;
+caixaVariaveis(box2);
+fecharJanela(document.body.children.filter(x=>x.className==='var-overlay')[0]);
+box2.children[0].children[0].onclick();
+const dlg2=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
+const it2=[];dlg2.children.filter(x=>x.className==='var-corpo')[0].children[0]
+  .children.forEach(g=>g.children[1].children.forEach(x=>it2.push(x)));
+it2[0].onclick();
+if(msg2.value!=='{name}') throw new Error('sem foco: nada entrou no cartao ('+msg2.value+')');
+// o X fecha, e o foco volta para o campo
+const x=dlg2.children.filter(k=>k.className==='var-head')[0].children[1];
+x.onclick();
+if(document.body.children.some(k=>k.className==='var-overlay')) throw new Error('o X nao fechou a janela');
+if(msg2._foco<1) throw new Error('o foco nao voltou para o campo');
 console.log('ok');"""
         r = rodar_node(js)
-        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-800:])
-        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-600:])
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
 
-    def test_todos_os_rotulos_dos_chips_sao_traduziveis(self):
+    def test_todos_os_rotulos_da_janela_sao_traduziveis(self):
         html = EDITOR.read_text(encoding='utf-8')
-        funcao_js(html, 'caixaVariaveis')
+        for f in ('grupoDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis'):
+            funcao_js(html, f)
         inicio = html.index('const VARIAVEIS_DO_EVENTO=[')
         fim = html.index('const VARIAVEIS_CRUZADAS=')
         trecho = html[inicio:fim]
-        pares = re.findall(r"\['([a-z_]+)',tr\('([^']+)'\)\]", trecho)
-        self.assertEqual(21, len(pares), 'chips com variavel: %d' % len(pares))
+        pares = re.findall(r"\['([a-z_]+)',tr\('([^']+)'\),'([a-z]+)'\]", trecho)
+        self.assertEqual(21, len(pares), 'nomes amigaveis: %d' % len(pares))
+        grupos = re.findall(r"\['([a-z]+)',tr\('([^']+)'\)\]", trecho)
+        self.assertEqual(9, len(grupos), 'secoes da janela: %d' % len(grupos))
+        declarados = {g[0] for g in grupos}
+        for token, rotulo, grupo in pares:
+            self.assertIn(grupo, declarados, '%s aponta para secao inexistente' % token)
         dados = catalogos()
-        for token, rotulo in pares:
+        for _, rotulo, _ in pares:
             for idioma in dados:
-                with self.subTest(token=token, idioma=idioma):
-                    self.assertIn(rotulo, dados[idioma], '%s sem traducao' % rotulo[:30])
-        tecnicas = re.findall(r"'([a-z0-9_]+)'", html[fim:fim + 4000])
-        self.assertIn('sender_name', tecnicas)
-        self.assertIn('poll_response_vote', tecnicas)
-        self.assertGreater(len(tecnicas), 60, 'a lista tecnica encolheu')
+                with self.subTest(rotulo=rotulo[:24], idioma=idioma):
+                    self.assertIn(rotulo, dados[idioma])
+        for _, titulo in grupos:
+            for idioma in dados:
+                with self.subTest(secao=titulo, idioma=idioma):
+                    self.assertIn(titulo, dados[idioma])
+        # nenhuma variavel tecnica fica sem secao
+        vetor = html[fim:html.index(']', fim)]
+        tecnico = re.findall(r"'([a-z0-9_]+)'", vetor)
+        self.assertEqual(93, len(tecnico), 'a lista tecnica mudou de tamanho: %d' % len(tecnico))
+        self.assertEqual(len(set(tecnico)), len(tecnico), 'nome tecnico repetido na lista')
+        declarados = {g[0] for g in grupos}
+        js = self.script() + '''
+const VARIAVEIS_DO_EVENTO=%s;
+const VARIAVEIS_GRUPOS=%s;
+const VARIAVEIS_CRUZADAS=%s;
+const fora=[],contagem={};
+VARIAVEIS_CRUZADAS.forEach(function(n){const g=grupoDaVariavel(n);contagem[g]=(contagem[g]||0)+1;});
+const declarados=%s;
+declarados.forEach(function(g){if(!(g in contagem))contagem[g]=0});
+Object.keys(contagem).forEach(function(g){if(declarados.indexOf(g)<0)fora.push(g)});
+if(fora.length) throw new Error('sem secao declarada: '+fora.join(', '));
+if((contagem.outras||0)>4) throw new Error('caiu demais em Outras: '+JSON.stringify(contagem));
+console.log(JSON.stringify(contagem));''' % (json.dumps([[a, b, c] for a, b, c in pares], ensure_ascii=False),
+                                             json.dumps([[g, ''] for g, _ in grupos]),
+                                             json.dumps(tecnico), json.dumps(sorted(declarados)))
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-500:])
+        self.assertIn('quem', r.stdout)
+        self.assertIn('chamada', r.stdout)
+        self.assertIn('interacao', r.stdout)
+        self.assertIn('sender_name', tecnico)
+        self.assertIn('poll_response_vote', tecnico)
 
     def test_a_frase_do_painel_esta_em_todos_os_idiomas(self):
         dados = catalogos()
@@ -308,6 +411,56 @@ console.log('ok');"""
         self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout)
 
 
+class ReservaDaAgendaTest(unittest.TestCase):
+    """10/12, 14:04: o teste do usuario mandou 'Teste{name}' numa chamada e o nome sumiu.
+
+    O aviso de chamada traz o numero (Payload.From) mas nao traz FromName. O motor nao
+    pode adivinhar quem e', entao a fonte do envio ganha uma reserva: a agenda do
+    proprio aparelho, consultada pelo numero.
+    """
+
+    def setUp(self):
+        self.java = (BASE / 'VariaveisEvento.java').read_text(encoding='utf-8')
+        self.ger = (BASE / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
+        self.agenda = (BASE / 'AgendaContatos.kt').read_text(encoding='utf-8')
+
+    def test_o_motor_tem_a_reserva_da_agenda(self):
+        self.assertIn('public static Fonte comNomeDaAgenda(final Fonte base, final Agenda agenda)', self.java)
+        i = self.java.index('public static Fonte comNomeDaAgenda')
+        corpo = self.java[i:self.java.index('\n    /**', i + 10)]
+        # null continua null: chave que o evento nao tem nao pode virar texto vazio
+        self.assertIn('if (valor == null || valor.length() > 0) return valor;', corpo,
+                      'a reserva esta substituindo chave ausente, nao so lacuna vazia')
+        self.assertIn('boolean eNome = false;', corpo)
+        self.assertIn('numeroDeQuemEnviou(base)', corpo)
+
+    def test_a_ligacao_do_envio_usa_a_reserva(self):
+        self.assertIn('val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte', self.ger)
+        self.assertIn('val fonte = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->', self.ger,
+                      'a fonte do envio voltou a ser crua: {name} some na chamada')
+        self.assertIn('AgendaContatos.nome(c, numero)', self.ger,
+                      'sem runCatching a agenda sem permissao derrubaria o envio')
+        self.assertIn('runCatching { AgendaContatos.nome(c, numero) }.getOrDefault("")', self.ger)
+
+    def test_a_agenda_nao_varre_a_lista_inteira(self):
+        i = self.agenda.index('fun nome(c: Context, numero: String): String')
+        corpo = self.agenda[i:self.agenda.index('\n    /**', i + 10)]
+        self.assertIn('CommonDataKinds.Phone.CONTENT_URI', corpo)
+        self.assertIn('IN ($marcadores)', corpo, 'a consulta nao e filtrada pelo numero')
+        self.assertIn('DISPLAY_NAME_ALT', corpo)
+        self.assertIn('NORMALIZED_NUMBER', corpo, 'numero salvo com "+55" nao seria achado')
+        self.assertIn('60_000L', corpo, 'sem cache o custo cai em cada evento recebido')
+        self.assertNotIn('contatos(c)', corpo,
+                         'varrer a agenda inteira a cada evento e o atraso que o usuario pediu para tirar')
+        self.assertIn('variacoesNumero(bruto)', corpo, 'sem as variantes o nono digito perde o contato')
+
+    @unittest.skipUnless(TEM_JDK, 'sem JDK')
+    def test_a_reserva_nao_pergunta_nome_em_grupo(self):
+        # coberto no arsenal Java (caso 13); aqui so garante que o caso existe.
+        self.assertIn('chamada de grupo nao pergunta contato',
+                      JAVA_TESTE.read_text(encoding='utf-8'))
+
+
 class CaixaDeTextoTest(unittest.TestCase):
     """10/12, 13:43: "as caixas continuam do mesmo tamanho".
 
@@ -365,7 +518,12 @@ class CaixaDeTextoTest(unittest.TestCase):
         css = EDITOR.read_text(encoding='utf-8')
         self.assertIn('textarea{min-height:29.16667rem;resize:vertical}', css,
                       'a caixa de texto voltou ao tamanho pequeno')
-        self.assertIn('.var-painel{', css)
+        self.assertIn('.var-dialog{', css, 'a janela de variaveis sumiu do CSS')
+        # sem estas tres linhas a janela vira faixa quando o teclado abre (08/12)
+        self.assertIn('.salvos-overlay,.var-overlay{--wca-vv:100vh}', css)
+        self.assertIn('.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}', css)
+        self.assertIn(".task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay'", css)
+        self.assertIn('.var-linha{display:flex;justify-content:flex-end', css, 'o botao saiu do canto da caixa')
 
     def test_o_campo_Mensagem_do_cartao_de_texto_fica_sob_o_painel(self):
         """10/12, 13:43: o botao nao aparecia.

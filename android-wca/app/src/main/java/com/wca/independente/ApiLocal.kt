@@ -39,6 +39,41 @@ object ApiLocal {
         val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
         val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
         if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
+        if (modoRedirecionamento(context) != MODO_API) return ""
+        return "http://127.0.0.1:$p$caminho"
+    }
+
+    /**
+     * O modo do redirecionamento (10/12, 14:07). Sem a chave no .env vale [MODO_API],
+     * que e' exatamente o comportamento de antes de existir tela de ligar/desligar.
+     */
+    const val MODO_API = "ligado"
+    const val MODO_APLICATIVO = "pelo_aplicativo"
+    const val MODO_DESLIGADO = "desligado"
+
+    fun modoRedirecionamento(context: Context): String {
+        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
+        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
+            .getOrNull().orEmpty()
+        val lido = Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=([^\\r\\n]*)")
+            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\\"") ?: ""
+        return when (lido) {
+            MODO_APLICATIVO, MODO_DESLIGADO -> lido
+            else -> MODO_API
+        }
+    }
+
+    /** Destino que o PRPRPIO aplicativo deve postar, depois de enriquecer o aviso. */
+    fun destinoDoAplicativo(context: Context): String {
+        if (modoRedirecionamento(context) != MODO_APLICATIVO) return ""
+        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
+        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
+            .getOrNull().orEmpty()
+        fun ler(chave: String) = Regex("(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)")
+            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\\"") ?: ""
+        val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
+        val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
+        if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
         return "http://127.0.0.1:$p$caminho"
     }
     /** Recarrega a porta do .env (chamado antes de iniciar). */
@@ -101,6 +136,7 @@ object ApiLocal {
             val faltando = buildList {
                 if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_PORTA[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_PORTA=3129")
                 if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_CAMINHO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_CAMINHO=/Tasker")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_MODO=ligado")
             }
             if (faltando.isNotEmpty()) {
                 val atomic = android.util.AtomicFile(config)

@@ -32,6 +32,57 @@ public final class VariaveisEvento {
         String valor(String chave);
     }
 
+    /** Nome salvo no telefone para um numero; vazio quando a agenda nao conhece. */
+    public interface Agenda {
+        String nome(String numero);
+    }
+
+    private static final String[] CHAVES_DE_NOME = {"sender_name", "contact_display_name", "push_name"};
+
+    /**
+     * Fonte que, quando o aviso traz o nome VAZIO, procura o nome salvo na agenda do
+     * aparelho.
+     *
+     * O aviso de CHAMADA entrega o numero (Payload.From) mas quase nunca o nome --
+     * FromName vem junto de mensagem. Resultado no teste do usuario (10/12, 14:04):
+     * "Teste{name}" saiu como "Teste", sem o nome de quem ligou. A agenda local sabe
+     * quem e aquele numero, entao ela e' a reserva natural.
+     *
+     * Regras que importam: chave que o evento nao tem continua devolvendo null (o texto
+     * fica intacto -- mesma regra de "Promocao {20%}"); e sem numero nao se consulta
+     * nada, para nao pagar o preco de uma busca vazia.
+     */
+    public static Fonte comNomeDaAgenda(final Fonte base, final Agenda agenda) {
+        if (base == null || agenda == null) return base;
+        return chave -> {
+            String valor = base.valor(chave);
+            if (valor == null || valor.length() > 0) return valor;
+            boolean eNome = false;
+            for (int i = 0; i < CHAVES_DE_NOME.length; i++) if (CHAVES_DE_NOME[i].equals(chave)) eNome = true;
+            if (!eNome) return valor;
+            String numero = numeroDeQuemEnviou(base);
+            if (numero == null || numero.length() == 0) return valor;
+            String salvo = agenda.nome(numero);
+            return salvo == null ? valor : salvo;
+        };
+    }
+
+    /** O numero de quem acionou, nas formas que o webhook usa. */
+    public static String numeroDeQuemEnviou(Fonte base) {
+        String[] chaves = {"sender_number", "call_sender_number", "from_number"};
+        for (int i = 0; i < chaves.length; i++) {
+            String v = base.valor(chaves[i]);
+            if (v != null && v.length() > 0) return v;
+        }
+        String chat = base.valor("chat_id");
+        if (chat == null) return "";
+        int s = chat.indexOf("@s.whatsapp.net");
+        if (s > 0) return chat.substring(0, s);
+        int d = chat.indexOf("@lid");
+        if (d > 0) return chat.substring(0, d);
+        return "";        // grupo: o nome certo e' o do grupo, nao um contato
+    }
+
     /** Apelidos amigaveis -> nome da variavel do webhook (minusculo). */
     private static String apelido(String chave) {
         switch (chave) {

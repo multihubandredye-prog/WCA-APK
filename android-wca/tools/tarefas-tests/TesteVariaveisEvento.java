@@ -157,6 +157,43 @@ public final class TesteVariaveisEvento {
             System.out.println("FALHOU flags da imagem se perderam");
         }
 
+        // 13. 10/12, 14:04: o aviso de CHAMADA traz o numero mas nao o nome. Sem a
+        // agenda como reserva, "Teste{name}" ia sair "Teste" -- foi o que apareceu no
+        // WhatsApp do usuario. A reserva so' entra quando a chave existe e esta vazia.
+        Map<String, String> ligacao = new java.util.HashMap<>();
+        ligacao.put("sender_number", "558184752564");
+        ligacao.put("sender_name", "");            // a chamada nao trouxe FromName
+        ligacao.put("event", "call.offer");
+        final String[] consultado = new String[1];
+        VariaveisEvento.Fonte comAgenda = VariaveisEvento.comNomeDaAgenda(fonte(ligacao), numero -> {
+            consultado[0] = numero;
+            return "Andre";
+        });
+        checa("nome vindo da agenda", VariaveisEvento.aplicar("Teste{name}", comAgenda), "TesteAndre");
+        checa("a agenda foi perguntada pelo numero", consultado[0], "558184752564");
+        checa("numero nao muda", VariaveisEvento.aplicar("{number}", comAgenda), "558184752564");
+        // agenda sem nada para aquele numero: o nome continua vazio (apaga a lacuna),
+        // nao vira "{name}" solto na mensagem do cliente.
+        checa("agenda muda", VariaveisEvento.aplicar("Teste{name}",
+            VariaveisEvento.comNomeDaAgenda(fonte(ligacao), numero -> "")), "Teste");
+        // chave que o evento nao tem (null) nao e' enviada para a agenda: fica intacta.
+        checa("chave ausente intacta", VariaveisEvento.aplicar("Promocao {20%}", comAgenda), "Promocao {20%}");
+        Map<String, String> grupo = new java.util.HashMap<>();
+        grupo.put("chat_id", "1203630@g.us");
+        grupo.put("sender_name", "");
+        final String[] perguntouGrupo = new String[1];
+        checa("chamada de grupo nao pergunta contato", VariaveisEvento.aplicar("{name}",
+            VariaveisEvento.comNomeDaAgenda(fonte(grupo), numero -> { perguntouGrupo[0] = numero; return "X"; })), "");
+        if (perguntouGrupo[0] != null) { falhas++; System.out.println("FALHOU consultou a agenda num grupo"); }
+        // sem agenda nao ha reserva nenhuma -- nem erro.
+        VariaveisEvento.Fonte crua = fonte(ligacao);
+        if (VariaveisEvento.comNomeDaAgenda(crua, null) != crua) {
+            falhas++;
+            System.out.println("FALHOU sem agenda a fonte deveria ser a mesma");
+        }
+        checa("sem agenda nada e trocado por nome", VariaveisEvento.aplicar("Teste{name}",
+            VariaveisEvento.comNomeDaAgenda(crua, null)), "Teste");
+
         System.out.println(falhas == 0 ? "TODOS OS CASOS PASSARAM" : falhas + " FALHA(S)");
         if (falhas > 0) System.exit(1);
     }

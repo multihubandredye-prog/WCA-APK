@@ -1,0 +1,164 @@
+# -*- coding: utf-8 -*-
+"""Redirecionamento do aviso para outra porta: ligar/desligar, paridade com RECEBIMENTOS
+e o intervalo entre envios que nao pode atrasar conversa alheia.
+
+Tudo aqui e ancora no codigo real (Kotlin nao compila neste ambiente -- compila no CI,
+e foi assim que as outras guards foram escritas), mas cada ancora e conferida por
+mutacao: o teste precisa falhar quando o comportamento some.
+"""
+import json
+import pathlib
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+JAVA = RAIZ / 'android-wca/app/src/main/java/com/wca/independente'
+ASSETS = RAIZ / 'android-wca/app/src/main/assets'
+
+
+class ModoRedirecionamentoTest(unittest.TestCase):
+    def setUp(self):
+        self.api = (JAVA / 'ApiLocal.kt').read_text(encoding='utf-8')
+        self.tela = (JAVA / 'ConfiguracoesApi.kt').read_text(encoding='utf-8')
+        self.env = (ASSETS / 'wca-default.env').read_text(encoding='utf-8')
+
+    def test_o_modo_novo_vem_como_estava(self):
+        # "manter esse padrao mas ter a opcao": sem a chave no .env vale o comportamento antigo.
+        self.assertIn('const val MODO_API = "ligado"', self.api)
+        self.assertIn('const val MODO_APLICATIVO = "pelo_aplicativo"', self.api)
+        self.assertIn('const val MODO_DESLIGADO = "desligado"', self.api)
+        self.assertIn('MODO_APLICATIVO, MODO_DESLIGADO -> lido', self.api,
+                      'sem evento o modo nao pode sumir')
+        self.assertIn('else -> MODO_API', self.api,
+                      'um .env antigo nao pode cair em desligado')
+        self.assertIn('WCA_REDIRECIONAMENTO_MODO=ligado', self.env)
+        self.assertIn('add("WCA_REDIRECIONAMENTO_MODO=ligado")', self.api,
+                      'configuracao antiga nao ganha a chave: a tela mostra vazia')
+
+    def test_a_api_somente_na_nada_fora_do_modo_api(self):
+        i = self.api.index('fun redirecionamentoDe(context: Context): String')
+        corpo = self.api[i:self.api.index('\n    }', i)]
+        self.assertIn('if (modoRedirecionamento(context) != MODO_API) return ""', corpo,
+                      'com o modo desligado a API continuaria postando')
+
+    def test_o_aplicativo_somente_no_modo_aplicativo(self):
+        i = self.api.index('fun destinoDoAplicativo(context: Context): String')
+        corpo = self.api[i:self.api.index('\n    }', i)]
+        self.assertIn('if (modoRedirecionamento(context) != MODO_APLICATIVO) return ""', corpo,
+                      'o aviso sairia duas vezes: pela API e pelo aplicativo')
+        # mesmo endereco, mesmas travas de porta e caminho
+        self.assertIn('WCA_REDIRECIONAMENTO_PORTA', corpo)
+        self.assertIn('WCA_REDIRECIONAMENTO_CAMINHO', corpo)
+        self.assertIn('return "http://127.0.0.1:$p$caminho"', corpo)
+
+    def test_a_tela_da_api_oferece_os_tres_modos(self):
+        self.assertIn('Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", '
+                      '"Redirecionamento do webhook", "opcoes"', self.tela)
+        self.assertIn('ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo '
+                      '(igual a RECEBIMENTOS)|desligado:Desligado', self.tela)
+        # vem antes da porta: quem desliga nao precisa procurar os outros campos
+        self.assertLess(self.tela.index('WCA_REDIRECIONAMENTO_MODO'),
+                        self.tela.index('WCA_REDIRECIONAMENTO_PORTA'))
+        catalogos = {i: json.loads((ASSETS / 'idiomas' / ('%s.json' % i)).read_text(encoding='utf-8'))
+                     for i in ('pt', 'en', 'fr', 'it', 'ru')}
+        for chave in ('Redirecionar para outra porta',
+                     'ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo '
+                     '(igual a RECEBIMENTOS)|desligado:Desligado'):
+            for idioma, d in catalogos.items():
+                with self.subTest(chave=chave[:28], idioma=idioma):
+                    self.assertIn(chave, d)
+                    self.assertTrue(d[chave].strip())
+
+
+class ParidadeDoAvisoTest(unittest.TestCase):
+    """O pedido: "as informacoes recebidas no APK nao tem nada a ver com as redirecionadas"."""
+
+    def setUp(self):
+        self.r = (JAVA / 'receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
+        self.w = (JAVA / 'receiver/RedirecionamentoWca.kt').read_text(encoding='utf-8')
+
+    def test_o_redirecionamento_sai_depois_de_enriquecer(self):
+        i = self.r.index('event.put("variaveis", ParserTasker.parse(')
+        j = self.r.index('RedirecionamentoWca.enviarAsync(context, event)')
+        k = self.r.index('GerenciadorFluxos.receber(context,event)')
+        self.assertLess(i, j, 'postaria um aviso sem as variaveis que a tela mostra')
+        self.assertLess(j, k, 'o redirecionamento atrasaria a execucao dos perfis')
+
+    def test_o_envio_nao_pode_atrasar_nem_quebrar_o_recebimento(self):
+        self.assertIn('runCatching { RedirecionamentoWca.enviarAsync(context, event) }', self.r,
+                      'uma porta fechada derrubaria o aceite do evento')
+        self.assertIn('Executors.newSingleThreadExecutor', self.w)
+        self.assertIn('isDaemon = true', self.w)
+        self.assertIn('fila.execute { postar(destino, corpo, segredo(app)) }', self.w)
+        self.assertIn('connectTimeout = TIMEOUT_MS', self.w)
+        self.assertIn('readTimeout = TIMEOUT_MS', self.w)
+        self.assertIn('corpo.length > 2_000_000', self.w, 'sem teto de tamanho a fila incharia')
+        self.assertIn('} catch (e: Exception) {', self.w)
+        # o registro postado e' o mesmo objeto que foi para o historico
+        self.assertIn('fun enviarAsync(context: Context, registro: JSONObject)', self.w)
+        self.assertIn('registro.toString()', self.w)
+
+    def test_a_assinatura_e_a_mesma_do_nucleo(self):
+        self.assertIn('"HmacSHA256"', self.w)
+        self.assertIn('X-Hub-Signature-256', self.w)
+        self.assertIn('WHATSAPP_WEBHOOK_SECRET', self.w)
+        self.assertIn('if (chave.isEmpty()) return null', self.w,
+                      'sem segredo configurado nao se pode assinar com chave vazia')
+
+
+class IntervaloPorConversaTest(unittest.TestCase):
+    """10/12, 14:07: "o delay na resposta esta muito grande".
+
+    O piso de intervalo era uma variavel unica para o aplicativo inteiro: um envio para
+    uma conversa atrasava qualquer outra, e o eco do que o proprio aplicativo enviava
+    entrava na fila serial dos perfis.
+    """
+
+    def setUp(self):
+        self.g = (JAVA / 'tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8')
+
+    def test_nao_ha_mais_relogio_global(self):
+        self.assertNotIn('private var ultimaAcao=0L', self.g)
+        self.assertIn('private val ultimaAcaoPorConversa=java.util.concurrent.ConcurrentHashMap<String,Long>()',
+                      self.g)
+        self.assertNotIn('SystemClock.elapsedRealtime()-ultimaAcao', self.g,
+                         'sobrou leitura do relogio global')
+        self.assertNotIn('ultimaAcao=SystemClock.elapsedRealtime()', self.g,
+                         'sobrou escrita no relogio global')
+        self.assertIn('if(ultimaAcaoPorConversa.size>512) ultimaAcaoPorConversa.clear()', self.g,
+                       'sem teto o mapa cresce com cada conversa vista')
+
+    def test_cada_espera_fala_com_a_sua_conversa(self):
+        for chamada in ('esperaDe(e.conversa,intervaloMs)', 'esperaDe(destino,intervaloMs)'):
+            self.assertIn(chamada, self.g, chamada)
+        for marca in ('marcado(e.conversa)', 'marcado(destino)'):
+            self.assertIn(marca, self.g, marca)
+        # toda espera passa por esperaDe/marcado: nenhum calculo solto do intervalo
+        self.assertGreaterEqual(sites := self.g.count('esperaDe('), 4, 'esperas por conversa: %d' % sites)
+        self.assertGreaterEqual(self.g.count('marcado('), 6, 'marcaes por conversa insuficientes')
+        # o calculo do intervalo existe uma unica vez no arquivo: dentro de esperaDe
+        self.assertEqual(1, self.g.count('intervaloMs-(SystemClock.elapsedRealtime()-ultima)'),
+                         'o calculo voltou a existir fora da funcao por conversa')
+
+    def test_o_eco_de_si_mesmo_nao_aciona_perfil(self):
+        i = self.g.index('fun receber(context: Context, recebido: JSONObject')
+        corpo = self.g[i:self.g.index('internal interface Transporte')]
+        j = corpo.index('IsFromMe')
+        # antes de tocar na fila: e' ai que o eco consumia o tempo dos outros
+        self.assertLess(j, corpo.index('fila.execute'))
+        self.assertIn('informar("EVENTO_MEU")', corpo)
+        self.assertIn('if ("true".equals(p.optString("IsFromMe",""), ignoreCase = true))', corpo,
+                      'comparacao sensivel a caixa perderia o eco (o webhook manda true/True)')
+        # a recusa morre em receber(): o historico, o Flash e o redirecionamento seguem
+        self.assertGreater(corpo.index('EVENTO_MEU'), corpo.index('val chamada='))
+
+    def test_a_tela_de_recebimentos_explica_o_codigo(self):
+        html = (ASSETS / 'receiver-eventos.html').read_text(encoding='utf-8')
+        self.assertIn("EVENTO_MEU:'Mensagem enviada por você mesmo; perfil não é acionado.'", html)
+        for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
+            d = json.loads((ASSETS / 'idiomas' / ('%s.json' % idioma)).read_text(encoding='utf-8'))
+            with self.subTest(idioma=idioma):
+                self.assertIn('Mensagem enviada por você mesmo; perfil não é acionado.', d)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -11,10 +11,10 @@
  * teclado abre/fecha, so' a posicao muda -- o tamanho nao e' recalculado no meio
  * do movimento, que era o que fazia a janela "tremer".
  */
-.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay{--wca-vv:100vh}
-.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
+.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay{--wca-vv:100vh}
+.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
 .catalog-dialog>.catalog-list,.select-dialog .select-list,.galeria-dialog .galeria-list{min-height:0}
-@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog{max-height:calc(100vh - 1rem)}}
+@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{max-height:calc(100vh - 1rem)}}
 
 /*
  * As janelas de trabalho (midias da tarefa, catalogos, selecao de contatos)
@@ -38,7 +38,7 @@
 .lista-linha.pendente input:first-of-type{border-color:#c8862b}
 .poll-remove{width:2.9rem;height:2.9rem;min-width:2.9rem;padding:0;font-size:1.6rem;line-height:1;display:flex;align-items:center;justify-content:center}.poll-options>button{align-self:flex-start;margin-top:.3rem}.poll-end{display:block;margin:1.2rem 0 .4rem}.poll-end-extras{display:block;margin:.9rem 0 .2rem}.poll-end-extras>label{display:block;margin:0 0 .4rem;color:#a9c5c9}.poll-end-linha{display:flex;align-items:center;gap:.8rem;margin:0 0 .2rem}.poll-end-linha input[type=number]{max-width:14rem;margin:0}.poll-end-linha span{color:#a8bdc1}
 .poll-end-unidade{color:#a8bdc1}
-.poll-end-linha .unit-toggle{min-width:4.6rem;font-weight:700;margin:0}.opcao-box{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;margin:.4rem 0;padding:1.2rem 1.4rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;text-align:left;font:inherit;cursor:pointer}.opcao-box[aria-pressed=true]{border-color:#b5fb2a;background:linear-gradient(120deg,#203e20,#10313a)}.opcao-box-rotulo{flex:1;min-width:0}.opcao-box-estado{flex:none;color:#a8bdc1;font-weight:700}.opcao-box[aria-pressed=true] .opcao-box-estado{color:#b5fb2a}.notice{background:#3b2912;padding:1.66667rem;border-radius:1.11111rem;color:#ffe6a5}.card{margin:1.3rem 0;padding:1.5rem;border:0.138889rem solid #285464;border-radius:1.66667rem;background:#0b202a}.row{display:flex;gap:1.11111rem;flex-wrap:wrap}.row>*{flex:1;min-width:16.6667rem}label{display:block;margin:1.38889rem 0 0.416667rem;color:#a9c5c9}input,textarea,select{width:100%;padding:1.05rem;border:0.138889rem solid #36545d;border-radius:0.972222rem;background:#07151e;color:#fff;font:inherit}textarea{min-height:29.16667rem;resize:vertical}.var-linha{margin:.4rem 0}.var-linha>button{margin:0;padding:.5rem .9rem;border-color:#37596a;background:#132b33;color:#cfe4e6;font-weight:700}.var-painel{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem;padding:.8rem;border:.14rem solid #285464;border-radius:1rem;background:#07151e}.var-chip{margin:0;padding:.5rem .8rem;border-color:#3f7d8c;background:#103542;color:#dffaf9}.var-lista{flex-basis:100%}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
+.poll-end-linha .unit-toggle{min-width:4.6rem;font-weight:700;margin:0}.opcao-box{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;margin:.4rem 0;padding:1.2rem 1.4rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;text-align:left;font:inherit;cursor:pointer}.opcao-box[aria-pressed=true]{border-color:#b5fb2a;background:linear-gradient(120deg,#203e20,#10313a)}.opcao-box-rotulo{flex:1;min-width:0}.opcao-box-estado{flex:none;color:#a8bdc1;font-weight:700}.opcao-box[aria-pressed=true] .opcao-box-estado{color:#b5fb2a}.notice{background:#3b2912;padding:1.66667rem;border-radius:1.11111rem;color:#ffe6a5}.card{margin:1.3rem 0;padding:1.5rem;border:0.138889rem solid #285464;border-radius:1.66667rem;background:#0b202a}.row{display:flex;gap:1.11111rem;flex-wrap:wrap}.row>*{flex:1;min-width:16.6667rem}label{display:block;margin:1.38889rem 0 0.416667rem;color:#a9c5c9}input,textarea,select{width:100%;padding:1.05rem;border:0.138889rem solid #36545d;border-radius:0.972222rem;background:#07151e;color:#fff;font:inherit}textarea{min-height:29.16667rem;resize:vertical}/* O botao fica na linha logo acima da caixa, encostado na direita: e' o canto superior direito da caixa que o usuario pediu (10/12 14:07), nao um rodape do cartao. */.var-linha{display:flex;justify-content:flex-end;gap:.5rem;margin:.2rem 0 0}.var-linha>button{margin:0;padding:.4rem .9rem;border-color:#3f7d8c;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem;letter-spacing:.03em;border-radius:.7rem}.var-overlay{position:fixed;inset:0;z-index:1400;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.var-dialog{width:min(100%,72rem);max-width:96vw;max-height:92vh;display:flex;flex-direction:column;padding:1.3rem 1.5rem 1rem;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;overflow:hidden}.var-head{display:flex;align-items:center;gap:1rem;margin:0 0 .8rem}.var-head h2{margin:.2rem 0;flex:1;font-size:2.3rem}.var-head button{margin:0;flex:none;min-width:4rem;padding:.7rem 1rem;font-size:2rem}.var-busca{margin:0 0 .9rem}.var-fechar{display:grid;place-items:center;min-width:4.2rem}.var-corpo{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:1.1rem;padding-right:.2rem}.var-grupo h3{margin:.2rem 0 .5rem;font-size:1.7rem;color:#80d3d8;border-bottom:.1rem solid #285464;padding-bottom:.3rem}.var-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:.6rem}.var-item{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;margin:0;text-align:left;padding:.8rem 1rem;border:.14rem solid #36545d;border-radius:1rem;background:#07151e;color:#deefed;cursor:pointer}.var-item strong{color:#eaffda;font-size:1.65rem;line-height:1.25}.var-item code{color:#9fd8dd;font-size:1.45rem;letter-spacing:.02em}.var-item[aria-pressed=true]{border-color:#b5fb2a;background:#1b3521}.var-item[aria-pressed=true] code{color:#b5fb2a}.var-rodape{margin:.9rem 0 .2rem;padding-top:.7rem;border-top:.1rem solid #285464}.var-contagem{color:#b5fb2a;font-weight:700}.var-vazio{margin:.4rem 0;color:#a8bdc1}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
 /* A fonte raiz encolheu (1.7vw -> 1.5vw): sem piso, os botoes ficavam com 27dp de
    altura. O minimo confortavel do Android e 48dp; 44dp aqui equivale ao que ja se
    via antes da reducao e nao estoura o layout. */
@@ -60,7 +60,7 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .exit-overlay{position:fixed;inset:0;z-index:100;background:#000b;display:flex;align-items:center;justify-content:center;padding:2rem}.exit-dialog{width:min(100%,42rem);padding:1.5rem;border:.2rem solid #80d3d8;border-radius:1.6rem;background:#0b202a;box-shadow:0 1rem 3rem #000a}.exit-dialog h2{margin:.5rem 0}.exit-actions{display:flex;justify-content:center;gap:.55rem}.exit-actions button{margin:0;flex:1 1 0;min-width:0;min-height:4rem;padding:.7rem .25rem;font-size:1.42rem;white-space:nowrap} @media(max-width:18.75rem){.exit-actions{flex-wrap:wrap}.exit-actions button{flex:1 1 100%;white-space:normal}}
 .stage-header{display:flex;align-items:center;justify-content:space-between;gap:1rem}.stage-header h2{margin:.7rem 0}.icon-trash{display:inline-flex;align-items:center;justify-content:center;width:4.4rem;height:4.4rem;min-width:4.4rem;padding:0;margin:0}.icon-trash svg{width:2.2rem;height:2.2rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.catalog-icon svg,.trigger-icon svg,.task-picker-icon svg,.order-handle svg,.order-arrow svg,.refresh-icon svg,.stage-chevron svg,.select-mark svg,.catalog-mark svg,.account-check svg,.ext-chip svg,.select-arrow svg,.task-move svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.catalog-icon{color:#8fd6dd}.catalog-icon svg{width:2.4rem;height:2.4rem}.catalog-item[aria-pressed=true] .catalog-icon{color:#b5fb2a}.trigger-icon{color:#8fd6dd}.trigger-icon svg{width:2rem;height:2rem}.task-picker-icon svg{width:3.2rem;height:3.2rem}.order-handle svg,.order-arrow svg{width:2rem;height:2rem}.refresh-icon svg{width:2.2rem;height:2.2rem}.stage-chevron svg,.select-arrow svg{width:2rem;height:2rem}.select-mark svg,.catalog-mark svg{width:1.8rem;height:1.8rem}.account-check svg{width:2rem;height:2rem}.ext-chip svg{width:1.6rem;height:1.6rem}.task-move svg{width:1.8rem;height:1.8rem;margin-right:.6rem}.choice .remove-option{align-self:end;margin-bottom:0}
 .trigger-tabs{display:flex;padding:.35rem;border:.14rem solid #285464;border-radius:1.2rem;background:#07151e}.trigger-tab{flex:1;min-width:0;margin:0;border:0;border-radius:.85rem;background:transparent;color:#9fb8bd;padding:1rem .5rem;font-size:1.6rem;font-weight:700}.trigger-tab.active{background:#285f36;color:#eaffda}.trigger-add-row{display:flex;align-items:center;gap:.8rem;margin:1rem 0}.trigger-add-row>button{flex:1;min-width:0;margin:0}.trigger-add-row>.help{margin-left:0;flex:none}
-.profile-row{padding:.45rem 0;gap:.6rem}.profile-actions{flex-wrap:nowrap}.profile-actions button{font-size:1.5rem;padding:.8rem .9rem;margin:0}.toggle{min-width:5.8rem;min-height:4.4rem}.profile-info strong,.profile-info small{line-height:1.3}.choice .remove-option{width:4.4rem;min-width:4.4rem;height:4.4rem;padding:0;justify-self:start;align-self:end}.task-panel{margin:.8rem 0;border:.14rem solid #315762;border-radius:1rem;background:#081a23}.task-summary{list-style:none;display:flex;align-items:center;gap:1rem;min-height:5rem;padding:1rem;cursor:pointer}.task-summary::-webkit-details-marker{display:none}.task-summary strong{color:#b5fb2a;white-space:nowrap}.task-summary span{flex:1}.task-summary::after{content:'';width:0;height:0;flex:none;border-left:.7rem solid transparent;border-right:.7rem solid transparent;border-top:1rem solid #80d3d8}.task-panel[open]>.task-summary::after{border-top:0;border-bottom:1rem solid #80d3d8}.task-panel .sub{margin:0 1rem 1rem;padding:0 0 0 1rem}.task-panel .sub button{font-size:1.6rem}.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog{--wca-fundo:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-fundo),var(--wca-fundo)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}@media(prefers-reduced-motion:no-preference){.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog{animation:perfil-borda 6s linear infinite}@keyframes perfil-borda{to{background-position:0 0,250% 250%}}}
+.profile-row{padding:.45rem 0;gap:.6rem}.profile-actions{flex-wrap:nowrap}.profile-actions button{font-size:1.5rem;padding:.8rem .9rem;margin:0}.toggle{min-width:5.8rem;min-height:4.4rem}.profile-info strong,.profile-info small{line-height:1.3}.choice .remove-option{width:4.4rem;min-width:4.4rem;height:4.4rem;padding:0;justify-self:start;align-self:end}.task-panel{margin:.8rem 0;border:.14rem solid #315762;border-radius:1rem;background:#081a23}.task-summary{list-style:none;display:flex;align-items:center;gap:1rem;min-height:5rem;padding:1rem;cursor:pointer}.task-summary::-webkit-details-marker{display:none}.task-summary strong{color:#b5fb2a;white-space:nowrap}.task-summary span{flex:1}.task-summary::after{content:'';width:0;height:0;flex:none;border-left:.7rem solid transparent;border-right:.7rem solid transparent;border-top:1rem solid #80d3d8}.task-panel[open]>.task-summary::after{border-top:0;border-bottom:1rem solid #80d3d8}.task-panel .sub{margin:0 1rem 1rem;padding:0 0 0 1rem}.task-panel .sub button{font-size:1.6rem}.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog,.var-dialog{--wca-fundo:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-fundo),var(--wca-fundo)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}@media(prefers-reduced-motion:no-preference){.card,.catalog-dialog,.exit-dialog,.galeria-dialog,.map-card,.select-dialog,.task-picker-dialog{animation:perfil-borda 6s linear infinite}@keyframes perfil-borda{to{background-position:0 0,250% 250%}}}
 .select-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0;padding:1.05rem;border:.138889rem solid #36545d;border-radius:.972222rem;background:#07151e;color:#ffffff;text-align:left;font:inherit}.select-arrow{margin-left:1rem;color:#a9c5c9}.select-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa}.select-dialog{width:min(100%,68rem);max-height:88vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}.select-dialog h3{margin:.3rem .5rem 1rem}.select-list{overflow-y:auto;overscroll-behavior:contain}.select-item{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:5rem;margin:0;padding:1rem;border:0;border-radius:.7rem;background:transparent;color:#deefed;text-align:left}.select-item[aria-pressed=true]{background:#1b3521;color:#b5fb2a}.select-mark{margin-left:1rem;color:#b5fb2a;font-size:2rem}.choice{margin:1.2rem 0;padding:1.1rem;border:.14rem solid #285464;border-radius:1.2rem;background:#0b202a}.choice label{margin-top:.3rem}.stage-toggle{display:flex;align-items:center;justify-content:space-between;flex:1;min-width:0;margin:0;padding:.7rem 0;border:0;background:transparent;text-align:left}.stage-toggle h2{margin:0}.stage-chevron{font-size:2.2rem;color:#b5fb2a;transition:transform .18s}.stage-toggle[aria-expanded=true] .stage-chevron{transform:rotate(180deg)}.stage-content[hidden]{display:none}
 /* Qualquer elemento escondido pelo JS precisa vencer display:flex/block das classes. */
 [hidden]{display:none!important}.erro-campo{display:block;margin:.5rem 0 1rem;font-size:1.55rem;font-weight:600;line-height:1.35;grid-column:1/-1}[aria-invalid=true]{outline:.16rem solid rgb(235, 75, 75);outline-offset:.15rem}body.wca-digitando #editor-footer:not([hidden]){visibility:hidden;pointer-events:none}.task-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.task-picker-tile{min-height:12rem;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;text-align:center}.task-picker-icon{color:#b5fb2a;font-size:3rem;line-height:1}.task-picker-tile small{color:#a8bdc1;font-size:1.4rem;line-height:1.3}.task-picker-overlay{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}.task-picker-dialog{width:min(100%,68rem);max-width:96vw;max-height:94vh;overflow:hidden;display:flex;flex-direction:column;padding:1.2rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}.task-picker-dialog h2{margin:.3rem .5rem .2rem;font-size:2.4rem}
@@ -375,14 +375,48 @@ function input(parent,label,value,onchange,multi){parent.append(el('label',label
  * tecnicos -- nao se traduzem -- e sao todos os que o parser produce, nao uma
  * escolha nossa.
  */
-const VARIAVEIS_DO_EVENTO=[['name',tr('Nome de quem enviou')],['number',tr('Número de quem enviou')],
- ['message',tr('Texto da mensagem recebida')],['time',tr('Hora do evento')],['date',tr('Data do evento')],
- ['datetime',tr('Data e hora do evento')],['weekday',tr('Dia da semana')],['group_name',tr('Nome do grupo')],
- ['group_jid',tr('JID do grupo')],['is_group',tr('É grupo?')],['poll_question',tr('Pergunta da enquete')],
- ['poll_answer',tr('Resposta da enquete')],['button',tr('Botão escolhido')],['list_item',tr('Opção da lista')],
- ['caption',tr('Legenda da mídia recebida')],['quoted',tr('Mensagem citada')],
- ['message_id',tr('Identificador da mensagem')],['event',tr('Tipo do evento')],['type',tr('Tipo da mensagem')],
- ['chat',tr('Conversa do evento')],['device',tr('Dispositivo')]];
+const VARIAVEIS_DO_EVENTO=[
+ ['name',tr('Nome de quem enviou'),'quem'],['number',tr('Número de quem enviou'),'quem'],
+ ['message',tr('Texto da mensagem recebida'),'mensagem'],
+ ['time',tr('Hora do evento'),'tempo'],['date',tr('Data do evento'),'tempo'],
+ ['datetime',tr('Data e hora do evento'),'tempo'],['weekday',tr('Dia da semana'),'tempo'],
+ ['group_name',tr('Nome do grupo'),'conversa'],['group_jid',tr('JID do grupo'),'conversa'],
+ ['is_group',tr('É grupo?'),'conversa'],['conversation',tr('Conversa do evento'),'conversa'],
+ ['poll_question',tr('Pergunta da enquete'),'interacao'],['poll_answer',tr('Resposta da enquete'),'interacao'],
+ ['button',tr('Botão escolhido'),'interacao'],['list_item',tr('Opção da lista'),'interacao'],
+ ['caption',tr('Legenda da mídia recebida'),'midia'],['quoted',tr('Mensagem citada'),'mensagem'],
+ ['message_id',tr('Identificador da mensagem'),'mensagem'],
+ ['event',tr('Tipo do evento'),'perfil'],['msg_type',tr('Tipo da mensagem'),'perfil'],
+ ['device',tr('Dispositivo'),'perfil']];
+const VARIAVEIS_GRUPOS=[['quem',tr('Quem enviou')],['mensagem',tr('A mensagem')],
+ ['tempo',tr('Data e hora')],['conversa',tr('Conversa e grupo')],['midia',tr('Mídia recebida')],
+ ['interacao',tr('Enquete, botões e lista')],['chamada',tr('Chamada')],
+ ['perfil',tr('Perfil e dispositivo')],['outras',tr('Outras')]];
+/**
+ * Grupo de um nome tecnico, pelo prefixo. A tabela e' ordenada por comprimento (o
+ * prefixo mais especifico ganha), entao call_type_message fica em Chamada e nao em
+ * Type, e message_id fica na mensagem em vez de sumir em Outras.
+ */
+const VARIAVEIS_AFIXOS=[
+ ['chamada',['call','voice']],
+ ['interacao',['carousel','interactive','buttons','button','poll','list','section','row']],
+ ['midia',['extension','thumbnail','caption','document','sticker','avatar','image','video','audio','media','file']],
+ ['quem',['contact','sender','push','from','author']],
+ ['conversa',['forward_pagination','is_pagination','is_group','pagination','participant','recipient','conversation','group','chat']],
+ ['tempo',['ephemeral','timestamp','weekday','date','time','hour']],
+ ['mensagem',['is_delivered','is_from_me','is_receipt','replied','receipt','revoked','quoted','location','expiration','context','reply','status','link','body','text','message']],
+ ['perfil',['url_original','recebido','origem','device','phone','event','state','type','wca','id']]];
+function grupoDaVariavel(nome){
+ const n=String(nome||'').toLowerCase();
+ let achado='',grupo='outras';
+ VARIAVEIS_AFIXOS.forEach(par=>par[1].forEach(afixo=>{
+  if((n===afixo||n.startsWith(afixo))&&afixo.length>achado.length){achado=afixo;grupo=par[0]}}));
+ return grupo;
+}
+function rotuloDaVariavel(nome){
+ const direto=VARIAVEIS_DO_EVENTO.find(x=>x[0]===nome);
+ return direto?direto[1]:nome.replace(/_/g,' ');
+}
 const VARIAVEIS_CRUZADAS=['audio_path', 'buttons_selected_id', 'buttons_selected_text', 'buttons_sent', 'buttons_sent_count', 'buttons_sent_ids', 'buttons_sent_json', 'buttons_sent_titles', 'call_auto_rejected', 'call_id', 'call_is_group', 'call_sender_number', 'call_shutdown_causer', 'call_status', 'call_terminated_by', 'call_type', 'call_type_message', 'caption_audio', 'caption_document', 'caption_image', 'caption_video', 'caption_video_note', 'carousel_selected_id', 'carousel_selected_text', 'chat_id', 'contact_display_name', 'contact_vcard', 'contacts_count', 'contacts_json', 'device_id', 'document_path', 'ephemeral_timestamp', 'event', 'expiration', 'extension', 'file_size_kb', 'forward_pagination', 'from_lid', 'group_jid', 'group_name', 'image_path', 'interactive_body', 'interactive_name', 'interactive_selected_id', 'interactive_selected_text', 'interactive_type', 'is_delivered', 'is_from_me', 'is_group', 'is_pagination', 'is_receipt', 'link_description', 'link_title', 'link_url', 'list_selected_description', 'list_selected_id', 'list_selected_title', 'list_sent_ids', 'list_sent_titles', 'location_latitude', 'location_longitude', 'media_type', 'message_id', 'message_text', 'origem', 'pagination_has_more', 'pagination_page', 'pagination_titles', 'pagination_total_pages', 'poll_options_count', 'poll_original_message_id', 'poll_question', 'poll_response_options_count', 'poll_response_question', 'poll_response_vote', 'poll_response_votes_count', 'quoted_body', 'quoted_status_caption', 'quoted_status_sender', 'recebido_em', 'receipt_type', 'receipt_type_description', 'replied_to_id', 'revoked_chat', 'revoked_message_id', 'sender_name', 'sender_number', 'state', 'timestamp_body', 'timestamp_payload', 'type_message', 'url_original', 'video_path'];
 function inserirVariavel(campo,texto){
  const ini=Number.isInteger(campo.selectionStart)?campo.selectionStart:String(campo.value||'').length;
@@ -395,6 +429,7 @@ function inserirVariavel(campo,texto){
  campo.selectionStart=campo.selectionEnd=ini+texto.length;
  if(campo.oninput)campo.oninput();
  else try{campo.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}
+ return true;
 }
 /**
  * Onde a variavel vai entrar.
@@ -419,31 +454,85 @@ function alvoDoPainel(parent,campo){
  if(!parent.querySelector)return null;
  return parent.querySelector('textarea,input:not([type=checkbox]):not([type=number]):not([type=button])')
 }
+function abrirJanelaVariaveis(pegarAlvo){
+ if(document.querySelector('.var-overlay'))return;
+ setTimeout(encaixarJanelas,0);
+ const fundo=el('div',undefined,'var-overlay'),dialogo=el('div',undefined,'var-dialog');
+ dialogo.setAttribute('role','dialog');dialogo.setAttribute('aria-modal','true');
+ dialogo.setAttribute('aria-label',tr('Variáveis do aviso'));
+ let usados=0;
+ const cab=el('div',undefined,'var-head');
+ cab.append(el('h2',tr('Variáveis do aviso')));
+ const fechar=()=>{document.removeEventListener('keydown',escape);fecharJanela(fundo);
+  if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus()};
+ const x=button('',fechar,'var-fechar');x.append(icone('fechar'));
+ x.setAttribute('aria-label',tr('Fechar'));cab.append(x);
+ const busca=el('input');busca.type='search';busca.placeholder=tr('Buscar variável');
+ busca.className='var-busca';
+ const corpo=el('div',undefined,'var-corpo'),grupos=el('div',undefined,'var-grupos');
+ const vazio=el('p',tr('Nenhuma variável com esse nome.'),'var-vazio');vazio.hidden=true;
+ corpo.append(grupos,vazio);
+ const rodape=el('p',tr('A variável entra no campo onde você está digitando. O valor chega de quem acionou o perfil; numa tarefa avulsa ou de horário, o texto é enviado como está.'),'var-rodape muted');
+ const conta=el('span',undefined,'var-contagem');rodape.append(conta);
+ dialogo.append(cab,busca,corpo,rodape);
+ fundo.append(dialogo);
+ const linhas=[];
+ const secoes={};
+ function secao(id,titulo){const s=el('div',undefined,'var-grupo'),grade=el('div',undefined,'var-grade');
+  s.append(el('h3',titulo),grade);grupos.append(s);return {raiz:s,grade:grade}}
+ VARIAVEIS_GRUPOS.forEach(par=>{secoes[par[0]]=secao(par[0],par[1])});
+ function item(nome,chave){
+  const b=button('',()=>{
+   const alvo=pegarAlvo();
+   if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}
+   inserirVariavel(alvo,'{'+chave+'}');
+   usados++;b.setAttribute('aria-pressed','true');
+   conta.textContent=' — '+usados+' '+tr('variáveis inseridas');
+   if(alvo.focus)alvo.focus();
+  },'var-item');
+  b.type='button';b.setAttribute('aria-pressed','false');b.title='{'+chave+'}';
+  b.append(el('strong',nome),el('code','{'+chave+'}'));
+  linhas.push({no:b,texto:(nome+' '+chave+' '+chave.replace(/_/g,' ')).toLowerCase()});
+  return b;
+ }
+ // Primeiro os 21 nomes amigaveis (o que a pessoa procura), depois os 93 crus.
+ function secaoDe(id){return secoes[id]||secoes.outras}
+ VARIAVEIS_DO_EVENTO.forEach(par=>secaoDe(par[2]).grade.append(item(par[1],par[0])));
+ VARIAVEIS_CRUZADAS.filter(nome=>!VARIAVEIS_DO_EVENTO.some(par=>par[0]===nome))
+  .forEach(nome=>secaoDe(grupoDaVariavel(nome)).grade.append(item(rotuloDaVariavel(nome),nome)));
+ function filtrar(){
+  const q=String(busca.value||'').trim().toLowerCase().replace(/[{}]/g,'');
+  let vistas=0;
+  linhas.forEach(l=>{const sim=!q||l.texto.indexOf(q)>=0;l.no.hidden=!sim;if(sim)vistas++});
+  VARIAVEIS_GRUPOS.forEach(par=>{const s=secoes[par[0]];
+   s.raiz.hidden=!s.grade.children.some(x=>!x.hidden)});
+  vazio.hidden=vistas>0;
+ }
+ busca.oninput=filtrar;
+ function escape(e){if(e.key==='Escape')fechar()}
+ document.addEventListener('keydown',escape);
+ fundo.onclick=e=>{if(e.target===fundo)fechar()};
+ document.body.append(fundo);
+ animarEntrada(fundo,'janela');
+ if(busca.focus)busca.focus();
+ filtrar();
+}
 function caixaVariaveis(parent,campo){
  if(!parent)return;
  // Na aba avulsa nao existe evento acionando o perfil: prometer variavel ali seria
  // mentir (o texto iria do jeito que foi escrito).
  if(typeof window!=='undefined'&&window.abaAvulsa)return;
  if(parent.dataset&&parent.dataset.vars)return parent.dataset.vars;
- const linha=el('div',undefined,'var-linha'),abrir=el('button');
- abrir.type='button';abrir.textContent=tr('VARIÁVEIS { }');abrir.setAttribute('aria-expanded','false');
- const painel=el('div');painel.className='var-painel';painel.hidden=true;
- abrir.onclick=()=>{painel.hidden=!painel.hidden;abrir.setAttribute('aria-expanded',String(!painel.hidden))};
- const inserir=texto=>{const alvo=alvoDoPainel(parent,campo);if(!alvo)return false;inserirVariavel(alvo,texto);if(alvo.focus)alvo.focus();return true};
- VARIAVEIS_DO_EVENTO.forEach(par=>{
-  const chip=el('button');chip.type='button';chip.className='var-chip';chip.textContent=par[1];
-  chip.title='{'+par[0]+'}';
-  chip.onclick=()=>{inserir('{'+par[0]+'}')};
-  painel.append(chip)});
- painel.append(el('p',tr('Todas as variáveis do aviso:'),'muted'));
- const lista=el('select');lista.className='var-lista';
- const primeira=el('option');primeira.value='';primeira.textContent=tr('Escolher variável do aviso');
- lista.append(primeira);
- VARIAVEIS_CRUZADAS.forEach(nome=>{const o=el('option');o.value=nome;o.textContent='{'+nome+'}';lista.append(o)});
- lista.onchange=()=>{const nome=String(lista.value||'');lista.value='';if(!nome)return;inserir('{'+nome+'}')};
- painel.append(lista);
- painel.append(el('p',tr('A variável entra no campo onde você está digitando. O valor chega de quem acionou o perfil; numa tarefa avulsa ou de horário, o texto é enviado como está.'),'muted'));
- linha.append(abrir,painel);parent.append(linha);
+ const abrir=el('button',undefined,'var-botao');
+ abrir.type='button';abrir.textContent=tr('VARIÁVEIS { }');
+ abrir.setAttribute('aria-haspopup','dialog');
+ abrir.onclick=()=>abrirJanelaVariaveis(()=>alvoDoPainel(parent,campo));
+ const linha=el('div',undefined,'var-linha');
+ linha.append(abrir);
+ // A linha entra logo acima da caixa do cartao, nao no fim do cartao.
+ const primeiro=alvoDoPainel(parent,campo);
+ if(primeiro&&primeiro.parentNode&&primeiro.parentNode.insertBefore)primeiro.parentNode.insertBefore(linha,primeiro);
+ else parent.append(linha);
  if(parent.dataset)parent.dataset.vars='1';
  return '1';
 }
@@ -548,7 +637,7 @@ function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').te
 // altura REAL visivel e quanto o teclado ocupa; a janela passa a usar isso e a
 // subir o necessario para nao ficar atras do teclado.
 // ---------------------------------------------------------------------------
-const JANELAS_COM_TECLADO='.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay';
+const JANELAS_COM_TECLADO='.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay';
 function encaixarJanelas(){
  // `visualViewport` e' a unica medida que se atualiza quando o teclado abre: em
  // alguns aparelhos o `100vh` do CSS continua com a altura ANTIGA e a janela

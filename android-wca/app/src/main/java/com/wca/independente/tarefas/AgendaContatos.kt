@@ -105,6 +105,45 @@ object AgendaContatos {
         return saida.toList()
     }
 
+    /**
+     * Nome salvo na agenda para um numero (vazio se nao ha contato ou se a permissao
+     * nao foi dada). Usado quando o aviso chega sem nome -- e o caso da chamada, que
+     * traz o numero mas nao o FromName (teste do usuario em 10/12, 14:04).
+     *
+     * Uma unica consulta filtrada pelo proprio numero, nas variantes dele (com e sem o
+     * nono digito, com e sem "+"), e resultado guardado por um minuto: varrer a agenda
+     * a cada evento acrescentaria exatamente o atraso que se pediu para tirar.
+     */
+    @Volatile private var ultimoNome: Pair<String, String>? = null
+    @Volatile private var ultimoNomeEm = 0L
+
+    fun nome(c: Context, numero: String): String {
+        val bruto = numero.trim()
+        if (bruto.isEmpty()) return ""
+        val agora = android.os.SystemClock.elapsedRealtime()
+        val guardado = ultimoNome
+        if (guardado != null && guardado.first == bruto && agora - ultimoNomeEm < 60_000L) return guardado.second
+        val puras = variacoesNumero(bruto)
+        val variantes = puras + puras.filter { !it.startsWith("+") }.map { "+$it" }
+        var saida = ""
+        if (variantes.isNotEmpty()) {
+            val marcadores = variantes.joinToString(",") { "?" }
+            val argumentos = variantes.toTypedArray()
+            for (coluna in arrayOf(CommonDataKinds.Phone.NUMBER, CommonDataKinds.Phone.NORMALIZED_NUMBER)) {
+                val cursor = runCatching {
+                    c.contentResolver.query(CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(CommonDataKinds.Phone.DISPLAY_NAME_ALT),
+                        "$coluna IN ($marcadores)", argumentos, null)
+                }.getOrNull() ?: continue
+                cursor.use { if (it.moveToNext()) saida = it.getString(0) ?: "" }
+                if (saida.isNotEmpty()) break
+            }
+        }
+        ultimoNome = bruto to saida
+        ultimoNomeEm = agora
+        return saida
+    }
+
     /** Consulta a API uma vez por variacao ate achar a foto. Devolve a URL ou vazio. */
     private fun urlDoAvatar(c: Context, dispositivo: String, numero: String): String {
         for (variacao in variacoesNumero(numero)) {

@@ -109,6 +109,11 @@ object ServidorReceiver {
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")
                 HistoricoReceiver.adicionar(context,event,data)
+                // 10/12, 14:07: no modo "pelo aplicativo" quem posta e' o proprio
+                // aplicativo, com o registro ja' enriquecido (dados + variaveis) -- e' o
+                // mesmo JSON que a tela RECEBIMENTOS mostra, entao nao ha mais duas
+                // versoes do aviso. Nao atrasa a resposta ao webhook: sai numa thread.
+                runCatching { RedirecionamentoWca.enviarAsync(context, event) }
                 // Modo de diagnóstico do Flash: mostra TODO evento recebido, sem
                 // depender de perfil. Desligado por padrão; só age quando ligado.
                 // O JSON do Flash e' o ORIGINAL da API (os mesmos bytes que a aba
