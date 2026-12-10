@@ -436,7 +436,14 @@ object Atualizacoes {
         .map { it.trim() }
         .filter { it.startsWith(MARCADOR) }
         .map { it.removePrefix(MARCADOR).trim() }
-        .filter { it.length in 8..400 }
+        // So' o piso: uma nota com menos de 8 caracteres nao e' nota, e' linha
+        // solta do arquivo. O teto de 400 que existia aqui descartava em
+        // silencio as notas IMPORTANTES - no print do Redmi (11/12, 01:01) a
+        // janela "O QUE MUDOU" da 1.1.53 mostrava a terceira, a quarta e a
+        // oitava notas, porque as duas primeiras tinham 494 e 444 caracteres
+        // e nao passavam. A janela e' rolavel e quebra o texto: nota comprida
+        // e' só paragrafo, nao defeito.
+        .filter { it.length >= 8 }
         .take(12)
 
     /** Corpo da release da versão nova do aplicativo. */

@@ -221,6 +221,77 @@ class ResponsivoNativoTest(unittest.TestCase):
         self.assertIn('TEXT_ZOOM = 100', w)
 
 
+class MesmaFonteEmQualquerAparelhoTest(unittest.TestCase):
+    """Os textos que o print mostrava 'bagunçados' param de obedecer à fonte do sistema.
+
+    A observação do usuário em 11/12 (01:01) foi a pista: a janela de atualização
+    'tem o mesmo tamanho em qualquer aparelho', e o resto não. A diferença e' de
+    politica de medida — as telas HTML passam por `WebViewEscala` com
+    `textZoom = 100` e medem tudo em `rem` a partir do clamp() da raiz, entao a
+    'fonte do sistema' da MIUI nao entra; o texto nativo usava sp puro, que
+    multiplica por `scaledDensity`. Medido no print do Redmi: um 14sp saiu com
+    34px de altura de bloco (deveria ter ~30px com density 2,875) — ~13% a mais.
+
+    Limite honesto desta correcao: NAO forçamos fontScale = 1 em lugar nenhum.
+    `test_escala_dpi` exige isso, porque fonte grande continua valendo para o
+    resto do aplicativo (acessibilidade). Aqui só os textos do cabecalho do
+    cartao Premium, do resumo do dia e do botao de renovação — os que os prints
+    mostravam estourados.
+    """
+
+    def test_helper_mede_em_px_sem_a_fonte_do_sistema(self):
+        r = (BASE / 'Responsivo.kt').read_text()
+        self.assertIn('fun sp(ctx: Context, valor: Float): Float = valor * ctx.resources.displayMetrics.density', r)
+        self.assertNotIn('valor * ctx.resources.displayMetrics.scaledDensity', r)
+        # e o auto-size acompanha a mesma unidade, senao o minimo viraria sp de novo
+        self.assertIn('TypedValue.COMPLEX_UNIT_PX', r)
+
+    def test_textos_dos_prints_passam_pelo_helper(self):
+        alvo = {'Premium.kt': 3, 'CartaoResumo.kt': 3, 'BotaoRenovacaoPremium.kt': 5}
+        for nome, minimo in alvo.items():
+            t = (BASE / nome).read_text()
+            with self.subTest(arquivo=nome):
+                self.assertGreaterEqual(t.count('Responsivo.sp('), minimo,
+                                        f'{nome} ainda tem texto em sp puro')
+
+    def test_acessibilidade_global_continua_respeitada(self):
+        e = (BASE / 'EscalaTela.kt').read_text()
+        self.assertNotIn('configuracao.fontScale = 1f', e)
+        self.assertNotIn('config.fontScale = 1f', e)
+
+
+class NotasQueSomemTest(unittest.TestCase):
+    """A janela 'O QUE MUDOU' mostrava a 3a, a 4a e a 8a notas.
+
+    `Atualizacoes.linhasDeMudanca` filtrava `it.length in 8..400`: nota com mais
+    de 400 caracteres era descartada em silencio. No print de 11/12 as 01:01 as
+    duas primeiras notas da lista (494 e 444 caracteres) eram exatamente as da
+    correcao da responsividade — e quem aparecia no lugar delas eram as
+    seguintes. O teto saiu; o piso fica (linha curta demais nao e' nota, e'
+    sobra de arquivo).
+    """
+
+    def test_toda_nota_do_changelog_passa_pelo_filtro(self):
+        changelog = (APP.parent / 'resources/changelog.txt').read_text(encoding='utf-8')
+        notas = [l[2:].strip() for l in changelog.splitlines() if l.startswith('\u27aa ')]
+        self.assertGreaterEqual(len(notas), 80)
+        corpo = (BASE / 'Atualizacoes.kt').read_text()
+        i = corpo.index('private fun linhasDeMudanca')
+        bloco = corpo[i:i + 1200]
+        m = re.search(r'it\.length\s*(?:in\s*(\d+)\.\.(\d+)|>=\s*(\d+))', bloco)
+        self.assertIsNotNone(m, 'o filtro de tamanho sumiu de linhasDeMudanca')
+        piso = int(m.group(1) or m.group(3))
+        teto = int(m.group(2)) if m.group(2) else 10 ** 9
+        maior = max(len(n) for n in notas)
+        self.assertLessEqual(maior, teto,
+                             f'a maior nota tem {maior} caracteres e o teto e' + f'{teto}: ela sumiria da janela')
+        self.assertTrue(all(len(n) >= piso for n in notas), 'nota abaixo do piso do filtro')
+
+    def test_nao_ha_mais_teto_de_caracteres(self):
+        corpo = (BASE / 'Atualizacoes.kt').read_text()
+        self.assertNotIn('it.length in 8..400', corpo)
+
+
 class QuebraNecessariaTest(unittest.TestCase):
     """Frases e etiquetas de codigo que estavam presas em uma linha so'.
 

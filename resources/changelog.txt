@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ A janela "O QUE MUDOU" estava pulando notas: o aplicativo descartava em silêncio qualquer nota com mais de 400 caracteres, e as notas importantes costumam passar disso. Na 1.1.53 apareciam a terceira, a quarta e a oitava — as duas primeiras, que eram justamente as do conserto da responsividade, sumiam. O teto caiu; continuam 12 notas e a janela já rolava e quebrava o texto.
+➪ Os textos do cartão Premium (o plano e a validade), do "Resumo de hoje" e do botão "Renovar Premium" pararam de obedecer à "fonte do sistema" do aparelho e passaram a medir como as telas HTML (textZoom = 100): ficam com o mesmo tamanho em qualquer aparelho — foi isso que fez a tela de atualização parecer sempre igual. A preferência de fonte grande continua valendo para o resto do aplicativo: não forçamos fontScale = 1 em lugar nenhum.
+
+[16/09/2026]
 ➪ O botão "Renovar Premium" voltou à largura de sempre: a reserva de 64dp da coluna do botão de Ajustes, que entrou na 1.1.52, apertava o texto dentro dele e no Redmi Note 8 (dpi 460) "Renovar Premium" e "RENOVE: 2 dias restantes" viravam quatro linhas. A engrenagem volta a passar sobre a seta decorativa do botão ao rolar — troca honesta para o aviso continuar legível — e a coluna reservada fica só nos textos que trazem a informação (o plano e a validade), que eram o corte do print original.
 
 [16/09/2026]

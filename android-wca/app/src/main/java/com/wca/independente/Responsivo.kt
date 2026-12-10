@@ -1,5 +1,6 @@
 package com.wca.independente
 
+import android.content.Context
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
@@ -54,17 +55,33 @@ object Responsivo {
     }
 
     /**
+     * Tamanho de fonte que NAO obedece a "fonte do sistema" do aparelho.
+     *
+     * `textSize = 14f` e' 14sp, e sp multiplica pela fonte escolhida no sistema:
+     * no Redmi Note 8 do print a MIUI vem de fabrica acima de 100% e cada texto
+     * nativo vinha ~13% maior que o projeto previu — foi o "baguncado" que sobrou
+     * depois de consertar a quebra das linhas. As telas em HTML nao passam por
+     * isso: `WebViewEscala` fixa `textZoom = 100` e o CSS mede em `rem` a partir
+     * do clamp() da raiz, entao a janela de atualizacao sai com o MESMO
+     * tamanho em qualquer aparelho. Este helper da aos textos nativos a mesma
+     * politica: px a partir de `density`, ignorando `scaledDensity`.
+     */
+    fun sp(ctx: Context, valor: Float): Float = valor * ctx.resources.displayMetrics.density
+
+    /**
      * Encolhe a fonte entre [minimoSp] e o tamanho atual para caber no espaco —
      * o mesmo recurso que os dois titulos do cartao ja usavam na MainActivity,
-     * que la' ainda reserva 56dp para o botao do menu.
+     * que la' ainda reserva 56dp para o botao do menu. Trabalha em px porque o
+     * texto nativo agora e' medido assim ([sp]).
      */
     fun autoReduz(tv: TextView, minimoSp: Float = 10f) {
-        val maximo = (tv.textSize / tv.resources.displayMetrics.scaledDensity).toInt()
-        if (maximo <= minimoSp.toInt()) return
+        val densidade = tv.resources.displayMetrics.density
+        val maximo = tv.textSize.toInt()
+        val minimo = (minimoSp * densidade).toInt()
+        if (maximo <= minimo) return
         runCatching {
             tv.setAutoSizeTextTypeUniformWithConfiguration(
-                minimoSp.toInt(), maximo.coerceAtLeast(minimoSp.toInt() + 1), 1,
-                TypedValue.COMPLEX_UNIT_SP
+                minimo, maximo.coerceAtLeast(minimo + 1), 1, TypedValue.COMPLEX_UNIT_PX
             )
         }
     }
