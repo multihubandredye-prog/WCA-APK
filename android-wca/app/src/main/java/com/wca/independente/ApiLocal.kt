@@ -32,15 +32,8 @@ object ApiLocal {
     fun definirPorta(valor: Int) { if (valor in 1024..65535) porta = valor }
     /** Redirecionamento opcional configurado no .env (vazio = nenhum). */
     fun redirecionamentoDe(context: Context): String {
-        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
-        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull().orEmpty()
-        fun ler(chave: String) = Regex("(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)")
-            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
-        val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
-        val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
-        if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
         if (modoRedirecionamento(context) != MODO_API) return ""
-        return "http://127.0.0.1:$p$caminho"
+        return enderecoRedirecionamento(context)
     }
 
     /**
@@ -56,26 +49,35 @@ object ApiLocal {
         val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
             .getOrNull().orEmpty()
         val lido = Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=([^\\r\\n]*)")
-            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\\"") ?: ""
+            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
         return when (lido) {
             MODO_APLICATIVO, MODO_DESLIGADO -> lido
             else -> MODO_API
         }
     }
 
-    /** Destino que o PRPRPIO aplicativo deve postar, depois de enriquecer o aviso. */
+    /** Destino que o proprio aplicativo deve postar, depois de enriquecer o aviso. */
     fun destinoDoAplicativo(context: Context): String {
         if (modoRedirecionamento(context) != MODO_APLICATIVO) return ""
+        return enderecoRedirecionamento(context)
+    }
+
+    /** Porta + caminho do redirecionamento configurado no .env, sem olhar o modo. */
+    private fun enderecoRedirecionamento(context: Context): String {
         val f = File(Preparacao.raiz(context), "wca-runtime/.env")
         val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
             .getOrNull().orEmpty()
-        fun ler(chave: String) = Regex("(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)")
-            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\\"") ?: ""
+        fun ler(chave: String): String {
+            val padrao = "(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)"
+            val achado = Regex(padrao).find(texto)?.groupValues?.get(1)?.trim() ?: return ""
+            return achado.removeSurrounding("\"")
+        }
         val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
         val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
         if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
         return "http://127.0.0.1:$p$caminho"
     }
+
     /** Recarrega a porta do .env (chamado antes de iniciar). */
     fun sincronizarPorta(context: Context) { porta = portaDe(context) }
     private var process: Process? = null

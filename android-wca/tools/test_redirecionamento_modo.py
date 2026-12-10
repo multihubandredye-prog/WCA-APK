@@ -45,10 +45,20 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         corpo = self.api[i:self.api.index('\n    }', i)]
         self.assertIn('if (modoRedirecionamento(context) != MODO_APLICATIVO) return ""', corpo,
                       'o aviso sairia duas vezes: pela API e pelo aplicativo')
-        # mesmo endereco, mesmas travas de porta e caminho
-        self.assertIn('WCA_REDIRECIONAMENTO_PORTA', corpo)
-        self.assertIn('WCA_REDIRECIONAMENTO_CAMINHO', corpo)
-        self.assertIn('return "http://127.0.0.1:$p$caminho"', corpo)
+        # as duas saidas usam o MESMO endereco, montado uma unica vez no arquivo
+        self.assertIn('return enderecoRedirecionamento(context)', corpo,
+                      'o aplicativo pode apontar para outra porta que a tela mostra')
+        ini = self.api.index('fun redirecionamentoDe(context: Context): String')
+        self.assertIn('return enderecoRedirecionamento(context)', self.api[ini:i],
+                      'a API e o aplicativo podem divergir no destino')
+        leitor = self.api[self.api.index('private fun enderecoRedirecionamento'):]
+        leitor = leitor[:leitor.index('\n    }')]
+        for chave in ('WCA_REDIRECIONAMENTO_PORTA', 'WCA_REDIRECIONAMENTO_CAMINHO',
+                      'return "http://127.0.0.1:$p$caminho"', 'portaValida('):
+            self.assertIn(chave, leitor, 'falta %s no endereco compartilhado' % chave)
+        # o arquivo monta outras urls locais tambem; o destino do redirecionamento e um so
+        self.assertEqual(1, self.api.count('http://127.0.0.1:$p$caminho'),
+                         'o endereco do redirecionamento nao pode ser montado em dois lugares')
 
     def test_a_tela_da_api_oferece_os_tres_modos(self):
         self.assertIn('Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", '

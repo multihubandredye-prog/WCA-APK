@@ -53,7 +53,7 @@ object RedirecionamentoWca {
         val f = java.io.File(com.wca.independente.Preparacao.raiz(context), "wca-runtime/.env")
         Regex("(?m)^[ \\t]*WHATSAPP_WEBHOOK_SECRET[ \\t]*=([^\\r\\n]*)")
             .find(f.takeIf { it.isFile }?.readText().orEmpty())
-            ?.groupValues?.get(1)?.trim()?.trim('"', '\\'') ?: ""
+            ?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
     }.getOrDefault("")
 
     /** Mesma assinatura que o nucleo usa, para quem já valida continuar validando. */

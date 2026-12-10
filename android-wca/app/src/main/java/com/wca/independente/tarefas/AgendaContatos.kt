@@ -132,7 +132,7 @@ object AgendaContatos {
             for (coluna in arrayOf(CommonDataKinds.Phone.NUMBER, CommonDataKinds.Phone.NORMALIZED_NUMBER)) {
                 val cursor = runCatching {
                     c.contentResolver.query(CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(CommonDataKinds.Phone.DISPLAY_NAME_ALT),
+                        arrayOf(ContactsContract.Phone.DISPLAY_NAME_ALT),
                         "$coluna IN ($marcadores)", argumentos, null)
                 }.getOrNull() ?: continue
                 cursor.use { if (it.moveToNext()) saida = it.getString(0) ?: "" }
