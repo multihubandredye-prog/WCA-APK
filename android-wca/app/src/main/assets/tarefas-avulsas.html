@@ -585,6 +585,12 @@ function destinosDoTopo(f){
 function herdarDestinosDoTopo(f,a){
   const t=a&&a.tarefaTexto;
   if(!t||citaAutomatica(t))return;
+  // 10/12, print 11:24: "MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL" nao fazia nada
+  // visivel. O clique gravava CONVERSA_DO_EVENTO e limpiava a lista; o render que o
+  // proprio clique dispara chamava esta funcao de novo, ela via a lista vazia,
+  // re enchia com o topo e escrevia USUARIOS por cima da escolha do usuario.
+  // Herdar so' vale para tarefa que ainda nao escolheu nada (print 19:19).
+  if(t.destino==='CONVERSA_DO_EVENTO')return;
   const topo=destinosDoTopo(f);
   if(!topo.length||(t.destinatarios||[]).length)return;
   const partes=separarDestinatarios(topo);

@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ "Mudar para a conversa que acionou o perfil" agora funciona: o botão aparecia, o clique era anulado no mesmo instante. O próprio redesenho que o clique dispara re-enchia a tarefa com a lista do topo do perfil e escrevia "Usuários escolhidos" por cima da escolha. Herdar a lista do topo só vale para tarefa que ainda não escolheu destino — a escolha manual passa a durar, inclusive depois de salvar e reabrir o perfil.
+
+[16/09/2026]
 ➪ O resumo da lista de perfis voltou a contar as tarefas direito: um perfil com "Encerrar chamada" + "Texto" aparecia como "1 tarefa". O contador usa uma lista à parte dos tipos de tarefa, e o tipo criado para encerrar chamadas ficou fora dela. Cada tarefa oferecida no menu agora é contada — e a checagem por mutação prova que nenhum tipo novo pode entrar no editor sem entrar no resumo.
 
 [16/09/2026]
