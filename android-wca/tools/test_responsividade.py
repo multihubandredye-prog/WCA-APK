@@ -123,5 +123,167 @@ class ResponsividadeTest(unittest.TestCase):
         self.assertAlmostEqual(raiz(1200), 6.6, places=2)
 
 
+class ResponsivoNativoTest(unittest.TestCase):
+    """A parte NATIVA da tela (o que nao esta' em HTML).
+
+    O print do Redmi Note 8 com dpi 460, em 11/12/2026, mostrou o problema que
+    nenhum teste de HTML pegava: "Válido até 12/12/2026 · 2 dias restan" cortado
+    no fim da tela, embaixo da engrenagem de Ajustes. Aquela linha e' Kotlin puro
+    (`Premium.kt`), montada como LinearLayout horizontal com dois TextView de
+    largura "wrap": em tela estreita, com a fonte do sistema ampliada ou em
+    idioma mais longo, ela nao cabia e nao tinha quebra nenhuma.
+    """
+
+    def test_helper_nativo_existe_com_as_regras(self):
+        r = (BASE / 'Responsivo.kt').read_text()
+        self.assertIn('object Responsivo', r)
+        # quebra + reticencias, nunca uma linha solta
+        self.assertIn('tv.ellipsize = TextUtils.TruncateAt.END', r)
+        self.assertIn('tv.setHorizontallyScrolling(false)', r)
+        # corpo que encolhe antes de cortar
+        self.assertIn('setAutoSizeTextTypeUniformWithConfiguration', r)
+        # a coluna do botao flutuante e' um numero conhecido, nao um chute
+        self.assertIn('COLUNA_DO_MENU_DP = 64', r)
+        self.assertIn('fun reservarMenu(', r)
+        self.assertIn('fun emPilha(', r)
+
+    def test_cabecalho_premium_nao_define_largura_pelo_texto(self):
+        p = (BASE / 'Premium.kt').read_text()
+        linhas = p.splitlines()
+
+        def bloco(nome):
+            i = next(k for k, l in enumerate(linhas) if f'private val {nome} = TextView' in l)
+            return '\n'.join(linhas[i:i + 8])
+
+        for nome in ('label', 'dataValidade', 'diasValidade'):
+            with self.subTest(texto=nome):
+                b = bloco(nome)
+                self.assertIn('Responsivo.emPilha', b,
+                              f'{nome} ficou com largura "wrap": pode estourar a tela')
+        # o "· " que emendava os dois textos na mesma linha nao volta
+        self.assertNotIn('\" $data · \"', p)
+
+    def test_validade_e_empilhada_e_a_coluna_do_menu_fica_livre(self):
+        p = (BASE / 'Premium.kt').read_text()
+        i = p.index('private val linhaValidade')
+        bloco = p[i:i + 700]
+        self.assertIn('orientation = LinearLayout.VERTICAL', bloco)
+        self.assertIn('Responsivo.reservarMenu(this)', bloco)
+        # e no rotulo do plano tambem, que divide a mesma faixa com a engrenagem
+        rotulo = p[:p.index('private val linhaValidade')]
+        self.assertIn('Responsivo.reservarMenu(this)', rotulo)
+
+    def test_rotulos_do_resumo_nao_passam_da_coluna(self):
+        # print de 09/12: "0 recebi" — o rotulo WRAP_CONTENT vazava para cima do divisor
+        c = (BASE / 'CartaoResumo.kt').read_text()
+        self.assertIn('Responsivo.quebravel(this, 2)', c)
+        i = c.index('rotulo.apply')
+        self.assertIn('LayoutParams.MATCH_PARENT', c[i:i + 400])
+
+    def test_dpi_460_do_redmi_cabe_na_conta_da_coluna(self):
+        """A conta que o print desmente/valida, em dp."""
+        densidade = 460 / 160                    # dpi 460 -> 2.875x
+        largura_tela = 1080 / densidade          # o Redmi Note 8 do print: 1080px
+        self.assertAlmostEqual(largura_tela, 375.7, places=1)
+        # a linha "Válido até 12/12/2026" medida no print: 599px de texto
+        necessidade = 599 / densidade
+        # sobra: tela - 2 x (coluna do menu 64dp + respiro 12dp do bloco)
+        disponivel = largura_tela - 2 * (64 + 12)
+        self.assertGreater(disponivel, necessidade,
+                           f'sobra {disponivel:.0f}dp para uma linha de {necessidade:.0f}dp')
+        # folga minima para nao voltar a encostar na engrenagem com fonte maior
+        self.assertGreater(disponivel - necessidade, 8)
+
+    def test_teste_antigo_de_zoom_continua_valendo(self):
+        # o clamp() do CSS e o textZoom=100 nao sao substitute da parte nativa:
+        # garantir que ninguem "conserta" o print mexendo só nos HTML.
+        w = (BASE / 'WebViewEscala.kt').read_text()
+        self.assertIn('TEXT_ZOOM = 100', w)
+
+
+class QuebraNecessariaTest(unittest.TestCase):
+    """Frases e etiquetas de codigo que estavam presas em uma linha so'.
+
+    Mesmo motivo do print do Redmi Note 8 (dpi 460, 11/12/2026), do outro lado da
+    fronteira: em aparelho estreito OU em idioma mais longo (it/fr/ru) o texto
+    traduzido e' maior. Com `white-space:nowrap` ele nao vai para a linha de
+    baixo — sai da tela. Isso valia para:
+
+      * `.choice label`/`.rule-card label` do editor, onde mora a frase inteira
+        "Enviar lista das opções como menu";
+      * o chip de tipo da aba AVULSOS (`.task-type`), que divide a linha com a
+        descricao da tarefa;
+      * a etiqueta de tipo do guia (`summary .tag`), que nem espaco tem
+        (RESPONDIDA_ENQUETE) — ai a saida e' `overflow-wrap`, nao quebra de linha.
+
+    `nowrap` legitimamente continua onde ha' `text-overflow:ellipsis` (a linha de
+    resumo corta de proposito) e em `flex-wrap:nowrap` (outra propriedade).
+    """
+
+    ASSETS = APP / 'app/src/main/assets'
+
+    def _regra(self, texto, seletor):
+        inicio = texto.index(seletor + '{')
+        return texto[inicio:texto.index('}', inicio)]
+
+    def test_frase_do_editor_pode_quebrar(self):
+        html = (self.ASSETS / 'tarefas-editor.html').read_text(encoding='utf-8')
+        regra = self._regra(html, '.choice label,.rule-card label')
+        self.assertNotIn('white-space:nowrap', regra)
+        self.assertIn('overflow-wrap:anywhere', regra)
+
+    def test_chip_de_tipo_dos_avulsos_pode_quebrar(self):
+        # a aba e' gerada: a correcao mora em tools/assets/avulso.css
+        css = (APP / 'tools/assets/avulso.css').read_text(encoding='utf-8')
+        regra = self._regra(css, '.task-type')
+        self.assertNotIn('white-space:nowrap', regra)
+        self.assertIn('white-space:normal', regra)
+        self.assertIn('max-width:', regra)
+        html = (self.ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8')
+        self.assertIn('white-space:normal', self._regra(html, '.task-type'))
+
+    def test_nowrap_que_sobra_e_sempre_acompanhado_de_elipsis(self):
+        """`nowrap` sem reticencias e' o defeito do print: corta no meio da palavra.
+
+        Sao aceitos tres casos, cada um com o porque':
+          * `text-overflow:ellipsis` / `overflow:hidden` — corta de proposito;
+          * o MESMO seletor redeclarado depois com `white-space:normal` (costuma
+            ser dentro de `@media`, ou seja: em tela estreita ja quebra);
+          * `ACEITOS` abaixo, com justificativa explicita.
+        Caso novo apareca aqui, a escolha e' consertar a tela ou escrever o
+        motivo na lista — nunca relaxar o teste.
+        """
+        ACEITOS = {
+            '.task-summary strong':
+                'texto fixo e curto ("Tarefa 12"); o nowrap mantem o rotulo em uma linha, '
+                'e a descricao ao lado ja tem reticencias',
+            # O cabecalho do progresso tem nowrap DESDE o conserto das linhas
+            # "[contato, 3/262, Fulano, ok]" (test_progresso_retoma_e_envio_recolhido):
+            # la, quebrar no meio da palavra do nome do contato era pior que
+            # encurtar a frase. As tres frases são curtas ("Progresso", "3/262",
+            # "Em execucao") e a linha e flex-wrap:wrap — desce junto, nao estoura.
+            '.progresso-titulo>span:first-child>span':
+                'frase curta + linha com flex-wrap:wrap; quebrar no meio do nome foi'
+                ' o defeito consertado antes',
+            '.progresso-titulo .progresso-estado':
+                'idem; o estado ("Em execucao") e\' de duas palavras no maximo',
+        }
+        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html', 'ajuda-wca.html'):
+            html = (self.ASSETS / nome).read_text(encoding='utf-8')
+            regras = [(sel.strip(), corpo) for sel, corpo in re.findall(r'([^{}]+)\{([^}]*)\}', html)]
+            solto = {}
+            for sel, corpo in regras:          # ultima palavra de cada seletor vence
+                if 'white-space:normal' in corpo:
+                    solto[sel] = True
+            for sel, corpo in regras:
+                if 'white-space:nowrap' not in corpo or 'flex-wrap' in corpo:
+                    continue
+                with self.subTest(tela=nome, regra=sel[:52]):
+                    ok = ('text-overflow:ellipsis' in corpo or 'overflow:hidden' in corpo
+                          or solto.get(sel) or sel in ACEITOS)
+                    self.assertTrue(ok, f'{nome}: {sel[:52]} proibe a quebra sem reticencia '
+                                        'e sem override — vai cortar no meio da palavra')
+
+
 if __name__ == '__main__':
     unittest.main()

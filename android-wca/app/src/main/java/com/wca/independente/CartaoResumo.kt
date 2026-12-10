@@ -39,11 +39,16 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         }
         numero.apply {
             text = "—"; textSize = 20f; setTypeface(null, Typeface.BOLD)
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setTextColor(cor(0xffb5fb2a.toInt())); gravity = Gravity.CENTER
         }
         rotulo.apply {
             textSize = 10.5f; setTextColor(cor(0xffa8bdc1.toInt())); gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, 0)
+            // Dentro de coluna com peso, o rotulo precisa da largura da coluna:
+            // sem isso "recebidas hoje" passava para cima do divisor.
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+            Responsivo.quebravel(this, 2)
         }
         col.addView(numero); col.addView(rotulo)
         return col

@@ -38,7 +38,10 @@ summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:1rem;
 summary::-webkit-details-marker{display:none}
 summary .seta{margin-left:auto;color:#93bd78;font-size:1.5rem;transition:transform .2s}
 details[open] summary .seta{transform:rotate(90deg)}
-summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35rem .7rem;border-radius:99rem;background:#1a3b2c;border:.1rem solid #3d6b4a;color:#a9dc8a;white-space:nowrap}
+/* A etiqueta de tipo e um codigo (RESPONDIDA_ENQUETE, GESTISCI_AMMINISTRATORE): sem
+   espaco para quebrar ela empurrava a seta para fora do resumo no Redmi Note 8 (dpi 460).
+   Agora encolhe a fonte ate o teto e, se ainda assim nao couber, quebra no meio do codigo. */
+summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weight:700;padding:.35rem .7rem;border-radius:99rem;background:#1a3b2c;border:.1rem solid #3d6b4a;color:#a9dc8a;max-width:58%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .corpo{padding:0 1.5rem 1.5rem;font-size:1.62rem;line-height:1.55;color:#d7e8e4}
 .corpo p{margin:.8rem 0}
 .corpo ul,.corpo ol{margin:.8rem 0;padding-left:2.2rem}

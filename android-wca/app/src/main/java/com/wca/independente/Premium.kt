@@ -60,10 +60,30 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
      * e o quarto aviso de "esta conta e' Premium", junto com o selo do avatar e a
      * linha PREMIUM ATIVO logo abaixo. Ficaram dois: o selo e a validade.
      */
-    private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = 17f }
-    private val linhaValidade = LinearLayout(activity).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL; setPadding(0,0,0,dp(8)) }
-    private val dataValidade = TextView(activity).apply { textSize = 14f }
-    private val diasValidade = TextView(activity).apply { textSize = 14f }
+    private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = 17f
+        // "PREMIUM ATIVO" e' uma linha, mas "ASSINATURA EXPIRADA · <nome>" nao:
+        // sem largura propria o texto estourava a tela em aparelho estreito.
+        Responsivo.emPilha(this, 3); Responsivo.autoReduz(this, 12f); Responsivo.reservarMenu(this) { dp(it) }
+    }
+    /*
+     * A validade desceu de uma linha só para duas (data em cima, dias embaixo).
+     * No Redmi Note 8 do print os dois textos juntos passavam da tela e o final
+     * de "2 dias restantes" ficava coberto pela engrenagem de Ajustes, que e'
+     * opaca e flutua sobre a rolagem. Empilhado, cada linha fica curta o bastante
+     * para terminar antes da coluna do botao — e a separacao "· " deixa de fazer
+     * falta, porque nao ha' mais duas metades na mesma linha.
+     */
+    private val linhaValidade = LinearLayout(activity).apply { gravity = Gravity.CENTER; orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        setPadding(dp(12), dp(2), dp(12), dp(8))
+        Responsivo.reservarMenu(this) { dp(it) }
+    }
+    private val dataValidade = TextView(activity).apply { textSize = 14f; gravity = Gravity.CENTER
+        Responsivo.emPilha(this, 2); Responsivo.autoReduz(this, 11f)
+    }
+    private val diasValidade = TextView(activity).apply { textSize = 14f; gravity = Gravity.CENTER
+        Responsivo.emPilha(this, 2); Responsivo.autoReduz(this, 11f)
+    }
     /** Verde: assinatura Premium. Laranja: período de teste. */
     private val verde = 0xffb5fb2a.toInt()
     private val laranja = 0xffffa726.toInt()
@@ -132,7 +152,9 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             else -> "MODO TESTE · ${license.nome}"
         }
         linhaValidade.visibility = if (valido) View.VISIBLE else View.GONE
-        dataValidade.text = IdiomaWca.t(activity, "Válido até") + " $data · "
+        // Sem o " · " no fim: desde a pilha do print do Redmi a data e os dias
+        // sao duas linhas, nao duas metades da mesma frase.
+        dataValidade.text = IdiomaWca.t(activity, "Válido até") + " $data"
         diasValidade.text = sufixo
         // Cor por estado: laranja SO no modo teste. Premium perto de vencer continua
         // verde; quem avisa e o destaque vermelho dos dias restantes (abaixo).

@@ -117,5 +117,29 @@ class GuiaDeAjuda(unittest.TestCase):
             self.assertEqual(faltando, [], f"{lang}: textos sem traducao: {faltando[:6]}")
 
 
+class GuiaEmQualquerTela(unittest.TestCase):
+    """O guia tambem e' lido em aparelho estreito e em idioma mais longo.
+
+    Print do Redmi Note 8 (dpi 460) em 11/12/2026: a linha de cada secao do guia
+    mostra um codigo de tipo (RESPONDIDA_ENQUETE, e em italiano
+    GESTISCI_AMMINISTRATORE). Com `white-space:nowrap` nao havia onde quebrar —
+    o codigo nao tem espaco — entao em fr/it/ru ele empurrava a seta e o titulo
+    para fora do resumo. A regra testada: etiqueta de codigo quebra e encolhe,
+    nunca estoura.
+    """
+
+    def test_etiqueta_de_tipo_pode_quebrar(self):
+        html = (ASSETS / "ajuda-wca.html").read_text(encoding="utf-8")
+        regra = [l for l in html.splitlines() if l.strip().startswith('summary .tag{')]
+        self.assertEqual(len(regra), 1, 'resumo do guia sem a regra .tag')
+        corpo = regra[0]
+        self.assertNotIn('white-space:nowrap', corpo)
+        self.assertIn('white-space:normal', corpo)
+        self.assertIn('overflow-wrap:anywhere', corpo)
+        # teto de largura: o codigo nao pode tomar o lugar do titulo nem da seta
+        self.assertIn('max-width:58%', corpo)
+        # e a fonte acompanha a tela em vez de ser fixa
+        self.assertIn('font-size:clamp(', corpo)
+
 if __name__ == "__main__":
     unittest.main()

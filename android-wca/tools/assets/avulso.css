@@ -72,7 +72,9 @@ body.aba-avulsa #status{display:none!important}
 .salvo-item button{margin:0;flex:none;padding:.9rem 1.1rem}
 /* Cabecalho da tarefa: numero, tipo em destaque e um resumo do conteudo,
    para achar a tarefa certa sem abrir todas. */
-.task-type{margin:0 .8rem 0 .2rem;padding:.2rem .8rem;border:.14rem solid #5f8f2e;border-radius:2rem;background:#1b3521;color:#b5fb2a;font-size:1.4rem;font-weight:700;white-space:nowrap}
+/* O chip de tipo divide a linha com a descricao da tarefa: sem poder quebrar
+   ele passava da tela em idioma comprido (print do Redmi Note 8, dpi 460). */
+.task-type{margin:0 .8rem 0 .2rem;padding:.2rem .8rem;border:.14rem solid #5f8f2e;border-radius:2rem;background:#1b3521;color:#b5fb2a;font-size:clamp(1.1rem,3vw,1.4rem);font-weight:700;max-width:44%;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .task-summary>span.muted{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 /* Painel de envio: lista por item (tarefa) e operacoes dentro, como o
    multi-envios-disparos-wca. Medidas na escala do app (html{font-size:clamp(5.2px,1.5vw,6.6px)}):
