@@ -100,14 +100,55 @@ if __name__ == '__main__':
 
 # Guarda contra o erro recorrente: um replace mal feito apagava o cabecalho de data
 # do changelog e o build quebrava so no CI.
+#
+# ATENCAO: estes dois testes viviam como funcoes de modulo. unittest discover NAO coleta
+# funcao solta -- coleta só TestCase -- entao eles nunca rodaram na suite nem no CI, nem a
+# guarda "contra o erro recorrente" nem a que eu escrevi agora. Vieram para dentro de uma
+# classe e agora doem de verdade (provado com o arquivo corrompido de proposito).
 import pathlib as _pathlib
 
 
-def test_changelog_comeca_com_cabecalho_de_data():
-    raiz = _pathlib.Path(__file__).resolve().parents[2]
-    texto = (raiz / 'resources/changelog.txt').read_text(encoding='utf-8')
-    primeira = texto.splitlines()[0].strip()
-    assert primeira.startswith('[') and primeira.endswith(']'), primeira
+class FormatoDoChangelog(unittest.TestCase):
+    def setUp(self):
+        self.raiz = _pathlib.Path(__file__).resolve().parents[2]
+        self.linhas = (self.raiz / 'resources/changelog.txt').read_text(encoding='utf-8').split(chr(10))
+
+    def test_comeca_com_cabecalho_de_data(self):
+        primeira = self.linhas[0].strip()
+        self.assertRegex(primeira, r'^\[\d{2}/\d{2}/\d{4}\]$')
+
+    def test_cabecalho_no_formato_exato_com_a_nota_logo_abaixo(self):
+        """Eu quebrei as duas regras ao inserir a nota da 1.1.70.
+
+        Montei o cabecalho colchetando a primeira linha, que ja' era cabecalho -> [[16/09/2026]]
+        -- o teste antigo passava, porque pedia so' 'comeca e termina com colchete' -- e deixei
+        uma linha em branco entre o cabecalho e o ➪.
+        """
+        cab = [i for i, l in enumerate(self.linhas) if l.strip().startswith('[')]
+        self.assertGreaterEqual(len(cab), 70, 'o arquivo perdeu cabecalhos')
+        for i in cab:
+            self.assertRegex(self.linhas[i].strip(), r'^\[\d{2}/\d{2}/\d{4}\]$')
+            self.assertTrue(self.linhas[i + 1].startswith('\u27aa '),
+                            'cabecalho %s sem nota na linha de baixo' % self.linhas[i])
+        self.assertFalse(any(l.strip().startswith('[[') for l in self.linhas), 'colchete dobrado')
+        # notas existem e nenhuma linha de nota fica fora de um bloco de data
+        notas = [i for i, l in enumerate(self.linhas) if l.startswith('\u27aa ')]
+        self.assertGreaterEqual(len(notas), 240, 'o changelog encolheu')
+        cab_set = set(cab)
+        for i in notas:
+            anterior = max((j for j in cab_set if j < i), default=None)
+            self.assertIsNotNone(anterior, 'nota na linha %d sem cabecalho de data acima' % (i + 1))
+            entre = self.linhas[anterior + 1:i]
+            self.assertFalse(any(l.strip() and not l.startswith('\u27aa ') for l in entre),
+                             'linha solta entre cabecalho e nota na linha %d' % (i + 1))
+
+    def test_a_ultima_nota_e_a_primeira_do_catalogo_pt(self):
+        """A nota mais nova tem de estar no topo do arquivo E cadastrada no idioma."""
+        import json
+        notas = [l[2:].strip() for l in self.linhas if l.startswith('\u27aa ')]
+        dic = json.loads((_pathlib.Path(__file__).resolve().parents[1] / 'app' / 'src' / 'main' / 'assets' /
+                          'idiomas' / 'pt.json').read_text(encoding='utf-8'))
+        self.assertIn(notas[0], dic, 'a nota do topo do changelog nao esta' + ' no catalogo pt')
 
 
 class JanelaDeNovidadesTraduzida(unittest.TestCase):
@@ -133,7 +174,6 @@ class JanelaDeNovidadesTraduzida(unittest.TestCase):
             dic = json.loads((BASE / f'assets/idiomas/{lang}.json').read_text(encoding='utf-8'))
             faltando = [n for n in notas if n not in dic]
             self.assertEqual(faltando, [], f'{lang}: notas sem traducao: {faltando[:2]}')
-
 
 if __name__ == "__main__":
     unittest.main()
