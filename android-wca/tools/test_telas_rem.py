@@ -76,5 +76,13 @@ class TelasRemTest(unittest.TestCase):
         # Com a raiz menor, um botao sem piso fica com ~27dp de altura. O alvo de
         # toque do Android e 48dp; o editor fica em ~34dp, ja acima do que se via
         # na pratica antes da reducao, e o piso impede que encolha mais.
+        #
+        # textarea ficou FORA de proposito (print de 10/12, 13:43: "as caixas continuam
+        # do mesmo tamanho"). Essa regra vinha depois de textarea{min-height:29.16667rem}
+        # com a MESMA especificidade e por isso ganhava dela, amassando a caixa de volta
+        # a ~34dp. O piso de 44dp protege alvo de toque; caixa de texto nao e' alvo de
+        # toque, e superficie de escrita. A cascata inteira e' conferida em
+        # test_variaveis_evento.CaixaDeTextoTest.
         editor=(BASE/'assets'/'tarefas-editor.html').read_text()
-        self.assertIn('button,input,select,textarea{min-height:2.777778rem}',editor)
+        self.assertIn('button,input,select{min-height:2.777778rem}',editor)
+        self.assertNotIn('button,input,select,textarea{min-height:2.777778rem}',editor)

@@ -42,7 +42,7 @@
 /* A fonte raiz encolheu (1.7vw -> 1.5vw): sem piso, os botoes ficavam com 27dp de
    altura. O minimo confortavel do Android e 48dp; 44dp aqui equivale ao que ja se
    via antes da reducao e nao estoura o layout. */
-button,input,select,textarea{min-height:2.777778rem}.primary{background:#b5fb2a;color:#102516;font-weight:700}.btn-gatilho{border-color:#3f7d8c;background:linear-gradient(120deg,#123845,#0d2833);color:#cdeff4}.btn-tarefa{border-color:#5f8f2e;background:linear-gradient(120deg,#243d1b,#172a16);color:#e6f7c9}.btn-regra{border-color:#8a6d2a;background:linear-gradient(120deg,#3a3011,#26200c);color:#f4e7bd}.add-response{border-color:#6a5f9e;background:linear-gradient(120deg,#25244a,#1a1a33);color:#dcd8ff}.danger{color:#ff9b9b;border-color:#8c3c4a}.status{white-space:pre-wrap;color:#80d3d8}.muted{color:#a8bdc1}.sub{border-left:0.416667rem solid #32768a;padding-left:1.66667rem;margin:1.66667rem 0}.choice{display:flex;flex-direction:column;gap:.2rem;align-items:stretch}
+button,input,select{min-height:2.777778rem}.primary{background:#b5fb2a;color:#102516;font-weight:700}.btn-gatilho{border-color:#3f7d8c;background:linear-gradient(120deg,#123845,#0d2833);color:#cdeff4}.btn-tarefa{border-color:#5f8f2e;background:linear-gradient(120deg,#243d1b,#172a16);color:#e6f7c9}.btn-regra{border-color:#8a6d2a;background:linear-gradient(120deg,#3a3011,#26200c);color:#f4e7bd}.add-response{border-color:#6a5f9e;background:linear-gradient(120deg,#25244a,#1a1a33);color:#dcd8ff}.danger{color:#ff9b9b;border-color:#8c3c4a}.status{white-space:pre-wrap;color:#80d3d8}.muted{color:#a8bdc1}.sub{border-left:0.416667rem solid #32768a;padding-left:1.66667rem;margin:1.66667rem 0}.choice{display:flex;flex-direction:column;gap:.2rem;align-items:stretch}
 .choice>div{min-width:0}
 .choice>button{align-self:flex-start;margin-top:.2rem}
 .choice label{margin:.5rem 0 .2rem}
@@ -587,33 +587,58 @@ function inserirVariavel(campo,texto){
  if(campo.oninput)campo.oninput();
  else try{campo.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}
 }
+/**
+ * Onde a variavel vai entrar.
+ *
+ * Clicar no botao tira o foco do campo, entao o ultimo campo de texto e' lembrado no
+ * foco -- ler document.activeElement no clique daria no botao. Sem nenhum foco, o
+ * painel cai no campo explicito do cartao ou no primeiro campo de texto dele, para o
+ * botao nunca ser um botao que nao faz nada (regra que o usuario cobra desde 10/12).
+ */
+let ultimoCampoTexto=null;
+function registrarFocoTexto(no){
+ if(!no)return;
+ const tag=String(no.tagName||'').toLowerCase();
+ if(tag!=='input'&&tag!=='textarea')return;
+ if(String(no.type||'').toLowerCase()==='checkbox')return;
+ ultimoCampoTexto=no;
+}
+function dentroDe(no,raiz){for(let x=no;x;x=x.parentNode)if(x===raiz)return true;return false}
+function alvoDoPainel(parent,campo){
+ if(ultimoCampoTexto&&dentroDe(ultimoCampoTexto,parent))return ultimoCampoTexto;
+ if(campo)return campo;
+ if(!parent.querySelector)return null;
+ return parent.querySelector('textarea,input:not([type=checkbox]):not([type=number]):not([type=button])')
+}
 function caixaVariaveis(parent,campo){
- if(!parent||!campo)return;
+ if(!parent)return;
  // Na aba avulsa nao existe evento acionando o perfil: prometer variavel ali seria
- // mentir (o texto iria ao jeito que foi escrito).
- if(window.abaAvulsa)return;
+ // mentir (o texto iria do jeito que foi escrito).
+ if(typeof window!=='undefined'&&window.abaAvulsa)return;
  if(parent.dataset&&parent.dataset.vars)return parent.dataset.vars;
  const linha=el('div',undefined,'var-linha'),abrir=el('button');
  abrir.type='button';abrir.textContent=tr('VARIÁVEIS { }');abrir.setAttribute('aria-expanded','false');
  const painel=el('div');painel.className='var-painel';painel.hidden=true;
- abrir.onclick=()=>{painel.hidden=!painel;abrir.setAttribute('aria-expanded',String(!painel.hidden))};
+ abrir.onclick=()=>{painel.hidden=!painel.hidden;abrir.setAttribute('aria-expanded',String(!painel.hidden))};
+ const inserir=texto=>{const alvo=alvoDoPainel(parent,campo);if(!alvo)return false;inserirVariavel(alvo,texto);if(alvo.focus)alvo.focus();return true};
  VARIAVEIS_DO_EVENTO.forEach(par=>{
   const chip=el('button');chip.type='button';chip.className='var-chip';chip.textContent=par[1];
   chip.title='{'+par[0]+'}';
-  chip.onclick=()=>{inserirVariavel(campo,'{'+par[0]+'}');campo.focus()};
+  chip.onclick=()=>{inserir('{'+par[0]+'}')};
   painel.append(chip)});
  painel.append(el('p',tr('Todas as variáveis do aviso:'),'muted'));
  const lista=el('select');lista.className='var-lista';
  const primeira=el('option');primeira.value='';primeira.textContent=tr('Escolher variável do aviso');
  lista.append(primeira);
  VARIAVEIS_CRUZADAS.forEach(nome=>{const o=el('option');o.value=nome;o.textContent='{'+nome+'}';lista.append(o)});
- lista.onchange=()=>{const nome=String(lista.value||'');lista.value='';if(!nome)return;inserirVariavel(campo,'{'+nome+'}');campo.focus()};
+ lista.onchange=()=>{const nome=String(lista.value||'');lista.value='';if(!nome)return;inserir('{'+nome+'}')};
  painel.append(lista);
- painel.append(el('p',tr('O valor chega de quem acionou o perfil. Numa tarefa avulsa ou de horário, o texto é enviado como está.'),'muted'));
+ painel.append(el('p',tr('A variável entra no campo onde você está digitando. O valor chega de quem acionou o perfil; numa tarefa avulsa ou de horário, o texto é enviado como está.'),'muted'));
  linha.append(abrir,painel);parent.append(linha);
  if(parent.dataset)parent.dataset.vars='1';
  return '1';
 }
+try{document.addEventListener('focusin',ev=>registrarFocoTexto(ev&&ev.target))}catch(e){}
 
 function select(parent,label,value,items,onchange){
  const rotulo=el('label',label);parent.append(rotulo);const s=el('select');items.forEach(([v,t])=>{const o=el('option',t);o.value=v;s.append(o)});s.value=value;s.hidden=true;s.setAttribute('aria-hidden','true');s.tabIndex=-1;
@@ -1015,7 +1040,7 @@ function cartaoGaleria(pai,a,md,item,ix,cfg,itens){
   }
   const det=el('div');det.append(el('strong',tr(cfg.item)+' '+(ix+1)));linha.append(det);
   if(cfg.legenda&&!md.usarLegendaComum){
-    const legenda=vincular(a,'legenda',input(det,tr('Legenda')+' '+(ix+1),item.legenda,v=>{item.legenda=v;if(!md[cfg.lista])md[cfg.lista]=itens;if(ix===0)md.legenda=v},true));caixaVariaveis(det,legenda);
+    const legenda=vincular(a,'legenda',input(det,tr('Legenda')+' '+(ix+1),item.legenda,v=>{item.legenda=v;if(!md[cfg.lista])md[cfg.lista]=itens;if(ix===0)md.legenda=v},true));
     legenda.placeholder=tr('Opcional');
   }
   det.append(button(tr(cfg.remover),()=>{const arr=md[cfg.lista]||(md[cfg.lista]=itens);arr.splice(arr.indexOf(item),1);a.conteudo=arr.length?arr[0].token:'';if(cfg.legenda)md.legenda=arr.length?arr[0].legenda:'';render()},'danger'));
@@ -1700,7 +1725,7 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
       pintarGrupo();
       ajudaParticipantes(box,a,false);
     }
-    if(a.tipo==='ADICIONAR_AVATAR_AGENDA'){vincular(a,'conteudo',select(box,tr('Quais contatos'),a.conteudo==='SO_SEM_FOTO'?'SO_SEM_FOTO':'',[['',tr('Atualizar todos')],['SO_SEM_FOTO',tr('Só os que estão sem foto')]],v=>a.conteudo=v));delete a.tarefaTexto;delete a.midias;delete a.legendas}if(a.tipo==='STATUS_TEXTO')box.append(el('p',tr('O status vai para todos os seus contatos, como um story. Não usa a lista de destinatários.'),'muted'));if(a.tipo==='RESPONDER_STATUS')box.append(el('p',tr('A resposta cita o status que acionou o perfil e vai para quem respondeu.'),'muted'));if(a.tipo==='IMAGEM'||a.tipo==='STATUS_IMAGEM'){const b=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR IMAGENS':'SELECIONAR IMAGENS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('IMAGEM')}));box.append(b);resumoMidias(box,a,'tarefaImagem','imagens','Imagem selecionada','Nenhuma imagem selecionada');const im=a.tarefaImagem=a.tarefaImagem||{};for(const [campo,rotulo] of [['visualizacaoUnica','Visualização única'],['comprimir','Comprimir imagem']]){const l=el('label',undefined,'forward-option'),cb=el('input');cb.type='checkbox';cb.checked=!!im[campo];cb.onchange=()=>im[campo]=cb.checked;l.append(cb,document.createTextNode(' '+tr(rotulo)));box.append(l)}}else if(a.tipo==='VIDEO'||a.tipo==='STATUS_VIDEO'){const bv=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR VÍDEOS':'SELECIONAR VÍDEOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('VIDEO')}));box.append(bv);resumoMidias(box,a,'tarefaVideo','videos','Vídeo selecionado','Nenhum vídeo selecionado');const vd=a.tarefaVideo=a.tarefaVideo||{};for(const [campo,rotulo] of [['visualizacaoUnica','Visualização única'],['comprimir','Comprimir vídeo']]){const lv=el('label',undefined,'forward-option'),cbv=el('input');cbv.type='checkbox';cbv.checked=!!vd[campo];cbv.onchange=()=>vd[campo]=cbv.checked;lv.append(cbv,document.createTextNode(' '+tr(rotulo)));box.append(lv)}}else if(a.tipo==='AUDIO'){const ba=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR ÁUDIOS':'SELECIONAR ÁUDIOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('AUDIO')}));box.append(ba);resumoMidias(box,a,'tarefaAudio','audios','Áudio selecionado','Nenhum áudio selecionado');const au=a.tarefaAudio;}else if(a.tipo==='DOCUMENTO'){const bd=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR ARQUIVOS':'SELECIONAR ARQUIVOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('DOCUMENTO')}));box.append(bd);resumoMidias(box,a,'tarefaDocumento','documentos','Arquivo selecionado','Nenhum arquivo selecionado');const dc=a.tarefaDocumento;}else if(a.tipo==='ENQUETE'){const etapaAtual=()=>atual&&atual.etapas.find(x=>x.acoes.includes(a));caixaVariaveis(box,vincular(a,'conteudo',input(box,tr('Pergunta da enquete'),a.conteudo||'',v=>a.conteudo=v,true)));const lista=el('div',undefined,'poll-options');const desenhar=()=>{lista.replaceChildren();a.opcoes.forEach((op,ix)=>{const linha=el('div',undefined,'poll-option');linha.append(el('label',tr('Opção')+' '+(ix+1),'poll-label'));const acoesOpcao=el('div',undefined,'poll-option-row');const campo=el('input');campo.type='text';campo.value=op;campo.oninput=()=>{a.opcoes[ix]=campo.value;sincronizarEnquete(atual,etapaAtual(),a)};campo.setAttribute('aria-label',tr('Opção')+' '+(ix+1));const rem=button('×',()=>{a.opcoes.splice(ix,1);sincronizarEnquete(atual,etapaAtual(),a);desenhar();render()},'danger poll-remove');rem.setAttribute('aria-label',tr('Remover opção')+' '+(ix+1));acoesOpcao.append(campo,rem);linha.append(acoesOpcao);lista.append(linha)});if(a.opcoes.length<12)lista.append(button(tr('+ ADICIONAR OPÇÃO'),()=>{a.opcoes.push('');desenhar()}));};desenhar();box.append(lista,el('p',tr('Mínimo de duas opções. Cada opção vira uma resposta possível do bloco.'),'muted'));
+    if(a.tipo==='ADICIONAR_AVATAR_AGENDA'){vincular(a,'conteudo',select(box,tr('Quais contatos'),a.conteudo==='SO_SEM_FOTO'?'SO_SEM_FOTO':'',[['',tr('Atualizar todos')],['SO_SEM_FOTO',tr('Só os que estão sem foto')]],v=>a.conteudo=v));delete a.tarefaTexto;delete a.midias;delete a.legendas}if(a.tipo==='STATUS_TEXTO')box.append(el('p',tr('O status vai para todos os seus contatos, como um story. Não usa a lista de destinatários.'),'muted'));if(a.tipo==='RESPONDER_STATUS')box.append(el('p',tr('A resposta cita o status que acionou o perfil e vai para quem respondeu.'),'muted'));if(a.tipo==='IMAGEM'||a.tipo==='STATUS_IMAGEM'){const b=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR IMAGENS':'SELECIONAR IMAGENS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('IMAGEM')}));box.append(b);resumoMidias(box,a,'tarefaImagem','imagens','Imagem selecionada','Nenhuma imagem selecionada');const im=a.tarefaImagem=a.tarefaImagem||{};for(const [campo,rotulo] of [['visualizacaoUnica','Visualização única'],['comprimir','Comprimir imagem']]){const l=el('label',undefined,'forward-option'),cb=el('input');cb.type='checkbox';cb.checked=!!im[campo];cb.onchange=()=>im[campo]=cb.checked;l.append(cb,document.createTextNode(' '+tr(rotulo)));box.append(l)}}else if(a.tipo==='VIDEO'||a.tipo==='STATUS_VIDEO'){const bv=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR VÍDEOS':'SELECIONAR VÍDEOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('VIDEO')}));box.append(bv);resumoMidias(box,a,'tarefaVideo','videos','Vídeo selecionado','Nenhum vídeo selecionado');const vd=a.tarefaVideo=a.tarefaVideo||{};for(const [campo,rotulo] of [['visualizacaoUnica','Visualização única'],['comprimir','Comprimir vídeo']]){const lv=el('label',undefined,'forward-option'),cbv=el('input');cbv.type='checkbox';cbv.checked=!!vd[campo];cbv.onchange=()=>vd[campo]=cbv.checked;lv.append(cbv,document.createTextNode(' '+tr(rotulo)));box.append(lv)}}else if(a.tipo==='AUDIO'){const ba=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR ÁUDIOS':'SELECIONAR ÁUDIOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('AUDIO')}));box.append(ba);resumoMidias(box,a,'tarefaAudio','audios','Áudio selecionado','Nenhum áudio selecionado');const au=a.tarefaAudio;}else if(a.tipo==='DOCUMENTO'){const bd=vincular(a,'conteudo',button(tr(a.conteudo?'ADICIONAR ARQUIVOS':'SELECIONAR ARQUIVOS'),()=>{pendente=a;if(window.FluxosBridge)window.FluxosBridge.escolherMidia('DOCUMENTO')}));box.append(bd);resumoMidias(box,a,'tarefaDocumento','documentos','Arquivo selecionado','Nenhum arquivo selecionado');const dc=a.tarefaDocumento;}else if(a.tipo==='ENQUETE'){const etapaAtual=()=>atual&&atual.etapas.find(x=>x.acoes.includes(a));vincular(a,'conteudo',input(box,tr('Pergunta da enquete'),a.conteudo||'',v=>a.conteudo=v,true));const lista=el('div',undefined,'poll-options');const desenhar=()=>{lista.replaceChildren();a.opcoes.forEach((op,ix)=>{const linha=el('div',undefined,'poll-option');linha.append(el('label',tr('Opção')+' '+(ix+1),'poll-label'));const acoesOpcao=el('div',undefined,'poll-option-row');const campo=el('input');campo.type='text';campo.value=op;campo.oninput=()=>{a.opcoes[ix]=campo.value;sincronizarEnquete(atual,etapaAtual(),a)};campo.setAttribute('aria-label',tr('Opção')+' '+(ix+1));const rem=button('×',()=>{a.opcoes.splice(ix,1);sincronizarEnquete(atual,etapaAtual(),a);desenhar();render()},'danger poll-remove');rem.setAttribute('aria-label',tr('Remover opção')+' '+(ix+1));acoesOpcao.append(campo,rem);linha.append(acoesOpcao);lista.append(linha)});if(a.opcoes.length<12)lista.append(button(tr('+ ADICIONAR OPÇÃO'),()=>{a.opcoes.push('');desenhar()}));};desenhar();box.append(lista,el('p',tr('Mínimo de duas opções. Cada opção vira uma resposta possível do bloco.'),'muted'));
  // Encerramento da votacao: um botao liga/desliga e so entao mostra o tempo.
  const ativoPrazo=(a.encerramentoMinutos||0)>0;
  const prazo=el('div',undefined,'poll-end');
@@ -1739,7 +1764,7 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
  // corpo da mensagem e o cabecalho ficava sem ela. Um corpo que e' exatamente um
  // token (32 hex) nunca foi texto digitado: devolve para a imagem.
  if(!a.midiaBotoes&&/^[a-f0-9]{32}$/.test(String(a.conteudo||'').trim())){a.midiaBotoes=String(a.conteudo).trim();a.conteudo=''}
- caixaVariaveis(box,vincular(a,'conteudo',input(box,tr('Texto da mensagem (até 1024 caracteres)'),a.conteudo||'',v=>a.conteudo=v,true)));
+ vincular(a,'conteudo',input(box,tr('Texto da mensagem (até 1024 caracteres)'),a.conteudo||'',v=>a.conteudo=v,true));
  box.append(input(box,tr('Título do cabeçalho (opcional)'),a.tituloBotoes||'',v=>a.tituloBotoes=v));
  box.append(input(box,tr('Rodapé do cabeçalho (opcional)'),a.rodapeBotoes||'',v=>a.rodapeBotoes=v));
  const imgBox=el('div',undefined,'sub');
@@ -1811,7 +1836,7 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
  const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
  a.opcoes=Array.isArray(a.opcoes)?a.opcoes:[];
  if(!a.opcoes.length)a.opcoes=['Ver opções|0|Ver mais'];
- caixaVariaveis(box,vincular(a,'conteudo',input(box,tr('Texto da mensagem da lista (até 1024 caracteres)'),a.conteudo||'',v=>a.conteudo=v,true)));
+ vincular(a,'conteudo',input(box,tr('Texto da mensagem da lista (até 1024 caracteres)'),a.conteudo||'',v=>a.conteudo=v,true));
  box.append(input(box,tr('Título do cabeçalho (opcional)'),a.tituloBotoes||'',v=>a.tituloBotoes=v));
  box.append(input(box,tr('Rodapé do cabeçalho (opcional)'),a.rodapeBotoes||'',v=>a.rodapeBotoes=v));
  // A lista NAO tem imagem de cabecalho: o ListMessage do WhatsApp so' aceita
@@ -1984,7 +2009,7 @@ if(a.tipo==='OBTER_AVATAR'||a.tipo==='ADICIONAR_AVATAR_AGENDA'||a.tipo==='REMOVE
  box.append(el('p',tr('A API aceita imagens escolhidas da galeria do app ou o caminho de um arquivo PNG/JPEG do celular. Sem título, o cartão mostra o nome do arquivo.'),'muted'));
  const tfC=a.tarefaTexto||t;
  if(tfC.destino!=='CONVERSA_DO_EVENTO'||semConversaDeOrigem(f)){box.append(el('p',tfC.destinatarios.length+' '+tr('destinatário(s) selecionado(s)'),'muted'),vincular(a,'destinatarios',button(tr('ESCOLHER DESTINATÁRIOS'),()=>{limparErroCampo('destinatarios',a);abrirSeletor(tfM.destinatarios||[],['contatos','grupos'],100,v=>aplicarDestinatarios(a,tfM,v),true)})))}else box.append(vincular(a,'destino',select(box,tr('Enviar carrossel para'),t.destino,[['CONVERSA_DO_EVENTO',tr('Conversa que acionou o perfil')],['USUARIOS',tr('Contatos escolhidos')],['GRUPOS',tr('Grupos escolhidos')]],v=>{t.destino=v;render()})));
-} else if(a.tipo==='LINK'){const lk=a.tarefaLink||(a.tarefaLink={});vincular(a,'conteudo',input(box,tr('Link (https://...)'),a.conteudo||'',v=>a.conteudo=v));const campoLinkTitulo=input(box,tr('Título do preview (opcional)'),lk.titulo||'',v=>lk.titulo=v),campoLinkDesc=input(box,tr('Descrição do preview (opcional)'),lk.descricao||'',v=>lk.descricao=v);caixaVariaveis(box,campoLinkDesc);box.append(el('p',tr('O WhatsApp mostra título e descrição junto da prévia do link.'),'muted'));} else if(a.tipo==='LOCALIZACAO'){const l=a.localizacao||(a.localizacao={atual:true,latitude:'',longitude:''});const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
+} else if(a.tipo==='LINK'){const lk=a.tarefaLink||(a.tarefaLink={});vincular(a,'conteudo',input(box,tr('Link (https://...)'),a.conteudo||'',v=>a.conteudo=v));box.append(input(box,tr('Título do preview (opcional)'),lk.titulo||'',v=>lk.titulo=v),input(box,tr('Descrição do preview (opcional)'),lk.descricao||'',v=>lk.descricao=v));box.append(el('p',tr('O WhatsApp mostra título e descrição junto da prévia do link.'),'muted'));} else if(a.tipo==='LOCALIZACAO'){const l=a.localizacao||(a.localizacao={atual:true,latitude:'',longitude:''});const t=a.tarefaTexto||(a.tarefaTexto={destino:semConversaDeOrigem(f)?'USUARIOS':'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0});
 // Dois modos, como no projeto original: localizacao do aparelho agora ou coordenadas digitadas.
 const escolha=el('div',undefined,'loc-modo');[['atual',tr('Obter a localização atual')],['fixa',tr('Informar latitude e longitude')]].forEach(([modo,rotulo])=>{const b=el('button',rotulo,'opcao-box');b.type='button';b.setAttribute('aria-pressed',String(!!l.atual===(modo==='atual')));b.onclick=()=>{l.atual=modo==='atual';render()};escolha.append(b)});box.append(escolha,el('p',tr('A localização atual é lida do aparelho no momento do envio.'),'muted'));
 if(!l.atual){box.append(vincular(a,'latitude',input(box,tr('Latitude (ex.: -23,5505)'),l.latitude||'',v=>l.latitude=v)),vincular(a,'longitude',input(box,tr('Longitude (ex.: -46,6333)'),l.longitude||'',v=>l.longitude=v)))}
@@ -2038,7 +2063,8 @@ box.append(el('p',tr('Os status somem para todos os contatos, como no WhatsApp.'
    if(!semConversaDeOrigem(f)&&t.destino!=='CONVERSA_DO_EVENTO')box.append(button(tr('MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL'),()=>{t.destino='CONVERSA_DO_EVENTO';t.categoria='';t.destinatarios=[];render()}));
   }
  }const fw=el('label',undefined,'forward-option');const cbf=el('input');cbf.type='checkbox';cbf.style.width='auto';cbf.checked=t.encaminhada;cbf.onchange=()=>t.encaminhada=cbf.checked;fw.append(cbf,document.createTextNode(tr('Marcar mensagem como encaminhada')));box.append(fw);
- if(a.tipo!=='ENQUETE'&&a.tipo!=='LINK'){select(box,tr('Expiração da mensagem'),String(t.duracao),[['0',tr('Sem expiração')],['86400',tr('1 dia')],['604800',tr('7 dias')],['7776000',tr('90 dias')]],v=>t.duracao=Number(v));}select(box,tr(a.tipo==='AUDIO'?'Mostrar gravando antes de enviar':'Mostrar digitando antes de enviar'),String(t.digitando),[['0',tr('Desativado')],...Array.from({length:30},(_,i)=>[String(i+1),String(i+1)+' s'])],v=>t.digitando=Number(v))}}if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.acoes[n],e.acoes[n-1]];render()},'task-move');sobeTarefa.prepend(icone('chevron-cima'));box.append(sobeTarefa)}if(n<e.acoes.length-1){const desceTarefa=button(tr('DESCER'),()=>{[e.acoes[n+1],e.acoes[n]]=[e.acoes[n],e.acoes[n+1]];render()},'task-move');desceTarefa.prepend(icone('chevron-baixo'));box.append(desceTarefa)}box.append(button(tr('REMOVER TAREFA'),()=>{animarPainel(painel,false,()=>{if(Number.isInteger(e.posicaoMenu)&&n<e.posicaoMenu)e.posicaoMenu--;e.acoes.splice(n,1);render()})},'danger'))});
+ if(a.tipo!=='ENQUETE'&&a.tipo!=='LINK'){select(box,tr('Expiração da mensagem'),String(t.duracao),[['0',tr('Sem expiração')],['86400',tr('1 dia')],['604800',tr('7 dias')],['7776000',tr('90 dias')]],v=>t.duracao=Number(v));}select(box,tr(a.tipo==='AUDIO'?'Mostrar gravando antes de enviar':'Mostrar digitando antes de enviar'),String(t.digitando),[['0',tr('Desativado')],...Array.from({length:30},(_,i)=>[String(i+1),String(i+1)+' s'])],v=>t.digitando=Number(v))}}caixaVariaveis(box);
+if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.acoes[n],e.acoes[n-1]];render()},'task-move');sobeTarefa.prepend(icone('chevron-cima'));box.append(sobeTarefa)}if(n<e.acoes.length-1){const desceTarefa=button(tr('DESCER'),()=>{[e.acoes[n+1],e.acoes[n]]=[e.acoes[n],e.acoes[n+1]];render()},'task-move');desceTarefa.prepend(icone('chevron-baixo'));box.append(desceTarefa)}box.append(button(tr('REMOVER TAREFA'),()=>{animarPainel(painel,false,()=>{if(Number.isInteger(e.posicaoMenu)&&n<e.posicaoMenu)e.posicaoMenu--;e.acoes.splice(n,1);render()})},'danger'))});
  if(!e.interno||e.modoRamo==='TAREFAS')c.append(vincular(e,'adicionar',button(tr('+ ADICIONAR TAREFA DE ENVIO'),()=>abrirSeletorTarefa(e),'btn-tarefa')));
  if(atendendo&&e.modoRamo!=='TAREFAS'){
  if(!e.interno)ordemDoBloco(e,c);prepararRegras(e);
