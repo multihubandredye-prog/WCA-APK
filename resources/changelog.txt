@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ O resumo da lista de perfis voltou a contar as tarefas direito: um perfil com "Encerrar chamada" + "Texto" aparecia como "1 tarefa". O contador usa uma lista à parte dos tipos de tarefa, e o tipo criado para encerrar chamadas ficou fora dela. Cada tarefa oferecida no menu agora é contada — e a checagem por mutação prova que nenhum tipo novo pode entrar no editor sem entrar no resumo.
+
+[16/09/2026]
 ➪ "Encerrar chamada" agora só age em chamada individual, como o usuário pediu. Numa oferta de chamada de grupo a tarefa é ignorada: sem ligação para a API, sem reserva de envio e sem erro — as outras tarefas do perfil seguem rodando. Isso importa porque a oferta do grupo pertence ao grupo, e um encerramento ali derrubaria a conferência de todos, não só de quem ligou. O recibo do evento agora traz o diagnóstico "Chamada de grupo: a tarefa de encerrar chamada não age fora de chamadas individuais."
 
 [16/09/2026]

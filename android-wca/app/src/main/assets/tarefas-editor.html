@@ -1224,7 +1224,10 @@ footer.replaceChildren();if(escolhendo){footer.append(button(tr('CONCLUIR'),()=>
 // Tipos de tarefa que a lista de perfis sabe resumir. A conta e' feita pelo
 // mesmo conjunto usado em perfilTexto(): antes a previa dizia "0 tarefas"
 // (e "perfil antigo") para Marcar como lida / nome do perfil / grupos.
-const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','CHAMADA','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
+// 10/12, print 11:09: ENCERRAR_CHAMADA ficou de fora quando a tarefa foi criada
+// e o resumo do perfil dizia "1 tarefa" num perfil de duas -- o contador e' uma
+// lista a parte, entao tipo novo de tarefa precisa entrar aqui tambem.
+const TIPOS_TAREFA_RESUMO=new Set(['TEXTO','CHAMADA','ENCERRAR_CHAMADA','STATUS_TEXTO','RESPONDER_STATUS','ENQUETE','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_IMAGEM','GRUPO_NOME','GRUPO_ANUNCIO','GRUPO_RESTRICAO','GRUPO_TOPICO','GRUPO_SAIR','CRIAR_GRUPO','GERENCIAR_ADMIN']);
 const temMidiaResumo=a=>!!(a.tarefaTexto&&(a.tarefaImagem||a.tarefaVideo||a.tarefaAudio||a.tarefaDocumento));
 const contaTarefas=f=>(f.etapas||[]).reduce((t,e)=>t+(e.acoes||[]).filter(a=>TIPOS_TAREFA_RESUMO.has(a.tipo)||((a.tipo==='IMAGEM'||a.tipo==='VIDEO'||a.tipo==='AUDIO'||a.tipo==='DOCUMENTO'||a.tipo==='STATUS_IMAGEM'||a.tipo==='STATUS_VIDEO')&&temMidiaResumo(a))).length,0);
 function previaPerfil(f){const esq=[];

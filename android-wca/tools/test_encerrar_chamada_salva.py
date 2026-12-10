@@ -124,10 +124,52 @@ process.exit(falhas.length ? 1 : 0);
 """
 
 
+CONSTES = re.compile(BS + "b([A-Z][A-Z_0-9]{3,})" + BS + "b")
+
+
+def harness(texto_html, verificacoes, extras=()):
+    """Monta o JavaScript que roda no node o adicionarTarefa EXATO do HTML.
+
+    O corpo da funcao e' real; so' as funcoes de tela viram stubs. As constantes
+    de que ela depende sao resolvidas em profundidade primeiro, porque
+    TIPOS_DE_TAREFA espalha ...TIPOS_GRUPO e o dependido precisa nascer antes.
+    `extras` acrescenta trechos do proprio HTML (o contador do resumo, por
+    exemplo), ja' que nao sao chamados por adicionarTarefa.
+    """
+    fonte = funcao(texto_html, 'adicionarTarefa')
+    declaradas, vistas = [], set()
+
+    def resolve(const):
+        if const in vistas:
+            return
+        vistas.add(const)
+        try:
+            decl = lista(texto_html, const)
+        except AssertionError:
+            return
+        for outra in CONSTES.findall(decl):
+            resolve(outra)
+        declaradas.append(decl)
+
+    for const in CONSTES.findall(fonte):
+        resolve(const)
+    return NL.join([PRELUDE] + declaradas + list(extras) + [fonte, verificacoes])
+
+
+def linha_html(texto_html, comeco):
+    """Uma linha de declaracao do HTML, recortada pelo comeco (o contador do
+    resumo e declarado em linha unica, entao recortar a linha basta)."""
+    i = texto_html.index(comeco)
+    return texto_html[i:texto_html.index(NL, i)]
+
+
+CONTADOR_HTML = ('const TIPOS_TAREFA_RESUMO=new Set([', 'const temMidiaResumo=', 'const contaTarefas=')
+
+
 class EditorGeraTarefaSemTextoTest(unittest.TestCase):
     """Roda no node o adicionarTarefa EXATO dos dois HTML gerados."""
 
-    CONSTES = re.compile(BS + "b([A-Z][A-Z_0-9]{3,})" + BS + "b")
+    CONSTES = CONSTES
 
     @classmethod
     def setUpClass(cls):
@@ -137,27 +179,7 @@ class EditorGeraTarefaSemTextoTest(unittest.TestCase):
         base = Path(cls.dir.name)
         for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
             texto = (RAIZ / 'app/src/main/assets' / nome).read_text(encoding='utf-8')
-            fonte = funcao(texto, 'adicionarTarefa')
-            declaradas, vistas = [], set()
-
-            def resolve(const):
-                # profundidade primeiro: TIPOS_DE_TAREFA espalha ...TIPOS_GRUPO, entao
-                # o dependido tem de ser declarado antes.
-                if const in vistas:
-                    return
-                vistas.add(const)
-                try:
-                    decl = lista(texto, const)
-                except AssertionError:
-                    return
-                for outra in cls.CONSTES.findall(decl):
-                    resolve(outra)
-                declaradas.append(decl)
-
-            for const in cls.CONSTES.findall(fonte):
-                resolve(const)
-            conteudo = NL.join([PRELUDE] + declaradas + [fonte, CHECKS])
-            (base / ('harness-%s.js' % nome)).write_text(conteudo, encoding='utf-8')
+            (base / ('harness-%s.js' % nome)).write_text(harness(texto, CHECKS), encoding='utf-8')
 
     @classmethod
     def tearDownClass(cls):
@@ -369,6 +391,125 @@ class ResponderQuemAcionouTest(unittest.TestCase):
                                      '%s bloco %d: %s' % (nome, i, r.stderr[:400]))
                 finally:
                     Path(caminho).unlink()
+
+
+CHECKS_CONTADOR = r"""
+// 1) o rascunho real de cada tarefa do menu tem de ser contado como 1
+const tiposMenu = [...new Set([...html.matchAll(/opcao\('([^']*)','[^']*','([A-Z_0-9]+)'/g)].map(m => m[2]))];
+diz(tiposMenu.length >= 30, 'menu de tarefas quase vazio: ' + tiposMenu.length);
+const quebrados = [], naoContados = [];
+for (const tipo of tiposMenu) {
+  let a = null;
+  try { a = nova(tipo); } catch (e) { quebrados.push(tipo + ':' + String(e.message).slice(0, 40)); continue; }
+  if (!a) { naoContados.push(tipo + ':sem rascunho'); continue; }
+  const n = contaTarefas({ etapas: [{ acoes: [a] }] });
+  if (n !== 1) naoContados.push(tipo + ':' + n);
+}
+diz(!quebrados.length, 'adicionarTarefa quebrou: ' + quebrados.join(', '));
+diz(!naoContados.length, 'tarefas que o resumo nao conta: ' + naoContados.join(', '));
+
+// 2) o caso do print 11:09
+const perfilDoPrint = { etapas: [{ acoes: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
+diz(contaTarefas(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + contaTarefas(perfilDoPrint));
+diz(contaTarefas({ etapas: [{ acoes: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
+
+// 3) soma entre blocos, e nada de contar duas vezes
+diz(contaTarefas({ etapas: [{ acoes: [nova('IMAGEM')], opcoes: [] }, { acoes: [nova('AUDIO')] }] }) === 2,
+    'uma tarefa em cada bloco');
+diz(contaTarefas({ etapas: [] }) === 0, 'perfil sem etapa');
+diz(contaTarefas({}) === 0, 'perfil sem etapas');
+
+// 4) invariante: tudo que o contador soma tem de ter nome na linha do bloco --
+//    foi assim que 7 tipos apareceram como "Tarefa anterior indisponível".
+const ini = html.indexOf("a.tipo==='TEXTO'?tr(a.tarefaTexto");
+const cauda = "tr('Tarefa anterior indisponível')";
+diz(ini >= 0, 'cadeia de rótulos do bloco não encontrada');
+if (ini >= 0) {
+  const cadeia = html.slice(ini, html.indexOf(cauda, ini) + cauda.length);
+  // `a` precisa ser PARAMETRO: eval enxerga o escopo de onde esta escrito, nao o do
+  // chamador -- foi assim que o teste do outro painel funciona.
+  const nomeDe = (a) => eval('(' + cadeia + ')');
+  // o rotulo de reserva SEM as aspas do tr(...): fatiar por indice e' o que deixou
+  // esta checagem muda na primeira versao (comparava com "'Tarefa anterior...'").
+  const reserva = 'Tarefa anterior indisponível';
+  diz(cauda === "tr('" + reserva + "')", 'reserva mudou: ' + cauda);
+  const mudos = [...TIPOS_TAREFA_RESUMO].filter(k => nomeDe({ tipo: k }) === reserva);
+  diz(!mudos.length, 'contadas no resumo mas sem nome: ' + mudos.join(', '));
+}
+console.log(falhas.length ? 'FALHAS:\n' + falhas.join('\n') : 'ok');
+process.exit(falhas.length ? 1 : 0);
+"""
+
+
+class ResumoContadorDeTarefasTest(unittest.TestCase):
+    """10/12, print 11:09: o perfil tinha "Encerrar chamada" + "Texto" e a lista
+    dizia "Chamada recebida → 1 tarefa".
+
+    `contaTarefas` nao percorre as acoes contra uma regra unica: ele consulta
+    TIPOS_TAREFA_RESUMO, uma lista a parte, mantida junto com perfilTexto(). Toda
+    tarefa nova precisa entrar ali, e ENCERRAR_CHAMADA foi criada sem isso.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which('node') is None:
+            raise unittest.SkipTest('node indisponivel neste ambiente')
+        cls.dir = tempfile.TemporaryDirectory()
+        base = Path(cls.dir.name)
+        cls.textos = {}
+        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
+            texto = (RAIZ / 'app/src/main/assets' / nome).read_text(encoding='utf-8')
+            cls.textos[nome] = texto
+            extras = [linha_html(texto, c) for c in CONTADOR_HTML]
+            (base / ('cont-%s.js' % nome)).write_text(harness(texto, CHECKS_CONTADOR, extras),
+                                                     encoding='utf-8')
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, 'dir'):
+            cls.dir.cleanup()
+
+    def executa(self, arquivo):
+        base = Path(self.dir.name)
+        r = subprocess.run(['node', str(base / ('cont-%s.js' % arquivo)),
+                            str(RAIZ / 'app/src/main/assets' / arquivo)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, r.returncode, 'o contador recusou o teste:' + r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith('ok'), r.stdout)
+
+    def test_o_contador_conhece_cada_tarefa_do_menu(self):
+        for nome in self.textos:
+            with self.subTest(arquivo=nome):
+                self.executa(nome)
+
+    def test_encerrar_chamada_esta_na_lista_fonte(self):
+        # mensagem de erro direta: o teste de node diz o numero, aqui fica o motivo
+        for nome, texto in self.textos.items():
+            with self.subTest(arquivo=nome):
+                linha = linha_html(texto, 'const TIPOS_TAREFA_RESUMO=new Set([')
+                self.assertIn("'ENCERRAR_CHAMADA'", linha,
+                              '%s: tipo ausente do contador do resumo' % nome)
+
+    def test_o_contador_e_o_menu_nao_divergem(self):
+        """O conjunto do resumo tem de cobrir os tipos que o menu realmente salva.
+
+        Nao da' para comparar contra os nomes do menu: CITACAO e oferecida mas
+        adicionarTarefa a grava como TEXTO (so' muda o painel). Por isso a lista
+        vem do rascunho real, rodado no node pelo teste acima.
+        """
+        for nome, texto in self.textos.items():
+            with self.subTest(arquivo=nome):
+                linha = linha_html(texto, 'const TIPOS_TAREFA_RESUMO=new Set([')
+                conhecidos = set(re.findall(r"'([A-Z_0-9]+)'", linha))
+                self.assertGreaterEqual(len(conhecidos), 30, '%s: conjunto pequeno' % nome)
+                # tipos gravados sem entrada no conjunto so' podem ser os de midia,
+                # que a clausula do contaTarefas cobre a parte
+                clausula = linha_html(texto, 'const contaTarefas=')
+                por_midia = set(re.findall(r"'([A-Z_0-9]+)'", clausula)) & set(re.findall(
+                    r"opcao\('(?:[^']*)','[^']*','([A-Z_0-9]+)'", texto))
+                for tipo in sorted(por_midia):
+                    self.assertIn("'" + tipo + "'", clausula,
+                                  '%s: %s dependido de clausula inexistente' % (nome, tipo))
 
 
 class ChamadaDeGrupoIgnoradaTest(unittest.TestCase):
