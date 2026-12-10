@@ -19,8 +19,8 @@ import android.widget.TextView
 /** Acesso à renovação com o mesmo destaque dourado do cartão Premium da Central. */
 class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(context) {
     // 11 -> 12.1 sp: o aviso de vencimento precisa ser lido de relance.
-    private val legenda = TextView(context).apply { textSize=Responsivo.sp(context, 12.1f); setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
-    private val titulo = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); textSize=Responsivo.sp(context, 14f); setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
+    private val legenda = TextView(context).apply { Responsivo.tamanho(this, 12.1f); setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
+    private val titulo = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); Responsivo.tamanho(this, 14f); setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
     private val textoLegenda = IdiomaWca.t(context,"Renovar assinatura e manter acesso")
     private val dourado = 0xffffd752.toInt()
     private val laranja = 0xffffa726.toInt()
@@ -40,13 +40,13 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
             if (valor.isNullOrBlank()) {
                 pararPisca()
                 legenda.text = textoLegenda
-                legenda.textSize = Responsivo.sp(context, 11f)
+                Responsivo.tamanho(legenda, 11f)
                 legenda.setTypeface(null, android.graphics.Typeface.NORMAL)
                 legenda.setTextColor(0xffa9c6b8.toInt())
             } else {
                 // ~10% maior e em negrito: o aviso tem que saltar aos olhos.
                 legenda.text = IdiomaWca.t(context, "RENOVE") + ": " + valor
-                legenda.textSize = Responsivo.sp(context, 12.1f)
+                Responsivo.tamanho(legenda, 12.1f)
                 legenda.setTypeface(null, android.graphics.Typeface.BOLD)
                 legenda.setTextColor(if (teste) laranja else vermelho)
                 comecarPisca()
@@ -120,7 +120,7 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
         textos.addView(titulo)
         textos.addView(legenda)
         linha.addView(textos,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-        linha.addView(TextView(context).apply { text="›"; textSize=Responsivo.sp(context, 25f); gravity=Gravity.CENTER; setTextColor(0xffafd971.toInt()); importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+        linha.addView(TextView(context).apply { text="›"; Responsivo.tamanho(this, 25f); gravity=Gravity.CENTER; setTextColor(0xffafd971.toInt()); importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO })
         addView(linha,LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     private fun atualizarAnimacao() {

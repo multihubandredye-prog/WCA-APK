@@ -60,7 +60,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
      * e o quarto aviso de "esta conta e' Premium", junto com o selo do avatar e a
      * linha PREMIUM ATIVO logo abaixo. Ficaram dois: o selo e a validade.
      */
-    private val label = TextView(activity).apply { gravity = Gravity.CENTER; textSize = Responsivo.sp(activity, 17f)
+    private val label = TextView(activity).apply { gravity = Gravity.CENTER; Responsivo.tamanho(this, 17f)
         // "PREMIUM ATIVO" e' uma linha, mas "ASSINATURA EXPIRADA · <nome>" nao:
         // sem largura propria o texto estourava a tela em aparelho estreito.
         Responsivo.emPilha(this, 3); Responsivo.autoReduz(this, 12f); Responsivo.reservarMenu(this) { dp(it) }
@@ -78,10 +78,10 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         setPadding(dp(12), dp(2), dp(12), dp(8))
         Responsivo.reservarMenu(this) { dp(it) }
     }
-    private val dataValidade = TextView(activity).apply { textSize = Responsivo.sp(activity, 14f); gravity = Gravity.CENTER
+    private val dataValidade = TextView(activity).apply { Responsivo.tamanho(this, 14f); gravity = Gravity.CENTER
         Responsivo.emPilha(this, 2); Responsivo.autoReduz(this, 11f)
     }
-    private val diasValidade = TextView(activity).apply { textSize = Responsivo.sp(activity, 14f); gravity = Gravity.CENTER
+    private val diasValidade = TextView(activity).apply { Responsivo.tamanho(this, 14f); gravity = Gravity.CENTER
         Responsivo.emPilha(this, 2); Responsivo.autoReduz(this, 11f)
     }
     /** Verde: assinatura Premium. Laranja: período de teste. */

@@ -1,6 +1,5 @@
 package com.wca.independente
 
-import android.content.Context
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
@@ -55,24 +54,32 @@ object Responsivo {
     }
 
     /**
-     * Tamanho de fonte que NAO obedece a "fonte do sistema" do aparelho.
+     * Define o tamanho de um texto nativo SEM obedecer a "fonte do sistema".
      *
-     * `textSize = 14f` e' 14sp, e sp multiplica pela fonte escolhida no sistema:
-     * no Redmi Note 8 do print a MIUI vem de fabrica acima de 100% e cada texto
-     * nativo vinha ~13% maior que o projeto previu — foi o "baguncado" que sobrou
-     * depois de consertar a quebra das linhas. As telas em HTML nao passam por
-     * isso: `WebViewEscala` fixa `textZoom = 100` e o CSS mede em `rem` a partir
-     * do clamp() da raiz, entao a janela de atualizacao sai com o MESMO
-     * tamanho em qualquer aparelho. Este helper da aos textos nativos a mesma
-     * politica: px a partir de `density`, ignorando `scaledDensity`.
+     * No Redmi Note 8 do print a MIUI vem de fabrica acima de 100% e cada texto
+     * nativo vinha ~13% maior que o projeto previu; as telas em HTML nao passam
+     * por isso, porque `WebViewEscala` fixa `textZoom = 100` e o CSS mede em
+     * `rem` a partir do clamp() da raiz — e' o motivo de a janela de
+     * atualizacao sair com o MESMO tamanho em qualquer aparelho. Mesma politica
+     * aqui: pixels a partir de `density`, nunca de `scaledDensity`.
+     *
+     * IMPORTANTE — e' o erro da 1.1.54, o print das 01:18, a "bagaceira":
+     * `textSize =` e `setTextSize(valor)` medem em SP, nao em px. Quem tem px
+     * em maos precisa chamar `setTextSize(COMPLEX_UNIT_PX, valor)`; jogar o
+     * numero na propriedade multiplica de novo pela fonte do sistema e a letra
+     * sai ~3x maior. Por isso nao existe mais um `sp()` que devolve numero para
+     * voce colocar em `textSize =`: este metodo e' o unico caminho e ja usa a
+     * unidade certa. [valorSp] e' o sp do projeto, intocado.
      */
-    fun sp(ctx: Context, valor: Float): Float = valor * ctx.resources.displayMetrics.density
+    fun tamanho(tv: TextView, valorSp: Float) {
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, valorSp * tv.resources.displayMetrics.density)
+    }
 
     /**
      * Encolhe a fonte entre [minimoSp] e o tamanho atual para caber no espaco —
      * o mesmo recurso que os dois titulos do cartao ja usavam na MainActivity,
      * que la' ainda reserva 56dp para o botao do menu. Trabalha em px porque o
-     * texto nativo agora e' medido assim ([sp]).
+     * texto nativo agora e' medido assim ([tamanho]).
      */
     fun autoReduz(tv: TextView, minimoSp: Float = 10f) {
         val densidade = tv.resources.displayMetrics.density

@@ -38,12 +38,12 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             setPadding(dp(6), dp(2), dp(6), dp(2))
         }
         numero.apply {
-            text = "—"; textSize = Responsivo.sp(context, 20f); setTypeface(null, Typeface.BOLD)
+            text = "—"; Responsivo.tamanho(numero, 20f); setTypeface(null, Typeface.BOLD)
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setTextColor(cor(0xffb5fb2a.toInt())); gravity = Gravity.CENTER
         }
         rotulo.apply {
-            textSize = Responsivo.sp(context, 10.5f); setTextColor(cor(0xffa8bdc1.toInt())); gravity = Gravity.CENTER
+            Responsivo.tamanho(rotulo, 10.5f); setTextColor(cor(0xffa8bdc1.toInt())); gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, 0)
             // Dentro de coluna com peso, o rotulo precisa da largura da coluna:
             // sem isso "recebidas hoje" passava para cima do divisor.
@@ -66,7 +66,7 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             // de ser do conjunto, nao de um deles so'. "Recebidas hoje" como
             // titulo fazia parecer que "0 perfis ativos" era um erro de conta
             // (print de 09/12, 13:47).
-            text = IdiomaWca.t(context, "Resumo de hoje"); textSize = Responsivo.sp(context, 11f); letterSpacing = .14f
+            text = IdiomaWca.t(context, "Resumo de hoje"); Responsivo.tamanho(this, 11f); letterSpacing = .14f
             setTextColor(cor(0xff8ba7ae.toInt())); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
         })

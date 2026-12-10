@@ -239,20 +239,52 @@ class MesmaFonteEmQualquerAparelhoTest(unittest.TestCase):
     mostravam estourados.
     """
 
-    def test_helper_mede_em_px_sem_a_fonte_do_sistema(self):
+    def test_helper_usa_a_unidade_certa(self):
         r = (BASE / 'Responsivo.kt').read_text()
-        self.assertIn('fun sp(ctx: Context, valor: Float): Float = valor * ctx.resources.displayMetrics.density', r)
-        self.assertNotIn('valor * ctx.resources.displayMetrics.scaledDensity', r)
-        # e o auto-size acompanha a mesma unidade, senao o minimo viraria sp de novo
-        self.assertIn('TypedValue.COMPLEX_UNIT_PX', r)
+        self.assertIn('fun tamanho(tv: TextView, valorSp: Float)', r)
+        self.assertIn('tv.setTextSize(TypedValue.COMPLEX_UNIT_PX', r)
+        # o numero solto em px, ligado em `textSize =`, foi a bagaceira da 1.1.54
+        self.assertNotIn('fun sp(', r)
 
     def test_textos_dos_prints_passam_pelo_helper(self):
         alvo = {'Premium.kt': 3, 'CartaoResumo.kt': 3, 'BotaoRenovacaoPremium.kt': 5}
         for nome, minimo in alvo.items():
             t = (BASE / nome).read_text()
             with self.subTest(arquivo=nome):
-                self.assertGreaterEqual(t.count('Responsivo.sp('), minimo,
+                self.assertGreaterEqual(t.count('Responsivo.tamanho('), minimo,
                                         f'{nome} ainda tem texto em sp puro')
+                self.assertNotIn('Responsivo.sp(', t)
+
+    def test_px_de_texto_nunca_vai_para_a_propriedade_textSize(self):
+        """Regra geral que a 1.1.54 quebrou, agora travada para todo o codigo.
+
+        `TextView.textSize =` mede em **sp**. Quem tem px em maos tem de chamar
+        `setTextSize(COMPLEX_UNIT_PX, px)` (e' o que `AjusteTexto`, `EscalaTela` e
+        `MainActivity` sempre fizeram). Ligar um valor j\u00e1 multiplicado pela
+        densidade na propriedade faz o Android multiplicar de novo pela fonte do
+        sistema: no Redmi Note 8 a letra saiu ~3x maior ("MODO / TESTE / \u00b7 Teste"
+        em tres linhas, "Renova / r Premi / um"). `Paint.textSize` e' o caso
+        inverso — em Paint o valor J\u00c1 e' px — entao o receptor paint./medidor.
+        fica fora da conta.
+        """
+        proibido = re.compile(r'density|USp\(|COMPLEX_UNIT_PX')
+        ruins = []
+        for arq in sorted(JAVA.rglob('*.kt')):
+            for n, linha in enumerate(arq.read_text(encoding='utf-8').splitlines(), 1):
+                limpa = linha.lstrip()
+                if limpa.startswith(('*', '//', '/*')):
+                    continue
+                m = re.search(r'([A-Za-z_][\w.]*\.)?textSize\s*=\s*([^;\n]+)', linha)
+                if not m:
+                    continue
+                receptor = (m.group(1) or '').rstrip('.')
+                if receptor.endswith(('paint', 'medidor')):
+                    continue
+                if proibido.search(m.group(2)):
+                    ruins.append(f'{arq.name}:{n} textSize = {m.group(2).strip()[:56]}')
+        self.assertEqual(ruins, [],
+                         'px em TextView.textSize, que mede em sp - use '
+                         'setTextSize(COMPLEX_UNIT_PX, px): ' + ' | '.join(ruins))
 
     def test_acessibilidade_global_continua_respeitada(self):
         e = (BASE / 'EscalaTela.kt').read_text()

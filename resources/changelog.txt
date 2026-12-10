@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ Volta atrás no tamanho da fonte nativa da 1.1.54: o aplicativo calculava pixels e entregava esse número para `textSize`, que já é medido em sp — o Android multiplicava de novo pela fonte do sistema e a letra saía quase três vezes maior ("Renova / r Premi / um", no Redmi Note 8). Os textos do cartão Premium, do "Resumo de hoje" e do botão "Renovar Premium" voltam a medir os sp do projeto, agora pela unidade correta, e um teste novo proíbe pixels na propriedade em todo o código Kotlin.
+
+[16/09/2026]
 ➪ A janela "O QUE MUDOU" estava pulando notas: o aplicativo descartava em silêncio qualquer nota com mais de 400 caracteres, e as notas importantes costumam passar disso. Na 1.1.53 apareciam a terceira, a quarta e a oitava — as duas primeiras, que eram justamente as do conserto da responsividade, sumiam. O teto caiu; continuam 12 notas e a janela já rolava e quebrava o texto.
 ➪ Os textos do cartão Premium (o plano e a validade), do "Resumo de hoje" e do botão "Renovar Premium" pararam de obedecer à "fonte do sistema" do aparelho e passaram a medir como as telas HTML (textZoom = 100): ficam com o mesmo tamanho em qualquer aparelho — foi isso que fez a tela de atualização parecer sempre igual. A preferência de fonte grande continua valendo para o resto do aplicativo: não forçamos fontScale = 1 em lugar nenhum.
 

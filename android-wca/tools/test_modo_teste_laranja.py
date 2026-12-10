@@ -44,8 +44,8 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         """Pedido do usuario: ~10% maior e com animacao que salte aos olhos."""
         botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
         # 11 sp -> 12.1 sp (+10%) so quando o aviso esta ativo
-        self.assertIn('legenda.textSize = Responsivo.sp(context, 12.1f)', botao)
-        self.assertIn('legenda.textSize = Responsivo.sp(context, 11f)', botao)
+        self.assertIn('Responsivo.tamanho(legenda, 12.1f)', botao)
+        self.assertIn('Responsivo.tamanho(legenda, 11f)', botao)
         self.assertIn('Typeface.BOLD', botao)
         # pulso de escala + brilho, em ciclo curto
         self.assertIn('PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, 1f)', botao)
