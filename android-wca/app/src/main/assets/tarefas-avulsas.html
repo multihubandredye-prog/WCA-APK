@@ -699,13 +699,18 @@ function abrirJanelaVariaveis(pegarAlvo){
   s.append(el('h3',titulo),grade);grupos.append(s);return {raiz:s,grade:grade}}
  VARIAVEIS_GRUPOS.forEach(par=>{secoes[par[0]]=secao(par[0],par[1])});
  function item(nome,chave){
+  // 10/12, 18:05: um toque no cartao insere E FECHA o aviso. Nao adianta inserir e deixar
+  // a pessoa fechando a janela a dedo para enxergar o que ficou no campo.
+  // Sem alvo o aviso continua aberto (nao se fecha em cima de um toque que nao fez nada);
+  // fechar() devolve o foco ao ultimo campo de texto, entao da para tocar no proximo
+  // botao 'Variaveis {}' sem procurar o campo de novo.
   const b=button('',()=>{
    const alvo=pegarAlvo();
    if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}
    inserirVariavel(alvo,'{'+chave+'}');
    usados++;b.setAttribute('aria-pressed','true');
    conta.textContent=' — '+usados+' '+tr('variáveis inseridas');
-   if(alvo.focus)alvo.focus();
+   fechar();
   },'var-item');
   b.type='button';b.setAttribute('aria-pressed','false');b.title='{'+chave+'}';
   b.append(el('strong',nome),el('code','{'+chave+'}'));

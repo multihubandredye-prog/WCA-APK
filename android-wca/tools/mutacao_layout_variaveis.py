@@ -105,6 +105,17 @@ MUTACOES = [
         t, "'textarea,input[type=text],input:not([type])'",
         "'textarea,input:not([type=checkbox]):not([type=number]):not([type=button])'"),
      "tools/test_variaveis_evento.py"),
+    # 10/12, 18:05 -- "quando eu clicar em uma variável ela é adicionada na caixa de
+    # texto e a tela fecha": as tres mutacoes sao as tres maneiras plausiveis de estragar
+    # isso sem parecer que estragou (fechar nada, fechar tarde demais, fechar sem alvo).
+    ("cartao insere e deixa o aviso aberto", lambda t: t.replace(
+        "   conta.textContent=' — '+usados+' '+tr('variáveis inseridas');\n   fechar();",
+        "   conta.textContent=' — '+usados+' '+tr('variáveis inseridas');")),
+    ("aviso fecha antes de escrever no campo", lambda t: troca(
+        t, "inserirVariavel(alvo,'{'+chave+'}');", "fechar();inserirVariavel(alvo,'{'+chave+'}');")),
+    ("aviso fecha num toque que nao tem campo", lambda t: t.replace(
+        "   if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}\n   inserirVariavel(alvo,'{'+chave+'}');",
+        "   inserirVariavel(alvo,'{'+chave+'}');")),
 ]
 
 # mutacoes no Kotlin do caminho do disparo (arquivo separado, mesmo restaurar)
@@ -119,6 +130,7 @@ MUTACOES_KT = [
     ("atalho do eco depois de tocar na fila", lambda t: t.replace(
         "if (e.enviadoPorMim && !aceitaPropria(context)) { informar(\"EVENTO_MEU\"); return }\n        try { fila.execute",
         "try { fila.execute")),
+    # 10/12, 18:05 -- "quando eu clicar em uma variável ela é adicionada na caixa de
 ]
 
 

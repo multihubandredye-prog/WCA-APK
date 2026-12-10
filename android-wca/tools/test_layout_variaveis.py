@@ -342,5 +342,30 @@ class EstouroTest(unittest.TestCase):
                       "a contagem de itens visiveis nao usa o espalhamento: volta o TypeError")
 
 
+class InserirEFechaTest(unittest.TestCase):
+    """Um toque no cartao = insere e fecha (pedido de 10/12, 18:05).
+
+    A prova de comportamento -- que o overlay sai do DOM, que o texto entra na caixa, que
+    o foco volta e que reabrir nao perde nada -- esta em tools/provar_insercao_fecha.py
+    (chromium, roda na maquina). Esta guarda e' o cinto: no CI, sem chromium, ela morre
+    se alguem tirar o fechar() do clique.
+    """
+
+    def test_o_toque_no_cartao_fecha_o_aviso(self):
+        js = funcao("item")
+        self.assertIn("inserirVariavel(alvo,", js, "o cartao precisa inserir no alvo")
+        i = js.index("inserirVariavel(alvo,")
+        j = js.index("fechar();", i)
+        self.assertLess(i, j, "o fechar() vem antes da insercao: a janela fecha sem escrever nada")
+        self.assertIn("alvo", js[i:j], "tem que inserir no alvo e so depois fechar")
+
+    def test_sem_alvo_o_aviso_continua_aberto(self):
+        """Fechar em cima de um toque que nao inseriu nada deixaria a pessoa sem nada."""
+        js = funcao("item").replace(" ", "")
+        sem_alvo = js[js.index("if(!alvo){"):js.index("inserirVariavel(alvo,")]
+        self.assertIn("return", sem_alvo, "sem alvo tem que sair antes do fechar()")
+        self.assertNotIn("fechar();", sem_alvo, "fechar sem inserir = toque que nao faz nada")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
