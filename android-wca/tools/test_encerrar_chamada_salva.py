@@ -330,6 +330,47 @@ class ExecutaEmTodaChamadaTest(unittest.TestCase):
         self.assertIn('efetiva.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.DESP)
 
 
+class ResponderQuemAcionouTest(unittest.TestCase):
+    """10/12, print 10:43: a tarefa de envio herdava a lista do topo e a alternativa
+    "Conversa que acionou o perfil" só existia dentro da caixa de destino."""
+
+    BOTAO = "button(tr('MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL'),()=>{t.destino='CONVERSA_DO_EVENTO';t.categoria='';t.destinatarios=[];render()})"
+
+    def test_o_botao_aparece_em_cada_ramo_de_destino(self):
+        for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
+            with self.subTest(arquivo=nome):
+                # texto/midia nos dois ramos (lista herdada e lista escolhida) + localizacao
+                self.assertEqual(3, txt.count(self.BOTAO), '%s: botão faltando em algum ramo' % nome)
+
+    def test_o_botao_nao_aparece_para_perfil_de_horario(self):
+        # Sem conversa de origem nao ha a quem responder: todo botao precisa da guarda,
+        # nao basta uma delas existir (a checagem por mutacao pegou essa armadilha).
+        guarda = "if(!semConversaDeOrigem(f)&&t.destino!=='CONVERSA_DO_EVENTO')box.append"
+        for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
+            with self.subTest(arquivo=nome):
+                self.assertEqual(3, txt.count(guarda), '%s: botao sem guarda em algum ramo' % nome)
+
+    def test_o_javascript_embarcado_projaria(self):
+        """Sem isto um edicao no HTML quebrava a tela e so aparecia no aparelho."""
+        if shutil.which('node') is None:
+            self.skipTest('node indisponivel neste ambiente')
+        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
+            texto = (RAIZ / 'app/src/main/assets' / nome).read_text(encoding='utf-8')
+            blocos = re.findall(r'<script>(.*?)</script>', texto, re.S)
+            self.assertTrue(blocos, '%s sem <script>' % nome)
+            for i, b in enumerate(blocos):
+                with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False, encoding='utf-8') as f:
+                    f.write(b)
+                    caminho = f.name
+                try:
+                    r = subprocess.run(['node', '--check', caminho],
+                                       capture_output=True, text=True, timeout=120)
+                    self.assertEqual(0, r.returncode,
+                                     '%s bloco %d: %s' % (nome, i, r.stderr[:400]))
+                finally:
+                    Path(caminho).unlink()
+
+
 class CatalogoTest(unittest.TestCase):
     NOVAS = [
         'Abrir as configurações da API?',
@@ -337,6 +378,7 @@ class CatalogoTest(unittest.TestCase):
         'Recusar todas as chamadas recebidas',
         'Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático.',
         'Esta tarefa não envia mensagem de texto.',
+        'MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL',
         'A tarefa não foi aceita. Revise os campos dela; se continuar, remova a tarefa e adicione de novo.',
     ]
 
