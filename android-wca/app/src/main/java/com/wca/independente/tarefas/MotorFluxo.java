@@ -624,12 +624,10 @@ public final class MotorFluxo {
          * Filtros do gatilho de chamada: o tipo ("audio", "video" ou vazio = qualquer)
          * e os numeros que acionam (lista vazia = qualquer pessoa).
          *
-         * O numero e' guardado so' com digitos e com DDI: a API entrega quem ligou ora
-         * como "5581...@s.whatsapp.net" ora como "5581...@lid", e o sufixo muda com o
-         * tipo de conta -- o que vale e' o numero.
+         * "Quem pode ligar" nao e' filtro do gatilho: e' a lista de conversas do topo do
+         * perfil (FiltroOrigens.permiteChamada), a mesma que vale para os outros gatilhos.
          */
         public final String chamadaTipo;
-        public final List<String> chamadaNumeros;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
             this(tipo, comparacao, texto, formatos, 0);
         }
@@ -638,12 +636,12 @@ public final class MotorFluxo {
         }
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
-            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes, "", List.of());
+            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes, "");
         }
-        /** Construtor completo: os filtros da chamada (so' os tres gatilhos de CHAMADA os usam). */
+        /** Construtor completo: o filtro de audio/video (so' os tres gatilhos de CHAMADA o usam). */
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
-                       String chamadaTipo, List<String> chamadaNumeros) {
+                       String chamadaTipo) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -675,17 +673,7 @@ public final class MotorFluxo {
             if (tipoChamada.equals("vídeo")) tipoChamada = "video";
             if (!tipoChamada.isEmpty() && !tipoChamada.equals("audio") && !tipoChamada.equals("video"))
                 throw new IllegalArgumentException("Tipo de chamada inválido");
-            List<String> numeros = new ArrayList<>();
-            if (chamadaNumeros != null) for (String n : chamadaNumeros) {
-                if (n == null) continue;
-                String digitos = n.trim().replaceAll("[^0-9]", "");
-                if (digitos.isEmpty()) continue;
-                if (!digitos.matches("[0-9]{5,20}")) throw new IllegalArgumentException("Número da chamada inválido");
-                if (!numeros.contains(digitos)) numeros.add(digitos);
-            }
-            if (numeros.size() > 10) throw new IllegalArgumentException("Números demais na chamada");
             this.chamadaTipo = deChamada ? tipoChamada : "";
-            this.chamadaNumeros = Collections.unmodifiableList(deChamada ? numeros : List.of());
             if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
@@ -1043,9 +1031,8 @@ public final class MotorFluxo {
      * Cada gatilho vale para um evento proprio: "Chamada recebida" casa com o
      * call.offer, "Chamada encerrada" com o call.terminate e "Chamada recusada pelo
      * auto-atendimento" com o call.offer que trouxe AutoRejected. O filtro de tipo
-     * (audio/video) e' opcional e so' existe onde a API informa o tipo; a lista de
-     * numeros tambem e' opcional e compara o numero sem pontuacao e sem sufixo, porque
-     * a API entrega o autor ora como @s.whatsapp.net, ora como @lid.
+     * (audio/video) e' opcional e so' existe onde a API informa o tipo. Quem ligou nao
+     * e' filtro daqui: e' a lista de conversas do perfil (FiltroOrigens.permiteChamada).
      */
     public static boolean chamadaCasa(MotorFluxo.Evento evento, MotorFluxo.Gatilho g) {
         if (g==null || evento==null) return false;
@@ -1053,11 +1040,7 @@ public final class MotorFluxo {
         else if (g.tipo==TipoEvento.CHAMADA_ENCERRADA) { if (evento.tipo!=TipoEvento.CHAMADA_ENCERRADA) return false; }
         else if (g.tipo==TipoEvento.CHAMADA_RECUSADA) { if (evento.tipo!=TipoEvento.CHAMADA || !evento.chamadaRecusada) return false; }
         else return false;
-        if (!g.chamadaTipo.isEmpty() && !g.chamadaTipo.equals(evento.chamadaTipo)) return false;
-        if (g.chamadaNumeros.isEmpty()) return true;
-        String numero = soDigitos(evento.remetente);
-        if (numero.isEmpty()) numero = soDigitos(evento.conversa);
-        return !numero.isEmpty() && g.chamadaNumeros.contains(numero);
+        return g.chamadaTipo.isEmpty() || g.chamadaTipo.equals(evento.chamadaTipo);
     }
     /** Somente os digitos de um JID ou de um numero escrito com pontuacao. */
     public static String soDigitos(String valor) {

@@ -255,7 +255,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 </ul>
 <table><tr><th>Campo</th><th>Regra</th></tr>
 <tr><td>Tipo de chamada</td><td>áudio ou vídeo, com filtro opcional</td></tr>
-<tr><td>Números que acionam</td><td>até 10 números, um por linha</td></tr></table>
+<tr><td>Quem pode ligar</td><td>a lista de conversas do topo do perfil</td></tr></table>
 <span class="dica">Combine com a tarefa Realizar chamada para devolver a ligação de quem não foi atendido.</span>
 <span class="alerta">O aviso de fim não informa se era áudio ou vídeo, então esse gatilho não tem filtro de tipo.</span>
 </div></details>
@@ -317,14 +317,14 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <span class="dica">Faixa de horário é filtro, não agendamento. Para rodar em hora marcada, use o tipo "Horário" (seção 10).</span>
 </div></details>
 <details><summary>Quem pode acionar (filtro de conversas)<span class="seta">›</span></summary><div class="corpo">
-<p>Cada gatilho escolhe de onde pode vir:</p>
+<p>É a única lista de quem pode disparar o perfil. São dois modos, logo abaixo do campo Conversas:</p>
 <ul>
-<li><b>Todos:</b> qualquer contato ou grupo.</li>
-<li><b>Permitidos:</b> somente a lista marcada.</li>
-<li><b>Todos menos ignorados:</b> a lista vira bloqueio.</li>
-<li><b>Contatos individuais:</b> números digitados manualmente, com DDI.</li>
+<li><b>Todas as conversas do tipo escolhido:</b> qualquer contato ou grupo, respeitando o campo Conversas.</li>
+<li><b>Somente conversas selecionadas:</b> só quem estiver na lista marcada, até 500 conversas.</li>
 </ul>
 <p>Dá para marcar contatos e grupos na mesma lista; o WCA separa os dois tipos sozinho.</p>
+<span class="dica">Na chamada vale também quem ligou: se o número estiver na lista, a ligação dispara até dentro de um grupo, e o WCA compara os dígitos com ou sem LID.</span>
+<span class="alerta">Não confunda com os destinatários: a lista do topo decide quem aciona, os destinatários decidem para quem o perfil responde.</span>
 </div></details>
 <details><summary>Combinar gatilhos: E / OU<span class="seta">›</span></summary><div class="corpo">
 <ul>
@@ -626,6 +626,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 </div></details>
 
 <details><summary>Atualizar fotos da agenda<span class="tag">ADICIONAR_AVATAR_AGENDA</span> · Remover fotos da agenda<span class="tag">REMOVER_AVATAR_AGENDA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Os dois modos ficam no seletor "O que fazer" da tarefa Obter avatares: escolha a agenda ali e a tarefa passa a trabalhar na lista de contatos do aparelho.</p>
 <p><b>Atualizar:</b> copia para a agenda do aparelho as fotos de perfil do WhatsApp dos seus contatos. Escolha "Atualizar todos" ou "Só os que estão sem foto".</p>
 <p><b>Remover:</b> apaga as fotos de perfil que estão na agenda do aparelho.</p>
 <p>As duas <b>não mexem no WhatsApp e não enviam nada</b> a ninguém.</p>
@@ -1059,7 +1060,7 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <details><summary>O perfil não dispara<span class="seta">›</span></summary><div class="corpo">
 <ol>
 <li>O gatilho está específico demais? Teste com "Contém" ou aumente a faixa de horário.</li>
-<li>O filtro de conversas está como <b>Permitidos</b> e o contato ficou fora da lista?</li>
+<li>O filtro está como <b>Somente conversas selecionadas</b> e o contato ficou fora da lista?</li>
 <li>A combinação está em <b>Todos (E)</b> e um dos gatilhos nunca bate?</li>
 <li>O evento chegou? Confira em RECEBIMENTOS.</li>
 <li>O perfil está ativo e a conta conectada?</li>

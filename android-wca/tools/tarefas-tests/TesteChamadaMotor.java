@@ -1,32 +1,32 @@
 import com.wca.independente.tarefas.MotorFluxo;
 import java.util.*;
+import com.wca.independente.tarefas.FiltroOrigens;
 import static com.wca.independente.tarefas.MotorFluxo.*;
 
 /**
  * Gatilho e tarefa de chamada no motor puro.
  *
  * Cobre o que a API entrega de torta: o tipo vem com acento ("vídeo") quando o
- * usuario digitou a mao, quem liga aparece ora como "55...@s.whatsapp.net"
- * ora como "55...@lid", e o call.terminate nao traz tipo nenhum. Tambem fixa a
+ * usuario digitou a mao e o call.terminate nao traz tipo nenhum. Tambem fixa a
  * decisao de que chamada recusada e' uma chamada recebida (o gatilho CHAMADA
  * continua casando) e que a tarefa CHAMADA aceita existir sem audio.
+ *
+ * Quem ligou nao e' mais filtro do gatilho (o campo "Números que acionam" saiu da
+ * tela): a lista de conversas do topo do perfil decide, e o ultimo bloco deste teste
+ * confere exatamente isso -- chamada em grupo de contato marcado, e o numero casando
+ * entre @s.whatsapp.net e @lid.
  */
 public class TesteChamadaMotor {
     static void ok(boolean b) { if (!b) throw new AssertionError(); }
     static void recusa(Runnable r) {
         try { r.run(); throw new AssertionError("aceito sem erro"); } catch (IllegalArgumentException esperado) {}
     }
-    static Gatilho g(TipoEvento tipo, String chamadaTipo, String... numeros) {
-        return new Gatilho(tipo, Comparacao.IGUAL, "", List.of(), 0, "", "", List.of(), chamadaTipo, Arrays.asList(numeros));
+    static Gatilho g(TipoEvento tipo, String chamadaTipo) {
+        return new Gatilho(tipo, Comparacao.IGUAL, "", List.of(), 0, "", "", List.of(), chamadaTipo);
     }
     static Evento chamada(TipoEvento tipo, String tipoChamada, boolean recusada, String de, String id) {
         return new Evento("conta", de, de, id, Origem.INDIVIDUAL, tipo, false, "", List.of(), "",
             System.currentTimeMillis(), "", tipoChamada, recusada, "");
-    }
-    static String[] onzeNumeros() {
-        String[] r = new String[11];
-        for (int i = 0; i < 11; i++) r[i] = "55819999900" + (i < 10 ? "0" + i : "" + i);
-        return r;
     }
 
     public static void main(String[] args) {
@@ -34,19 +34,14 @@ public class TesteChamadaMotor {
         ok(g(TipoEvento.CHAMADA, "vídeo").chamadaTipo.equals("video"));
         ok(g(TipoEvento.CHAMADA, "AUDIO").chamadaTipo.equals("audio"));
         ok(g(TipoEvento.CHAMADA, "").chamadaTipo.equals(""));
-        ok(g(TipoEvento.CHAMADA, "audio", " 55 (81) 91234-5678 ", "+55 81 91234 5678")
-            .chamadaNumeros.equals(List.of("5581912345678")));
         recusa(() -> g(TipoEvento.CHAMADA, "ligacao"));
-        recusa(() -> g(TipoEvento.CHAMADA, "audio", "1234"));
-        recusa(() -> g(TipoEvento.CHAMADA, "audio", onzeNumeros()));
-        // Fora dos tres gatilhos de chamada os campos sao zerados, sem erro.
+        // Fora dos tres gatilhos de chamada o filtro de tipo e' zerado, sem erro.
         Gatilho texto = new Gatilho(TipoEvento.TEXTO, Comparacao.IGUAL, "oi", List.of(), 0,
-            "", "", List.of(), "audio", List.of("5581912345678"));
-        ok(texto.chamadaTipo.isEmpty() && texto.chamadaNumeros.isEmpty());
+            "", "", List.of(), "audio");
+        ok(texto.chamadaTipo.isEmpty());
 
         // 2) o aviso de fim nao conhece o tipo da chamada
         recusa(() -> g(TipoEvento.CHAMADA_ENCERRADA, "audio"));
-        ok(g(TipoEvento.CHAMADA_ENCERRADA, "", "5581912345678").chamadaNumeros.size() == 1);
         ok(g(TipoEvento.CHAMADA_RECUSADA, "video").chamadaTipo.equals("video"));
 
         // 3) chamadaCasa: oferta, recusa e fim
@@ -65,11 +60,11 @@ public class TesteChamadaMotor {
         Evento fim = chamada(TipoEvento.CHAMADA_ENCERRADA, "", false, "5581912345678@s.whatsapp.net", "c1");
         ok(chamadaCasa(fim, g(TipoEvento.CHAMADA_ENCERRADA, "")));
         ok(!chamadaCasa(fim, g(TipoEvento.CHAMADA, "")));
-        // 4) filtro por numero: o sufixo do JID nao importa, e o numero limpo casa
-        ok(chamadaCasa(oferta, g(TipoEvento.CHAMADA, "", "5581912345678")));
-        ok(chamadaCasa(recusada, g(TipoEvento.CHAMADA_RECUSADA, "", "5581912345678")));
-        ok(!chamadaCasa(oferta, g(TipoEvento.CHAMADA, "", "551133334444")));
-        ok(!chamadaCasa(fim, g(TipoEvento.CHAMADA_ENCERRADA, "", "551133334444")));
+        // 4) o gatilho de chamada nao filtrou ninguem em lugar nenhum: quem liga e' a
+        //    lista do topo (bloco 7). Aqui so' o tipo de evento e o audio/video casam.
+        ok(chamadaCasa(oferta, g(TipoEvento.CHAMADA, "")));
+        ok(!chamadaCasa(oferta, g(TipoEvento.CHAMADA_RECUSADA, "")));
+        ok(!chamadaCasa(fim, g(TipoEvento.CHAMADA, "")));
 
         // 5) a tarefa de chamada
         Acao muda = new Acao(TipoAcao.CHAMADA, "", List.of(), 0, "");
@@ -99,18 +94,19 @@ public class TesteChamadaMotor {
         ok(MotorFluxo.avaliar(f, chamada(TipoEvento.CHAMADA, "audio", true, "551133334444@lid", "c9"),
             null, null).isPresent());
         Fluxo comFiltro = new Fluxo("filtro", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(etapa),
-            List.of(g(TipoEvento.CHAMADA_RECUSADA, "video", "5581912345678")), Operador.OU, false, false);
+            List.of(g(TipoEvento.CHAMADA_RECUSADA, "video")), Operador.OU, false, false);
         ok(MotorFluxo.avaliar(comFiltro, recusada, null, null).get().acoes.size() == 2);
         ok(MotorFluxo.avaliar(comFiltro, chamada(TipoEvento.CHAMADA, "audio", true, "5581912345678@lid", "c3"),
             null, null).isEmpty());                                   // audio, e o filtro e' video
+        // Qualquer numero vale: o que filtrava era o numero, e isso nao e' mais papel do gatilho.
         ok(MotorFluxo.avaliar(comFiltro, chamada(TipoEvento.CHAMADA, "video", true, "551133334444@lid", "c4"),
-            null, null).isEmpty());                                   // numero fora da lista
+            null, null).get().acoes.size() == 2);
         // O mesmo gatilho no modo de gatilhos do catalogo tambem funciona.
         Fluxo multi = new Fluxo("multi", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(etapa),
-            List.of(g(TipoEvento.CHAMADA_ENCERRADA, "", "5581912345678")), Operador.OU, false, false);
+            List.of(g(TipoEvento.CHAMADA_ENCERRADA, "")), Operador.OU, false, false);
         ok(MotorFluxo.avaliar(multi, fim, null, null).get().acoes.size() == 2);
         ok(MotorFluxo.avaliar(multi, chamada(TipoEvento.CHAMADA_ENCERRADA, "", false, "551133334444@s.whatsapp.net", "c8"),
-            null, null).isEmpty());
+            null, null).get().acoes.size() == 2);
         // Chamada nao aciona perfil de mensagem, nem o contrario.
         Fluxo deTexto = new Fluxo("texto", "conta", true, Origem.INDIVIDUAL, TipoEvento.TEXTO,
             Comparacao.CONTEM, "oi", "resposta", List.of(etapa));
@@ -118,6 +114,19 @@ public class TesteChamadaMotor {
         ok(MotorFluxo.avaliar(deTexto, new Evento("conta", "5581912345678@s.whatsapp.net",
             "5581912345678@s.whatsapp.net", "m1", Origem.INDIVIDUAL, TipoEvento.TEXTO, false,
             "oi tudo bem?", List.of(), ""), null, null).get().acoes.size() == 2);
-        System.out.println("Chamada: filtros, recusa, fim, tarefa sem audio e perfil pelo avaliar().");
+        // 7) quem pode ligar: a lista de conversas do topo (LeitorFluxos.origemPermite).
+        String pessoa = FiltroOrigens.normalizar("5581912345678");
+        String grupo  = FiltroOrigens.normalizar("1234567890-1234567890@g.us");
+        Set<String> soPessoa = Set.of(pessoa);
+        ok(FiltroOrigens.permiteChamada(soPessoa, pessoa, pessoa));          // ligacao particular
+        ok(FiltroOrigens.permiteChamada(soPessoa, grupo, pessoa));           // a mesma pessoa, num grupo
+        ok(FiltroOrigens.permiteChamada(soPessoa, grupo, "5581912345678@lid"));  // o sufixo nao importa
+        ok(!FiltroOrigens.permiteChamada(soPessoa, grupo, "551133334444@lid"));  // estranho no grupo
+        ok(!FiltroOrigens.permiteChamada(soPessoa, "551133334444@s.whatsapp.net",
+            "551133334444@s.whatsapp.net"));                                 // particular de estranho
+        ok(FiltroOrigens.permiteChamada(Set.of(), grupo, "5599999999999@s.whatsapp.net"));
+        // Lista vazia aceita tudo; e a mensagem continua no casamento exato de sempre.
+        ok(FiltroOrigens.permite(soPessoa, pessoa) && !FiltroOrigens.permite(soPessoa, grupo));
+        System.out.println("Chamada: filtro de tipo, recusa, fim, tarefa sem audio, perfil e a lista do topo.");
     }
 }

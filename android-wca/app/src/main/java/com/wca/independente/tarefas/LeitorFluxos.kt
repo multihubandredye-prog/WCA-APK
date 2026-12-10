@@ -26,7 +26,15 @@ object LeitorFluxos {
             return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA) && acoesOk
         }
-        fun origemPermite(e: MotorFluxo.Evento): Boolean = FiltroOrigens.permite(origens,e.conversa)
+        /**
+         * Lista de conversas do topo do perfil. Para chamada vale tambem o JID de quem
+         * ligou (e os digitos do numero), porque a chamada em grupo chega com ChatID do
+         * grupo e a API mexe no sufixo do autor.
+         */
+        fun origemPermite(e: MotorFluxo.Evento): Boolean =
+            if (e.tipo==MotorFluxo.TipoEvento.CHAMADA || e.tipo==MotorFluxo.TipoEvento.CHAMADA_ENCERRADA)
+                FiltroOrigens.permiteChamada(origens,e.conversa,e.remetente)
+            else FiltroOrigens.permite(origens,e.conversa)
         fun horarioPermite(instante: Long): Boolean = !horarioAtivo || JanelaHorario.permite(instante,java.time.ZoneId.systemDefault(),inicio,fim,dias)
     }
     /** Contatos/grupos escolhidos na tarefa (marcar como lida, grupos, avatar). */
@@ -177,11 +185,10 @@ object LeitorFluxos {
                 val gs=(0 until listaGatilhos.length()).map { k ->
                     val g=listaGatilhos.getJSONObject(k);val formatos=g.optJSONArray("formatos") ?: JSONArray()
                     val opcoesEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
-                    // Chamada: tipo (audio/video) e a lista de numeros que acionam.
-                    val numeros=g.optJSONArray("chamadaNumeros") ?: JSONArray()
+                    // Chamada: so' o tipo (audio/video). Quem ligou e' a lista do topo.
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(g.getString("tipo")),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),(0 until formatos.length()).map { formatos.getString(it) },g.optInt("cartao",0),
                         g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),(0 until opcoesEnq.length()).map { opcoesEnq.getString(it) },
-                        g.optString("chamadaTipo",""),(0 until numeros.length()).map { numeros.getString(it) })
+                        g.optString("chamadaTipo",""))
                 }
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
                 else MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OU")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))

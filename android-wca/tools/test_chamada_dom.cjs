@@ -1,8 +1,10 @@
-// Chamada nos dois editores: os tres gatilhos, a tarefa "Realizar chamada", os
-// filtros de tipo/numero e o que sobra no JSON salvo.
-// Regressao desta rodada: o painel era escrito junto com o motor, mas nada no
-// projeto garantia que o campo aparecia, que o resumo do perfil citava a chamada
-// ou que o filtro de tipo sumia no aviso de fim (que a API nao entrega tipo).
+// Chamada nos dois editores: os tres gatilhos, a tarefa "Realizar chamada", o filtro
+// de tipo e o que sobra no JSON salvo.
+// Regressao desta rodada: "Números que acionam" era um segundo filtro de quem ligou,
+// concorrente com "Quem pode acionar este perfil?" do topo do perfil. O campo saiu da
+// tela. O teste garante tres coisas: o campo nunca mais aparece, um JSON antigo com
+// chamadaNumeros ainda abre e ainda salva (a chave e' descartada), e a nota do cartao
+// aponta para a lista do topo.
 const assert=require('node:assert/strict'),fs=require('fs'),path=require('path'),{JSDOM}=require('jsdom');
 const raiz=path.resolve(__dirname,'..','app','src','main','assets');
 function abrir(arquivo){
@@ -18,7 +20,6 @@ function abrir(arquivo){
   return d.window;
 }
 // textContent do body inclui o <script> da pagina: as asserts de tela limpas
-const atual_numeros=(w)=>w.eval('atual.gatilhos[0].chamadaNumeros');
 const visivel=(w)=>{const c=w.document.body.cloneNode(true);c.querySelectorAll('script,style').forEach(s=>s.remove());return c.textContent.replace(/\s+/g,' ')};
 const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d',tipoGatilho:'QUALQUER',
   gatilhos,etapas:[{id:'e1',acoes,opcoes:[],mostrarMenu:false}],inicio:'e1',
@@ -55,14 +56,16 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   w.eval(`atual=${JSON.stringify(perfil([{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[],chamadaTipo:'video',chamadaNumeros:['5581912345678']}],[{tipo:'CHAMADA',conteudo:'',opcoes:[],chamadaDuracao:30,chamadaAudioUrl:''}]))};render()`);
   // o bloco do gatilho nasce recolhido: o resumo aparece na faixa, os filtros so' quando abre
   const colapsado=visivel(w);
-  assert.match(colapsado,/Chamada recebida\s*Vídeo · 5581912345678/,'resumo do gatilho de chamada fora da faixa');
-  assert(!/Números que acionam/.test(colapsado),'gatilho recolhido mostrando os filtros');
+  assert.match(colapsado,/Chamada recebida\s*Vídeo\b/,'resumo do gatilho de chamada fora da faixa');
   w.eval('gatilhosExpandidos.add(atual.gatilhos[0]);render()');
   const corpo=visivel(w);
   assert.match(corpo,/Tipo de chamada/);
-  assert.match(corpo,/Números que acionam/);
-  assert.match(corpo,/Um número por linha, com DDI/);
-  assert.equal(w.eval("resumoGatilho(atual,atual.gatilhos[0])"),'Vídeo · 5581912345678');
+  // O numero nao e' mais filtro do gatilho: nem aberto o cartao mostra o campo antigo.
+  assert(!/Números que acionam/.test(corpo),'a tela ainda oferece o filtro de numeros da chamada');
+  assert(!/Um número por linha, com DDI/.test(corpo),'sobrou a ajuda do campo de numeros');
+  assert.match(corpo,/Quem pode ligar é a lista de conversas que você escolhe em/,'cartao sem a nota da lista do topo');
+  assert(!/5581912345678/.test(corpo),'a tela ainda ecoa os numeros guardados no JSON');
+  assert.equal(w.eval("resumoGatilho(atual,atual.gatilhos[0])"),'Vídeo');
   assert.equal(w.eval("resumoGatilho(atual,{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[]})"),'qualquer chamada');
   assert.match(w.eval("NOMES_GATILHO.CHAMADA_RECUSADA"),/Chamada recusada/);
   assert.match(w.eval("NOMES_GATILHO.CHAMADA_ENCERRADA"),/Chamada encerrada/);
@@ -74,11 +77,12 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   const encerra=visivel(w);
   assert(!/Tipo de chamada/.test(encerra),'gatilho de fim mostrando filtro de tipo');
   assert.match(encerra,/O aviso de fim não informa se era áudio ou vídeo/);
-  // 5) validacao dos numeros
+  assert(!/Números que acionam/.test(encerra),'gatilho de fim com campo de numeros');
+  // 5) um perfil antigo com numeros continua salvando: a chave nao e' mais cobrada
   w.eval("atual.gatilhos[0].chamadaNumeros=['123']");
-  assert.throws(()=>w.eval('validar(atual)'),/DDI/);
+  w.eval('validar(atual)');
   w.eval("atual.gatilhos[0].chamadaNumeros=Array.from({length:11},(_,i)=>'558199999000'+i)");
-  assert.throws(()=>w.eval('validar(atual)'),/10 números/);
+  w.eval('validar(atual)');
   // 5b) a tarefa valida o token, a URL e a duracao na propria tela
   w.eval(`atual=${JSON.stringify(perfil([{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[]}],[{tipo:'CHAMADA',conteudo:'video.mp3',opcoes:[],chamadaDuracao:0,chamadaAudioUrl:''}]))};render()`);
   assert.throws(()=>w.eval(`atual.etapas[0].acoes[0].conteudo='video.mp3';validar(atual)`),/arquivo de áudio/);
@@ -104,7 +108,7 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   const gravadoSalvo=w.__salvo();
   assert(gravadoSalvo,'perfil de chamada nao salvou: '+w.document.getElementById('status').textContent);
   const gravado=gravadoSalvo.fluxos[0],g0=gravado.gatilhos[0],t0=gravado.etapas[0].acoes[0];
-  assert.deepEqual(g0.chamadaNumeros,['5581912345678'],'numeros nao normalizados: '+JSON.stringify(g0.chamadaNumeros));
+  assert.equal('chamadaNumeros' in g0,false,'o JSON guardou um filtro que nao existe mais: '+JSON.stringify(g0));
   assert.equal('chamadaTipo' in g0,false,'o aviso de fim guardou filtro de tipo');
   assert.equal(g0.texto,'','sobrou texto no gatilho de chamada');
   assert.equal('formatos' in g0||g0.formatos.length===0,true,'sobrou formato no gatilho de chamada');
@@ -116,21 +120,21 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   assert.equal(t0.chamadaAudioUrl,'','token e URL nao valem juntos: '+JSON.stringify(t0.chamadaAudioUrl));
   assert.equal(t1.chamadaAudioUrl,'https://exemplo.com/oi.mp3','URL da chamada nao aparada');
   assert.equal(t1.conteudo,'','a chamada por URL carregou um token emprestado');
-  // o campo aceita o numero escrito com pontuacao: um por linha, digitos juntos
-  w.eval(`atual=${JSON.stringify(perfil([{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[]}],[{tipo:'CHAMADA',conteudo:'',opcoes:[],chamadaDuracao:0,chamadaAudioUrl:''}]))};gatilhosExpandidos.add(atual.gatilhos[0]);render()`);
-  const campo=[...w.document.querySelectorAll('textarea')].find(e=>/Números que acionam/.test((e.previousElementSibling||{}).textContent||''));
-  assert(campo,'campo de numeros da chamada nao encontrado');
-  campo.value='55 (81) 91234-5678\n5511 3333-4444';
-  campo.dispatchEvent(new w.Event('input',{bubbles:true}));
-  assert.equal(atual_numeros(w).join('|'),'5581912345678|551133334444','numeros mal picados');
-  // numero fora do formato bloqueia o salvar e marca o campo do gatilho
+  // 7) quem pode ligar: a lista de conversas do topo, com o botao de escolher
+  const topo=perfil([{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[]}],[{tipo:'TEXTO',conteudo:'Oi',opcoes:[]}]);
+  topo.modoOrigem='SELECIONADAS';topo.origensPermitidas=['5581912345678@s.whatsapp.net'];
+  w.eval(`atual=${JSON.stringify(topo)};gatilhosExpandidos.add(atual.gatilhos[0]);render()`);
+  const tela=visivel(w);
+  assert.match(tela,/Quem pode acionar este perfil\?/);
+  assert.match(tela,/ESCOLHER CONTATOS E GRUPOS/,'lista do topo sem o botao de escolher');
+  assert.match(tela,/1 conversa\(s\) selecionada\(s\)/,'a lista marcada nao apareceu no perfil');
+  assert(!/Números que acionam/.test(tela),'voltou o campo de numeros do gatilho');
+  // perfil de chamada com a lista do topo salva sem reclamar
   w.__limparSalvo();
-  // depois de um salvar bem sucedido o editor fica com gravando=payload; o Android
-  // reseta ao recarregar a tela, aqui resetamos na mao para testar o proximo clique.
-  w.eval(`atual=${JSON.stringify(perfil([{tipo:'CHAMADA',comparacao:'IGUAL',texto:'',formatos:[],chamadaNumeros:['12']}],[{tipo:'CHAMADA',conteudo:'',opcoes:[],chamadaDuracao:0,chamadaAudioUrl:''}]))};gravando=null;render();salvar()`);
-  assert.equal(w.__salvo(),undefined,'salvou com numero incompleto');
-  const aviso=w.document.querySelector('.erro-campo');
-  assert(aviso&&/DDI/.test(aviso.textContent),'numero invalido nao marcou o campo: '+JSON.stringify(w.document.getElementById('status').textContent));
+  w.eval(`atual=${JSON.stringify(topo)};gravando=null;salvar()`);
+  const comLista=w.__salvo();
+  assert(comLista,'perfil com lista do topo nao salvou: '+w.document.getElementById('status').textContent);
+  assert.deepEqual(comLista.fluxos[0].origensPermitidas,['5581912345678@s.whatsapp.net'],'a lista do topo sumiu do JSON');
   w.close();
 }
 
@@ -151,4 +155,4 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   assert.match(w.eval(`resumoTarefa(${JSON.stringify({...tarefa,conteudo:'0123456789abcdef0123456789abcdef'})})`),/Áudio selecionado/);
   w.close();
 }
-console.log('chamada: catalogo, painel, filtros do gatilho, validacao, JSON salvo e payload da aba');
+console.log('chamada: catalogo, painel, filtro de tipo, lista do topo, JSON salvo e payload da aba');

@@ -143,14 +143,12 @@ object ArmazenamentoFluxos {
                     val opEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
                     require(opEnq.length()<=12) { "Respostas demais" }
                     val listaEnq=(0 until opEnq.length()).map { n -> require(opEnq.opt(n) is String) { "Resposta inválida" }; opEnq.getString(n) }
-                    // Chamada: tipo (audio/video) e os numeros que acionam. O MotorFluxo
-                    // confere o formato de cada numero e o teto de dez itens.
+                    // Chamada: so' o filtro de tipo (audio/video). Quem ligou e' a lista
+                    // de conversas do topo -- um filtro so'. Um JSON antigo com
+                    // "chamadaNumeros" e' lido e esquecido, nunca rejeitado.
                     require(!g.has("chamadaTipo") || g.opt("chamadaTipo") is String) { "Tipo de chamada inválido." }
-                    val nums=g.optJSONArray("chamadaNumeros") ?: JSONArray()
-                    require(nums.length()<=10) { "Números demais na chamada." }
-                    val listaNums=(0 until nums.length()).map { n -> require(nums.opt(n) is String) { "Número inválido" }; nums.getString(n) }
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
-                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""),listaNums)
+                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""))
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }
