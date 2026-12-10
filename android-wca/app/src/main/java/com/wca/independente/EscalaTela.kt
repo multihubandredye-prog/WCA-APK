@@ -84,16 +84,44 @@ object EscalaTela {
         return fator
     }
 
-    /** Contexto com a densidade ajustada (ou o próprio, quando não há ajuste). */
+    /**
+     * Tamanho de fonte que o aplicativo usa, definido por ele e nao pelo aparelho.
+     *
+     * A 1.1.55 deixou de obedecer a fonte do sistema em 11 textos (cartao
+     * Premium, resumo do dia e botao de renovacao) pelo caminho longo -- um por
+     * um. `textSize =` e `setTextSize(valor)` medem em **sp**, e sp = base x
+     * `Configuration.fontScale`: quem corrige o `fontScale` no contexto-base
+     * acerta os ~100 pontos de uma vez, inclusive os definidos em estilo/inflacao,
+     * sem tocar em cada TextView. E' a mesma politica do HTML do projeto, onde
+     * `WebViewEscala` ja fixa `textZoom = 100` e o CSS mede em `rem` a partir do
+     * clamp() da raiz.
+     *
+     * CUSTO ASSUMIDO, registrado em 11/12/2026 por decisao do usuario ("o plano
+     * e manter o mesmo tamanho de fonte e tela em qualquer tipo de celular"):
+     * quem aumenta a letra em Acessibilidade nao ganha texto maior aqui. Google
+     * e a comunidade chamam isso de escolha ruim para leitura de baixa visao --
+     * o caminho de volta e' este: um "Tamanho do texto" dentro de Ajustes,
+     * escrevendo um fontScale escolhido (1f / 1,15f / 1,3f) neste mesmo lugar e
+     * chamando recreate(). Assim o usuario decide, e o layout para de depender
+     * do que a MIUI traz de fabrica.
+     */
+    const val FONT_SCALE_FIXO = 1f
+
+    /** Contexto com a densidade e a fonte ajustadas pelo projeto. */
     @SuppressLint("NewApi")
     fun aplicar(base: Context): Context {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return base
         val fator = fator(base)
-        if (fator == 1f) return base
+        val escalaOriginal = base.resources.configuration.fontScale
+        if (fator == 1f && escalaOriginal == FONT_SCALE_FIXO) return base
+        // COPIA do Configuration, nunca o objeto original: mutar o que vem do
+        // sistema leva embora locale e os outros campos, e e' assim que o app
+        // "esquece" o idioma escolhido.
         val configuracao = Configuration(base.resources.configuration)
-        // Só a densidade muda. O fontScale do usuário (acessibilidade) fica como está:
-        // as abas medem o próprio texto, então fonte grande não corta mais nada.
-        configuracao.densityDpi = (configuracao.densityDpi * fator).toInt()
+        if (fator != 1f) configuracao.densityDpi = (configuracao.densityDpi * fator).toInt()
+        // Com fontScale = 1f, scaledDensity passa a ser igual a density: os
+        // textos em sp e as medidas em dp caem na mesma regua do CSS (1rem).
+        configuracao.fontScale = FONT_SCALE_FIXO
         return runCatching { base.createConfigurationContext(configuracao) }.getOrDefault(base)
     }
 

@@ -72,10 +72,42 @@ class EscalaDpiTest(unittest.TestCase):
         self.assertIn('if (fator !in 0.6f..1.4f) return 1f', self.escala)
 
     def test_fonte_segue_a_mesma_regua(self):
+        """O app define o tamanho da fonte, nao o aparelho (decisao de 11/12/2026).
+
+        Ate a 1.1.55 este teste exigia o contrario: `configuracao.fontScale = 1f`
+        era proibido para respeitar a fonte grande de Acessibilidade. O efeito
+        pratico era outro -- cada aparelho vinha com um fontScale diferente (o
+        Redmi Note 8 do print traz ~1,13), e a tela inicial saia 'baguncada' de um
+        celular para o outro, enquanto as telas HTML, essas sim com textZoom=100,
+        saiam identicas. O usuario escolheu identidade de tamanho em todo aparelho;
+        o custo (letra menor para quem precisa de letra grande) esta escrito no
+        codigo, com o caminho de volta: um "Tamanho do texto" em Ajustes escrevendo
+        o fontScale escolhido neste mesmo ponto + recreate().
+        """
         # como o rem do CSS: sp medido pela scaledDensity do contexto corrigido
         self.assertIn('context.resources.displayMetrics.scaledDensity', self.escala)
-        # e a fonte grande escolhida em Acessibilidade continua valendo
-        self.assertNotIn('configuracao.fontScale = 1f', self.escala)
+        # e o fontScale agora e' fixo, num lugar so
+        self.assertIn('const val FONT_SCALE_FIXO = 1f', self.escala)
+        self.assertIn('configuracao.fontScale = FONT_SCALE_FIXO', self.escala)
+
+    def test_configuration_e_copiado_nao_mutado(self):
+        """Mutar o Configuration do sistema leva o idioma embora."""
+        i = self.escala.index('fun aplicar(')
+        corpo = self.escala[i:i + 1500]
+        self.assertIn('Configuration(base.resources.configuration)', corpo)
+        # nada de applyOverrideConfiguration: quebra atualizacao de orientacao
+        main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+        self.assertNotIn('applyOverrideConfiguration', main)
+        self.assertIn('EscalaTela.aplicar(novo)', main)
+
+    def test_font_scale_tem_um_unico_dono(self):
+        """So' a EscalaTela mexe no fontScale, para nao existir duas regras."""
+        for kt in sorted(BASE.rglob('*.kt')):
+            if kt.name == 'EscalaTela.kt':
+                continue
+            texto = kt.read_text(encoding='utf-8')
+            self.assertNotIn('fontScale =', texto, f'{kt.name} tambem mexe no fontScale')
+
 
     def test_conta_do_aparelho_do_usuario(self):
         """1080 px de largura termina em 360 dp, qualquer que seja a DPI."""

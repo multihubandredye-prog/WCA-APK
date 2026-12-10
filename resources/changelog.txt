@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ O tamanho da fonte agora é decidido pelo aplicativo, não pelo aparelho. As telas em HTML já faziam isso com textZoom = 100; o texto nativo passa pela mesma régua, ajustada em um único lugar (junto com a densidade da tela, que já era corrigida). Na prática: cartão Premium, abas INSTALAÇÃO/CONEXÕES, "Resumo de hoje", tiles e diálogos saem com o mesmo tamanho de letra e de tela em qualquer celular ou tablet, e as quebras de linha que só apareciam em aparelhos configurados com "fonte grande" deixam de existir. O custo assumido: quem aumenta a letra em Acessibilidade não vê texto maior dentro do aplicativo — a opção "Tamanho do texto" dentro de Ajustes fica para a próxima versão.
+
+[16/09/2026]
 ➪ Volta atrás no tamanho da fonte nativa da 1.1.54: o aplicativo calculava pixels e entregava esse número para `textSize`, que já é medido em sp — o Android multiplicava de novo pela fonte do sistema e a letra saía quase três vezes maior ("Renova / r Premi / um", no Redmi Note 8). Os textos do cartão Premium, do "Resumo de hoje" e do botão "Renovar Premium" voltam a medir os sp do projeto, agora pela unidade correta, e um teste novo proíbe pixels na propriedade em todo o código Kotlin.
 
 [16/09/2026]
