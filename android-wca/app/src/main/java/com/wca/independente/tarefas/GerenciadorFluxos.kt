@@ -131,8 +131,13 @@ object GerenciadorFluxos {
             // quem monta a fonte e' o webhook (ParserTasker), e o texto so' e' reescrito na
             // hora de enviar -- o perfil guardado continua com o {nome} que o usuario digitou,
             // entao o mesmo perfil serve para qualquer pessoa (pedido 10/12).
-            val variaveisDoEvento = recebido.optJSONObject("variaveis") ?: JSONObject()
-            val fonte = VariaveisEvento.Fonte { chave -> if (variaveisDoEvento.has(chave)) variaveisDoEvento.optString(chave, "") else null }
+            // O evento cru chega como [registro] (o mesmo que o Flash usa para achar a
+            // midia); sem ele -- tarefa agendada, transporte de teste -- nao ha o que
+            // trocar e a tarefa sai intacta.
+            val variaveisDoEvento = registro?.optJSONObject("variaveis")
+            val fonte = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte { chave ->
+                if (variaveisDoEvento.has(chave)) variaveisDoEvento.optString(chave, "") else null
+            }
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
                 if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false

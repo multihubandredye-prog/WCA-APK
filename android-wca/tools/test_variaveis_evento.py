@@ -64,7 +64,11 @@ class MotorJavaTest(unittest.TestCase):
         ger = (BASE / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
         self.assertIn('VariaveisEvento.Fonte { chave ->', ger,
                       'a fonte de valores nao esta montada no caminho do evento')
-        self.assertIn('recebido.optJSONObject("variaveis")', ger)
+        # o evento cru so' existe como [registro] dentro de processar -- foi o que a
+        # compilacao do CI pegou (Unresolved reference: recebido).
+        self.assertIn('registro?.optJSONObject("variaveis")', ger)
+        self.assertIn('if (variaveisDoEvento == null) null else VariaveisEvento.Fonte', ger,
+                      'sem evento a fonte precisa ser nula, nao vazia')
         self.assertIn('val enviada=VariaveisEvento.preencher(when {', ger,
                       'a tarefa enviada nao passa mais pelo motor de variaveis')
         self.assertIn('}, fonte)', ger)
