@@ -96,13 +96,17 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         box.addView(photoWrap); box.addView(label)
         linhaValidade.addView(dataValidade); linhaValidade.addView(diasValidade); box.addView(linhaValidade)
                 /*
-         * A coluna do botao flutuante vale para o pill dourado tambem: sem ela,
-         * ao rolar a tela a engrenagem de Ajustes (opaca) comia a seta ">" e um
-         * pedaco da borda dourada. O lado esquerdo nao precisa de folga nenhuma -
-         * so' o canto onde o botao mora.
+         * Largura cheia de novo, de proposito. A 1.1.52 reservou aqui a coluna da
+         * engrenagem de Ajustes (64dp) para a seta ">" nao ficar coberta; no Redmi
+         * Note 8 (dpi 460, print de 11/12 as 00:50) o pill encolheu de 308dp para
+         * 252dp e o texto dentro virou QUATRO linhas ("Renovar / Premium / RENEVE:
+         * 2 dias / restantes"), porque o botao ja carrega coroa e seta. Trocar
+         * quatro linhas de texto por um canto decorativo coberto e' negocio ruim:
+         * o que importa nesse botao e' ler o aviso, e a seta nao diz nada.
+         * A coluna reservada continua so' nos textos que tem informacao (label e
+         * validade), que e' o que o print original mostrava cortado.
          */
-        val folgaMenu = dp(16 + Responsivo.COLUNA_DO_MENU_DP)
-        box.addView(botaoRenovar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity=Gravity.CENTER; leftMargin=dp(16); rightMargin=folgaMenu; bottomMargin=dp(18) })
+        box.addView(botaoRenovar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity=Gravity.CENTER; leftMargin=dp(16); rightMargin=dp(16); bottomMargin=dp(18) })
         render()
     }
     private fun ui(block: () -> Unit) = activity.runOnUiThread { if (!activity.isDestroyed && !activity.isFinishing) block() }

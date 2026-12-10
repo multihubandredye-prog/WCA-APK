@@ -173,15 +173,25 @@ class ResponsivoNativoTest(unittest.TestCase):
         rotulo = p[:p.index('private val linhaValidade')]
         self.assertIn('Responsivo.reservarMenu(this)', rotulo)
 
-    def test_pill_de_renovar_tambem_deixa_a_coluna_da_engrenagem_livre(self):
-        # o pill e' largo e a engrenagem e' opaca: ao rolar, ela comia a seta ">"
-        # e um pedaco da borda dourada. A folga so' existe no canto do botao.
+    def test_pill_de_renovar_continua_em_largura_cheia(self):
+        """A reserva da coluna do menu NAO se aplica ao pill dourado.
+
+        Foi tentado na 1.1.52 e o print do Redmi Note 8 de 11/12 (00:50) provou o
+        custo: o pill passou de 308dp para 252dp (medido no PNG: x 40..348 ->
+        x 22..274) e, com a fonte ampliada do aparelho, "Renovar Premium" e
+        "RENOVE: 2 dias restantes" viraram QUATRO linhas dentro dele. O botao ja
+        carrega coroa + seta, entao sobra pouco para o texto. Se alguem voltar a
+        dar folga aqui, o teste para — a seta decorativa pode ficar coberta.
+        """
         p = (BASE / 'Premium.kt').read_text()
         i = p.index('box.addView(botaoRenovar')
-        add = p[i:i + 300]
-        self.assertIn('Responsivo.COLUNA_DO_MENU_DP', p[:i])
-        self.assertIn('rightMargin=folgaMenu', add)
-        self.assertIn('leftMargin=dp(16)', add)
+        add = p[max(0, i - 900):i + 300]
+        self.assertIn('leftMargin=dp(16); rightMargin=dp(16)', p[i:i + 300])
+        self.assertNotIn('folgaMenu', add)
+        self.assertNotIn('COLUNA_DO_MENU_DP', add)
+        # e a folga do pill nao pode voltar a entrar pela Config do botao tampoco
+        botao = (BASE / 'BotaoRenovacaoPremium.kt').read_text()
+        self.assertNotIn('COLUNA_DO_MENU_DP', botao)
 
     def test_rotulos_do_resumo_nao_passam_da_coluna(self):
         # print de 09/12: "0 recebi" — o rotulo WRAP_CONTENT vazava para cima do divisor
