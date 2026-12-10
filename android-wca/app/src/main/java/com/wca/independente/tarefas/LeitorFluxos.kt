@@ -70,7 +70,7 @@ object LeitorFluxos {
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
                 "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null
         // Sem mensagem a dica diz o tipo: foi assim que "Failed requirement." apareceu
-        // para a tarefa nova ENCERRAR_CHAMADA (print 09:19 de 12/12).
+        // para a tarefa nova ENCERRAR_CHAMADA (print 09:19 de 10/12).
         require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL")) { "Esta tarefa não envia mensagem de texto." }
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
         require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int) { "Dados da tarefa incompletos (encaminhada, expiração ou digitação)." }

@@ -79,7 +79,7 @@ class MainActivity : Activity() {
      * Virou campo porque precisa ser reescrita. Antes o texto era montado uma
      * única vez, na criação da tela: depois de atualizar ou reinstalar a API o
      * número continuava o velho na tela, e era exatamente isso que fazia o
-     * reinício "não parecer" reinício nenhum (print de 12/12, 09:15 -- cartão
+     * reinício "não parecer" reinício nenhum (print de 10/12, 09:15 -- cartão
      * "PREPARANDO A API / Pronto" com "API 1.3.52" no título).
      */
     private lateinit var rotuloVersoes: TextView

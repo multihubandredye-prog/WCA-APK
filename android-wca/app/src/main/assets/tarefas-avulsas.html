@@ -1103,7 +1103,7 @@ herdarDestinosDoTopo(atual,tarefa);
 // Consulta nao carrega tarefa de envio: sem texto, sem destinatarios, sem midia.
 if(tipo==='OBTER_AVATAR'||tipo==='ADICIONAR_AVATAR_AGENDA'||tipo==='REMOVER_AVATAR_AGENDA'||tipo==='CRIAR_GRUPO'||tipo==='GERENCIAR_ADMIN'||tipo==='GRUPO_IMAGEM'||tipo==='GRUPO_NOME'||tipo==='GRUPO_ANUNCIO'||tipo==='GRUPO_SAIR'||tipo==='PERFIL_NOME'||tipo==='MARCAR_LIDA'||tipo==='FIXAR_CONVERSA'||tipo==='MENSAGEM_TEMPORARIA'||tipo==='FLASH'||tipo==='CHAMADA'||tipo==='ENCERRAR_CHAMADA')delete tarefa.tarefaTexto;
       // "Encerrar chamada" não envia mensagem: com tarefaTexto no rascunho o salvamento
-      // caía no require do LeitorFluxos ("Failed requirement.", 12/12 09:19) e o perfil
+      // caía no require do LeitorFluxos ("Failed requirement.", 10/12 09:19) e o perfil
       // não entrava. A lista acima é justamente a dos tipos sem mensagem de envio.
 // Grupo: participantes em `alvos` e administradores em `opcoes` ("ADMIN:<jid>").
 if(tipo==='MARCAR_LIDA'||tipo==='FIXAR_CONVERSA'||tipo==='MENSAGEM_TEMPORARIA')tarefa.alvos=[];

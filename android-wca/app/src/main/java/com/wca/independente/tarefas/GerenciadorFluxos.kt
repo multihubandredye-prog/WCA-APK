@@ -231,10 +231,18 @@ object GerenciadorFluxos {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"
                         transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
-                    } else if (enviada.tipo==MotorFluxo.TipoAcao.CHAMADA) {
-                        // Chamada nao produz mensagem: o call_id devolvido pela API nao e'
-                        // citavel nem serve como "ultima enviada", entao nada e registrado
-                        // (mesma regra de quem publica status).
+                    } else if (enviada.tipo==MotorFluxo.TipoAcao.CHAMADA || enviada.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) {
+                        // Chamada e "encerrar chamada" nao produzem mensagem: o call_id
+                        // devolvido pela API nao e' citavel nem serve como "ultima enviada",
+                        // entao nada e registrado (mesma regra de quem publica status).
+                        //
+                        // Sem este tipo aqui, a tarefa caia no ramo de mensagem: reservarEnvio
+                        // marcava o numero de quem ligou, o /call/reject respondia sem
+                        // message_id (DespachanteFluxos devolve "" de proposito) e
+                        // confirmarEnvio lancava "Envio sem identificador confirmado." -- a
+                        // reserva ficava presa e a chamada seguinte explodia em "Envio
+                        // anterior neste destino sem confirmacao." antes de enviar. Por isso a
+                        // tarefa funcionou so na primeira chamada (10/12, print 10:16).
                         fase="ENVIO"
                         transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
                     } else if (enviada.publicaStatus()) {
@@ -246,6 +254,10 @@ object GerenciadorFluxos {
                         dbh.reservarEnvio(db,e.conta,destino)
                         fase="ENVIO"
                         val id=transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                        // confirmacao exige identificador; sem ele a reserva do destino tem de
+                        // ser solta na hora, senao o proximo evento deste numero esbarra em
+                        // "Envio anterior neste destino sem confirmacao." por dez minutos.
+                        if (id.isBlank()) { dbh.liberarReserva(db,e.conta,destino); error("A API não confirmou o envio.") }
                         dbh.confirmarEnvio(db,e.conta,destino,id)
                         dbh.guardarEnvioPerfil(db,e.conta,destino,config.fluxo.id,id)
                         if (acao.tipo==MotorFluxo.TipoAcao.ENQUETE) { check(enquete.isEmpty() && id.isNotBlank()) { "Enquete não confirmada." };enquete=id }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Tarefa "Encerrar chamada" (ENCERRAR_CHAMADA):addível, salvável e legível.
 
-12/12, print 09:19 -- ao adicionar a tarefa o editor mostrava "Tarefa anterior
+10/12, print 09:19 -- ao adicionar a tarefa o editor mostrava "Tarefa anterior
 indisponível" no resumo do bloco e "Failed requirement." na barra de status: o
 rascunho saía com `tarefaTexto` (o editor não conhecia o tipo na lista de tipos
 sem mensagem) e o `require` nu do LeitorFluxos derrubava o salvamento sem dizer
@@ -198,7 +198,7 @@ class ResumoDoBlocoTest(unittest.TestCase):
 class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
     def test_leitor_devolve_null_para_o_tipo(self):
         # É a lista que decide "esta tarefa não manda mensagem": fora dela o require
-        # de baixo derruba o salvamento (foi o "Failed requirement." de 12/12).
+        # de baixo derruba o salvamento (foi o "Failed requirement." de 10/12).
         self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null', LEITOR)
 
     def test_o_require_que_explode_tem_mensagem(self):
@@ -291,6 +291,43 @@ class AvisoDeTodasAsChamadasTest(unittest.TestCase):
     def test_o_resto_da_tela_nao_perdeu_a_entrada(self):
         # "settings" no menu continua apontando para a função que confirma.
         self.assertIn('"settings" to { editarConfiguracao() }', MAIN)
+
+
+class ExecutaEmTodaChamadaTest(unittest.TestCase):
+    """A tarefa tem de rodar em toda chamada, nao so na primeira (10/12, print 10:16).
+
+    O Despachante devolve "" para ENCERRAR_CHAMADA de proposito -- o /call/reject nao
+    cria mensagem. Se o Gerenciador tratar a tarefa como envio de mensagem, ele reserva
+    o destino, nao consegue confirmar e deixa a reserva presa: a chamada seguinte morre
+    em "Envio anterior neste destino sem confirmacao." antes de qualquer POST.
+    """
+
+    GER = (TAREFAS / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
+    DESP = (TAREFAS / 'DespachanteFluxos.kt').read_text(encoding='utf-8')
+
+    def test_encerrar_chamada_nao_reserva_nem_confirma(self):
+        m = re.search(r'else if \(enviada\.tipo==MotorFluxo\.TipoAcao\.CHAMADA \|\| '
+                      r'enviada\.tipo==MotorFluxo\.TipoAcao\.ENCERRAR_CHAMADA\)', self.GER)
+        self.assertIsNotNone(m, 'a tarefa voltou a cair no ramo de mensagem')
+        # o ramo tem de vir antes do else que reserva/confirma o envio
+        self.assertLess(m.start(), self.GER.index('dbh.reservarEnvio(db,e.conta,destino)'))
+        # corpo do ramo, sem os comentarios (eles citam os nomes que estamos caçando)
+        trecho = self.GER[m.start():self.GER.index('} else', m.start())]
+        codigo = '\n'.join(l for l in trecho.splitlines() if not l.strip().startswith('//'))
+        self.assertNotIn('confirmarEnvio', codigo)
+        self.assertNotIn('reservarEnvio', codigo)
+        self.assertIn('transporte.enviar(', codigo)
+
+    def test_reserva_nao_fica_presa_sem_identificador(self):
+        ini = self.GER.index('dbh.reservarEnvio(db,e.conta,destino)')
+        fim = self.GER.index('dbh.confirmarEnvio(db,e.conta,destino,id)')
+        trecho = self.GER[ini:fim]
+        self.assertIn('if (id.isBlank())', trecho)
+        self.assertIn('dbh.liberarReserva(db,e.conta,destino)', trecho)
+        self.assertIn('error("A API não confirmou o envio.")', trecho)
+
+    def test_o_despacho_confirma_o_contracto_do_vazio(self):
+        self.assertIn('efetiva.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.DESP)
 
 
 class CatalogoTest(unittest.TestCase):

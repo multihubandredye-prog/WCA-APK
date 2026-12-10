@@ -71,7 +71,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', self.armazenamento)
         # 5) lerTarefaTexto não pode recusar tipos que não enviam mensagem
         self.assertIn('if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR"', self.leitor)
-        # ENCERRAR_CHAMADA entrou na lista em 12/12: sem isso o require nu de baixo
+        # ENCERRAR_CHAMADA entrou na lista em 10/12: sem isso o require nu de baixo
         # recusava a tarefa nova com "Failed requirement." (print 09:19).
         self.assertIn('"GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null', self.leitor)
 
