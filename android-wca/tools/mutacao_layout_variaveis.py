@@ -71,12 +71,36 @@ MUTACOES = [
         "border-radius:100rem;background:#12ab34;color:#dffaf9")),
     ("janela fora da lista do teclado", lambda t: troca(t, ".salvos-overlay,.var-overlay';", ".salvos-overlay';")),
     ("dica sem traducao nos cinco idiomas", None),
+    # 10/12, 16:22: a chave longa saia do cartao, o titulo nascia na moldura e a busca
+    # parava no meio; 16:30: o voltar ignorava a janela de variaveis.
+    ("grade estreita de novo", lambda t: troca(t, "minmax(26rem,1fr)", "minmax(20rem,1fr)"), None),
+    ("chave sem quebra dentro do cartao", lambda t: troca(
+        t, ".var-item strong,.var-item code{max-width:100%;overflow-wrap:anywhere;word-break:break-word}",
+        ".var-item strong,.var-item code{max-width:100%}"), None),
+    ("cartao sem min-width", lambda t: troca(
+        t, "align-items:flex-start;gap:.2rem;min-width:0;margin:0;", "align-items:flex-start;gap:.2rem;margin:0;"), None),
+    ("titulo desalinhado do texto do cartao", lambda t: troca(
+        t, "padding-bottom:.3rem;padding-left:1.14rem}", "padding-bottom:.3rem;padding-left:.94rem}"), None),
+    ("busca quebra no HTMLCollection", lambda t: troca(
+        t, "![...s.grade.children].some(x=>!x.hidden)", "!s.grade.children.some(x=>!x.hidden)"), None),
+    ("cor do apelido fora da paleta do app", lambda t: troca(
+        t, ".var-alias{font-size:1.18rem;color:#a9c5c9;", ".var-alias{font-size:1.18rem;color:#7d97a0;"), None),
+    ("apelido inventado que o motor nao conhece", lambda t: troca(
+        t, "['sender_name','name','nome','sender','autor','contato']", "['sender_name','name','inventado_xyz']"),
+        "tools/test_apelidos_variaveis.py"),
+    ("cartao do name sem linha de apelidos", lambda t: troca(
+        t, "['sender_name','name','nome','sender','autor','contato'],\n ", ""), "tools/test_apelidos_variaveis.py"),
+    ("voltar ignora a janela de variaveis", lambda t: troca(
+        t, ".remove-overlay,.var-overlay,.image-view-overlay", ".remove-overlay,.image-view-overlay"),
+        "tools/test_variaveis_evento.py"),
+    ("voltar pega o de baixo no empate de z-index", lambda t: troca(
+        t, "if(nota>=z){topo=no;z=nota}", "if(nota>z){topo=no;z=nota}"), "tools/test_variaveis_evento.py"),
 ]
 
 
-def roda_suite():
+def roda_suite(alvo="tools/test_layout_variaveis.py"):
     # unittest escreve em stderr: sem juntar, a saida vinha vazia e o harness quebrava.
-    r = subprocess.run([sys.executable, "tools/test_layout_variaveis.py"], cwd=str(RAIZ),
+    r = subprocess.run([sys.executable, alvo], cwd=str(RAIZ),
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     saida = (r.stdout or '') + (r.stderr or '')
     return r.returncode == 0, saida[-2500:]
@@ -97,7 +121,9 @@ def principal():
         sys.exit(1)
 
     pegas = 0
-    for nome, mutar in MUTACOES:
+    for caso in MUTACOES:
+        nome, mutar = caso[0], caso[1]
+        alvo = caso[2] if len(caso) > 2 and caso[2] else "tools/test_layout_variaveis.py"
         restaurar()
         if mutar is None:
             for idioma, caminho in IDIOMAS.items():
@@ -108,7 +134,7 @@ def principal():
                 caminho.write_text("\n".join(linhas), encoding="utf-8")
         else:
             EDITOR.write_text(mutar(PRISTINA["editor"]), encoding="utf-8")
-        passou, saida = roda_suite()
+        passou, saida = roda_suite(alvo)
         print("  %-8s %s" % ("PEGO" if not passou else "NAO PEGO", nome))
         if passou:
             caudas = [l for l in saida.splitlines() if l.strip()]

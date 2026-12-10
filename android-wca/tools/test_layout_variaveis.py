@@ -126,13 +126,14 @@ class PaletaTest(unittest.TestCase):
         """Cor nova = cor que o TemaWca nao mapeia = tela errada em outro tema."""
         conhecidos, _ = self.hexes_usados()
         self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
-        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-dialog", ".var-item"):
+        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-dialog", ".var-item",
+                        ".var-alias", ".var-grupo h3", ".var-item code"):
             for hex_ in re.findall(r"#[0-9a-fA-F]{6}\b", regra(seletor)):
                 self.assertIn(hex_, conhecidos, f"{seletor}: cor {hex_} nunca usada no app")
 
     def test_o_conjunto_nao_usa_cor_fora_de_hex(self):
         """TemaWca so reescreve hex dentro de <style>: rgb()/hsl() ficariam presos no escuro."""
-        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg"):
+        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-alias", ".var-grupo h3"):
             css = regra(seletor)
             self.assertNotIn("rgb(", css, f"{seletor}: cor em rgb() nao passa pelo tema")
             self.assertNotIn("hsl(", css, f"{seletor}: cor em hsl() nao passa pelo tema")
@@ -270,6 +271,75 @@ class CatalogoTest(unittest.TestCase):
         chaves = re.findall(r'^\s*"((?:\\.|[^"\\])*)"\s*:', bruto, re.M)
         duplicadas = [k for k, n in collections.Counter(chaves).items() if n > 1]
         self.assertEqual(duplicadas, [], f"chaves repetidas em pt.json: {duplicadas[:5]}")
+
+
+class EstouroTest(unittest.TestCase):
+    """Nome tecnico longo nao pode sair da caixa, nem titulo de secao nascer na moldura.
+
+    Das capturas de 10/12, 16:22: `{poll_response_options_count}` atravessava a borda
+    direita do cartao em dez itens, e os titulos "Outras" / "Perfil e dispositivo"
+    comecavam antes do texto dos cartoes, dando a impressao de corte. As duas coisas sao
+    de CSS: a grade era estreita demais (minmax 20rem) e nenhuma das linhas quebrava --
+    `{poll_response_options_count}` e' uma palavra so, sem ponto de quebra.
+    """
+
+    def chaves_mostradas(self):
+        ini = BRUTO.index("const VARIAVEIS_DO_EVENTO=[")
+        fim = BRUTO.index("const VARIAVEIS_CRUZADAS=[")
+        bloco = BRUTO[ini:fim] + BRUTO[fim:BRUTO.index("];", fim) + 2]
+        return re.findall(r"'([a-z_]{3,})'", bloco)
+
+    def test_a_maior_chave_e_longa_o_suficiente_para_morrer_na_estreita(self):
+        """A guarda so' faz sentido porque existe chave de 27+ caracteres na lista."""
+        maior = max(self.chaves_mostradas(), key=len)
+        self.assertGreaterEqual(len(maior), 26,
+                                f"a lista de variaveis encolheu ({maior}); a causa do estouro sumiu")
+
+    def test_a_grade_e_larga_para_o_nome_e_a_chave_juntos(self):
+        m = re.search(r"minmax\(([\d.]+)rem", regra_vencedora(".var-grade", "grid-template-columns"))
+        self.assertIsNotNone(m, "a grade perdeu o minmax")
+        self.assertGreaterEqual(float(m.group(1)), 26,
+                                f"coluna de {m.group(1)}rem: {self.chaves_mostradas()[0]} nao cabe e estoura")
+
+    def test_a_chave_e_o_apelido_quebram_dentro_do_cartao(self):
+        """Sem overflow-wrap a chave e' uma palavra so: ela empurra a borda e sai do box."""
+        self.assertIn("min-width:0", regra(".var-item"),
+                      "sem min-width:0 o cartao nao encolhe e a palavra longa fura a grade")
+        quebrado = False
+        for css in regras(".var-item strong,.var-item code") + regras(".var-item code") + regras(".var-item strong"):
+            if "overflow-wrap:anywhere" in css.replace(" ", "") or "word-break:break-word" in css.replace(" ", ""):
+                quebrado = True
+        self.assertTrue(quebrado, "a chave voltou a nao quebrar dentro do cartao")
+        alias = regra(".var-alias").replace(" ", "")
+        self.assertIn("overflow-wrap:anywhere", alias, "a linha de apelidos pode estourar")
+        self.assertLessEqual(float(re.search(r"font-size:([\d.]+)rem", regra(".var-alias")).group(1)),
+                            float(re.search(r"font-size:([\d.]+)rem", regra(".var-item code")).group(1)),
+                            "o apelido nao pode gritar mais alto que a chave")
+
+    def test_o_titulo_da_secao_alinha_com_o_texto_do_cartao(self):
+        """O h3 comeca exatamente onde comeca o texto do cartao: borda + padding de dentro."""
+        h3 = regra(".var-grupo h3").replace(" ", "")
+        item = regra(".var-item").replace(" ", "")
+        m_pad = re.search(r"padding-left:([\d.]+)rem", h3)
+        self.assertIsNotNone(m_pad, "sem padding-left o titulo fica solto a esquerda dos cartoes")
+        borda = float(re.search(r"border:\.([\d]+)rem", item).group(1)) / 100 if re.search(r"border:\.([\d]+)rem", item) else 0.14
+        padding = re.search(r"padding:([\d.]+)rem\s+([\d.]+)rem", item)
+        interno = borda + float(padding.group(2)) if padding else borda + 1.0
+        self.assertAlmostEqual(float(m_pad.group(1)), interno, delta=0.02,
+                               msg=f"titulo em {m_pad.group(1)}rem, texto do cartao em {interno}rem")
+
+    def test_nenhuma_lista_do_DOM_recebe_metodo_de_array(self):
+        """`.children` e HTMLCollection: `.children.some()` lancava TypeError na busca, e as
+        secoes vazias nunca sumiam -- por isso a busca parecia nao achar o nome de ninguem."""
+        corpo = FUNCJS
+        ruins = re.findall(r"\.children\s*\.\s*(some|every|filter|map|find|findIndex|reduce|flatMap|includes|indexOf|slice|at|join)\s*\(",
+                           corpo)
+        self.assertEqual(ruins, [], f"HTMLCollection chamado como array: {set(ruins)}")
+
+    def test_a_busca_esconde_a_secao_inteira(self):
+        js = funcao("filtrar")
+        self.assertIn("[...s.grade.children]", js.replace(" ", ""),
+                      "a contagem de itens visiveis nao usa o espalhamento: volta o TypeError")
 
 
 if __name__ == "__main__":

@@ -131,8 +131,9 @@ class InsercaoTest(unittest.TestCase):
     def tabela(html):
         """A tabela real de prefixos, do arquivo. Agrupar e' decisao do produto: os
         testes usam a mesma tabela que roda no celular, nao uma copia."""
-        i = html.index('const VARIAVEIS_AFIXOS=[')
-        return html[i:html.index(']];', i) + 3] + '\n'
+        i = html.index('const VARIAVEIS_GRUPOS_DE_APELIDO=[')
+        j = html.index('const VARIAVEIS_AFIXOS=[')
+        return html[i:html.index(']];', j) + 3] + '\n'
 
     def test_a_chave_entra_na_posicao_do_cursor(self):
         js = self.script() + """
@@ -244,6 +245,20 @@ if(!itens.filter(x=>!x.hidden).some(x=>x.children[1].textContent==='{sender_name
   throw new Error('digitar o nome com espaco nao achou a tecnica');
 busca.value='';busca.oninput();
 if(itens.some(x=>x.hidden)) throw new Error('limpar a busca nao devolveu a lista');
+// em 10/12, 16:30 o usuario procurou onde sai o nome de quem enviou e nao achou: {name}
+// existia na lista, muda. Cada cartao mostra as outras maneiras de escrever a mesma coisa.
+const alias=itens[0].children.filter(x=>x.className==='var-alias')[0];
+if(!alias) throw new Error('o cartao de {name} nao mostrou os apelidos');
+['sender_name','nome','sender','autor','contato'].forEach(a=>{
+  if(alias.textContent.indexOf(a)<0) throw new Error('apelido sumido: '+a)});
+if(alias.textContent.indexOf('(name)')>=0) throw new Error('o cartao se autocitou nos apelidos');
+busca.value='contato';busca.oninput();
+const porApelido=itens.filter(x=>!x.hidden).map(x=>x.children[1].textContent);
+if(porApelido.indexOf('{name}')<0) throw new Error('buscar "contato" nao achou {name}: '+porApelido);
+busca.value='nome de quem';busca.oninput();
+if(!itens.filter(x=>!x.hidden).length) throw new Error('buscar pelo rotulo amigavel nao achou nada');
+busca.value='';busca.oninput();
+if(itens.some(x=>x.hidden)) throw new Error('limpar nao devolveu a lista depois dos apelidos');
 // abrir de novo nao empilha uma segunda janela
 box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 if(document.body.children.filter(x=>x.className==='var-overlay').length!==1) throw new Error('janelas empilhadas');
@@ -356,6 +371,116 @@ console.log(JSON.stringify(contagem));''' % (json.dumps([[a, b, c] for a, b, c i
                 self.assertIn(frase, d)
                 self.assertTrue(d[frase].strip())
         self.assertNotEqual(dados['en'][frase], frase)
+
+
+class VoltarJanelaTest(unittest.TestCase):
+    """O voltar do Android fecha a janela que esta por cima, nao a tela inteira.
+
+    Em 10/12, 16:22 a janela de variaveis nem era olhada pelo voltarEditor(): ela continuava
+    aberta na cara do usuario enquanto o editar perfil ja' tinha sido descartado. E a ordem
+    importa: um overlay por cima de outro tem de sair primeiro.
+    """
+
+    prelude = InsercaoTest.prelude
+    script = InsercaoTest.script
+    tabela = staticmethod(InsercaoTest.tabela)
+    PAINEL = ('grupoDaVariavel',)
+
+    MONTAGEM = """
+function overlay(classe,z){const n=el('div',undefined,classe);n._z=String(z);n._cliques=0;
+ n.classList={contains:(c)=>String(n.className).split(' ').indexOf(c)>=0};
+ n.click=function(){n._cliques++};
+ n.querySelector=function(se){const alvo=se.slice(1);const anda=(x)=>{for(const c of x.children){
+  if(String(c.className).split(' ').indexOf(alvo)>=0)return c;const d=anda(c);if(d)return d}return null};
+  return anda(n)};
+ document.body.append(n);return n}
+global.getComputedStyle=(no)=>({zIndex:(no&&no._z)||'0'});
+// o mock honra o seletor que o arquivo passou: trocar a lista de overlays la no HTML tem
+// de doer aqui, senao o teste so confere a lista que ele proprio inventou
+global.document.querySelectorAll=(se)=>{const alvos=String(se).split(',').map(s=>s.trim().slice(1));
+ return document.body.children.filter(x=>alvos.indexOf(x.className)>=0)};
+global.document.querySelector=(se)=>document.body.children.filter(x=>x.className===se.slice(1))[0]||null;
+const Chamadas={galeria:0,catalogo:0,tarefa:0};
+function fecharGaleria(){Chamadas.galeria++}
+function fecharCatalogo(){Chamadas.catalogo++}
+function fecharSeletorTarefa(){Chamadas.tarefa++}
+const aberta=(classe)=>!!document.body.children.filter(x=>x.className===classe)[0];
+"""
+
+    def script_dos_overlay(self):
+        return self.script('overlayMaisAlto', 'fecharOverlayMaisAlto') + self.MONTAGEM
+
+    def test_a_janela_de_variaveis_sai_pelo_X(self):
+        js = self.script_dos_overlay() + """
+const fundo=overlay('var-overlay',1400);
+const cab=el('div',undefined,'var-head');const x=el('span',undefined,'var-fechar');
+let tocado=0;x.onclick=()=>{tocado++;fecharJanela(fundo)};
+cab.append(x);fundo.append(cab);
+if(!fecharOverlayMaisAlto()) throw new Error('disse que nao fechou nada');
+if(!tocado) throw new Error('fechou por fora do X: o listener do ESC e o foco ficam no ar');
+if(aberta('var-overlay')) throw new Error('a janela continuou no DOM');
+console.log('ok');"""
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
+
+    def test_o_overlay_por_cima_manda(self):
+        js = self.script_dos_overlay() + """
+overlay('galeria-overlay',1250);overlay('var-overlay',1400);overlay('task-picker-overlay',1500);
+if(overlayMaisAlto().className!=='task-picker-overlay')
+  throw new Error('escolheu '+overlayMaisAlto().className);
+fecharOverlayMaisAlto();
+if(Chamadas.tarefa!==1) throw new Error('o seletor de tarefa nao saiu pelo proprio fechar');
+if(!aberta('var-overlay')||!aberta('galeria-overlay')) throw new Error('fechou as de baixo junto');
+fecharOverlayMaisAlto();
+if(!aberta('galeria-overlay')||Chamadas.galeria!==0) throw new Error('a segunda vez saiu pela galeria');
+// no empate de z-index (e o caso real: .var-overlay e .image-view-overlay sao 1400) ganha
+// quem foi anexado por ultimo ao body, porque e' esse que pinta por cima na tela
+document.body.children.length=0;
+overlay('var-overlay',1400);const espia=overlay('image-view-overlay',1400);
+if(overlayMaisAlto()!==espia) throw new Error('no empate ganhou a janela que esta por baixo');
+console.log('ok');"""
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
+
+    def test_cada_janela_usa_o_proprio_fechar(self):
+        js = self.script_dos_overlay() + """
+overlay('catalog-overlay',1300);
+if(!fecharOverlayMaisAlto()||Chamadas.catalogo!==1) throw new Error('catalogo fechado na mao');
+document.body.children.length=0;
+const sel=overlay('select-overlay',1000);
+fecharOverlayMaisAlto();
+if(sel._cliques!==1) throw new Error('o seletor nao foi fechado pelo clique no fundo');
+document.body.children.length=0;
+overlay('map-overlay',1000);
+if(!fecharOverlayMaisAlto()) throw new Error('janela sem fechar proprio ficou na Mao');
+if(aberta('map-overlay')) throw new Error('o fechar generico nao removeu o overlay');
+console.log('ok');"""
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
+
+    def test_sem_janela_aberta_devolve_falso(self):
+        js = self.script_dos_overlay() + """
+if(fecharOverlayMaisAlto()!==false) throw new Error('inventou janela fechada');
+console.log('ok');"""
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
+
+    def test_a_lista_de_janelas_bate_com_o_css(self):
+        """Toda classe que o voltar conhece tem z-index, e nenhum overlay fica de fora."""
+        html = EDITOR.read_text(encoding='utf-8')
+        m = re.search(r"const alvos='([^']+)'", html)
+        self.assertIsNotNone(m, 'a lista de overlays do voltar sumiu do arquivo')
+        lista = [s.lstrip('.') for s in m.group(1).split(',')]
+        self.assertIn('var-overlay', lista, 'a janela de variaveis saiu da lista do voltar')
+        zindex = dict(re.findall(r"\.([a-z-]+-overlay)\{[^}]*?z-index:(\d+)", html))
+        for classe in lista:
+            self.assertIn(classe, zindex, '.%s nao tem z-index: a ordem do voltar vira chute' % classe)
+        esquecidas = sorted(set(zindex) - set(lista))
+        self.assertFalse(esquecidas, 'overlay com z-index que o voltar ignora: %s' % ', '.join(esquecidas))
 
 
 class ConversaDoEventoPersisteTest(unittest.TestCase):
