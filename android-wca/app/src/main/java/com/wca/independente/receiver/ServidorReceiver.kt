@@ -9,6 +9,7 @@ import java.security.SecureRandom
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
+import org.json.JSONObject
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -19,6 +20,33 @@ object ServidorReceiver {
     private var endpoint: String? = null
     private var secret = ""
     private val pool = ThreadPoolExecutor(3, 3, 0L, TimeUnit.SECONDS, ArrayBlockingQueue(32))
+    // Medidor da chegada. Sem ele, um POST recusado nao deixa vestigio nenhum: foi
+    // assim que o aplicativo emudeceu por semanas sem dizer nada (10/12).
+    private var aceitos = 0L
+    private var descartados = 0L
+    private val recusos = LinkedHashMap<String, Long>()
+    private var ultimoPost = 0L
+    private fun aceitou() { synchronized(lock) { aceitos++; ultimoPost = System.currentTimeMillis() } }
+    private fun descartou() { synchronized(lock) { descartados++; ultimoPost = System.currentTimeMillis() } }
+    private fun recusou(motivo: String) {
+        synchronized(lock) {
+            recusos[motivo] = (recusos[motivo] ?: 0L) + 1L
+            ultimoPost = System.currentTimeMillis()
+            if (recusos.size > 24) recusos.entries.sortedBy { it.value }.take(recusos.size - 24).forEach { recusos.remove(it.key) }
+        }
+    }
+    /** O que o receptor viu, para a tela de recebimentos explicar em vez de calar. */
+    fun resumo(): JSONObject = synchronized(lock) {
+        val motivos = JSONObject()
+        recusos.entries.sortedByDescending { it.value }.take(4).forEach { motivos.put(it.key, it.value) }
+        JSONObject()
+            .put("aceitos", aceitos).put("descartados", descartados)
+            .put("recusados", recusos.values.sum()).put("motivos", motivos)
+            .put("escutando", server?.isClosed == false)
+            .put("porta", server?.localPort ?: 0)
+            .put("ultimo_post", ultimoPost)
+            .put("ajuste", HistoricoReceiver.ajusteDetalhado())
+    }
     fun iniciar(context: Context, chave: String): String = synchronized(lock) {
         require(chave.isNotEmpty()) { "Segredo do webhook ausente." }
         if (server?.isClosed == false && chave == secret) return@synchronized endpoint!!
@@ -70,13 +98,13 @@ object ServidorReceiver {
                 // nada no aplicativo -- o pedido foi não receber esse tipo de dado.
                 // Responde 200 (a API não deve reenviar) e descarta aqui, antes do
                 // histórico, do Flash e dos perfis: nem o JSON original é gravado.
-                if (!RegistroEvento.util(event)) { resposta("200 OK"); return }
+                if (!RegistroEvento.util(event)) { resposta("200 OK"); descartou(); return }
                 // O MESMO evento chegou varias vezes em 08/12 (seis vezes em meio
                 // minuto, mesmo identificador, mensagem que nem existia no grupo).
                 // Repetido = ja' esta' no historico: responde 200 (a API nao deve
                 // reenviar) e nao repete no historico, no Flash nem nos perfis.
                 // A primeira copia continua valendo do mesmo jeito.
-                if (HistoricoReceiver.jaExiste(context, event)) { resposta("200 OK"); return }
+                if (HistoricoReceiver.jaExiste(context, event)) { resposta("200 OK"); descartou(); return }
                 event.put("variaveis", ParserTasker.parse(event.getJSONObject("dados").toString()))
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")
@@ -91,7 +119,14 @@ object ServidorReceiver {
                     runCatching { HistoricoReceiver.diagnostico(context,diagnosticoId,codigo) }
                 }
                 resposta("200 OK")
-            } catch (_: Exception) { resposta("400 Bad Request") }
+                aceitou()
+            } catch (e: Exception) {
+                // O motivo da recusa e' guardado e mostrado na tela: antes, qualquer
+                // falha (rota, assinatura, histórico ilegível) viria 400 mudo.
+                val motivo = (e.message ?: "").trim().take(90)
+                recusou(if (motivo.isEmpty()) e.javaClass.simpleName else motivo)
+                resposta("400 Bad Request")
+            }
         }
     }
 }

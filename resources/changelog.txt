@@ -1,4 +1,7 @@
 [16/09/2026]
+➪ O receptor deixou de ficar surdo sozinho. A tela de RECEBIMENTOS ficou vazia para tudo — chamadas e mensagens de texto — e "Reiniciar API" não resolvia nada. O histórico do aplicativo tem um teto de tamanho; ao passar dele, a leitura do histórico lançava exceção, e como cada aviso novo passa por essa leitura antes de ser gravado, toda chegada caía no erro silencioso que apenas respondia "400 Bad Request" sem registrar nada. Pior: o próprio arquivo que travava a leitura era o do aplicativo, então nada o consertava sozinho. Agora a leitura nunca falha: o histórico é podado para caber, o arquivo ilegível é posto em quarentena em vez de derrubar o receptor, o evento mais novo nunca é abandonado, e o que ficou de fora vira aviso na tela em vez de silêncio.
+
+[16/09/2026]
 ➪ "Mudar para a conversa que acionou o perfil" agora funciona: o botão aparecia, o clique era anulado no mesmo instante. O próprio redesenho que o clique dispara re-enchia a tarefa com a lista do topo do perfil e escrevia "Usuários escolhidos" por cima da escolha. Herdar a lista do topo só vale para tarefa que ainda não escolheu destino — a escolha manual passa a durar, inclusive depois de salvar e reabrir o perfil.
 
 [16/09/2026]

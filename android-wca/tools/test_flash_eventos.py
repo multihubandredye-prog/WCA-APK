@@ -418,7 +418,9 @@ class AvisosSemTipoTest(unittest.TestCase):
         self.assertIn('if (!RegistroEvento.util(event))', trecho)
         # Responde 200 antes de qualquer gravacao: a API nao deve reenviar.
         linha = trecho[trecho.index('if (!RegistroEvento.util(event))'):]
-        self.assertTrue(linha.startswith('if (!RegistroEvento.util(event)) { resposta("200 OK"); return }'))
+        # 10/12: a saida passou a contar o descarte (o medidor do receptor), mas o
+        # contrato e o mesmo: 200 antes de qualquer gravacao e sem entrar na fila.
+        self.assertRegex(linha, r'^if \(!RegistroEvento\.util\(event\)\) \{ resposta\("200 OK"\); descartou\(\); return \}')
         self.assertLess(trecho.index('RegistroEvento.util(event)'), trecho.index('HistoricoReceiver.adicionar'))
 
     def test_mensagem_apagada_continua_valendo(self):

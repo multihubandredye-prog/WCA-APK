@@ -133,7 +133,11 @@ class HistoricoGrandeTest(unittest.TestCase):
 
     def test_limite_de_5000(self):
         self.assertIn('const val MAX_EVENTOS = 5_000', self.historico)
-        self.assertIn('require(arr.length() <= MAX_EVENTOS)', self.historico)
+        # 10/12: o cap deixou de ser um `require` -- lancar ali era o que calava o
+        # receptor inteiro. O limite continua, aplicado podando os mais novos.
+        self.assertIn('if (saida.length() > MAX_EVENTOS)', self.historico)
+        self.assertIn('podar(saida, MAX_EVENTOS)', self.historico)
+        self.assertNotIn('require(arr.length() <= MAX_EVENTOS)', self.historico)
         self.assertIn('(current.length() - (MAX_EVENTOS - 1))', self.historico)
 
     def test_trava_de_bytes_continua(self):

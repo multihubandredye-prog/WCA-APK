@@ -88,6 +88,10 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
             @JavascriptInterface fun miniatura(id: String): String =
                 runCatching { MiniaturasReceiver.ler(activity.applicationContext, id) }.getOrNull().orEmpty()
 
+            /** O que o receptor viu: aceitos, recusados e por que. */
+            @JavascriptInterface fun resumo(): String =
+                runCatching { ServidorReceiver.resumo().toString() }.getOrDefault("{}")
+
             /** "Carregar mais" da pagina: entrega +50 no proximo ciclo, ja. */
             @JavascriptInterface fun carregarMais() {
                 if (destroyed || !active) return
