@@ -334,7 +334,11 @@ object Preparacao {
     fun pastaPreparada(context: Context): File? = synchronized(lock) {
         val parent = File(raiz(context), "wca-core")
         val preferred = context.getSharedPreferences("api_local", Context.MODE_PRIVATE).getLong("prepared_release_id", 0L)
-        if (preferred > 0) {
+        // `!= 0` e nao `> 0`: o caminho direto (sem a listagem) inventa um id NEGATIVO
+        // justamente para nao colidir com os ids do GitHub. Com `> 0` a preferência
+        // gravada por esse caminho era ignorada e a escolha caía na varredura por
+        // data de modificação, que pode apontar para outra release.
+        if (preferred != 0L) {
             val chosen = File(parent, "release-$preferred")
             if (chosen.isDirectory && isValid(chosen)) return@synchronized chosen
         }

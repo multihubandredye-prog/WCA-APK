@@ -31,6 +31,21 @@ class MainActivity : Activity() {
         const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes"
         /** Toque na notificação do Flash: a tela abre para mostrar o cartão. */
         const val EXTRA_FLASH = "wca_abrir_flash"
+        /**
+         * Frases da confirmação de reinício. Ficam sem interpolação de propósito:
+         * `IdiomaWca`/`TraducaoGlobal` só trocam o texto INTEIRO, então um número
+         * dentro da frase (`"versão $rodando"`) existiria no catálogo e nunca seria
+         * usado. O dado vem concatenado DEPOIS da frase traduzida.
+         */
+        const val RODANDO = "Versão em execução:"
+        const val SEM_PROVA = "A API não informou a versão em execução. O pacote preparado entra no ar no próximo reinício."
+        const val NAOTROCOU = "Cuidado: o processo que respondeu é anterior ao pacote preparado."
+        const val TROCOU = "A API reiniciou de verdade."
+        const val NO_AR = "Processo no ar há"
+        const val VELHO = "O processo que respondeu já estava no ar antes do reinício."
+        const val TROCAR = "Reinicie pelo menu de novo, ou feche e abra o aplicativo."
+        const val TITLE_TROCOU = "API reiniciada"
+        const val TITLE_NAOTROCOU = "A API não trocou"
     }
 
     /**
@@ -58,6 +73,16 @@ class MainActivity : Activity() {
     private lateinit var cartaoProgresso: CartaoProgresso
     private lateinit var install: Button
     private lateinit var apiStatus: TextView
+    /**
+     * A linha "Aplicativo 1.1.58 · API 1.3.53" do cabeçalho.
+     *
+     * Virou campo porque precisa ser reescrita. Antes o texto era montado uma
+     * única vez, na criação da tela: depois de atualizar ou reinstalar a API o
+     * número continuava o velho na tela, e era exatamente isso que fazia o
+     * reinício "não parecer" reinício nenhum (print de 12/12, 09:15 -- cartão
+     * "PREPARANDO A API / Pronto" com "API 1.3.52" no título).
+     */
+    private lateinit var rotuloVersoes: TextView
     private lateinit var startApi: Button
     private lateinit var permissionSection: LinearLayout
     private lateinit var conexoes: Conexoes
@@ -207,6 +232,12 @@ class MainActivity : Activity() {
             api.ifBlank { IdiomaWca.t(this, "não instalada") }
     }
 
+    /** Reescreve a linha do cabeçalho. Ver [rotuloVersoes]. */
+    private fun atualizarRotuloDasVersoes() {
+        if (!::rotuloVersoes.isInitialized) return
+        runCatching { rotuloVersoes.text = rotuloDasVersoes() }
+    }
+
     private fun versaoDoApp(): String = runCatching {
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
     }.getOrDefault("")
@@ -311,6 +342,8 @@ class MainActivity : Activity() {
             setPadding(0, (2*headerDensity).toInt(), 0, (2*headerDensity).toInt())
             addView(tituloCabecalho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(versaoCabecalho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // Guarda a referência para o rótulo poder ser reescrito depois.
+            rotuloVersoes = versaoCabecalho
         }
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
         // Sem caixa e sem brilho: o quadrado com borda verde tinha o mesmo peso do
@@ -1263,6 +1296,7 @@ class MainActivity : Activity() {
         }
     }
     private fun atualizarInstalacao(pronto: Boolean) {
+        atualizarRotuloDasVersoes()
         status.visibility = View.GONE
         install.visibility = if (pronto) View.GONE else View.VISIBLE
         if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
@@ -1392,6 +1426,29 @@ class MainActivity : Activity() {
         return runCatching { ApiLocal.reiniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
             .getOrElse { "API OFFLINE — ${it.message.orEmpty()}" }
     }
+    /**
+     * A API que respondeu É o binário recém-preparado?
+     *
+     * [reiniciarApiComEspera] devolve "API ONLINE" quando a porta atende -- e a porta
+     * atende do mesmo jeito se o processo antigo sobreviveu. A prova vem do próprio
+     * núcleo: `config.AppVersion` está compilada dentro do binário que respondeu, e a
+     * rota `/app/metrics` entrega `results.version`. É a distância entre "baixei" e
+     * "está rodando", que é justamente o que a tela não mostrava.
+     *
+     * O segundo valor pede uma tentativa nova. Se a API não informou nada (binário
+     * sem a rota, resposta fora do ar), nenhuma afirmação é feita: a frase diz isso,
+     * em vez de jurar um reinício que não foi visto.
+     */
+    private fun confirmarVersaoEmExecucao(): Pair<String, Boolean> {
+        val rodando = runCatching { ApiLocal.versaoEmExecucao(applicationContext) }.getOrDefault("")
+        val preparada = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")
+        return when {
+            rodando.isBlank() -> t(SEM_PROVA) to false
+            preparada.isNotBlank() && rodando != preparada -> (t(NAOTROCOU) + " " + t(RODANDO) + " " + rodando) to true
+            else -> (t(RODANDO) + " " + rodando) to false
+        }
+    }
+
     private fun atualizarApiPelaJanela() {
         DialogoWca.Builder(this).setTitle("Atualizar a API?")
             .setMessage("Só a API é atualizada: os binários são baixados e verificados pelo SHA-256. As sessões do WhatsApp, a configuração e a licença continuam neste aparelho. A API é reiniciada ao final.")
@@ -1405,8 +1462,14 @@ class MainActivity : Activity() {
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
                         ui { runCatching { ServicoApi.iniciar(this) } }
-                        val result = reiniciarApiComEspera()
-                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result").setPositiveButton("OK", null).show() }
+                        var result = reiniciarApiComEspera()
+                        var prova = confirmarVersaoEmExecucao()
+                        // Respondeu a versão velha: mais uma tentativa com a porta já liberada.
+                        if (prova.second && result.startsWith("API ONLINE")) {
+                            result = reiniciarApiComEspera()
+                            prova = confirmarVersaoEmExecucao()
+                        }
+                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível atualizar a API: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
                 }
@@ -1426,8 +1489,13 @@ class MainActivity : Activity() {
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
                         ui { runCatching { ServicoApi.iniciar(this) } }
-                        val result = reiniciarApiComEspera()
-                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result").setPositiveButton("OK", null).show() }
+                        var result = reiniciarApiComEspera()
+                        var prova = confirmarVersaoEmExecucao()
+                        if (prova.second && result.startsWith("API ONLINE")) {
+                            result = reiniciarApiComEspera()
+                            prova = confirmarVersaoEmExecucao()
+                        }
+                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível reinstalar: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
                 }
@@ -1493,7 +1561,7 @@ class MainActivity : Activity() {
         worker.execute {
             val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
             catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
-            ui { setApiStatus(api); startApi.isEnabled = true; install.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) }
+            ui { setApiStatus(api); atualizarRotuloDasVersoes(); startApi.isEnabled = true; install.isEnabled = true; timer.removeCallbacks(poll); timer.post(poll) }
         }
     }
     private fun confirmarReinicio() {
@@ -1510,12 +1578,31 @@ class MainActivity : Activity() {
                 worker.execute {
                     val message = try { ApiLocal.reiniciar(applicationContext) { update -> ui { if (progressoReinicio === progress) progress.etapa(update) } } }
                     catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
+                    // A pergunta que o botão responde não é "a porta atende?", é "o
+                    // processo é novo?". `uptime_seconds` vem do próprio núcleo: um
+                    // processo que acabou de nascer conta segundos, não horas.
+                    val prova = if (message.startsWith("API ONLINE")) confirmarVersaoEmExecucao() else null
+                    val noAr = if (prova != null && !prova.second) runCatching { ApiLocal.tempoEmExecucao(applicationContext) }.getOrDefault(-1L) else -1L
                     ui {
                         if (progressoReinicio === progress) { progress.fechar(); progressoReinicio = null }
                         setApiStatus(message); install.isEnabled = true; startApi.isEnabled = true
+                        atualizarRotuloDasVersoes()
                         if (message.startsWith("API ONLINE")) {
                             runCatching { ServicoApi.iniciar(this) }
                             if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true)
+                            when {
+                                prova == null -> {}
+                                prova.second -> DialogoWca.Builder(this).setTitle(TITLE_NAOTROCOU)
+                                    .setMessage(prova.first + " " + t(TROCAR)).setPositiveButton("FECHAR", null).show()
+                                noAr in 0..120 -> DialogoWca.Builder(this).setTitle(TITLE_TROCOU)
+                                    .setMessage(t(TROCOU) + " " + t(NO_AR) + " " + noAr + " s. " + prova.first)
+                                    .setPositiveButton("FECHAR", null).show()
+                                // Mesma versão, processo velho: o reinício não trocou nada.
+                                // Silenciar aqui é o que deixava o botão parecer mudo.
+                                noAr > 120 -> DialogoWca.Builder(this).setTitle(TITLE_NAOTROCOU)
+                                    .setMessage(t(VELHO) + " " + t(NO_AR) + " " + noAr + " s.").setPositiveButton("FECHAR", null).show()
+                                else -> {}
+                            }
                         } else {
                             DialogoWca.Builder(this).setTitle("Não foi possível reiniciar").setMessage(message).setPositiveButton("FECHAR", null).show()
                         }

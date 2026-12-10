@@ -327,6 +327,26 @@ object ApiLocal {
         else "API INICIANDO ou indisponível — aguardando resposta."
     }
     /**
+     * O que a API EM EXECUÇÃO diz que é.
+     *
+     * `config.AppVersion` é compilada dentro do binário, então a resposta só existe se
+     * o processo que atendeu a porta for mesmo aquele binário. É a diferença entre o
+     * pacote que está no disco (lido do manifest por [Preparacao]/`versaoDaApi`) e o
+     * que está rodando -- até aqui a interface só consultava o disco e não tinha como
+     * desconfiar de um processo velho que sobreviveu ao reinício.
+     *
+     * Devolve vazio quando a API não respondeu, quando o binário é de uma versão sem
+     * essa rota ou quando a resposta veio torta: chamar ninguém de "atualizada" nesse
+     * caso é pior do que dizer que não se sabe.
+     */
+    fun versaoEmExecucao(context: Context): String = metricas(context)?.optString("version", "").orEmpty().trim()
+    /** Segundos de vida do processo que respondeu; -1 quando não se sabe. */
+    fun tempoEmExecucao(context: Context): Long = metricas(context)?.optJSONObject("system")?.optLong("uptime_seconds", -1L) ?: -1L
+    private fun metricas(context: Context): org.json.JSONObject? = runCatching {
+        requisicao(context, "GET", "/app/metrics").optJSONObject("results")
+    }.getOrNull()
+
+    /**
      * Encerra o processo da API e ESPERA a porta 3000 ficar livre.
      *
      * É a etapa que faltava antes de trocar os binários. O processo antigo era

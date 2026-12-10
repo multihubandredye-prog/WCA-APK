@@ -78,7 +78,16 @@ class MainActivityTest(unittest.TestCase):
     def test_atualizacao_e_reinstalacao_usam_o_reinicio_com_espera(self):
         trecho = self.main[self.main.index('private fun atualizarApiPelaJanela'):]
         trecho = trecho[:trecho.index('private fun confirmarDesabilitar')]
-        self.assertEqual(trecho.count('reiniciarApiComEspera()'), 2)
+        # Quatro chamadas: cada fluxo reinicia uma vez e, se a versão que respondeu
+        # for a ANTIGA (o processo velho sobreviveu), reinicia de novo com a porta
+        # já liberada. Nenhuma delas pode virar ApiLocal.reiniciar direto: sem
+        # esperar a porta, o start desiste e a API fica offline.
+        self.assertEqual(trecho.count('reiniciarApiComEspera()'), 4)
+        for nome in ('private fun atualizarApiPelaJanela', 'private fun confirmarReinstalacaoApi'):
+            corpo = trecho[trecho.index(nome):]
+            corpo = corpo[:corpo.index('\n    private fun ')] if '\n    private fun ' in corpo else corpo
+            self.assertIn('reiniciarApiComEspera()', corpo, '%s parou de reiniciar' % nome)
+            self.assertIn('confirmarVersaoEmExecucao()', corpo, '%s anuncia sem provar a versão' % nome)
         self.assertNotIn('val result = ApiLocal.reiniciar(applicationContext) { update', trecho)
 
 
