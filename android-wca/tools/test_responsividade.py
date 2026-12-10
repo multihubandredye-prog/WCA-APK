@@ -173,6 +173,16 @@ class ResponsivoNativoTest(unittest.TestCase):
         rotulo = p[:p.index('private val linhaValidade')]
         self.assertIn('Responsivo.reservarMenu(this)', rotulo)
 
+    def test_pill_de_renovar_tambem_deixa_a_coluna_da_engrenagem_livre(self):
+        # o pill e' largo e a engrenagem e' opaca: ao rolar, ela comia a seta ">"
+        # e um pedaco da borda dourada. A folga so' existe no canto do botao.
+        p = (BASE / 'Premium.kt').read_text()
+        i = p.index('box.addView(botaoRenovar')
+        add = p[i:i + 300]
+        self.assertIn('Responsivo.COLUNA_DO_MENU_DP', p[:i])
+        self.assertIn('rightMargin=folgaMenu', add)
+        self.assertIn('leftMargin=dp(16)', add)
+
     def test_rotulos_do_resumo_nao_passam_da_coluna(self):
         # print de 09/12: "0 recebi" — o rotulo WRAP_CONTENT vazava para cima do divisor
         c = (BASE / 'CartaoResumo.kt').read_text()

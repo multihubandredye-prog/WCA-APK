@@ -95,7 +95,14 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         photoWrap.addView(photo); photoWrap.addView(edit)
         box.addView(photoWrap); box.addView(label)
         linhaValidade.addView(dataValidade); linhaValidade.addView(diasValidade); box.addView(linhaValidade)
-        box.addView(botaoRenovar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity=Gravity.CENTER; leftMargin=dp(16); rightMargin=dp(16); bottomMargin=dp(18) })
+                /*
+         * A coluna do botao flutuante vale para o pill dourado tambem: sem ela,
+         * ao rolar a tela a engrenagem de Ajustes (opaca) comia a seta ">" e um
+         * pedaco da borda dourada. O lado esquerdo nao precisa de folga nenhuma -
+         * so' o canto onde o botao mora.
+         */
+        val folgaMenu = dp(16 + Responsivo.COLUNA_DO_MENU_DP)
+        box.addView(botaoRenovar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity=Gravity.CENTER; leftMargin=dp(16); rightMargin=folgaMenu; bottomMargin=dp(18) })
         render()
     }
     private fun ui(block: () -> Unit) = activity.runOnUiThread { if (!activity.isDestroyed && !activity.isFinishing) block() }
