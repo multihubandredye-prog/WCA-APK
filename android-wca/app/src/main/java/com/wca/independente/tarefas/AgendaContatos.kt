@@ -110,9 +110,11 @@ object AgendaContatos {
      * nao foi dada). Usado quando o aviso chega sem nome -- e o caso da chamada, que
      * traz o numero mas nao o FromName (teste do usuario em 10/12, 14:04).
      *
-     * Uma unica consulta filtrada pelo proprio numero, nas variantes dele (com e sem o
-     * nono digito, com e sem "+"), e resultado guardado por um minuto: varrer a agenda
-     * a cada evento acrescentaria exatamente o atraso que se pediu para tirar.
+     * Uma consulta por variante do numero (com e sem o 55, com e sem o nono digito),
+     * paramos na primeira que acha, pelo caminho que a propria referencia do Android
+     * documenta para identificador de chamada: PhoneLookup com o numero no URI. Resultado
+     * guardado por um minuto -- varrer a agenda a cada evento acrescentaria exatamente o
+     * atraso que o usuario pediu para tirar.
      */
     @Volatile private var ultimoNome: Pair<String, String>? = null
     @Volatile private var ultimoNomeEm = 0L
@@ -123,21 +125,19 @@ object AgendaContatos {
         val agora = android.os.SystemClock.elapsedRealtime()
         val guardado = ultimoNome
         if (guardado != null && guardado.first == bruto && agora - ultimoNomeEm < 60_000L) return guardado.second
-        val puras = variacoesNumero(bruto)
-        val variantes = puras + puras.filter { !it.startsWith("+") }.map { "+$it" }
         var saida = ""
-        if (variantes.isNotEmpty()) {
-            val marcadores = variantes.joinToString(",") { "?" }
-            val argumentos = variantes.toTypedArray()
-            for (coluna in arrayOf(CommonDataKinds.Phone.NUMBER, CommonDataKinds.Phone.NORMALIZED_NUMBER)) {
-                val cursor = runCatching {
-                    c.contentResolver.query(CommonDataKinds.Phone.CONTENT_URI,
-                        arrayOf(ContactsContract.Phone.DISPLAY_NAME_ALT),
-                        "$coluna IN ($marcadores)", argumentos, null)
-                }.getOrNull() ?: continue
-                cursor.use { if (it.moveToNext()) saida = it.getString(0) ?: "" }
-                if (saida.isNotEmpty()) break
-            }
+        // O exemplo oficial da referencia Android: PhoneLookup com o numero codificado no URI.
+        // Casa com o numero como o contato salvou (com ou sem 55, com ou sem o nono digito),
+        // e e' a consulta otimizada para identificador de chamada -- exatamente o caso daqui.
+        for (variacao in variacoesNumero(bruto)) {
+            val uri = android.net.Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(variacao))
+            val cursor = runCatching {
+                c.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                    null, null, null)
+            }.getOrNull() ?: continue
+            cursor.use { if (it.moveToNext()) saida = it.getString(0) ?: "" }
+            if (saida.isNotEmpty()) break
         }
         ultimoNome = bruto to saida
         ultimoNomeEm = agora

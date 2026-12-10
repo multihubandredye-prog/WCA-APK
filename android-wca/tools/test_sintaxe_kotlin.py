@@ -172,27 +172,33 @@ class SemCrTest(unittest.TestCase):
 
 
 class NomesQueOCIConfereTest(unittest.TestCase):
-    """Coisas que o lint nao ve e por isso ficam presas de outra forma."""
+    """Coisas que o lint de literais nao ve e por isso ficam presas de outra forma."""
 
     def setUp(self):
         self.g = os.path.join(RAIZ, 'com', 'wca', 'independente', 'tarefas', 'AgendaContatos.kt')
         self.gcode = ler(self.g)
 
-    def test_constante_de_nome_vem_do_contract_certo(self):
-        # CommonDataKinds.Phone nao tem DISPLAY_NAME_ALT; so' ContactsContract.Phone tem.
-        self.assertIn('ContactsContract.Phone.DISPLAY_NAME_ALT', self.gcode,
-                      'nome do contato pode quebrar a compilacao')
-        self.assertNotIn('CommonDataKinds.Phone.DISPLAY_NAME_ALT', self.gcode)
-        for linha in self.gcode.split('\n'):
-            if 'DISPLAY_NAME_ALT' in linha:
-                self.assertNotIn(' ' + BARRA, linha)
+    def test_a_constante_do_nome_e_a_que_o_sdk_tem(self):
+        # `ContactsContract.Phone` e `DISPLAY_NAME_ALT` nao existem: a 1.1.69 quebrou no CI
+        # por causa disso. O caminho documentado e' PhoneLookup.DISPLAY_NAME.
+        self.assertIn('ContactsContract.PhoneLookup.CONTENT_FILTER_URI', self.gcode)
+        self.assertIn('ContactsContract.PhoneLookup.DISPLAY_NAME', self.gcode)
+        self.assertNotIn('ContactsContract.Phone.', self.gcode,
+                         'contrato inexistente: o kotlinc nao passa')
+        self.assertNotIn('DISPLAY_NAME_ALT', self.gcode, 'constante inventada, nao compila')
 
-    def test_nada_de_classe_do_android_por_nome_curto_sem_import(self):
+    def test_classe_do_android_usada_sozinha_tem_import(self):
         import re
         imports = set(re.findall(r'^import ([\w.]+)', self.gcode, re.M))
-        for classe in re.findall(r'\b(ContactsContract|Uri|ContentValues|Intent)\.', self.gcode):
+        faltando = []
+        for classe in ('ContactsContract', 'Uri', 'ContentValues', 'Intent', 'MediaStore'):
+            # so' o uso SEM prefixo (palavra solta antes do ponto) exige import
+            padrao = re.compile(r'(?<![\w.])' + classe + r'\.')
+            if not padrao.search(self.gcode):
+                continue
             self.assertTrue(any(i.endswith('.' + classe) for i in imports),
-                            '%s sem import em AgendaContatos' % classe)
+                            '%s usado sem import em AgendaContatos' % classe)
+        self.assertEqual(faltando, [])
 
 
 if __name__ == '__main__':

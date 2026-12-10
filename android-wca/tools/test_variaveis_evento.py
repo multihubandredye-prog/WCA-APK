@@ -445,10 +445,17 @@ class ReservaDaAgendaTest(unittest.TestCase):
     def test_a_agenda_nao_varre_a_lista_inteira(self):
         i = self.agenda.index('fun nome(c: Context, numero: String): String')
         corpo = self.agenda[i:self.agenda.index('\n    /**', i + 10)]
-        self.assertIn('CommonDataKinds.Phone.CONTENT_URI', corpo)
-        self.assertIn('IN ($marcadores)', corpo, 'a consulta nao e filtrada pelo numero')
-        self.assertIn('DISPLAY_NAME_ALT', corpo)
-        self.assertIn('NORMALIZED_NUMBER', corpo, 'numero salvo com "+55" nao seria achado')
+        # o caminho que a referencia do Android documenta para identificador de chamada
+        self.assertIn('ContactsContract.PhoneLookup.CONTENT_FILTER_URI', corpo,
+                      'sem a URI de filtro a consulta nao e pelo numero')
+        self.assertIn('android.net.Uri.withAppendedPath(', corpo)
+        self.assertIn('android.net.Uri.encode(', corpo, 'numero com + e espaco precisa de encode')
+        self.assertIn('ContactsContract.PhoneLookup.DISPLAY_NAME', corpo)
+        # a API nao tem Phone.DISPLAY_NAME_ALT nem ContactsContract.Phone: quem usar ai, quebra
+        self.assertNotIn('DISPLAY_NAME_ALT', corpo, 'constante inexistente no SDK')
+        self.assertNotIn('CommonDataKinds.Phone.CONTENT_URI', corpo,
+                         'a tabela de telefones nao devolve nome; foi o erro da 1.1.69')
+        self.assertIn('if (saida.isNotEmpty()) break', corpo, 'varias variantes: paramos na primeira')
         self.assertIn('60_000L', corpo, 'sem cache o custo cai em cada evento recebido')
         self.assertNotIn('contatos(c)', corpo,
                          'varrer a agenda inteira a cada evento e o atraso que o usuario pediu para tirar')
