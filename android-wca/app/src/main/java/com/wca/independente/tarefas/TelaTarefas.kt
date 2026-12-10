@@ -37,7 +37,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private var confirmacao: android.app.Dialog?=null
     private var resultadoConfirmacao: JsResult?=null
     private fun js(code: String) { main.post { if (!encerrada && !activity.isDestroyed && !activity.isFinishing) web.evaluateJavascript(code,null) } }
-    private fun erro(t: Throwable) = IdiomaWca.t(activity, t.message?.take(240) ?: "Não foi possível concluir a operação.")
+    private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
     private val bridge = object {
         @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
         /**
@@ -183,7 +183,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                     val quadro=runCatching {
                         val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
-                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        require(bounds.outWidth>0 && bounds.outHeight>0) { "A imagem não tem dimensões válidas." }
                         var sample=1;while(bounds.outWidth/sample>limite*2 || bounds.outHeight/sample>limite*2) sample*=2
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
                     }.getOrElse {
@@ -204,7 +204,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                     val quadro=runCatching {
                         val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
-                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        require(bounds.outWidth>0 && bounds.outHeight>0) { "A imagem não tem dimensões válidas." }
                         var sample=1;while(bounds.outWidth/sample>240 || bounds.outHeight/sample>240) sample*=2
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
                     }.getOrElse {

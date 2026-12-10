@@ -88,7 +88,7 @@ object DespachanteFluxos {
             MotorFluxo.TipoAcao.STATUS_IMAGEM,MotorFluxo.TipoAcao.STATUS_VIDEO -> {
                 if (acao.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || acao.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO)
                     require(chat=="status@broadcast") { "Destino do status inválido." }
-                val f=ArmazenamentoFluxos.arquivoMidia(c,acao.conteudo); val maxMidia=if(acao.tipo==MotorFluxo.TipoAcao.VIDEO || acao.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO || acao.tipo==MotorFluxo.TipoAcao.DOCUMENTO) 50L*1024*1024 else 25L*1024*1024; require(f.length() in 1..maxMidia)
+                val f=ArmazenamentoFluxos.arquivoMidia(c,acao.conteudo); val maxMidia=if(acao.tipo==MotorFluxo.TipoAcao.VIDEO || acao.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO || acao.tipo==MotorFluxo.TipoAcao.DOCUMENTO) 50L*1024*1024 else 25L*1024*1024; require(f.length() in 1..maxMidia) { "O arquivo é grande demais para o envio." }
                 val campo=when(acao.tipo){ MotorFluxo.TipoAcao.IMAGEM,MotorFluxo.TipoAcao.STATUS_IMAGEM->"image";MotorFluxo.TipoAcao.AUDIO->"audio";MotorFluxo.TipoAcao.DOCUMENTO->"file";else->"video" }
                 body.put("${campo}_path",Base64.encodeToString(f.readBytes(),Base64.NO_WRAP))
                 if(acao.tipo==MotorFluxo.TipoAcao.DOCUMENTO) body.put("file_name","arquivo.pdf")
@@ -363,7 +363,7 @@ object DespachanteFluxos {
                     saida.put("arquivo", nome)
                 }
                 saidas.put(saida)
-                }.onFailure { ultimoErro = "$alvo: ${it.message ?: "falhou"}" }
+                }.onFailure { ultimoErro = "$alvo: ${textoErro(it)}" }
             }
             // Um alvo so continua devolvendo o objeto simples (formato da 031 original).
             // Vários devolvem a lista, para o resultado mostrar uma foto por contato/grupo.

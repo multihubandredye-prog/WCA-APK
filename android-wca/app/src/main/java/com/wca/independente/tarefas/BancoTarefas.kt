@@ -64,7 +64,7 @@ class BancoTarefas(c: Context): SQLiteOpenHelper(c.applicationContext,"atendimen
         db.rawQuery("SELECT mensagem FROM envios_perfil WHERE conta=? AND conversa=? AND fluxo=?",arrayOf(conta,conversa,fluxo)).use { if(it.moveToFirst()) it.getString(0) else null }
     /** Reserva durável anterior a qualquer envio; duplicatas ou retomadas incertas não são executadas. */
     fun reservarOcorrencia(perfil: String, revisao: String, instante: Long): Boolean {
-        require(perfil.isNotBlank() && revisao.isNotBlank() && instante>0)
+        require(perfil.isNotBlank() && revisao.isNotBlank() && instante>0) { "Falta o perfil ou a revisão para gravar a tarefa." }
         val valores=ContentValues().apply { put("perfil",perfil);put("revisao",revisao);put("instante",instante);put("estado","EXECUTANDO");put("criado",System.currentTimeMillis()) }
         // CONFLICT_IGNORE mantem a ocorrencia quando ela ja' existe: e' o que impede
         // duas execucoes no mesmo instante. A retomada (processo morto) e' tratada

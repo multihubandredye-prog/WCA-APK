@@ -1,0 +1,321 @@
+# -*- coding: utf-8 -*-
+"""Tarefa "Encerrar chamada" (ENCERRAR_CHAMADA):addível, salvável e legível.
+
+12/12, print 09:19 -- ao adicionar a tarefa o editor mostrava "Tarefa anterior
+indisponível" no resumo do bloco e "Failed requirement." na barra de status: o
+rascunho saía com `tarefaTexto` (o editor não conhecia o tipo na lista de tipos
+sem mensagem) e o `require` nu do LeitorFluxos derrubava o salvamento sem dizer
+nada.
+
+Estes testes executam o JavaScript embarcado (node) para provar o JSON que o
+editor gera e conferem o contrato do lado Kotlin: a lista que devolve null, a
+mensagem do require e a rede de proteção `textoErro`, que não pode mais deixar
+"Failed requirement." chegar à tela.
+"""
+from pathlib import Path
+import json
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+RAIZ = Path(__file__).resolve().parents[1]
+EDIT = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+AVUL = (RAIZ / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding='utf-8')
+TAREFAS = RAIZ / 'app/src/main/java/com/wca/independente/tarefas'
+LEITOR = (TAREFAS / 'LeitorFluxos.kt').read_text(encoding='utf-8')
+ARMAZ = (TAREFAS / 'ArmazenamentoFluxos.kt').read_text(encoding='utf-8')
+ERROS = (TAREFAS / 'ErrosFluxos.kt').read_text(encoding='utf-8')
+TELA = (TAREFAS / 'TelaTarefas.kt').read_text(encoding='utf-8')
+TELA_AV = (TAREFAS / 'TelaEnvioAvulso.kt').read_text(encoding='utf-8')
+EXEC = (TAREFAS / 'ExecutorAvulso.kt').read_text(encoding='utf-8')
+MAIN = (RAIZ / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+CONFIG = (RAIZ / 'app/src/main/java/com/wca/independente/ConfiguracoesApi.kt').read_text(encoding='utf-8')
+EVENTO_CALL = (RAIZ.parent / 'api/infrastructure/whatsapp/event_call.go').read_text(encoding='utf-8')
+
+
+from extrair_js import funcao, lista  # noqa: E402  (mesma pasta de tools/)
+
+NL = chr(10)
+BS = chr(92)
+
+# O prelude abaixo roda o adicionarTarefa EXATO do HTML (extraído por Python e
+# colado no script), com o mínimo de ambiente: as funções do editor que ele chama
+# são stubs, mas o corpo da tarefa é o código real que o WebView executa.
+PRELUDE = r"""
+const fs = require('fs');
+const html = fs.readFileSync(process.argv[2], 'utf8');
+const falhas = [];
+const diz = (cond, msg) => { if (!cond) falhas.push('FALHA: ' + msg); };
+const tr = (x) => String(x);
+const alert = (m) => { global.__alerta = m };
+const status = () => {};
+const render = () => {};
+const herdarDestinosDoTopo = () => {};
+const semConversaDeOrigem = () => false;
+var seletorTarefa = { acoes: [], posicaoMenu: -1 };
+var atual = { acoes: [], etapas: [], tipoGatilho: 'QUALQUER', gatilhos: [] };
+var tarefasAbertas = new WeakSet();
+var painelTarefaNova = null;
+var tarefaNova = null;
+// a tarefa vai para seletorTarefa.acoes, mas o ponteiro vivo é painelTarefaNova
+// (a função zera seletorTarefa no fim).
+let criada = [];
+function nova(tipo) {
+  seletorTarefa = { acoes: [], posicaoMenu: -1 };
+  painelTarefaNova = null;
+  adicionarTarefa(tipo);
+  criada = seletorTarefa === null ? [painelTarefaNova] : [];
+  return painelTarefaNova;
+}
+"""
+
+CHECKS = r"""
+// --- adicionarTarefa: o rascunho que vai para o Android ------------------
+const a = nova('ENCERRAR_CHAMADA');
+diz(!!a, 'nenhuma tarefa criada');
+if (a) {
+  diz(a.tipo === 'ENCERRAR_CHAMADA', 'tipo perdido: ' + JSON.stringify(a.tipo));
+  diz(!('tarefaTexto' in a), 'saiu com tarefaTexto (era isto que explodia no require): ' + JSON.stringify(Object.keys(a)));
+  diz(Array.isArray(a.opcoes) && a.opcoes.length === 0, 'opções: ' + JSON.stringify(a.opcoes));
+  diz(a.conteudo === '', 'conteúdo deveria nascer vazio: ' + JSON.stringify(a.conteudo));
+  diz(!global.__alerta, 'alert indevido: ' + global.__alerta);
+}
+for (const t of ['CHAMADA', 'FLASH', 'MARCAR_LIDA']) {
+  const tNova = nova(t);
+  diz(tNova && !('tarefaTexto' in tNova), t + ' deveria nascer sem tarefaTexto');
+}
+const tex = nova('TEXTO');
+diz(criada.length === 1 && criada[0] === tex, 'a tarefa não entrou na lista do bloco');
+diz(tex && tex.tarefaTexto && tex.tarefaTexto.destino === 'CONVERSA_DO_EVENTO',
+    'TEXTO perdeu a tarefa de envio: ' + JSON.stringify(tex && tex.tarefaTexto));
+diz(tex && Array.isArray(tex.tarefaTexto.destinatarios), 'destinatários de TEXTO');
+
+// --- resumo do bloco: a tarefa precisa ter nome ---------------------------
+const inicio = html.indexOf("a.tipo==='TEXTO'?tr(a.tarefaTexto");
+const cauda = "tr('Tarefa anterior indisponível')";
+diz(inicio >= 0, 'cadeia de rótulos do painel não encontrada');
+if (inicio >= 0) {
+  const fim = html.indexOf(cauda, inicio);
+  diz(fim > inicio, 'fim da cadeia de rótulos não encontrado');
+  const expressao = html.slice(inicio, fim + cauda.length);
+  const da = (tipo) => { const a = { tipo }; return eval('(' + expressao + ')'); };
+  diz(da('ENCERRAR_CHAMADA') === 'Encerrar chamada', 'resumo do bloco: ' + da('ENCERRAR_CHAMADA'));
+  diz(da('CHAMADA') === 'Realizar chamada', 'resumo de CHAMADA: ' + da('CHAMADA'));
+  diz(da('TEXTO') === 'Texto', 'resumo de TEXTO: ' + da('TEXTO'));
+  diz(da('CARROSSEL') === 'Carrossel de imagens', 'resumo de CARROSSEL: ' + da('CARROSSEL'));
+  diz(da('MARCAR_LIDA') === 'Marcar como lida', 'resumo de MARCAR_LIDA: ' + da('MARCAR_LIDA'));
+  // 12/12: sete tipos salváveis apareciam como "Tarefa anterior indisponível".
+  const ESPERADOS = {LISTA_INTERATIVA: 'Lista interativa', PIX_CARD: 'Cartão Pix',
+    MENCAO_FANTASMA: 'Menção fantasma', RESPONDER_STATUS: 'Responder ao status',
+    STATUS_TEXTO: 'Status de texto', STATUS_IMAGEM: 'Status com imagem', STATUS_VIDEO: 'Status com vídeo'};
+  for (const [tipo, rotulo] of Object.entries(ESPERADOS)) {
+    diz(da(tipo) === rotulo, 'resumo de ' + tipo + ': ' + da(tipo));
+  }
+  diz(da('APAGAR_STATUS') === 'Apagar todos os status' || da('APAGAR_STATUS') !== 'Tarefa anterior indisponível',
+      'APAGAR_STATUS sem rótulo');
+}
+console.log(falhas.length ? 'FALHAS:\n' + falhas.join('\n') : 'ok');
+process.exit(falhas.length ? 1 : 0);
+"""
+
+
+class EditorGeraTarefaSemTextoTest(unittest.TestCase):
+    """Roda no node o adicionarTarefa EXATO dos dois HTML gerados."""
+
+    CONSTES = re.compile(BS + "b([A-Z][A-Z_0-9]{3,})" + BS + "b")
+
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which('node') is None:
+            raise unittest.SkipTest('node indisponivel neste ambiente')
+        cls.dir = tempfile.TemporaryDirectory()
+        base = Path(cls.dir.name)
+        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
+            texto = (RAIZ / 'app/src/main/assets' / nome).read_text(encoding='utf-8')
+            fonte = funcao(texto, 'adicionarTarefa')
+            declaradas, vistas = [], set()
+
+            def resolve(const):
+                # profundidade primeiro: TIPOS_DE_TAREFA espalha ...TIPOS_GRUPO, entao
+                # o dependido tem de ser declarado antes.
+                if const in vistas:
+                    return
+                vistas.add(const)
+                try:
+                    decl = lista(texto, const)
+                except AssertionError:
+                    return
+                for outra in cls.CONSTES.findall(decl):
+                    resolve(outra)
+                declaradas.append(decl)
+
+            for const in cls.CONSTES.findall(fonte):
+                resolve(const)
+            conteudo = NL.join([PRELUDE] + declaradas + [fonte, CHECKS])
+            (base / ('harness-%s.js' % nome)).write_text(conteudo, encoding='utf-8')
+
+    @classmethod
+    def tearDownClass(cls):
+        if hasattr(cls, 'dir'):
+            cls.dir.cleanup()
+
+    def executa(self, arquivo):
+        base = Path(self.dir.name)
+        r = subprocess.run(['node', str(base / ('harness-%s.js' % arquivo)),
+                            str(RAIZ / 'app/src/main/assets' / arquivo)],
+                           capture_output=True, text=True, timeout=120)
+        self.assertEqual(0, r.returncode,
+                         'o editor recusou a tarefa:' + r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith('ok'), r.stdout)
+
+    def test_editor_profile(self):
+        self.executa('tarefas-editor.html')
+
+    def test_editor_avulso(self):
+        self.executa('tarefas-avulsas.html')
+
+
+class ResumoDoBlocoTest(unittest.TestCase):
+    """O painel e as etiquetas precisam conhecer o tipo, em ambos os HTML."""
+
+    def test_rotulo_existe_na_cadeia_do_painel(self):
+        for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
+            with self.subTest(arquivo=nome):
+                self.assertIn("a.tipo==='ENCERRAR_CHAMADA'?tr('Encerrar chamada'):tr('Tarefa anterior indisponível')", txt)
+
+    def test_o_tipo_e_conhecido_em_toda_a_tela(self):
+        for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
+            with self.subTest(arquivo=nome):
+                self.assertIn("'ENCERRAR_CHAMADA'", txt)
+                self.assertGreaterEqual(txt.count('ENCERRAR_CHAMADA'), 8, '%s: o tipo sumiu de algum ramo' % nome)
+
+
+class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
+    def test_leitor_devolve_null_para_o_tipo(self):
+        # É a lista que decide "esta tarefa não manda mensagem": fora dela o require
+        # de baixo derruba o salvamento (foi o "Failed requirement." de 12/12).
+        self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null', LEITOR)
+
+    def test_o_require_que_explode_tem_mensagem(self):
+        m = re.search(r'require\(a\.opt\("tarefaTexto"\) is JSONObject[^\n]*\{ "([^"]+)" \}', LEITOR)
+        self.assertIsNotNone(m, 'o require da tarefa de texto voltou a ficar mudo')
+        self.assertEqual('Esta tarefa não envia mensagem de texto.', m.group(1))
+
+    def test_motor_valida_a_tarefa_sem_linhas(self):
+        # ArmazenamentoFluxos: o tipo cai no ramo genérico, que só cobra mensagem dos
+        # tipos de texto -- e o Conteudo vazio é preenchido pelo CallID no despacho.
+        self.assertIn('if (tipoAcao == MotorFluxo.TipoAcao.TEXTO || tipoAcao == MotorFluxo.TipoAcao.STATUS_TEXTO)', ARMAZ)
+        self.assertIn('require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', ARMAZ)
+        # textoSomente(): sem o tipo aqui o perfil inteiro era ignorado sem aviso.
+        corpo = LEITOR.split('fun textoSomente()')[1].split('fun origemPermite')[0]
+        self.assertIn('MotorFluxo.TipoAcao.ENCERRAR_CHAMADA', corpo)
+
+    def test_nenhum_require_do_pacote_fica_sem_mensagem(self):
+        """Invariant: require nu == "Failed requirement." na tela."""
+        def fecha(txt, i):
+            nivel = 0
+            for j in range(i, len(txt)):
+                if txt[j] == '(':
+                    nivel += 1
+                elif txt[j] == ')':
+                    nivel -= 1
+                    if nivel == 0:
+                        return j
+            return -1
+
+        mudos = []
+        for arquivo in sorted(TAREFAS.glob('*.kt')):
+            if arquivo.name == 'ErrosFluxos.kt':
+                continue
+            txt = arquivo.read_text(encoding='utf-8')
+            sem_comentario = re.sub(r'("(?:[^"\\\n]|\\.)*")|//[^\n]*', lambda m: m.group(1) or '', txt)
+            for m in re.finditer(r'\brequire\(', sem_comentario):
+                fim = fecha(sem_comentario, m.end() - 1)
+                if fim < 0:
+                    continue
+                depois = sem_comentario[fim + 1:fim + 40].lstrip()
+                if depois.startswith('{') or depois.startswith(','):
+                    continue
+                linha = sem_comentario[:m.start()].count('\n') + 1
+                mudos.append('%s:%d' % (arquivo.name, linha))
+        self.assertEqual([], mudos, 'require sem mensagem: ' + ', '.join(mudos))
+
+    def test_a_barra_nao_mostra_a_frase_do_kotlin(self):
+        self.assertIn('"Failed requirement."', ERROS)
+        self.assertIn('A tarefa não foi aceita.', ERROS)
+        for nome, txt in (('TelaTarefas', TELA), ('TelaEnvioAvulso', TELA_AV)):
+            with self.subTest(tela=nome):
+                self.assertIn('private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))', txt)
+                self.assertNotIn('t.message?.take(240) ?:', txt)
+        self.assertIn('${textoErro(it)}', EXEC)
+
+
+class AvisoDeTodasAsChamadasTest(unittest.TestCase):
+    """A chave já existia escondida em "Mensagens"; agora é um grupo próprio."""
+
+    def test_campo_tem_grupo_e_rotulo_claros(self):
+        campo = [l for l in CONFIG.split('\n') if 'WHATSAPP_AUTO_REJECT_CALL' in l][0]
+        self.assertIn('"Recusar todas as chamadas recebidas"', campo)
+        self.assertIn('"Chamadas", "booleano"', campo)
+        self.assertIn('para qualquer número', campo)
+
+    def test_a_api_recusa_toda_oferta_de_chamada(self):
+        # Antes de persistir e de tocar o webhook: `AutoRejected` chega true ao app.
+        bloco = EVENTO_CALL[:EVENTO_CALL.index('if chatStorageRepo != nil')]
+        self.assertIn('RememberCallOffer(evt.CallID, evt.CallCreator, evt.GroupJID)', bloco)
+        self.assertIn('if config.WhatsappAutoRejectCall {', bloco)
+        self.assertIn('client.RejectCall(rejectCtx, evt.CallCreator, evt.CallID)', bloco)
+
+    def test_a_modal_de_confirmação_vem_antes_da_tela(self):
+        ini = MAIN.index('private fun editarConfiguracao()')
+        abrir = MAIN[ini:MAIN.index('private fun abrirConfiguracoesDaApi()')]
+        # A tela só abre pelo botão SIM: nada de chamar a janela direto.
+        self.assertNotIn('ConfiguracoesApi(', abrir, 'a tela ainda abre sem confirmação')
+        bloco = abrir[abrir.index('DialogoWca.Builder(this)'):]
+        self.assertIn('.setTitle("Abrir as configurações da API?")', bloco)
+        self.assertIn('.setMessage("Esta tela altera o comportamento do serviço', bloco)
+        self.assertIn('.setNegativeButton("NÃO", null)', bloco)
+        self.assertIn('.setPositiveButton("SIM") { _, _ -> abrirConfiguracoesDaApi() }', bloco)
+        sem_sim = abrir.replace('.setPositiveButton("SIM") { _, _ -> abrirConfiguracoesDaApi() }', '')
+        self.assertNotIn('abrirConfiguracoesDaApi()', sem_sim,
+                         'a tela abre antes do "Sim"')
+        self.assertIn('.show()', bloco)
+        corpo = MAIN[MAIN.index('private fun abrirConfiguracoesDaApi()'):]
+        self.assertIn('ConfiguracoesApi(this, worker) { report ->', corpo[:400])
+
+    def test_o_resto_da_tela_nao_perdeu_a_entrada(self):
+        # "settings" no menu continua apontando para a função que confirma.
+        self.assertIn('"settings" to { editarConfiguracao() }', MAIN)
+
+
+class CatalogoTest(unittest.TestCase):
+    NOVAS = [
+        'Abrir as configurações da API?',
+        'Esta tela altera o comportamento do serviço que atende o WhatsApp. Uma configuração incorreta pode interromper envios, recebimentos e conexões, e a API é reiniciada ao salvar. Deseja continuar?',
+        'Recusar todas as chamadas recebidas',
+        'Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático.',
+        'Esta tarefa não envia mensagem de texto.',
+        'A tarefa não foi aceita. Revise os campos dela; se continuar, remova a tarefa e adicione de novo.',
+    ]
+
+    def test_as_frases_estam_em_todos_os_idiomas(self):
+        dados = {}
+        for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
+            caminho = RAIZ / 'app/src/main/assets/idiomas' / ('%s.json' % idioma)
+            dados[idioma] = json.loads(caminho.read_text(encoding='utf-8'))
+        for frase in self.NOVAS:
+            for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
+                with self.subTest(frase=frase[:40], idioma=idioma):
+                    self.assertIn(frase, dados[idioma])
+                    self.assertTrue(dados[idioma][frase].strip())
+            self.assertNotEqual(dados['en'][frase], frase, 'inglês sem tradução: ' + frase)
+            self.assertNotEqual(dados['ru'][frase], frase, 'russo sem tradução: ' + frase)
+
+
+if __name__ == '__main__':
+    unittest.main()

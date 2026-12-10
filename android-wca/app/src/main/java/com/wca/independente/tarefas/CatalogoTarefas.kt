@@ -23,7 +23,7 @@ object CatalogoTarefas {
         return saida
     }
     fun interpretar(resposta: JSONObject, tipo: String): JSONArray {
-        require(tipo == "contatos" || tipo == "grupos")
+        require(tipo == "contatos" || tipo == "grupos") { "Escolha contatos ou grupos." }
         check(resposta.optString("code") == "SUCCESS") { "A API não confirmou a consulta." }
         val resultado=resposta.optJSONObject("results") ?: error("Lista indisponível.")
         val lista=if (resultado.has("data") && resultado.isNull("data")) JSONArray()

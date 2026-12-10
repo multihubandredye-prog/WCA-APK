@@ -83,26 +83,26 @@ object ArmazenamentoFluxos {
             val id = texto(f, "id", 80); require(ids.add(id)) { "Identificador repetido." }
             texto(f, "nome", 120); val conta = texto(f, "conta", 150); texto(f, "dispositivo", 150)
             require(f.opt("ativo") is Boolean) { "Estado inválido." }
-            require(!f.has("horarioAtivo") || f.opt("horarioAtivo") is Boolean)
+            require(!f.has("horarioAtivo") || f.opt("horarioAtivo") is Boolean) { "O horário ativo precisa ser sim ou não." }
             if (f.optBoolean("horarioAtivo",false)) {
                 val ini=texto(f,"horarioInicio",5);val fim=texto(f,"horarioFim",5)
-                require(ini.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && fim.matches(Regex("[0-2][0-9]:[0-5][0-9]")))
+                require(ini.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && fim.matches(Regex("[0-2][0-9]:[0-5][0-9]"))) { "Informe o horário no formato HH:MM." }
                 java.time.LocalTime.parse(ini);java.time.LocalTime.parse(fim)
                 val dias=array(f,"diasAtivos",7);val vistos=HashSet<Int>()
-                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) }
+                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) { "Informe os dias da semana (1 a 7), sem repetir." } }
                 val rep=f.opt("intervaloFaixaMin");require(rep==null || rep is Int && rep in 1..1440) { "Informe a repetição de 1 a 1440 minutos." }
             }
             if(f.has("origensPermitidas")) {
                 val lista=array(f,"origensPermitidas",500); val vistos=HashSet<String>()
-                for(n in 0 until lista.length()) { require(lista.opt(n) is String); val valor=lista.getString(n);require(valor.length <= 100);require(vistos.add(FiltroOrigens.normalizar(valor))) }
+                for(n in 0 until lista.length()) { require(lista.opt(n) is String) { "Conversa inválida na lista do perfil." }; val valor=lista.getString(n);require(valor.length <= 100) { "O nome da conversa é longo demais." };require(vistos.add(FiltroOrigens.normalizar(valor))) { "A mesma conversa está repetida na lista." } }
             }
             if(f.has("modoOrigem")) {
-                val modo=texto(f,"modoOrigem",20);require(modo in setOf("TODAS","SELECIONADAS"))
+                val modo=texto(f,"modoOrigem",20);require(modo in setOf("TODAS","SELECIONADAS")) { "Escolha se o perfil vale para todas as conversas ou só para as selecionadas." }
                 val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
                 require((modo=="TODAS" && origens.length()==0) || (modo=="SELECIONADAS" && origens.length()>0)) { "Escolha pelo menos uma conversa ou permita todas." }
             }
-            require(!f.has("incluirProprias") || f.opt("incluirProprias") is Boolean)
-            require(!f.has("repetirGatilho") || f.opt("repetirGatilho") is Boolean)
+            require(!f.has("incluirProprias") || f.opt("incluirProprias") is Boolean) { "As mensagens próprias precisam ser sim ou não." }
+            require(!f.has("repetirGatilho") || f.opt("repetirGatilho") is Boolean) { "A repetição do gatilho precisa ser sim ou não." }
             // O tempo de repeticao e' um freio: so' existe com o gatilho repetindo, e
             // a unidade muda a leitura do numero (minutos ate 1440, horas ate 168).
             val valorRep=f.opt("repetirGatilhoValor")
@@ -131,15 +131,15 @@ object ArmazenamentoFluxos {
                 val op=texto(f,"operadorGatilhos",2);require(op in setOf("E","OU")) { "Operador de gatilhos inválido." }
                 (0 until arr.length()).map { k ->
                     val g=arr.getJSONObject(k)
-                    val fg=g.optJSONArray("formatos") ?: JSONArray();require(fg.length()<=10)
-                    val lista=(0 until fg.length()).map { n -> require(fg.opt(n) is String); fg.getString(n) }
-                    require(!g.has("comparacao") || g.opt("comparacao") is String);require(!g.has("texto") || g.opt("texto") is String)
+                    val fg=g.optJSONArray("formatos") ?: JSONArray();require(fg.length()<=10) { "No máximo 10 formatos por gatilho." }
+                    val lista=(0 until fg.length()).map { n -> require(fg.opt(n) is String) { "Formato de mídia inválido no gatilho." }; fg.getString(n) }
+                    require(!g.has("comparacao") || g.opt("comparacao") is String) { "A comparação do gatilho precisa ser texto." };require(!g.has("texto") || g.opt("texto") is String) { "O texto do gatilho precisa ser texto." }
                     // Cartao do carrossel: 0 (qualquer) ate 10, so' no gatilho CARROSSEL.
                     val cartao=g.opt("cartao");require(cartao==null || cartao is Int && cartao in 0..MotorFluxo.MAX_IMAGENS_CARROSSEL) { "Cartão do carrossel inválido." }
                     // Resposta de enquete: filtros opcionais (pergunta, titulo e
                     // respostas aceitas). Campo ausente = qualquer enquete/voto.
-                    require(!g.has("enquetePergunta") || g.opt("enquetePergunta") is String)
-                    require(!g.has("enqueteTitulo") || g.opt("enqueteTitulo") is String)
+                    require(!g.has("enquetePergunta") || g.opt("enquetePergunta") is String) { "A pergunta da enquete precisa ser texto." }
+                    require(!g.has("enqueteTitulo") || g.opt("enqueteTitulo") is String) { "O título da enquete precisa ser texto." }
                     val opEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
                     require(opEnq.length()<=12) { "Respostas demais" }
                     val listaEnq=(0 until opEnq.length()).map { n -> require(opEnq.opt(n) is String) { "Resposta inválida" }; opEnq.getString(n) }
@@ -164,11 +164,11 @@ object ArmazenamentoFluxos {
             }
             if(!multi && tipo==MotorFluxo.TipoEvento.BOAS_VINDAS) { val h=f.opt("horasInatividade"); require(h is Int && h in 1..720) { "Informe inatividade de 1 a 720 horas." } }
             if(tipo==MotorFluxo.TipoEvento.HORARIO) {
-                val modo=f.optString("modoAgendamento","SEMANAL");require(modo in setOf("SEMANAL","UNICA"))
+                val modo=f.optString("modoAgendamento","SEMANAL");require(modo in setOf("SEMANAL","UNICA")) { "Escolha um agendamento semanal ou de única vez." }
                 if(modo=="UNICA") { val data=java.time.LocalDate.parse(texto(f,"dataAgendada",10));val hora=java.time.LocalTime.parse(texto(f,"horaAgendada",5));val offsets=java.time.ZoneId.systemDefault().rules.getValidOffsets(data.atTime(hora));require(offsets.isNotEmpty()) { "Horário inexistente neste fuso." } }
-                val hora=texto(f,"horaAgendada",5);require(hora.matches(Regex("[0-2][0-9]:[0-5][0-9]")));java.time.LocalTime.parse(hora)
+                val hora=texto(f,"horaAgendada",5);require(hora.matches(Regex("[0-2][0-9]:[0-5][0-9]"))) { "Informe a hora agendada no formato HH:MM." };java.time.LocalTime.parse(hora)
                 val dias=array(f,"diasAgendamento",7);val vistos=HashSet<Int>()
-                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) }
+                for(n in 0 until dias.length()) { val x=dias.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) { "Informe os dias da semana (1 a 7), sem repetir." } }
                 val intervalo=f.opt("intervaloAgendamento");require(intervalo==null || intervalo is Int && intervalo in 1..720) { "Informe repetição de 1 a 720 minutos." }
                 if(intervalo is Int) { val fim=f.optString("horaFimAgendamento","");require(fim.matches(Regex("[0-2][0-9]:[0-5][0-9]")) && fim.length<=5) { "Informe o término da repetição." };require(java.time.LocalTime.parse(fim).isAfter(java.time.LocalTime.parse(hora))) { "O término precisa ser depois do início." } }
             }
@@ -199,7 +199,7 @@ object ArmazenamentoFluxos {
                     // maior e a checagem propria no ramo do tipo.
                     val ehBotoes = tipoAcao == MotorFluxo.TipoAcao.BOTOES_INTERATIVOS
                     for (n in 0 until escolhas.length()) {
-                        require(escolhas.opt(n) is String); val valor = escolhas.getString(n)
+                        require(escolhas.opt(n) is String) { "Escolha inválida na lista de opções." }; val valor = escolhas.getString(n)
                         if (ehBotoes) require(valor.length <= 600) { "Botão longo demais." }
                         else require(valor.isNotBlank() && valor.length <= 200) { "Opção inválida." }
                         lista.add(valor)
@@ -209,42 +209,42 @@ object ArmazenamentoFluxos {
                         require(token.matches(conteudo) && File(midias(c), conteudo).isFile) { "Mídia privada não encontrada." }
                     }
                     if (a.has("tarefaImagem") && a.getJSONObject("tarefaImagem").has("imagens")) {
-                        val imagens=a.getJSONObject("tarefaImagem").getJSONArray("imagens");require(imagens.length() in 1..30)
+                        val imagens=a.getJSONObject("tarefaImagem").getJSONArray("imagens");require(imagens.length() in 1..30) { "A tarefa aceita no máximo 30 arquivos." }
                         for (z in 0 until imagens.length()) {
                             val item=imagens.getJSONObject(z);val idImagem=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
                             val im=a.getJSONObject("tarefaImagem");val efetiva=if(im.optBoolean("usarLegendaComum",false)) texto(im,"legendaComum",5000,false) else legenda
                             if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada imagem." }
-                            require(token.matches(idImagem) && File(midias(c),idImagem).isFile)
+                            require(token.matches(idImagem) && File(midias(c),idImagem).isFile) { "Arquivo da mídia não encontrado no aparelho." }
                         }
-                        require(imagens.getJSONObject(0).getString("token")==conteudo)
+                        require(imagens.getJSONObject(0).getString("token")==conteudo) { "A primeira mídia escolhida precisa ser a que vai no envio." }
                     }
                     if (a.has("tarefaVideo") && a.getJSONObject("tarefaVideo").has("videos")) {
-                        val videos=a.getJSONObject("tarefaVideo").getJSONArray("videos");require(videos.length() in 1..30)
+                        val videos=a.getJSONObject("tarefaVideo").getJSONArray("videos");require(videos.length() in 1..30) { "A tarefa aceita no máximo 30 arquivos." }
                         for (z in 0 until videos.length()) {
                             val item=videos.getJSONObject(z);val idVideo=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
                             val vd=a.getJSONObject("tarefaVideo");val efetiva=if(vd.optBoolean("usarLegendaComum",false)) texto(vd,"legendaComum",5000,false) else legenda
                             if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada vídeo." }
-                            require(token.matches(idVideo) && File(midias(c),idVideo).isFile)
+                            require(token.matches(idVideo) && File(midias(c),idVideo).isFile) { "Arquivo da mídia não encontrado no aparelho." }
                         }
-                        require(videos.getJSONObject(0).getString("token")==conteudo)
+                        require(videos.getJSONObject(0).getString("token")==conteudo) { "A primeira mídia escolhida precisa ser a que vai no envio." }
                     }
                     if (a.has("tarefaAudio") && a.getJSONObject("tarefaAudio").has("audios")) {
-                        val audios=a.getJSONObject("tarefaAudio").getJSONArray("audios");require(audios.length() in 1..30)
+                        val audios=a.getJSONObject("tarefaAudio").getJSONArray("audios");require(audios.length() in 1..30) { "A tarefa aceita no máximo 30 arquivos." }
                         for (z in 0 until audios.length()) {
                             val item=audios.getJSONObject(z);val idAudio=texto(item,"token",32);texto(item,"legenda",5000,false)
-                            require(token.matches(idAudio) && File(midias(c),idAudio).isFile)
+                            require(token.matches(idAudio) && File(midias(c),idAudio).isFile) { "Arquivo da mídia não encontrado no aparelho." }
                         }
-                        require(audios.getJSONObject(0).getString("token")==conteudo)
+                        require(audios.getJSONObject(0).getString("token")==conteudo) { "A primeira mídia escolhida precisa ser a que vai no envio." }
                     }
                     if (a.has("tarefaDocumento") && a.getJSONObject("tarefaDocumento").has("documentos")) {
-                        val documentos=a.getJSONObject("tarefaDocumento").getJSONArray("documentos");require(documentos.length() in 1..30)
+                        val documentos=a.getJSONObject("tarefaDocumento").getJSONArray("documentos");require(documentos.length() in 1..30) { "A tarefa aceita no máximo 30 arquivos." }
                         for (z in 0 until documentos.length()) {
                             val item=documentos.getJSONObject(z);val idArquivo=texto(item,"token",32);val legenda=texto(item,"legenda",5000,false)
                             val dc=a.getJSONObject("tarefaDocumento");val efetiva=if(dc.optBoolean("usarLegendaComum",false)) texto(dc,"legendaComum",5000,false) else legenda
                             if(a.getJSONObject("tarefaTexto").getInt("digitando")>0) require(efetiva.isNotBlank()) { "Digitação exige legenda em cada arquivo." }
-                            require(token.matches(idArquivo) && File(midias(c),idArquivo).isFile)
+                            require(token.matches(idArquivo) && File(midias(c),idArquivo).isFile) { "Arquivo da mídia não encontrado no aparelho." }
                         }
-                        require(documentos.getJSONObject(0).getString("token")==conteudo)
+                        require(documentos.getJSONObject(0).getString("token")==conteudo) { "A primeira mídia escolhida precisa ser a que vai no envio." }
                     }
                     val chaveComum=if(a.optJSONObject("tarefaVideo")?.optBoolean("usarLegendaComum",false)==true) "tarefaVideo" else if(a.optJSONObject("tarefaDocumento")?.optBoolean("usarLegendaComum",false)==true) "tarefaDocumento" else if(a.optJSONObject("tarefaImagem")?.optBoolean("usarLegendaComum",false)==true) "tarefaImagem" else null
                     val paraValidar=if(chaveComum!=null) JSONObject(a.toString()).also { copia -> copia.getJSONObject(chaveComum).put("legenda",a.getJSONObject(chaveComum).getString("legendaComum")) } else a
@@ -603,7 +603,7 @@ object ArmazenamentoFluxos {
                 require(!e.has("mostrarMenu") || e.opt("mostrarMenu") is Boolean) { "Opção de menu inválida." }
                 etapas.add(MotorFluxo.Etapa(texto(e,"id",80),acoes,opcoes,e.optBoolean("mostrarMenu",false)))
             }
-            require(!f.has("atendimento") || f.opt("atendimento") is Boolean)
+            require(!f.has("atendimento") || f.opt("atendimento") is Boolean) { "O atendimento precisa ser sim ou não." }
             if(f.has("atendimento") && !f.getBoolean("atendimento")) require(etapas.size==1 && etapas[0].opcoes.isEmpty()) { "Atendimento desativado não pode conter opções ou etapas adicionais." }
             val fluxo=if(multi) MotorFluxo.Fluxo(id,conta,f.getBoolean("ativo"),origem,inicio,etapas,gatilhos,MotorFluxo.Operador.valueOf(f.getString("operadorGatilhos")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
             else MotorFluxo.Fluxo(id,conta,f.getBoolean("ativo"),origem,tipo,comp,gatilho,inicio,etapas)
@@ -617,7 +617,7 @@ object ArmazenamentoFluxos {
 
     /** Copia URI escolhida pelo usuário; o token não revela nome nem caminho de origem. */
     fun importar(c: Context, uri: Uri, mimeEsperado: String): String {
-        require(uri.scheme == "content" && mimeEsperado in setOf("image", "audio", "video", "document"))
+        require(uri.scheme == "content" && mimeEsperado in setOf("image", "audio", "video", "document")) { "O arquivo escolhido não é uma mídia aceita." }
         val mime = c.contentResolver.getType(uri).orEmpty().lowercase(java.util.Locale.ROOT)
         // "document" nao e uma familia de MIME: o PDF chega como application/pdf,
         // entao o startsWith("document/") recusava 100% dos arquivos.
@@ -648,7 +648,7 @@ object ArmazenamentoFluxos {
         } finally { if (temporario.exists()) temporario.delete() }
     }
     fun arquivoMidia(c: Context, id: String): File {
-        require(token.matches(id)); val f=File(midias(c),id); require(f.isFile) { "Mídia não encontrada." }; return f
+        require(token.matches(id)) { "O identificador da mídia é inválido." }; val f=File(midias(c),id); require(f.isFile) { "Mídia não encontrada." }; return f
     }
 
     /** 031: contatos/grupos escolhidos na tela (JIDs), vazio quando so ha numero. */

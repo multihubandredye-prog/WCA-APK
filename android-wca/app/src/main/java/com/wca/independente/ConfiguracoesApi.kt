@@ -27,7 +27,9 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
         Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
         Campo("WHATSAPP_AUTO_MARK_READ", "Marcar mensagens como lidas", "Mensagens", "booleano", "Marca mensagens recebidas como lidas."),
-        Campo("WHATSAPP_AUTO_REJECT_CALL", "Recusar chamadas automaticamente", "Mensagens", "booleano", "Não deve ser ativado junto com atendimento automático."),
+        // Grupo próprio: em 12/12 o usuário percorreu as quatro telas e não achou a
+        // recusa de chamadas, que ali parecia tratar só de notificação de chamada.
+        Campo("WHATSAPP_AUTO_REJECT_CALL", "Recusar todas as chamadas recebidas", "Chamadas", "booleano", "Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático."),
         Campo("WHATSAPP_AUTO_DOWNLOAD_MEDIA", "Baixar mídias automaticamente", "Recebimento de mídias", "booleano", "Controla o download e a limpeza das cópias baixadas."),
         Campo("AUTO_DELETE_MEDIA_DURATION", "Tempo para excluir mídias (segundos)", "Recebimento de mídias", "segundos", "Tempo em segundos para exclusão das cópias baixadas."),
         Campo("WHATSAPP_MAX_DOWNLOAD_SIZE", "Tamanho máximo de download (MB)", "Limite geral de download", "mb", "Limite geral ao baixar uma mídia."),

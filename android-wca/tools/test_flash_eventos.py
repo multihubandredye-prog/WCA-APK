@@ -226,7 +226,10 @@ class SeletorDeTarefasTest(unittest.TestCase):
     def test_flash_sem_tarefa_de_envio(self):
         # É diagnóstico: não envia, não tem destinatário.
         html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
-        self.assertIn("tipo==='FLASH'||tipo==='CHAMADA')delete tarefa.tarefaTexto", html)
+        # ENCERRAR_CHAMADA entrou na mesma lista em 12/12: o rascunho com tarefaTexto
+        # fazia o salvamento cair em "Failed requirement." no LeitorFluxos (print 09:19).
+        self.assertIn(
+            "tipo==='FLASH'||tipo==='CHAMADA'||tipo==='ENCERRAR_CHAMADA')delete tarefa.tarefaTexto", html)
 
 
 class LigacaoTest(unittest.TestCase):

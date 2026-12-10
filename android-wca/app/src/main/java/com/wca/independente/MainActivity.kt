@@ -1515,6 +1515,16 @@ class MainActivity : Activity() {
             }.show()
     }
     private fun editarConfiguracao() {
+        // 12/12: a tela mexe no serviço que atende o WhatsApp e reinicia a API ao
+        // salvar. O aviso entra antes de abrir, e só se continua com a confirmação.
+        DialogoWca.Builder(this).setTitle("Abrir as configurações da API?")
+            .setMessage("Esta tela altera o comportamento do serviço que atende o WhatsApp. Uma configuração incorreta pode interromper envios, recebimentos e conexões, e a API é reiniciada ao salvar. Deseja continuar?")
+            .setNegativeButton("NÃO", null)
+            .setPositiveButton("SIM") { _, _ -> abrirConfiguracoesDaApi() }
+            .show()
+    }
+
+    private fun abrirConfiguracoesDaApi() {
         ConfiguracoesApi(this, worker) { report ->
             if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false))
                 "A API está desabilitada; habilite-a para aplicar as configurações."

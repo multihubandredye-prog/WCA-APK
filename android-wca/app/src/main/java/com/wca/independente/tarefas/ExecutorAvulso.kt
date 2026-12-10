@@ -154,20 +154,20 @@ object ExecutorAvulso {
         // Enquete aceita 12 opcoes; a lista interativa usa uma opcao para o botao e
         // mais ate' 30 linhas, entao o teto aqui e' o da lista (31).
         require(opcoes.length()<=31) { "Muitas opções." }
-        val lista = (0 until opcoes.length()).map { require(opcoes.opt(it) is String); opcoes.getString(it) }
+        val lista = (0 until opcoes.length()).map { require(opcoes.opt(it) is String) { "Opção inválida na tarefa." }; opcoes.getString(it) }
         val localizacao = json.optJSONObject("localizacao") ?: JSONObject()
-        require(localizacao.opt("atual")==null || localizacao.opt("atual") is Boolean)
+        require(localizacao.opt("atual")==null || localizacao.opt("atual") is Boolean) { "A localização pode ser atual ou fixa." }
         val midiasJson = json.optJSONArray("midias") ?: JSONArray()
         require(midiasJson.length()<=30) { "Muitas mídias." }
-        val midias = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String); midiasJson.getString(it) }
+        val midias = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
         val legendasJson = json.optJSONArray("legendas") ?: JSONArray()
         require(legendasJson.length()<=30) { "Muitas legendas." }
-        val legendas = (0 until legendasJson.length()).map { require(legendasJson.opt(it) is String); legendasJson.getString(it) }
+        val legendas = (0 until legendasJson.length()).map { require(legendasJson.opt(it) is String) { "Legenda inválida na lista da tarefa." }; legendasJson.getString(it) }
         // 031: contatos/grupos escolhidos na tela. Cada JID e validado no ExecucaoTarefas.
         val alvosJson = json.optJSONArray("alvos") ?: JSONArray()
         // Eliminar grupos usa a mesma lista: o limite de 100 vale para os dois.
         require(alvosJson.length()<=ExecucaoTarefas.MAX_ALVOS_AVATAR) { "Alvos demais para esta tarefa." }
-        val alvos = (0 until alvosJson.length()).map { require(alvosJson.opt(it) is String); alvosJson.getString(it) }
+        val alvos = (0 until alvosJson.length()).map { require(alvosJson.opt(it) is String) { "Destinatário inválido na lista da tarefa." }; alvosJson.getString(it) }
         return ExecucaoTarefas.Acao(tipo, texto("conteudo",5000), lista, texto("legenda",5000),
             json.optBoolean("visualizacaoUnica",false), json.optBoolean("comprimir",false), json.optBoolean("encaminhada",false),
             inteiro("duracao"), inteiro("digitando"), inteiro("encerramentoMinutos"),
@@ -213,7 +213,7 @@ object ExecutorAvulso {
                 || acao.mexeEmGrupo() || acao.tarefaDaConta() || acao.mexeEmConversa()) {
                 runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar) }
                     .onSuccess { partes.put(JSONObject().put(acao.tipo.name, it)) }
-                    .onFailure { falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${it.message ?: "falhou"}") }
+                    .onFailure { falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${textoErro(it)}") }
                 continue
             }
             // 031 com contatos/grupos escolhidos: um avatar por alvo.
@@ -228,7 +228,7 @@ object ExecutorAvulso {
                         if (acao.tipo==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|ok")
                     }
                     .onFailure {
-                        falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${it.message ?: "falhou"}")
+                        falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${textoErro(it)}")
                         if (acao.tipo==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|falhou")
                     }
                 continue
@@ -247,7 +247,7 @@ object ExecutorAvulso {
                     // "Consultando..." ate o fim e o progresso nunca andava.
                     aoMudar("contato|${posicao + 1}/${alvos.size}|$jid|ok")
                 }.onFailure {
-                    falhas.add("Avatar $jid: ${it.message ?: "falhou"}")
+                    falhas.add("Avatar $jid: ${textoErro(it)}")
                     aoMudar("contato|${posicao + 1}/${alvos.size}|$jid|falhou")
                 }
             }

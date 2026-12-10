@@ -40,7 +40,10 @@ object LeitorFluxos {
     /** Contatos/grupos escolhidos na tarefa (marcar como lida, grupos, avatar). */
     private fun lerAlvos(a: JSONObject): List<String> {
         val arr=a.optJSONArray("alvos") ?: return emptyList()
-        return (0 until arr.length()).map { require(arr.opt(it) is String); arr.getString(it) }
+        return (0 until arr.length()).map {
+            require(arr.opt(it) is String) { "Destinatário da tarefa inválido." }
+            arr.getString(it)
+        }
     }
     private fun canonical(v: Any?): String = when (v) {
         is JSONObject -> v.keys().asSequence().toList().sorted().joinToString(",", "{", "}") { JSONObject.quote(it)+":"+canonical(v.get(it)) }
@@ -65,12 +68,14 @@ object LeitorFluxos {
         if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR","APAGAR_STATUS","APAGAR_STATUS_ID",
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
-                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA")) return null
-        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
+                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null
+        // Sem mensagem a dica diz o tipo: foi assim que "Failed requirement." apareceu
+        // para a tarefa nova ENCERRAR_CHAMADA (print 09:19 de 12/12).
+        require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL")) { "Esta tarefa não envia mensagem de texto." }
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
-        require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int)
-        require(!t.has("citarMensagem") || t.opt("citarMensagem") is Boolean)
-        val lista=(0 until alvos.length()).map { n -> require(alvos.opt(n) is String); alvos.getString(n) }
+        require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int) { "Dados da tarefa incompletos (encaminhada, expiração ou digitação)." }
+        require(!t.has("citarMensagem") || t.opt("citarMensagem") is Boolean) { "A marcação de citação é inválida." }
+        val lista=(0 until alvos.length()).map { n -> require(alvos.opt(n) is String) { "Destinatário inválido na lista da tarefa." }; alvos.getString(n) }
         // Botoes interativos usam a mesma tarefa de texto: o titulo e o rodape do
         // cabecalho ficam em campos proprios da acao, fora dos destinatarios.
         if (a.getString("tipo") in setOf("BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
@@ -113,11 +118,11 @@ object LeitorFluxos {
     fun lerImagem(a: JSONObject): MotorFluxo.Imagem? {
         val chave=when { a.has("tarefaImagem") -> "tarefaImagem"; a.has("tarefaVideo") -> "tarefaVideo"; a.has("tarefaAudio") -> "tarefaAudio"; a.has("tarefaDocumento") -> "tarefaDocumento"; else -> return null }
         require(((a.getString("tipo")=="IMAGEM" && chave=="tarefaImagem") || (a.getString("tipo")=="VIDEO" && chave=="tarefaVideo") || (a.getString("tipo")=="AUDIO" && chave=="tarefaAudio") || (a.getString("tipo")=="DOCUMENTO" && chave=="tarefaDocumento")
-            || (a.getString("tipo")=="STATUS_IMAGEM" && chave=="tarefaImagem") || (a.getString("tipo")=="STATUS_VIDEO" && chave=="tarefaVideo")) && a.opt(chave) is JSONObject)
+            || (a.getString("tipo")=="STATUS_IMAGEM" && chave=="tarefaImagem") || (a.getString("tipo")=="STATUS_VIDEO" && chave=="tarefaVideo")) && a.opt(chave) is JSONObject) { "A mídia não pertence ao tipo da tarefa." }
         val im=a.getJSONObject(chave)
-        require(im.opt("legenda") is String && im.opt("visualizacaoUnica") is Boolean && im.opt("comprimir") is Boolean)
-        require(!im.has("usarLegendaComum") || im.opt("usarLegendaComum") is Boolean)
-        if (im.optBoolean("usarLegendaComum",false)) require(im.opt("legendaComum") is String && im.getString("legendaComum").length <= 5000)
+        require(im.opt("legenda") is String && im.opt("visualizacaoUnica") is Boolean && im.opt("comprimir") is Boolean) { "Dados da imagem incompletos (legenda, visualização única ou compressão)." }
+        require(!im.has("usarLegendaComum") || im.opt("usarLegendaComum") is Boolean) { "A legenda comum precisa ser sim ou não." }
+        if (im.optBoolean("usarLegendaComum",false)) require(im.opt("legendaComum") is String && im.getString("legendaComum").length <= 5000) { "Escreva a legenda comum (até 5000 caracteres)." }
         return MotorFluxo.Imagem(im.getString("legenda"),im.getBoolean("visualizacaoUnica"),im.getBoolean("comprimir"))
     }
     // ---------------------------------------------------------------------

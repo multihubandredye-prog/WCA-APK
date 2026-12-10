@@ -30,7 +30,7 @@ object AgendaAndroid {
             val offsets=zona.rules.getValidOffsets(local)
             if(offsets.isEmpty()) null else local.toInstant(offsets[0]).takeIf { it.isAfter(agora) }
         } else {
-            require(modo=="SEMANAL");val diasRaw=f.getJSONArray("diasAgendamento");val dias=(0 until diasRaw.length()).map { diasRaw.getInt(it) }.toSet()
+            require(modo=="SEMANAL") { "O bloco exige o agendamento semanal." };val diasRaw=f.getJSONArray("diasAgendamento");val dias=(0 until diasRaw.length()).map { diasRaw.getInt(it) }.toSet()
             val intervalo=f.optInt("intervaloAgendamento",0);val fimTxt=f.optString("horaFimAgendamento","")
             val fim=if(fimTxt.matches(Regex("[0-2][0-9]:[0-5][0-9]"))) LocalTime.parse(fimTxt) else null
             if(intervalo in 1..720 && fim!=null && fim.isAfter(hora)) {

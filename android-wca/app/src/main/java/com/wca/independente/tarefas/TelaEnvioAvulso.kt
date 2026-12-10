@@ -53,7 +53,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
      * reabrir no ponto em que parou (fechar a aba destruia a WebView e tudo sumia).
      */
     private fun jsProgresso(code: String) { AlmoxarifadoProgresso.guardar(code); js(code) }
-    private fun erro(t: Throwable) = IdiomaWca.t(activity, t.message?.take(240) ?: "Não foi possível concluir a operação.")
+    private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
 
     private val bridge = object {
         @JavascriptInterface fun carregarContas() {
@@ -103,7 +103,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     val quadro=runCatching {
                         val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
-                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        require(bounds.outWidth>0 && bounds.outHeight>0) { "A imagem não tem dimensões válidas." }
                         var sample=1;while(bounds.outWidth/sample>limite*2 || bounds.outHeight/sample>limite*2) sample*=2
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
                     }.getOrElse {
@@ -124,7 +124,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     val quadro=runCatching {
                         val bounds=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,bounds)
-                        require(bounds.outWidth>0 && bounds.outHeight>0)
+                        require(bounds.outWidth>0 && bounds.outHeight>0) { "A imagem não tem dimensões válidas." }
                         var sample=1;while(bounds.outWidth/sample>240 || bounds.outHeight/sample>240) sample*=2
                         android.graphics.BitmapFactory.decodeFile(file.absolutePath,android.graphics.BitmapFactory.Options().apply { inSampleSize=sample }) ?: error("Imagem inválida")
                     }.getOrElse {
