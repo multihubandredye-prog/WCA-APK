@@ -32,6 +32,20 @@ object Preparacao {
     // Uma página só aceita até 100 itens; pedimos 100 e, se ainda assim a release
     // não estiver lá, seguimos para a próxima página (ver [releases]).
     private const val REPO = "https://api.github.com/repos/multihubandredye-prog/WCA-APK/releases?per_page=100"
+    // O mesmo pacote, servido por github.com: os endereços de asset e o feed Atom não
+    // entram na cota de 60 consultas por hora por IP que api.github.com aplica.
+    private const val FEED = "https://github.com/multihubandredye-prog/WCA-APK/releases.atom"
+    private const val BAIXAR = "https://github.com/multihubandredye-prog/WCA-APK/releases/download"
+    /** Arquivo de conferência publicado ao lado dos binários em cada release. */
+    private const val SOMAS = "SHA256SUMS.txt"
+
+    /**
+     * Mensagem de cota cheia. Fica numa constante sem interpolação de propósito:
+     * `IdiomaWca`/`TraducaoGlobal` só traduzem a frase INTEIRA, então um texto do
+     * tipo "HTTP $status" existiria no catálogo mas nunca seria usado na tela.
+     */
+    private const val COTA_CHEIA =
+        "O GitHub recusou a consulta por limite de endereço. Troque de conexão, como wi-fi ou dados móveis, e tente de novo."
     private const val MAX_PAGINAS = 5
     private const val LIMIT = 200L * 1024 * 1024
     private val filenames = listOf("whatsapp-wca-aarch64.bin", "ffmpeg-wca-aarch64.bin")
@@ -60,7 +74,19 @@ object Preparacao {
                 url = URL(url, location)
                 c.disconnect()
             } else if (status == 200) return c
-            else { c.disconnect(); throw IllegalStateException("GitHub respondeu HTTP $status.") }
+            else {
+                c.disconnect()
+                // 403/429 aqui quase sempre é cota de IP, não recusa do arquivo: a mensagem
+                // precisa dizer o que o usuário pode fazer, porque "HTTP 403" sozinho não diz.
+                if (status == 403 || status == 429) {
+                    // O número vai para o logcat; na tela fica a frase inteira,
+                    // porque a tradução só troca quando conhece o texto TODO --
+                    // "HTTP $status" dentro da mensagem nunca casaria com o catálogo.
+                    android.util.Log.w("WCA", "GitHub respondeu HTTP $status")
+                    throw IllegalStateException(COTA_CHEIA)
+                }
+                throw IllegalStateException("GitHub respondeu HTTP $status.")
+            }
         }
         throw IllegalStateException("Redirecionamentos em excesso.")
     }
@@ -85,9 +111,81 @@ object Preparacao {
             if (itens.length() == 0) break // acabaram as páginas
             procurar(itens)?.let { return it }
         }
+        // A listagem é o endereço mais visado por cota. api.github.com libera poucas
+        // consultas por hora por IP e conta TODOS os aparelhos que saem pelo mesmo
+        // endereço da operadora: no 4G brasileiro o 403 chega rápido, e o download
+        // parava em "GitHub respondeu HTTP 403" com a release publicada e intacta.
+        // Os endereços diretos da release não passam por essa cota, então são
+        // tentados antes de qualquer falha ser declarada.
+        runCatching { releasePelosEnderecosDiretos() }.getOrNull()?.let { return it }
         // Erro de rede não é "release inexistente": a mensagem tem de dizer a verdade.
         falha?.let { throw it }
         throw IllegalStateException("Nenhuma release de binários com os dois arquivos e SHA-256 foi encontrada.")
+    }
+
+    /**
+     * Release da API achada sem a API de listagem.
+     *
+     * O feed Atom das releases dá as tags mais novas e o arquivo `SHA256SUMS.txt` da
+     * própria release dá o SHA-256 de cada binário. Os dois endereços são servidos por
+     * github.com e não contam na cota de consultas por hora -- mesmo recurso já usado
+     * em `Atualizacoes.consultarFeed`, que é por isso a janela "O QUE MUDOU" continua
+     * mostrando a versão nova quando o download nega.
+     *
+     * O tamanho dos arquivos não vem daqui: chega do `Content-Length` da resposta em
+     * [download], e é com o tamanho baixado que o manifest é escrito (senão a
+     * verificação posterior compararia o arquivo com zero).
+     */
+    private fun releasePelosEnderecosDiretos(): Release? {
+        val xml = texto(FEED)
+        val tags = Regex("releases/tag/([0-9]+\\.[0-9]+\\.[0-9]+)").findAll(xml)
+            .map { it.groupValues[1] }.distinct().toList()
+        if (tags.isEmpty()) return null
+        for (tag in tags.take(10)) {
+            val sufixos = runCatching { lerSomas(texto("$BAIXAR/$tag/" + SOMAS)) }.getOrNull() ?: continue
+            val achados = filenames.mapNotNull { nome ->
+                val sha = sufixos[nome] ?: return@mapNotNull null
+                Asset(nome, "$BAIXAR/$tag/$nome", 0L, sha)
+            }
+            // Vale a release com os DOIS binários; a do aplicativo traz só o APK no
+            // mesmo arquivo e continua descartada, como em [procurar].
+            if (achados.size == filenames.size) {
+                // Sem a listagem não há id numérico: usa-se um id negativo derivado da
+                // tag. Os ids do GitHub são sempre positivos, então nunca colidem, e a
+                // pasta `release-<id>` e a preferência prepared_release_id continuam
+                // distinguindo uma versão da outra.
+                return Release(tag, -(tag.hashCode().toLong() and 0x7fffffffL) - 1L, achados)
+            }
+        }
+        return null
+    }
+
+    /** Lê as linhas `<sha-256>  <arquivo>` do SHA256SUMS.txt publicado na release. */
+    private fun lerSomas(conteudo: String): Map<String, String> =
+        conteudo.lineSequence().mapNotNull { linha ->
+            val partes = linha.trim().split(Regex("\\s+"), limit = 2)
+            if (partes.size != 2) return@mapNotNull null
+            val (sha, nome) = partes
+            if (!sha.matches(Regex("^[0-9a-f]{64}$"))) return@mapNotNull null
+            nome.trim() to sha.lowercase(Locale.ROOT)
+        }.toMap()
+
+    /** Baixa um endereço de github.com como texto, com o mesmo teto de [listar]. */
+    private fun texto(endereco: String): String {
+        val c = connect(endereco)
+        return try {
+            c.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val n = input.read(buffer); if (n < 0) break
+                    total += n; require(total <= 4 * 1024 * 1024) { "Resposta muito grande." }
+                    out.write(buffer, 0, n)
+                }
+                out.toString("UTF-8")
+            }
+        } finally { c.disconnect() }
     }
 
     /** Lê uma página da listagem de releases. */
@@ -140,27 +238,32 @@ object Preparacao {
     }
 
     private fun hex(md: MessageDigest): String = md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    private fun download(a: Asset, dir: File, etapa: Int, progress: (ProgressoBaixado) -> Unit) {
+    private fun download(a: Asset, dir: File, etapa: Int, progress: (ProgressoBaixado) -> Unit): Long {
         val out = File(dir, a.name)
         val md = MessageDigest.getInstance("SHA-256")
         var total = 0L
         val c = connect(a.url)
+        // Pela listagem o tamanho já vem no JSON; pelo caminho direto ele chega aqui,
+        // no Content-Length da resposta -- que é o mesmo número que a release publica.
+        val esperado = if (a.size > 0L) a.size else c.contentLengthLong
+        require(esperado in 1..LIMIT) { "Tamanho inválido: ${a.name}" }
         try {
             c.inputStream.use { input -> FileOutputStream(out).use { output ->
                 val buffer = ByteArray(65536); var last = -1
                 while (true) {
                     val n = input.read(buffer); if (n < 0) break
                     total += n
-                    require(total <= a.size && total <= LIMIT) { "Tamanho inválido: ${a.name}" }
+                    require(total <= esperado && total <= LIMIT) { "Tamanho inválido: ${a.name}" }
                     output.write(buffer, 0, n); md.update(buffer, 0, n)
-                    val pct = (total * 100 / a.size).toInt()
+                    val pct = (total * 100 / esperado).toInt()
                     // atualiza a cada 2% para a barra andar suave, sem inundar a interface
                     if (pct / 2 != last) { last = pct / 2; progress(ProgressoBaixado(etapa, "Baixando ${a.name}", pct)) }
                 }
                 output.fd.sync()
             } }
         } finally { c.disconnect() }
-        require(total == a.size && hex(md) == a.sha) { "Falha de integridade: ${a.name}" }
+        require(total == esperado && hex(md) == a.sha) { "Falha de integridade: ${a.name}" }
+        return total
     }
     private fun isValid(dir: File): Boolean = runCatching {
         val data = JSONObject(File(dir, "manifest.json").readText())
@@ -275,12 +378,17 @@ object Preparacao {
         val tmp = File(parent, ".download-${r.id}-${System.nanoTime()}")
         check(tmp.mkdir()) { "Não foi possível criar a pasta temporária." }
         try {
-            r.assets.forEachIndexed { i, asset -> download(asset, tmp, ETAPA_BINARIO) { p ->
-                val base = p.percentual.coerceAtLeast(0)
-                progress(p.copy(percentual = ((i * 100 + base) / r.assets.size)))
-            } }
+            // O tamanho registrado no manifest é o baixado: no caminho direto ele não era
+            // conhecido antes da resposta, e a verificação compara o arquivo com ele.
+            val baixados = r.assets.mapIndexed { i, asset ->
+                asset.copy(size = download(asset, tmp, ETAPA_BINARIO) { p ->
+                    val base = p.percentual.coerceAtLeast(0)
+                    progress(p.copy(percentual = ((i * 100 + base) / r.assets.size)))
+                })
+            }
             val assets = JSONObject()
-            r.assets.forEach { assets.put(it.name, JSONObject().put("size", it.size).put("sha256", it.sha)) }
+            baixados.forEach { assets.put(it.name, JSONObject()
+                .put("size", it.size).put("sha256", it.sha).put("url", it.url)) }
             File(tmp, "manifest.json").writeText(JSONObject().put("tag", r.tag).put("assets", assets).toString())
             progress(ProgressoBaixado(ETAPA_VERIFICACAO, "Conferindo a integridade dos arquivos…"))
             check(isValid(tmp)) { "Falha na verificação final." }
