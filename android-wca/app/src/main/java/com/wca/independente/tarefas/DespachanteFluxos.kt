@@ -161,6 +161,17 @@ object DespachanteFluxos {
                 }
                 "/send/carousel"
             }
+            MotorFluxo.TipoAcao.ENCERRAR_CHAMADA -> {
+                // POST /call/reject: a mesma rota e os mesmos campos do projeto base
+                // (github.com/aldinokemal/go-whatsapp-web-multidevice), com caller_jid e
+                // call_id. O chat e' quem ligou (alvosChamada acima), nunca o JID do grupo;
+                // a API ainda troca o numero pelo JID bruto da oferta quando o conhece.
+                require(acao.conteudo.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da chamada indisponível." }
+                require(chat.matches(Regex("[0-9A-Za-z@._-]{5,80}"))) { "Número de quem ligou inválido." }
+                body.put("caller_jid", chat)
+                body.put("call_id", acao.conteudo)
+                "/call/reject"
+            }
             MotorFluxo.TipoAcao.CHAMADA -> {
                 // POST /send/call: o numero discado e' o proprio destino da tarefa.
                 // `duration` e' opcional (sem ele a API usa 15 segundos) e o audio pode
@@ -494,7 +505,7 @@ object DespachanteFluxos {
         val result=ApiLocal.requisicao(c,"POST",route,config.dispositivo,body.toString())
         check(result.optString("code")=="SUCCESS") { "A API não confirmou o envio." }
         // Revogar não devolve message_id: o chamador não pode gravar "" como última mensagem.
-        if (efetiva.tipo==MotorFluxo.TipoAcao.APAGAR || efetiva.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || efetiva.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) return ""
+        if (efetiva.tipo==MotorFluxo.TipoAcao.APAGAR || efetiva.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || efetiva.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || efetiva.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""
         return result.optJSONObject("results")?.optString("message_id").orEmpty()
     }
 

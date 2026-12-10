@@ -1,6 +1,7 @@
 import com.wca.independente.tarefas.MotorFluxo;
 import java.util.*;
 import com.wca.independente.tarefas.FiltroOrigens;
+import com.wca.independente.tarefas.TarefaTexto;
 import static com.wca.independente.tarefas.MotorFluxo.*;
 
 /**
@@ -127,6 +128,39 @@ public class TesteChamadaMotor {
         ok(FiltroOrigens.permiteChamada(Set.of(), grupo, "5599999999999@s.whatsapp.net"));
         // Lista vazia aceita tudo; e a mensagem continua no casamento exato de sempre.
         ok(FiltroOrigens.permite(soPessoa, pessoa) && !FiltroOrigens.permite(soPessoa, grupo));
-        System.out.println("Chamada: filtro de tipo, recusa, fim, tarefa sem audio, perfil e a lista do topo.");
+        // 8) encerrar chamada (POST /call/reject). A tarefa nao tem campo de tela: o
+        // CallID do evento entra em `conteudo`, o mesmo caminho de MARCAR_LIDA, porque
+        // o construtor com respostaId e' reservado a citacao e recusaria a tarefa.
+        Acao derrubar = new Acao(TipoAcao.ENCERRAR_CHAMADA, "", List.of());
+        ok(derrubar.conteudo.isEmpty() && derrubar.opcoes.isEmpty()
+            && derrubar.respostaId.isEmpty() && derrubar.chamadaDuracao == 0
+            && derrubar.chamadaAudioUrl.isEmpty());
+        ok(new Acao(TipoAcao.ENCERRAR_CHAMADA, "7ABC-9", List.of()).conteudo.equals("7ABC-9"));
+        recusa(() -> new Acao(TipoAcao.ENCERRAR_CHAMADA, "7ABC 9", List.of()));   // id torto nao passa
+        recusa(() -> new Acao(TipoAcao.ENCERRAR_CHAMADA, "", List.of("sim")));    // sem linhas de menu
+        // O perfil certo: gatilho de chamada recebida + a tarefa. O aviso de FIM nao o
+        // aciona -- encerrar uma chamada que ja caiu nao tem o que fazer.
+        Etapa so = new Etapa("resposta", List.of(derrubar), List.of());
+        Fluxo derruba = new Fluxo("derruba", "conta", true, Origem.INDIVIDUAL, TipoEvento.CHAMADA,
+            Comparacao.IGUAL, "", "resposta", List.of(so));
+        ok(MotorFluxo.avaliar(derruba, chamada(TipoEvento.CHAMADA, "audio", false,
+            "5581912345678@s.whatsapp.net", "c9"), null, null).get().acoes.size() == 1);
+        ok(MotorFluxo.avaliar(derruba, fim, null, null).isEmpty());
+        // 9) defeito da 1.1.56, corrigido junto: "Apagar mensagem" injeta o id do evento
+        // em respostaId e o construtor chamava isso de citacao -> "Citação inválida" e o
+        // perfil morria em ERRO_PROCESSAMENTO. Aqui a acao tem de ser aceita.
+        TarefaTexto apagar = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,
+            List.of(), "", false, 0, 0, "", false, true);
+        ok(new Acao(TipoAcao.APAGAR, "EVENTO", List.of(), apagar, "7ABC-9", null, 0, null, null,
+            List.of(), "", "", "", "", "", List.of(), "", "", List.of()).respostaId.equals("7ABC-9"));
+        recusa(() -> new Acao(TipoAcao.APAGAR, "EVENTO", List.of(), apagar, "id com espaco", null, 0, null, null,
+            List.of(), "", "", "", "", "", List.of(), "", "", List.of()));
+        // A trava de citacao continua valendo para quem nao e' dos tipos do evento:
+        // tarefa de texto com id solto em respostaId tem de continuar recusada.
+        TarefaTexto soTexto = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,
+            List.of(), "oi", false, 0, 0);
+        recusa(() -> new Acao(TipoAcao.TEXTO, "oi", List.of(), soTexto, "7ABC-9", null, 0, null, null,
+            List.of(), "", "", "", "", "", List.of(), "", "", List.of()));
+        System.out.println("Chamada: filtro de tipo, recusa, fim, tarefa sem audio, perfil e a lista do topo, encerrar.");
     }
 }

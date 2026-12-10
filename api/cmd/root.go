@@ -14,6 +14,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/multihubandredye-prog/WCA-APK/api/config"
 	domainApp "github.com/multihubandredye-prog/WCA-APK/api/domains/app"
+	domainCall "github.com/multihubandredye-prog/WCA-APK/api/domains/call"
 	domainChat "github.com/multihubandredye-prog/WCA-APK/api/domains/chat"
 	domainChatStorage "github.com/multihubandredye-prog/WCA-APK/api/domains/chatstorage"
 	domainDevice "github.com/multihubandredye-prog/WCA-APK/api/domains/device"
@@ -48,6 +49,7 @@ var (
 	appUsecase        domainApp.IAppUsecase
 	chatUsecase       domainChat.IChatUsecase
 	sendUsecase       domainSend.ISendUsecase
+	callUsecase       domainCall.ICallUsecase
 	userUsecase       domainUser.IUserUsecase
 	messageUsecase    domainMessage.IMessageUsecase
 	groupUsecase      domainGroup.IGroupUsecase
@@ -552,6 +554,7 @@ func initApp() {
 	appUsecase = usecase.NewAppService(chatStorageRepo, dm)
 	chatUsecase = usecase.NewChatService(chatStorageRepo)
 	sendUsecase = usecase.NewSendService(appUsecase, chatStorageRepo)
+	callUsecase = usecase.NewCallService()
 	userUsecase = usecase.NewUserService(chatStorageRepo)
 	messageUsecase = usecase.NewMessageService(chatStorageRepo)
 	groupUsecase = usecase.NewGroupService()

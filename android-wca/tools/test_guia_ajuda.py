@@ -25,6 +25,8 @@ TIPOS = {
     "MENCAO_FANTASMA": "Menção fantasma", "CARROSSEL": "Carrossel de imagens",
     # O Flash agora aparece no seletor de tarefas do perfil.
     "FLASH": "Flash de teste", "LINK": "Link",
+    # Encerrar a chamada que chegou (1.1.57): o id vem do evento, como no apagar.
+    "ENCERRAR_CHAMADA": "Encerrar chamada",
     "LOCALIZACAO": "Localização", "APAGAR": "Apagar mensagem",
     "APAGAR_STATUS": "Apagar todos os status", "APAGAR_STATUS_ID": "Apagar status por ID",
     "STATUS_TEXTO": "Status de texto", "STATUS_IMAGEM": "Status com imagem",

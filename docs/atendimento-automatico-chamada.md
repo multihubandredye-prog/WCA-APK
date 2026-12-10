@@ -37,3 +37,25 @@ A partir da Central 2.27, a interface aceita arquivos locais MP3, OPUS, OGG, WAV
 ## Tempo para atender por WhatsApp
 
 A política inclui `answer_delay_seconds` de 0 a 10 (padrão 0 = sem espera). A contagem inicia na primeira observação da chamada pela API; após a espera, filtros e horários são reavaliados, e o desligamento remoto cancela a espera. A resposta e a mídia dependem da rede e da biblioteca. A Central 2.28 exige uma API que informe esse campo; clientes antigos que não enviam o campo preservam o valor existente ao salvar. Após instalar uma API nova, evite voltar a uma versão antiga, pois ela pode descartar esse campo ao gravar políticas.
+
+## Encerrar uma chamada que está tocando — `POST /call/reject` (API 1.3.53)
+
+Mesma rota e mesmos campos do projeto base (`aldinokemal/go-whatsapp-web-multidevice`): corpo com
+`caller_jid` e `call_id`, ambos obrigatórios. A API responde `SUCCESS` quando a recusa foi aceita pelo
+protocolo. Este fork também aceita `phone` no lugar de `caller_jid`, porque é assim que as outras
+rotas daqui nomeiam o destinatário; quando os dois vêm, vale `caller_jid`.
+
+A rota age na oferta ainda viva. A API guarda, por `call_id`, o JID com que a oferta chegou
+(`evt.CallCreator`, ou o JID do grupo numa chamada em grupo) porque o webhook entrega o número
+normalizado — `@lid` vira `@s.whatsapp.net` — e recusar pelo número normalizado pode ser rejeitado
+pelo protocolo. A tabela é em memória, com validade de cinco minutos e teto de 128 ofertas: depois de
+reiniciar a API, quem não estiver na tabela usa o `caller_jid` informado, como no projeto base.
+
+Limite que vem do WhatsApp, não do código: **depois de atendida, a chamada não é mais recusada**. Para
+derrubar uma chamada já respondida seria preciso rastrear o objeto da chamada ativa, o que a biblioteca
+só faz para as chamadas originadas por ela (`/send/call`). A tarefa do aplicativo, "Encerrar chamada",
+por isso só é aceita em perfil com o gatilho "Chamada recebida".
+
+No aplicativo: o perfil usa a lista "Quem pode acionar" para escolher os números e a tarefa leva o
+identificador que chegou no evento — não há campo para preencher.
+

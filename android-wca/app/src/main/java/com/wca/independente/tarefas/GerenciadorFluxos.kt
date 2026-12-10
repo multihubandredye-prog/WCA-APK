@@ -143,7 +143,7 @@ object GerenciadorFluxos {
                 // mandou a mensagem que acionou o perfil), nunca o JID do grupo.
                 val alvosChamada=listOf(if (e.remetente.isNotBlank()) e.remetente else e.conversa)
                 val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
-                    else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA) alvosChamada
+                    else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA||acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) alvosChamada
                     else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=when {
                     acao.tipo==MotorFluxo.TipoAcao.APAGAR -> {
@@ -159,6 +159,19 @@ object GerenciadorFluxos {
                         }
                         require(id.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da mensagem inválido." }
                         MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id,acao.imagem,0,null,null,acao.alvos,
+                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
+                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                    }
+                    acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA -> {
+                        // Encerrar a chamada que acionou o perfil: o CallID vem no evento,
+                        // entregue em respostaId como no ramo do APAGAR acima. Fora de uma
+                        // chamada recebida nao ha o que derrubar -- em "chamada encerrada" a
+                        // conversa ja caiu, e em recusada automatica a API ja derrubou.
+                        require(e.tipo==MotorFluxo.TipoEvento.CHAMADA) { "Encerrar chamada só age num perfil acionado por chamada recebida." }
+                        require(e.id.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da chamada indisponível." }
+                        // O CallID vai em `conteudo`, como faz MARCAR_LIDA logo abaixo: o
+                        // construtor que recebe respostaId e' reservado a citacao.
+                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",acao.imagem,0,null,null,acao.alvos,
                             acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
                             acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }

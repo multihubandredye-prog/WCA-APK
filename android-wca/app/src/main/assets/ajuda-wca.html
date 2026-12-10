@@ -526,6 +526,12 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <span class="alerta">Tocar o áudio dentro da chamada é experimental na API; o toque funciona em qualquer caso.</span>
 </div></details>
 
+<details><summary>Encerrar chamada<span class="tag">ENCERRAR_CHAMADA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Derruba a chamada que está tocando pela API local, na rota /call/reject, a mesma do projeto em que este aplicativo se baseou.</p>
+<p>A tarefa não pede campo nenhum: o identificador da chamada chega no evento que acionou o perfil, pelo mesmo caminho da tarefa Marcar como lida.</p>
+<span class="alerta">Só a chamada que ainda toca pode ser recusada: depois de atendida, o WhatsApp não aceita a recusa.</span>
+</div></details>
+
 <details><summary>Flash de teste<span class="tag">FLASH</span><span class="seta">›</span></summary><div class="corpo">
 <p>Mostra na tela o que o webhook entregou. Serve para testar: mande uma mensagem, um áudio, um voto ou toque num cartão do carrossel e confira no cartão o tipo, a conversa, o remetente, o identificador e o texto ou botão clicado.</p>
 <table><tr><th>Campo</th><th>Regra</th></tr>

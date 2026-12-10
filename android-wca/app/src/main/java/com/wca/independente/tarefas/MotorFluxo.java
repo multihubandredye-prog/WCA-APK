@@ -53,7 +53,15 @@ public final class MotorFluxo {
                            /** Flash de teste: mostra na tela os dados do evento recebido. */
                            FLASH,
                            /** Chamada (POST /send/call): toca o numero e toca o audio escolhido. */
-                           CHAMADA }
+                           CHAMADA,
+                           /**
+                            * Encerrar a chamada que esta tocando (POST /call/reject).
+                            *
+                            * Nao pede texto nem arquivo: o identificador da chamada chega no
+                            * evento (CallID) e e' injetado em GerenciadorFluxos pelo mesmo
+                            * caminho do APAGAR (campo respostaId).
+                            */
+                           ENCERRAR_CHAMADA }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -302,6 +310,13 @@ public final class MotorFluxo {
             if (respostaStatus) {
                 if (tarefaTexto==null || tarefaTexto.citarMensagem || tarefaTexto.destino!=TarefaTexto.Destino.CONVERSA_DO_EVENTO
                     || tarefaTexto.duracaoSegundos!=0 || tarefaTexto.digitandoSegundos!=0) throw new IllegalArgumentException("Resposta ao status inválida");
+            } else if (!respostaId.isEmpty() && tipo == TipoAcao.APAGAR) {
+                // APAGAR recebe em respostaId o identificador que chegou no evento (ou o digitado
+                // na tarefa): nao e' citacao, a tarefa nao manda texto nenhum. Sem esta excecao a
+                // tarefa "Apagar mensagem" morria aqui com "Citação inválida" e o perfil parava
+                // em ERRO_PROCESSAMENTO -- defeito achado ao ligar "Encerrar chamada" no mesmo
+                // caminho, em 12/12/2026, e travado por teste em TesteChamadaMotor.java.
+                if (!respostaId.matches("[0-9A-Za-z._-]{1,200}")) throw new IllegalArgumentException("Identificador da mensagem inválido");
             } else if (!respostaId.isEmpty() && (tarefaTexto==null || !tarefaTexto.citarMensagem || respostaId.length()>200)) {
                 throw new IllegalArgumentException("Citação inválida");
             }
@@ -486,6 +501,13 @@ public final class MotorFluxo {
                 if (imagemBotoes.isEmpty())
                     throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
                 if (!opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+            } else if (tipo == TipoAcao.ENCERRAR_CHAMADA) {
+                // "Encerrar chamada" nao ENVIA mensagem: `conteudo` carrega o identificador da
+                // chamada que chegou no evento. E' o mesmo caminho de MARCAR_LIDA -- o construtor
+                // com [respostaId] e' reservado a citacao e recusaria esta tarefa.
+                if (!conteudo.isEmpty() && !conteudo.matches("[0-9A-Za-z._-]{1,200}"))
+                    throw new IllegalArgumentException("Identificador da chamada inválido");
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("Encerrar chamada não usa linhas");
             } else if (tipo == TipoAcao.CHAMADA) {
                 // "Realizar chamada": `conteudo` e o token do arquivo escolhido (a
                 // legenda nao existe, a API nao aceita texto na chamada) e o resto vai

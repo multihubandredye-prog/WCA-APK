@@ -16,6 +16,10 @@ import (
 func handleCallOffer(ctx context.Context, evt *events.CallOffer, chatStorageRepo domainChatStorage.IChatStorageRepository, deviceID string, client *whatsmeow.Client) {
 	logrus.Infof("Incoming call from %s (CallID: %s)", evt.CallCreator.String(), evt.CallID)
 
+	// Keep the raw identifiers of the offer: POST /call/reject must be addressed
+	// with them, and the webhook payload only carries the normalized number.
+	RememberCallOffer(evt.CallID, evt.CallCreator, evt.GroupJID)
+
 	// Auto-reject call if configured
 	autoRejected := false
 	if config.WhatsappAutoRejectCall {
@@ -110,6 +114,9 @@ func forwardCallOfferToWebhook(ctx context.Context, evt *events.CallOffer, devic
 // handleCallTerminate handles incoming call termination events
 func handleCallTerminate(ctx context.Context, evt *events.CallTerminate, deviceID string, client *whatsmeow.Client) {
 	logrus.Infof("Call terminated: %s", evt.CallID)
+
+	// The call is over: it cannot (and must not) be rejected anymore.
+	ForgetCallOffer(evt.CallID)
 
 	// Forward call terminate event to webhook
 	if len(config.WhatsappWebhook) > 0 {
