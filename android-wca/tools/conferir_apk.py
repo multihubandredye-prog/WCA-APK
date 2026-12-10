@@ -1,0 +1,129 @@
+# -*- coding: utf-8 -*-
+"""Conferencia do APK publicado: o que esta' no repositorio tem de estar no arquivo.
+
+    python3 android-wca/tools/conferir_apk.py 1.1.77
+
+Baixa o release WCA-<versao>.apk, confere o SHA-256 contra o SHA256SUMS.txt do proprio
+release, abre o zip e verifica conteudo de verdade: assets empacotados, texto dentro do
+classes.dex e o versionName gravado no AndroidManifest binario. Nao confia em log de CI.
+
+O SHA divergente encerra na hora (baixar o arquivo errado nao vale checagem nenhuma); as
+demais contas sao acumuladas e listadas no fim, com o total de conferencias feitas.
+"""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import pathlib
+import re
+import sys
+import urllib.request
+import zipfile
+
+ORG = 'multihubandredye-prog'
+REPO = 'WCA-APK'
+API = 'https://api.github.com/repos/%s/%s' % (ORG, REPO)
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
+
+
+def token() -> str:
+    p = pathlib.Path('/home/user/uploads/Token.txt')
+    return p.read_text().strip() if p.is_file() else ''
+
+
+def abrir(url: str, tok: str = '', bruto: bool = False) -> bytes:
+    r = urllib.request.Request(url)
+    if tok:
+        r.add_header('Authorization', 'Bearer ' + tok)
+    r.add_header('Accept', 'application/octet-stream' if bruto else 'application/vnd.github+json')
+    return urllib.request.urlopen(r, timeout=600).read()
+
+
+def release(v: str, tok: str) -> dict:
+    return json.loads(abrir('%s/releases/tags/%s' % (API, v), tok).decode())
+
+
+def asset(v: str, tok: str, sufixo: str) -> bytes:
+    assets = release(v, tok).get('assets', [])
+    for a in assets:
+        if a['name'].endswith(sufixo):
+            return abrir(a['url'], tok, bruto=True)
+    raise SystemExit('release %s sem asset *%s (%s)' % (v, sufixo, [a['name'] for a in assets]))
+
+
+def dex_blob(z: zipfile.ZipFile) -> bytes:
+    """Todos os *.dex concatenados: as strings do Kotlin ficam legiveis no dex."""
+    buf = io.BytesIO()
+    for nome in z.namelist():
+        if nome.endswith('.dex'):
+            buf.write(z.read(nome))
+    return buf.getvalue()
+
+
+def tem(blob: bytes, texto: str) -> bool:
+    """UTF-8 (dex) e UTF-16 (AndroidManifest binario)."""
+    return (texto.encode('utf-8') in blob) or (texto.encode('utf-16-le') in blob)
+
+
+def principal(v: str) -> int:
+    tok = token()
+    dados = asset(v, tok, '.apk')
+    sha = hashlib.sha256(dados).hexdigest()
+    soma = asset(v, tok, 'SHA256SUMS.txt').decode()
+    esperado = next((l.split()[0] for l in soma.splitlines()
+                     if len(l.split()) == 2 and l.split()[1].endswith('.apk')), None)
+    if esperado != sha:
+        print('SHA-256 DIVERGENTE: SHA256SUMS diz %s, o arquivo baixado e %s' % (esperado, sha))
+        return 1
+    print('apk: %d bytes | sha256 %s (confere com o SHA256SUMS.txt)' % (len(dados), sha))
+
+    z = zipfile.ZipFile(io.BytesIO(dados))
+    nomes = set(z.namelist())
+    dex = dex_blob(z)
+    pagina = z.read('assets/receiver-eventos.html').decode('utf-8')
+    catalogo = {i: json.loads(z.read('assets/idiomas/%s.json' % i).decode('utf-8')) for i in IDIOMAS}
+    linhas = (RAIZ.parent / 'resources/changelog.txt').read_text(encoding='utf-8').splitlines()
+    nota_topo = next(l[2:].strip() for l in linhas if l.startswith('\u27aa '))
+
+    feitas, falhas = [], []
+
+    def confere(rotulo: str, ok: bool):
+        feitas.append(rotulo)
+        if not ok:
+            falhas.append(rotulo)
+
+    confere('o dex do apk esta\' no zip', 'classes.dex' in nomes)
+    confere('versionName %s gravado no AndroidManifest' % v,
+            'AndroidManifest.xml' in nomes and tem(z.read('AndroidManifest.xml'), v))
+    confere('a pagina dos RECEBIMENTOS esta empacotada', 'assets/receiver-eventos.html' in nomes)
+    for i in IDIOMAS:
+        confere('catalogo %s empacotado' % i, 'assets/idiomas/%s.json' % i in nomes)
+    confere('a pagina nao mostra mais o lote como se fosse total',
+            "rows.length+' / '+total" not in pagina)
+    confere('a pagina diz "Mostrando 200 de 2261 avisos"',
+            "tr('Mostrando {a} de {b} avisos')" in pagina)
+    confere('a linha do contador continua fixa no topo', 'position:sticky' in pagina)
+    for i in IDIOMAS:
+        chaves = catalogo[i]
+        confere('%s com a descricao do contador' % i,
+                any(k.startswith('Avisos guardados no hist') for k in chaves))
+        confere('%s com o rotulo da contagem parcial' % i, 'Mostrando {a} de {b} avisos' in chaves)
+    confere('a nota do topo do changelog esta no catalogo pt do apk', nota_topo in catalogo['pt'])
+    for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',
+                  'trimmed-bytes', 'trimmed-rows', 'historico.json'):
+        confere('dex com a string %r' % texto[:34], tem(dex, texto))
+
+    for f in falhas:
+        print('  FALHA:', f)
+    print('resultado: %d conferencias, %d falhas -- %s'
+          % (len(feitas), len(falhas), 'APK CONFIRMADO' if not falhas else 'APK NAO CONFIRMADO'))
+    return 1 if falhas else 0
+
+
+if __name__ == '__main__':
+    versao = sys.argv[1] if len(sys.argv) > 1 else ''
+    if not re.match(r'^\d+\.\d+\.\d+$', versao):
+        sys.exit('uso: python3 tools/conferir_apk.py <X.Y.Z>')
+    sys.exit(principal(versao))
