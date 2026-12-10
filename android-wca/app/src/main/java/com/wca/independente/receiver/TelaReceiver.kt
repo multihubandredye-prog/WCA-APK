@@ -31,7 +31,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
     private var destroyed = false
     private var last = ""
     /**
-     * Quantos eventos a pagina tem agora. Comeca em 50 e cresce de 50 em 50
+     * Quantos eventos a pagina tem agora. Comeca em LOTE e cresce de LOTE em LOTE
      * quando o usuario toca em "Carregar mais" (pedido de 09/12, 15:26: com
      * quase 1.000 eventos guardados a lista demorava porque abria tudo de uma
      * vez). O relogio de 3 s sempre reescreve s6 esta fatia -- nunca os 5.000.
@@ -149,7 +149,13 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
     fun encerrar(){active=false;destroyed=true;worker.shutdown();handler.removeCallbacksAndMessages(null);(web.parent as? ViewGroup)?.removeView(web); web.removeJavascriptInterface("ReceiverBridge"); web.destroy()}
 
     companion object {
-        /** Tamanho de cada lote de eventos (o "de 50 em 50" pedido pelo usuario). */
-        const val LOTE = 50
+        /**
+         * Tamanho de cada lote de eventos. Comecou em 50 (pedido de 09/12, "ir carregando de
+         * 50 em 50"); em 10/12, 19:13, com 2262 avisos guardados, 50 por pagina significava
+         * rolar e tocar ~45 vezes para chegar ao fim -- o pedido virou 200. Nao e' o
+         * historico inteiro: ele continua podado em HistoricoReceiver.MAX_EVENTOS (5000),
+         * entao o pior caso sao 25 paginas e uma fatia de 200 registros por leitura.
+         */
+        const val LOTE = 200
     }
 }

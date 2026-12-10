@@ -181,8 +181,12 @@ class PaginaEmLotesTest(unittest.TestCase):
 
 
 class KotlinEntregaUmaFatiaTest(unittest.TestCase):
-    def test_lote_e_de_cinquenta(self):
-        self.assertIn('const val LOTE = 50', TELA)
+    def test_o_lote_e_de_duzentos(self):
+        """10/12, 19:13: "pode colocar para carregar a cada 200, acredito que nao vai pesar".
+
+        Com 2262 avisos guardados, 50 por pagina eram ~45 rolagens para ver o fim.
+        """
+        self.assertIn('const val LOTE = 200', TELA)
         self.assertIn('private var limite = LOTE', TELA)
         self.assertIn('limite += LOTE', TELA)
 
@@ -210,6 +214,32 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
         self.assertIn('scrollHeight-scroll.clientHeight*0.4', HTML)
         self.assertIn('scroll.scrollHeight<=scroll.clientHeight', HTML)
         self.assertIn('function pedirMais()', HTML)
+
+    def test_os_contadores_do_lote_sao_preenchidos(self):
+        """O defeito de 10/12, 19:13: `lote.linhas`/`lote.total` nunca eram escritos, entao
+        a guarda `lote.linhas >= lote.total` ja era 0 >= 0 = true e o carregar nao rodava
+        NUNCA -- a tela morava em "50 / 2262". A arapuca executada esta em
+        tools/test_recebimentos_lote_dom.cjs (jsdom, a pagina real); isto aqui e o cinto."""
+        corpo = HTML[HTML.index('function mostrar(json)'):]
+        corpo = corpo[:corpo.index('\n</script>')]
+        self.assertIn('lote.linhas=rows.length', corpo, 'lote.linhas nao e preenchido')
+        self.assertIn('lote.total=total', corpo, 'lote.total nao e preenchido')
+        self.assertIn('lote.pedindo=false', corpo, 'o pedido em andamento nunca e liberado')
+
+    def test_o_pedido_em_andamento_se_solta_so_zinho(self):
+        """Se a ponte nao entregar (celular em background), o botao nao pode ficar mudo."""
+        self.assertIn('fila=setTimeout(', HTML)
+        self.assertIn('if(fila)clearTimeout(fila)', HTML)
+
+    def test_a_linha_do_contador_fica_fixa_em_cima(self):
+        """10/12, 19:13: "quando eu arrasto ele só some tambem, deveria ter como criar uma
+        loja para ele ficar fixo la na parte de cima" -- o contador morava dentro do
+        .scroll que rola e subia junto com a lista."""
+        css = HTML[HTML.index('.heading{'):HTML.index('}', HTML.index('.heading{')) + 1].replace(' ', '')
+        self.assertIn('position:sticky', css, '.heading sem sticky: ' + css[:160])
+        self.assertIn('top:0', css, 'sticky sem topo fixo nao prende')
+        self.assertIn('z-index:3', css, 'sem z-index os cartoes passam por cima')
+        self.assertIn('background:#091922', css, 'sem fundo o texto dos cartoes aparece atras')
 
     def test_a_pagina_usa_o_payload_novo(self):
         self.assertIn('dados.eventos', HTML)

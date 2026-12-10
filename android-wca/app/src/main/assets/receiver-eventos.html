@@ -1,5 +1,9 @@
 <!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-*{box-sizing:border-box}html{font-size:clamp(5.2px,1.5vw,6.6px)}html,body{height:100%;margin:0;background:#091922;font-family:system-ui;color:#dceeed}.scroll{padding:1.6rem .4rem;overflow-y:auto;height:100%;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}.heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1.5rem}h1{font-size:2.15rem;color:#42bdd1;margin:0}.count{font-size:1.45rem;color:#93afb3}.hint{font-size:1.55rem;line-height:1.4;color:#93afb3}.card{margin:0 0 1.2rem;padding:1.5rem;border:.14rem solid #285464;border-radius:1.5rem;background:#07131d;font-size:1.6rem;overflow-wrap:anywhere}
+*{box-sizing:border-box}html{font-size:clamp(5.2px,1.5vw,6.6px)}html,body{height:100%;margin:0;background:#091922;font-family:system-ui;color:#dceeed}.scroll{padding:1.6rem .4rem;overflow-y:auto;height:100%;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}.heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1.5rem;
+/* 10/12, 19:13: "quando eu arrasto ele some tambem, devia ficar fixo la em cima". O
+   contador mora dentro do .scroll que rola, entao ele subia junto com a lista; preso em
+   sticky ele fica lendo "150 / 2262" enquanto a pessoa desce os eventos. */
+position:sticky;top:0;z-index:3;background:#091922;padding-top:.4rem}h1{font-size:2.15rem;color:#42bdd1;margin:0}.count{font-size:1.45rem;color:#93afb3}.hint{font-size:1.55rem;line-height:1.4;color:#93afb3}.card{margin:0 0 1.2rem;padding:1.5rem;border:.14rem solid #285464;border-radius:1.5rem;background:#07131d;font-size:1.6rem;overflow-wrap:anywhere}
 /* Borda animada de CADA cartao de RECEBIMENTOS: copia exata da animacao que ja roda
    nos cartoes da aba ENVIOS (tools/assets/avulso.css): mesmo gradiente de duas camadas,
    mesmo background-size de 250% e mesma volta de 6 s. Nada de faixa repetida nem giro
@@ -28,11 +32,23 @@ let ultimo='',abertos=new Set();function erro(s){const el=document.getElementByI
 // 09/12 (15:58): "quando eu rolo e chega no final das 50 deveria carregar o
 // restante, ir carregando de 50 em 50". O rolar passa a pedir o proximo lote
 // sozinho; o botao continua ahi como rota quando a pagina nao tem rolagem.
-let lote={linhas:0,total:0,pedindo:false},maisEl=null;
+let lote={linhas:0,total:0,pedindo:false},maisEl=null,fila=0;
+// 10/12, 19:13: "parou de contar... arrasto e só mostra 50". Desde a 1.1.46 este pedirMais()
+// nunca era chamado duas vezes: `lote.pedindo` virava true e nao tinha nenhum lugar que
+// devolvesse a false, e `lote.linhas`/`lote.total` jamais eram preenchidos -- entao a
+// condicao de saida (0 >= 0) ja era verdadeira na primeira rolagem. Resultado: o aviso
+// ficava em "50 / 2262" para sempre, com a pessoa rolando e nada chegando. Agora o lote
+// acompanha o que chegou e o 'pedindo' se solta quando a nova pagina aterrissa (ou quando
+// a ponte nao responde, no relogio de seguranca abaixo).
 function pedirMais(){if(lote.pedindo||lote.linhas>=lote.total)return;lote.pedindo=true;
 if(maisEl){maisEl.textContent=tr('Carregando…');maisEl.disabled=true}
+if(fila)clearTimeout(fila);
+// 4 s: mais que os 3 s do ciclo de leitura do TelaReceiver. Se a ponte nao entregar nada
+// (tela em background, historico vazio), o botao volta ao normal sozinho em vez de ficar
+// mudo para sempre -- o 'pedindo' travado era exatamente o defeito antigo.
+fila=setTimeout(()=>{lote.pedindo=false;if(maisEl){maisEl.textContent=tr('Carregar mais');maisEl.disabled=false}},4000);
 if(window.ReceiverBridge&&window.ReceiverBridge.carregarMais)window.ReceiverBridge.carregarMais();
-else{if(maisEl){maisEl.textContent=tr('Carregar mais');maisEl.disabled=false}erro('Navegação indisponível.')}}
+else{clearTimeout(fila);lote.pedindo=false;if(maisEl){maisEl.textContent=tr('Carregar mais');maisEl.disabled=false}erro('Navegação indisponível.')}}
 function vigiarRolagem(scroll){if(scroll.wcaRolagem)return;scroll.wcaRolagem=true;scroll.addEventListener('scroll',()=>{
 // 40% da altura visivel antes do fim: o lote chega antes de o dedo parar.
 if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-scroll.clientHeight*0.4)pedirMais()})}
@@ -48,7 +64,7 @@ if(!n){n=document.createElement('p');n.id='receptor-nota';n.className='copy-info
 n.textContent=notaReceptor();if(n.textContent)list.append(n);else if(n.parentNode)n.remove()}
 function resultadoCopia(id,ok){document.querySelectorAll('.copy-json').forEach(b=>{if(b.dataset.originalId===id)b.nextElementSibling.textContent=tr(ok?'JSON original copiado.':'Não foi possível copiar o JSON original.')})}
 function mostrar(json){if(json===ultimo)return;let dados;try{dados=JSON.parse(json)}catch(e){erro('Não foi possível ler o histórico.');return}ultimo=json;const rows=Array.isArray(dados.eventos)?dados.eventos:[],total=Number(dados.total)||rows.length;const scroll=document.querySelector('.scroll'),pos=scroll.scrollTop,list=document.getElementById('list');list.replaceChildren();const status=document.getElementById('status');status.className='count';// 0/12 15:26: com quase 1.000 eventos, dizer so' o total escondia que a lista
-// esta' sendo entregue de 50 em 50. O contador passa a mostrar "50 / 987".
+// esta' sendo entregue em lotes (LOTE=200 desde 10/12, 19:13). O contador mostra "150 / 2262".
 status.textContent=!rows.length?tr('Nenhum evento recebido.'):rows.length<total?rows.length+' / '+total:String(total);mostrarNota(list,!rows.length);
 rows.slice().reverse().forEach((r,i)=>{const v=r.variaveis||{},body=(r.dados||{}).body||{},p=body.Payload||{},key=String(r.recebido_no_apk)+'-'+(v.message_id||i);const card=document.createElement('article');card.className='card';const top=document.createElement('div');top.className='top';const title=document.createElement('span');title.className='event';title.textContent=tr(tipo(v.event||body.Event||'Evento'));const date=document.createElement('span');date.className='date';date.textContent=new Date(r.recebido_no_apk).toLocaleString(window.wcaIdioma||'pt-BR');top.append(title,date);
 const row=document.createElement('div');row.className='body';const media=['Image','Video','VideoNote','Sticker'].find(k=>p[k]);if(r.preview_arquivo||media){const image=document.createElement(r.preview_arquivo?'img':'div');const SVG_MIDIA_VIDEO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>';const SVG_MIDIA_IMAGEM='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>';image.className='thumb'+(r.preview_arquivo?'':' placeholder');if(r.preview_arquivo){image.src=r.preview_arquivo;image.alt=tr('Miniatura da mídia');image.onerror=()=>{try{const b=ReceiverBridge.miniatura(r.miniatura||'');if(b){image.onerror=null;image.src=b}}catch(e){}}}else{image.innerHTML=media==='Video'||media==='VideoNote'?SVG_MIDIA_VIDEO:SVG_MIDIA_IMAGEM;image.setAttribute('aria-label',tr('Miniatura indisponível'))}row.append(image)}const text=document.createElement('div');text.className='text';const who=document.createElement('div');who.className='name';who.textContent=v.sender_name||v.sender_number||v.chat_id||'WhatsApp';const summary=document.createElement('div');summary.className='summary';summary.textContent=v.message_text||v.caption_image||v.caption_video||v.caption_document||v.caption_audio||(media?tr(tipo(media)):'');const type=document.createElement('div');type.className='type';type.textContent=tr(media&&v.type_message==='unknown_message'?tipo(media):tipo(v.type_message||p.Type||''));text.append(who,summary,type);row.append(text);
@@ -91,5 +107,10 @@ const copy=document.createElement('button');copy.type='button';copy.className='c
 if(rows.length<total){const mais=document.createElement('button');mais.type='button';mais.className='mais';mais.textContent=tr('Carregar mais');mais.onclick=()=>pedirMais();list.appendChild(mais);maisEl=mais}
 vigiarRolagem(scroll);scroll.scrollTop=pos;
 // Pagina sem rolagem (poucos eventos, tela alta): o rolar nunca aconteceria.
-if(scroll.scrollHeight<=scroll.clientHeight)pedirMais()}
+if(scroll.scrollHeight<=scroll.clientHeight)pedirMais();
+// O lote que chegou e' a verdade do momento: linhas = o que esta na tela, total = o que ha'
+// no historico. Fica para depois do auto-pedir acima, senao a gente apagaria o 'Carregando…'
+// de um pedido que acabou de ser feito -- e o pedirMais() nao tem como saber se ainda falta
+// nada enquanto estes dois numeros estiverem em zero.
+lote.linhas=rows.length;lote.total=total;lote.pedindo=false}
 </script></body></html>

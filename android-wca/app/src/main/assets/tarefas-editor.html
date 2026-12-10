@@ -478,7 +478,10 @@ function alvoDoPainel(parent,campo){
  if(ultimoCampoTexto&&dentroDe(ultimoCampoTexto,parent))return ultimoCampoTexto;
  if(campo)return campo;
  if(!parent.querySelector)return null;
- return parent.querySelector('textarea,input[type=text],input:not([type])')
+ // input[type=search] fica fora (10/12, 19:13): a busca da propria janela de variaveis e'
+ // um input dentro do painel, entao cair nela escrevia {name} no lugar onde a pessoa estava
+ // digitando a procura -- a variavel nunca entrava na mensagem.
+ return parent.querySelector('textarea,input[type=text],input:not([type]):not([type=search])')
 }
 function abrirJanelaVariaveis(pegarAlvo){
  if(document.querySelector('.var-overlay'))return;

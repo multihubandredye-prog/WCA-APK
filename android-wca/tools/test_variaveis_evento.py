@@ -403,10 +403,13 @@ class CartaoDoFlashTest(unittest.TestCase):
 
     def test_o_alvo_do_painel_so_e_campo_de_texto(self):
         alvo = funcao_js(self.html, 'alvoDoPainel')
-        self.assertIn("'textarea,input[type=text],input:not([type])'", alvo,
+        self.assertIn("'textarea,input[type=text],input:not([type]):not([type=search])'", alvo,
                       'o alvo do painel voltou a ser um seletor por exclusao: pega radio, color e numero')
         for proibido in ('[type=radio]', '[type=number]', '[type=color]', '[type=file]'):
             self.assertNotIn(proibido, alvo, 'o seletor ainda cita %s por exclusao' % proibido)
+        # 10/12, 19:13: a busca da propria janela de variaveis e' um input dentro do painel;
+        # sem o :not([type=search]) ela virava o alvo e {name} era escrito na busca.
+        self.assertIn('[type=search]', alvo, 'a caixa de busca voltou a poder ser o alvo do painel')
 
     def test_caixaVariaveis_nao_desenha_linha_sem_alvo(self):
         corpo = funcao_js(self.html, 'caixaVariaveis')
