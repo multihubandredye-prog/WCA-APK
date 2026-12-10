@@ -373,6 +373,67 @@ console.log(JSON.stringify(contagem));''' % (json.dumps([[a, b, c] for a, b, c i
         self.assertNotEqual(dados['en'][frase], frase)
 
 
+class CartaoDoFlashTest(unittest.TestCase):
+    """O cartao do Flash nao e' caixa de texto: sem painel de variaveis (10/12, 16:35).
+
+    O painel foi ligado em todo cartao de tarefa. No Flash o unico campo e' 'Segundos na
+    tela' (1 a 300) -- o botao VARIÁVEIS apareceu em cima dele e o alvo do painel passou a
+    ser o campo numerico, como se os segundos aceitassem texto. O conteudo do Flash e' o
+    proprio evento, nao algo digitado aqui.
+    """
+
+    def setUp(self):
+        self.html = EDITOR.read_text(encoding='utf-8')
+
+    def flash(self):
+        """O ramo do cartao do Flash: do `if(a.tipo==='FLASH'){` ate o proximo rotulo."""
+        i = self.html.index("if(a.tipo==='FLASH'){")
+        j = self.html.find('const campoAparencia=', i)
+        self.assertGreater(j, i, 'o ramo do Flash mudou de forma')
+        return self.html[i:j]
+
+    def test_o_cartao_do_flash_declara_que_nao_aceita_variavel(self):
+        bloco = self.flash()
+        self.assertIn("box.dataset.semVariaveis='1'", bloco,
+                      'o cartao do Flash voltou a receber o botao VARIÁVEIS')
+        self.assertIn("tr('Segundos na tela')", bloco, 'o campo de segundos sumiu do Flash')
+        self.assertIn(",'number')", bloco, 'o campo de segundos precisa ser numerico (teclado certo e fora do alvo do painel)')
+        self.assertIn("placeholder=tr('Padrão das Configurações')", bloco,
+                      'vazio tem de dizer que usa o padrao, senao parece que o valor de antes sumiu')
+
+    def test_o_alvo_do_painel_so_e_campo_de_texto(self):
+        alvo = funcao_js(self.html, 'alvoDoPainel')
+        self.assertIn("'textarea,input[type=text],input:not([type])'", alvo,
+                      'o alvo do painel voltou a ser um seletor por exclusao: pega radio, color e numero')
+        for proibido in ('[type=radio]', '[type=number]', '[type=color]', '[type=file]'):
+            self.assertNotIn(proibido, alvo, 'o seletor ainda cita %s por exclusao' % proibido)
+
+    def test_caixaVariaveis_nao_desenha_linha_sem_alvo(self):
+        corpo = funcao_js(self.html, 'caixaVariaveis')
+        self.assertIn("if(!primeiro)return ''", corpo,
+                      'sem alvo a linha era anexada no fim do cartao (botao solto)')
+        self.assertIn("parent.dataset.semVariaveis", corpo, 'a marca do cartao nao e consultada')
+
+    def test_nenhum_botao_no_cartao_marcado(self):
+        from test_layout_variaveis import BRUTO  # mesma fonte de CSS/JS
+        js = (InsercaoTest.prelude(self) + '\n' + funcao_js(self.html, 'caixaVariaveis') + '\n'
+              + funcao_js(self.html, 'alvoDoPainel') + '\n' + funcao_js(self.html, 'dentroDe') + '\n'
+              + "let ultimoCampoTexto=null;\n" + """
+const caixa=el('div');caixa.dataset.semVariaveis='1';caixa.append(campo('input'));
+if(caixaVariaveis(caixa)!=='') throw new Error('painel num cartao marcado como sem variaveis');
+if(caixa.children.filter(x=>x.className==='var-linha').length) throw new Error('a linha entrou mesmo assim');
+const mudo=el('div');mudo.append(el('p','so texto'));
+if(caixaVariaveis(mudo)!=='') throw new Error('painel sem alvo de texto');
+if(mudo.children.filter(x=>x.className==='var-linha').length) throw new Error('botao solto num cartao sem caixa de texto');
+const comTexto=el('div');comTexto.append(campo('textarea'));
+caixaVariaveis(comTexto);
+if(!comTexto.children.filter(x=>x.className==='var-linha').length) throw new Error('cartao com caixa de texto ficou sem painel');
+console.log('ok');""")
+        r = rodar_node(js)
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
+        self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-700:])
+
+
 class VoltarJanelaTest(unittest.TestCase):
     """O voltar do Android fecha a janela que esta por cima, nao a tela inteira.
 

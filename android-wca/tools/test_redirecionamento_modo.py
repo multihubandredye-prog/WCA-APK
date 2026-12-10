@@ -150,24 +150,64 @@ class IntervaloPorConversaTest(unittest.TestCase):
                          'o calculo voltou a existir fora da funcao por conversa')
 
     def test_o_eco_de_si_mesmo_nao_aciona_perfil(self):
+        """Mensagem propia se corta pelo id enviado, nao por IsFromMe (10/12, 16:35).
+
+        A 1.1.70 derrubava todo IsFromMe=true dentro de receber(), antes de olhar os
+        perfis. Isso matou a opcao "Incluir mensagens enviadas por mim" do perfil e fez o
+        teste mais obvio do aplicativo -- digitar o gatilho no proprio WhatsApp -- parar de
+        acionar perfil nenhum. O atalho continua para o caso em que nenhum perfil ligado
+        aceita mensagem propia (e ai que ele economizava a fila serial).
+        """
         i = self.g.index('fun receber(context: Context, recebido: JSONObject')
         corpo = self.g[i:self.g.index('internal interface Transporte')]
-        j = corpo.index('IsFromMe')
-        # antes de tocar na fila: e' ai que o eco consumia o tempo dos outros
-        self.assertLess(j, corpo.index('fila.execute'))
-        self.assertIn('informar("EVENTO_MEU")', corpo)
-        self.assertIn('if ("true".equals(p.optString("IsFromMe",""), ignoreCase = true))', corpo,
-                      'comparacao sensivel a caixa perderia o eco (o webhook manda true/True)')
-        # a recusa morre em receber(): o historico, o Flash e o redirecionamento seguem
-        self.assertGreater(corpo.index('EVENTO_MEU'), corpo.index('val chamada='))
+        self.assertNotIn('if ("true".equals(p.optString("IsFromMe"', corpo,
+                         'a guarda cega por IsFromMe voltou: o perfil com a opcao de '
+                         'incluir mensagens enviadas por mim para de disparar')
+        self.assertIn('if (e.enviadoPorMim && !aceitaPropria(context))', corpo)
+        self.assertLess(corpo.index('aceitaPropria(context)'), corpo.index('fila.execute'),
+                        'o atalho precisa vir antes de tocar na fila serial')
+        j = self.g.index('private fun aceitaPropria')
+        aceita = self.g[j:self.g.index('\n\n', j)]
+        self.assertIn('it.fluxo.ativo', aceita, 'perfil desligado contaria como aceita-propria')
+        self.assertIn('it.fluxo.incluirProprias', aceita)
+        self.assertIn('it.textoSomente()', aceita, 'perfil com tarefa que o caminho nao roda nao vale de escape')
+        self.assertIn('catch (_: Exception) { true }', aceita,
+                      'falha ao ler os perfis tem de deixar o evento passar, nao derruba-lo')
+        # quem ligou a opcao continua acionando: a decisao e' do motor, por perfil
+        motor = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
+        self.assertIn('evento.enviadoPorMim && !fluxo.incluirProprias', motor)
+        # e o eco do que o proprio aplicativo enviou segue cortado pelo identificador
+        self.assertIn('motivoEco(db,e)', self.g)
+        banco = (JAVA / 'tarefas/BancoTarefas.kt').read_text(encoding='utf-8')
+        self.assertIn('ECO_CONHECIDO', banco)
+        self.assertIn('SELECT 1 FROM enviadas WHERE conta=? AND mensagem=?', banco)
+
+    def test_um_carimho_ilegivel_nao_desliga_os_perfis(self):
+        """Sem ler o Timestamp o caminho todo caia em HORARIO_INVALIDO (10/12, 16:35).
+
+        A API manda o carimho as vezes sem o 'Z', as vezes em epoch. Rejeitar o evento por
+        isso tem exatamente a cara de "perfil ativo nao aciona" -- so' que sem aviso nenhum.
+        """
+        i = self.g.index('fun receber(context: Context, recebido: JSONObject')
+        corpo = self.g[i:self.g.index('internal interface Transporte')]
+        self.assertIn('carimboDoEvento(p,body) ?: run { informar("HORARIO_INVALIDO"); System.currentTimeMillis() }',
+                      corpo, 'carimho ilegivel tem de ficar no diagnostico e seguir com o relogio do telefone')
+        self.assertNotIn('HORARIO_INVALIDO");return', corpo, 'carimho ilegivel derrubando o evento')
+        self.assertIn('>5*60_000L', corpo, 'a janela contra reenvio antigo nao pode sumir junto')
+        j = self.g.index('private fun carimboDoEvento')
+        fun = self.g[j:self.g.index('\n    }\n', j)]
+        for forma in ('Instant.parse', 'OffsetDateTime.parse', 'LocalDateTime.parse', 'digitos.length in 10..13'):
+            self.assertIn(forma, fun, 'formato de carimho nao coberto: %s' % forma)
+        self.assertIn('ZoneId.systemDefault()', fun, 'sem fuso tem de ser lido como hora local')
+        self.assertIn('call.offer', corpo, 'o aviso de chamada nao pode voltar a depender do Payload')
 
     def test_a_tela_de_recebimentos_explica_o_codigo(self):
         html = (ASSETS / 'receiver-eventos.html').read_text(encoding='utf-8')
-        self.assertIn("EVENTO_MEU:'Mensagem enviada por você mesmo; perfil não é acionado.'", html)
+        self.assertIn("EVENTO_MEU:'Mensagem enviada por você; nenhum perfil ligado aceita mensagem própria.'", html)
         for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
             d = json.loads((ASSETS / 'idiomas' / ('%s.json' % idioma)).read_text(encoding='utf-8'))
             with self.subTest(idioma=idioma):
-                self.assertIn('Mensagem enviada por você mesmo; perfil não é acionado.', d)
+                self.assertIn('Mensagem enviada por você; nenhum perfil ligado aceita mensagem própria.', d)
 
 
 if __name__ == '__main__':

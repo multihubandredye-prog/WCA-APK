@@ -20,10 +20,12 @@ import sys
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 EDITOR = RAIZ / "app/src/main/assets/tarefas-editor.html"
+FLUXOS = RAIZ / "app/src/main/java/com/wca/independente/tarefas/GerenciadorFluxos.kt"
 IDIOMAS = {i: RAIZ / "app/src/main/assets/idiomas" / ("%s.json" % i) for i in ("pt", "en", "fr", "it", "ru")}
 CHAVE = "Toque para inserir no texto"
 
 PRISTINA = {"editor": EDITOR.read_text(encoding="utf-8"),
+            "fluxos": FLUXOS.read_text(encoding="utf-8"),
             "idiomas": {i: c.read_text(encoding="utf-8") for i, c in IDIOMAS.items()}}
 
 
@@ -95,6 +97,28 @@ MUTACOES = [
         "tools/test_variaveis_evento.py"),
     ("voltar pega o de baixo no empate de z-index", lambda t: troca(
         t, "if(nota>=z){topo=no;z=nota}", "if(nota>z){topo=no;z=nota}"), "tools/test_variaveis_evento.py"),
+    # 10/12, 16:35: o botao de variaveis invadiu o cartao do Flash e o alvo do painel
+    # era por exclusao (pegava campo numerico e radio de cor).
+    ("flash voltou a ganhar o botao de variaveis", lambda t: cortar(t, "box.dataset.semVariaveis='1';"),
+     "tools/test_variaveis_evento.py"),
+    ("alvo do painel por exclusao de novo", lambda t: troca(
+        t, "'textarea,input[type=text],input:not([type])'",
+        "'textarea,input:not([type=checkbox]):not([type=number]):not([type=button])'"),
+     "tools/test_variaveis_evento.py"),
+]
+
+# mutacoes no Kotlin do caminho do disparo (arquivo separado, mesmo restaurar)
+MUTACOES_KT = [
+    ("guarda cega por IsFromMe de volta", lambda t: t.replace(
+        "        val e=InterpretadorEvento.ler(body).orElse(null)",
+        "        if (\"true\".equals(p.optString(\"IsFromMe\",\"\"), ignoreCase = true)) { informar(\"EVENTO_MEU\"); return }\n"
+        "        val e=InterpretadorEvento.ler(body).orElse(null)")),
+    ("carimho ilegivel derrubando o evento", lambda t: t.replace(
+        'informar("HORARIO_INVALIDO"); System.currentTimeMillis() }',
+        'informar("HORARIO_INVALIDO");return }')),
+    ("atalho do eco depois de tocar na fila", lambda t: t.replace(
+        "if (e.enviadoPorMim && !aceitaPropria(context)) { informar(\"EVENTO_MEU\"); return }\n        try { fila.execute",
+        "try { fila.execute")),
 ]
 
 
@@ -108,12 +132,21 @@ def roda_suite(alvo="tools/test_layout_variaveis.py"):
 
 def restaurar():
     EDITOR.write_text(PRISTINA["editor"], encoding="utf-8")
+    FLUXOS.write_text(PRISTINA["fluxos"], encoding="utf-8")
     for idioma, caminho in IDIOMAS.items():
         caminho.write_text(PRISTINA["idiomas"][idioma], encoding="utf-8")
 
 
+MODULOS = ("tools/test_layout_variaveis.py", "tools/test_variaveis_evento.py",
+           "tools/test_apelidos_variaveis.py", "tools/test_redirecionamento_modo.py")
+
+
 def principal():
-    ok, saida = roda_suite()
+    ok, saida = True, ""
+    for modulo in MODULOS:
+        passou, treta = roda_suite(modulo)
+        ok = ok and passou
+        saida += treta
     print("controle (arquivos intactos): %s" % ("PASSOU" if ok else "FALHOU"))
     if not ok:
         print(saida)
@@ -121,9 +154,10 @@ def principal():
         sys.exit(1)
 
     pegas = 0
-    for caso in MUTACOES:
-        nome, mutar = caso[0], caso[1]
-        alvo = caso[2] if len(caso) > 2 and caso[2] else "tools/test_layout_variaveis.py"
+    casos = [(n, m, a, "editor") for (n, m, *resto) in MUTACOES
+           for a in [resto[0] or "tools/test_layout_variaveis.py" if resto else "tools/test_layout_variaveis.py"]]
+    casos += [(n, m, "tools/test_redirecionamento_modo.py", "fluxos") for (n, m) in MUTACOES_KT]
+    for nome, mutar, alvo, fonte in casos:
         restaurar()
         if mutar is None:
             for idioma, caminho in IDIOMAS.items():
@@ -133,7 +167,10 @@ def principal():
                     raise AssertionError("a chave nao foi encontrada em %s.json" % idioma)
                 caminho.write_text("\n".join(linhas), encoding="utf-8")
         else:
-            EDITOR.write_text(mutar(PRISTINA["editor"]), encoding="utf-8")
+            texto = PRISTINA[fonte]
+            novo = mutar(texto)
+            assert novo != texto, "a mutacao nao mudou nada em %s" % fonte
+            (EDITOR if fonte == "editor" else FLUXOS).write_text(novo, encoding="utf-8")
         passou, saida = roda_suite(alvo)
         print("  %-8s %s" % ("PEGO" if not passou else "NAO PEGO", nome))
         if passou:
@@ -147,11 +184,12 @@ def principal():
 
     restaurar()
     final, saida = roda_suite()
+    total = len(casos)
     print("resultado: %d/%d mutacoes pegas | suíte restaurada: %s"
-          % (pegas, len(MUTACOES), "OK" if final else "QUEBRADA"))
+          % (pegas, total, "OK" if final else "QUEBRADA"))
     if not final:
         print(saida)
-    sys.exit(0 if pegas == len(MUTACOES) and final else 1)
+    sys.exit(0 if pegas == total and final else 1)
 
 
 if __name__ == "__main__":

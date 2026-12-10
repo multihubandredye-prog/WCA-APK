@@ -555,7 +555,7 @@ function limparErroCampo(chave,obj){const mapa=camposErro.get(obj||atual);if(!ma
 function limparErroCampoNo(no){if(!no||!no.isConnected)return;const aviso=no.parentNode&&no.parentNode.querySelector('.erro-campo');if(aviso)aviso.remove();no.removeAttribute('aria-invalid');no.removeAttribute('aria-describedby')}
 function mostrarErroCampo(e){if(!e.campo)return false;const x=e.campo;if(x.obj&&typeof x.obj.tipo==='string'&&Array.isArray(x.obj.formatos))gatilhosExpandidos.add(x.obj);if(x.obj===atual&&(x.chave==='horarioInicio'||x.chave==='horarioFim'||x.chave==='intervaloFaixaMin'))janelaExpandida=true;if(x.etapa){blocosAbertos.add(x.etapa);if(x.etapa.interno&&atual)blocosVisiveis(atual).forEach(b=>blocosAbertos.add(b))}if(x.tarefa)tarefasAbertas.add(x.tarefa);render();const alvo=(camposErro.get(x.obj)||{})[x.chave];if(!alvo||!alvo.isConnected)return false;document.querySelectorAll('.erro-campo').forEach(n=>n.remove());const aviso=el('div',e.message,'erro-campo');aviso.setAttribute('role','alert');aviso.style.color=corErro();alvo.insertAdjacentElement('afterend',aviso);alvo.setAttribute('aria-invalid','true');aviso.id='erro-campo-atual';alvo.setAttribute('aria-describedby',aviso.id);const limpar=()=>limparErroCampoNo(alvo);alvo.addEventListener('input',limpar,{once:true});alvo.addEventListener('change',limpar,{once:true});if(aviso.scrollIntoView)aviso.scrollIntoView({behavior:'smooth',block:'center'});return true}
 function corErro(){const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[0,0,0];return (+c[0]*.299 + +c[1]*.587 + +c[2]*.114)>150?'rgb(170, 20, 30)':'rgb(255, 112, 112)'}
-function input(parent,label,value,onchange,multi){parent.append(el('label',label));const x=el(multi?'textarea':'input');x.value=value||'';x.oninput=()=>onchange(x.value);parent.append(x);return x}
+function input(parent,label,value,onchange,multi,tipo){parent.append(el('label',label));const x=el(multi?'textarea':'input');if(tipo&&!multi)x.type=tipo;x.value=value||'';x.oninput=()=>onchange(x.value);parent.append(x);return x}
 /**
  * Variaveis do evento dentro do texto das tarefas (pedido 10/12, 13:06).
  *
@@ -669,7 +669,7 @@ function alvoDoPainel(parent,campo){
  if(ultimoCampoTexto&&dentroDe(ultimoCampoTexto,parent))return ultimoCampoTexto;
  if(campo)return campo;
  if(!parent.querySelector)return null;
- return parent.querySelector('textarea,input:not([type=checkbox]):not([type=number]):not([type=button])')
+ return parent.querySelector('textarea,input[type=text],input:not([type])')
 }
 function abrirJanelaVariaveis(pegarAlvo){
  if(document.querySelector('.var-overlay'))return;
@@ -740,6 +740,7 @@ function abrirJanelaVariaveis(pegarAlvo){
 }
 function caixaVariaveis(parent,campo){
  if(!parent)return;
+ if(parent.dataset&&parent.dataset.semVariaveis)return '';
  // Na aba avulsa nao existe evento acionando o perfil: prometer variavel ali seria
  // mentir (o texto iria do jeito que foi escrito).
  if(typeof window!=='undefined'&&window.abaAvulsa)return;
@@ -752,7 +753,8 @@ function caixaVariaveis(parent,campo){
  linha.append(el('span',tr('Toque para inserir no texto'),'var-dica'),abrir);
  // A linha entra logo acima da caixa do cartao, nao no fim do cartao.
  const primeiro=alvoDoPainel(parent,campo);
- if(primeiro&&primeiro.parentNode&&primeiro.parentNode.insertBefore)primeiro.parentNode.insertBefore(linha,primeiro);
+ if(!primeiro)return '';                       // cartao sem campo de texto: sem painel
+ if(primeiro.parentNode&&primeiro.parentNode.insertBefore)primeiro.parentNode.insertBefore(linha,primeiro);
  else parent.append(linha);
  if(parent.dataset)parent.dataset.vars='1';
  return '1';
@@ -1767,7 +1769,7 @@ function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const atendendo=window
       // Serve para conferir o que o receiver entrega, nao para atender ninguem.
       box.append(el('p',tr('Mostra na tela os dados do evento que acionou este perfil: tipo, conversa, remetente, identificador e o texto ou botão clicado. Não envia nada.'),'muted'));
       // Segundos em `conteudo` (vazio usa o padrao do aplicativo).
-      box.append(vincular(a,'conteudo',input(box,tr('Segundos na tela'),a.conteudo||'',v=>a.conteudo=String(v||'').replace(/\D/g,'').slice(0,3))));
+      box.dataset.semVariaveis='1';const campoSegundos=input(box,tr('Segundos na tela'),a.conteudo||'',v=>a.conteudo=String(v||'').replace(/\D/g,'').slice(0,3),false,'number');campoSegundos.placeholder=tr('Padrão das Configurações');box.append(vincular(a,'conteudo',campoSegundos));
       box.append(el('p',tr('Deixe vazio para usar o padrão das Configurações. De 1 a 300 segundos; vários eventos seguidos aparecem um após o outro.'),'muted'));
       const campoAparencia=(chave,rotulo)=>{
         const atualA=String((a.alvos||[]).find(x=>String(x).startsWith(chave+'='))||'').slice(chave.length+1);

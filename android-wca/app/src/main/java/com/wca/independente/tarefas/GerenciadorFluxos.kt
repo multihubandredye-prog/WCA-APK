@@ -33,6 +33,31 @@ object GerenciadorFluxos {
         if(ultimaAcaoPorConversa.size>512) ultimaAcaoPorConversa.clear()
         ultimaAcaoPorConversa[conversa]=SystemClock.elapsedRealtime()
     }
+    /** Carimho do aviso: ISO-8601 com ou sem fuso, ou epoch em segundos/milissegundos.
+     *  Um carimho ilegivel nao pode desligar o aplicativo -- nesse caso o chamador usa o
+     *  relogio do telefone (e o diagnostico HORARIO_INVALIDO continua gravado no historico). */
+    private fun carimboDoEvento(p: JSONObject, body: JSONObject): Long? {
+        for (bruto in listOf(p.optString("Timestamp", ""), body.optString("Timestamp", ""))) {
+            val v = bruto.trim()
+            if (v.isEmpty()) continue
+            runCatching { Instant.parse(v).toEpochMilli() }.getOrNull()?.let { return it }
+            runCatching { java.time.OffsetDateTime.parse(v).toInstant().toEpochMilli() }.getOrNull()?.let { return it }
+            // "2026-12-10T16:35:55.123" sem fuso: horario local de quem enviou o aviso
+            runCatching { java.time.LocalDateTime.parse(v.replace(' ', 'T'))
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()?.let { return it }
+            val digitos = v.replace(Regex("[^0-9]"), "")
+            if (digitos.length in 10..13) runCatching {
+                val n = digitos.toLong(); return if (digitos.length <= 11) n * 1000L else n
+            }
+        }
+        return null
+    }
+
+    /** algum perfil ligado aceita mensagem enviada por mim? */
+    private fun aceitaPropria(c: Context): Boolean = try {
+        LeitorFluxos.lerComCache(c).any { it.fluxo.ativo && it.fluxo.incluirProprias && it.textoSomente() }
+    } catch (_: Exception) { true }
+
     private fun banco(c: Context): BancoTarefas = banco ?: synchronized(this) {
         banco ?: BancoTarefas(c.applicationContext).also { it.recuperarInterrompidos(); banco=it }
     }
@@ -45,16 +70,19 @@ object GerenciadorFluxos {
         // Chamada tem evento proprio e o carimho vem no corpo do evento, nao no Payload
         // (as mensagens trazem nos dois). Sem esta excecao o aviso de chamada morria aqui.
         val chamada=eventoRecebido=="call.offer"||eventoRecebido=="call.terminate"
-        // Eco do que o proprio aplicativo acabou de enviar (WHATSAPP_WEBHOOK_INCLUDE_OUTGOING
-        // = true por padrao). Todo perfil e' "quando eu receber": responder a si mesmo so'
-        // gastava a fila serial e o intervalo entre envios -- o atraso relatado em 10/12.
-        // Continua no historico, no Flash e no redirecionamento; so' nao aciona perfil.
-        if ("true".equals(p.optString("IsFromMe",""), ignoreCase = true)) { informar("EVENTO_MEU"); return }
+        // Eco: a protecao contra ciclo e' pelo IDENTIFICADOR da mensagem que o proprio
+        // aplicativo enviou (BancoTarefas.motivoEco, em processar), nao por IsFromMe.
+        // A 1.1.70 derrubava aqui toda mensagem com IsFromMe=true, antes de olhar os
+        // perfis -- e o "Incluir mensagens enviadas por mim" do perfil (o campo
+        // incluirProprias, conferido em MotorFluxo.java:1135) deixou de valer: quem
+        // testava o perfil digitando a propria mensagem nao via nada (10/12, 16:35).
+        // O atalho continua, mas so' corta quando nenhum perfil ligado aceita mensagem
+        // propria; o resto da protecao contra ciclo e' o motivoEco pelo id enviado.
         if(!chamada && eventoRecebido!="message" && eventoRecebido!="message.revoked" && eventoRecebido!="status.response") { informar("EVENTO_NAO_APLICAVEL");return }
-        val timestamp=runCatching { Instant.parse(p.optString("Timestamp", "")).toEpochMilli() }
-            .getOrElse { runCatching { Instant.parse(body.optString("Timestamp", "")).toEpochMilli() }.getOrNull() } ?: run { informar("HORARIO_INVALIDO");return }
+        val timestamp=carimboDoEvento(p,body) ?: run { informar("HORARIO_INVALIDO"); System.currentTimeMillis() }
         if (kotlin.math.abs(System.currentTimeMillis()-timestamp)>5*60_000L) { informar("HORARIO_FORA_JANELA");return }
         val e=InterpretadorEvento.ler(body).orElse(null) ?: run { informar("TIPO_OU_DADOS_INVALIDOS");return }
+        if (e.enviadoPorMim && !aceitaPropria(context)) { informar("EVENTO_MEU"); return }
         try { fila.execute { runCatching { processar(context.applicationContext,e,diagnostico=::informar,registro=recebido) }.onFailure { informar("ERRO_PROCESSAMENTO") } } }
         catch (_: java.util.concurrent.RejectedExecutionException) { informar("FILA_CHEIA") }
     }
