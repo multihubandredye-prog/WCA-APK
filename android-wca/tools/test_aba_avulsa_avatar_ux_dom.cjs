@@ -64,7 +64,7 @@ function adicionarAvatar(w) {
   const w = abrir(); adicionarAvatar(w);
   w.eval(`envioConsultas(JSON.stringify({consultas:[{OBTER_AVATAR:JSON.stringify({url:'https://x/avatar.jpg',numero:'558197573129'})}]}),'[]','OBTER_AVATAR')`);
   const titulos = [...w.document.querySelectorAll('[data-avulso=envio] h2')].map(h => h.textContent);
-  assert(titulos.includes('Resultado da consulta'), 'o cartão do resultado precisa existir: ' + JSON.stringify(titulos));
+  assert(titulos.includes('Resultado das tarefas'), 'o cartão do resultado precisa existir: ' + JSON.stringify(titulos));
   assert(!w.document.querySelector('[data-avulso=envio]').textContent.includes('Enviados: 0/0'), 'consulta não tem "Enviados: 0/0"');
   const toast = w.document.querySelector('.toast');
   assert(toast && /foto/i.test(toast.textContent), 'o resultado curto precisa subir em toast');

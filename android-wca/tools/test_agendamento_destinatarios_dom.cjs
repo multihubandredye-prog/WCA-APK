@@ -30,7 +30,9 @@ for(const arquivo of ['tarefas-editor.html','tarefas-avulsas.html']){
     x.eval("atual.etapas[0].acoes=[{tipo:'TEXTO',conteudo:'oi',tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[]}}];render()");
     sub=x.document.querySelector('.task-panel .sub');
     if(!sub||!/ESCOLHER DESTINATÁRIOS/.test(sub.textContent)) falhas.push(`${arquivo}: rascunho antigo escondeu o botão de destinatários`);
-    if(sub&&!/escolha os destinatários/.test(sub.textContent)) falhas.push(`${arquivo}: rascunho antigo sem explicação`);
+    // A explicacao hoje e' a contagem do proprio botao: "0 destinatario(s)
+    // selecionado(s)" diz que a tarefa ainda nao tem para quem enviar.
+    if(sub&&!/destinatário\(s\) selecionado\(s\)/.test(sub.textContent)) falhas.push(`${arquivo}: rascunho antigo sem dizer que falta destinatário`);
 
     // 3) perfil normal (sem faixa) segue mostrando "Conversa que acionou o perfil" sem botao
     x.eval("atual.horarioAtivo=false;atual.tipoGatilho='PALAVRA';delete atual.intervaloFaixaMin;atual.etapas[0].acoes=[{tipo:'TEXTO',conteudo:'oi',tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[]}}];render()");

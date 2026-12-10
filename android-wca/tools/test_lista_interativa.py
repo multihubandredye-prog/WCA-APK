@@ -213,7 +213,7 @@ class EnvioAvulso(unittest.TestCase):
         # O enum cresceu com as tarefas da referencia: Pix, mencao fantasma e carrossel.
         self.assertIn("PIX_CARD,", execucao)
         self.assertIn("MENCAO_FANTASMA,", execucao)
-        self.assertIn("CARROSSEL }", execucao)
+        self.assertIn("CARROSSEL,", execucao)
 
 
 class OQueJaExistia(unittest.TestCase):

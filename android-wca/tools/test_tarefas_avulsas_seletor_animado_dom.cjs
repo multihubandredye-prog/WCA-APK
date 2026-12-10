@@ -76,10 +76,12 @@ function abrir() {
   const w = abrir(), doc = w.document;
   doc.querySelector('.task-picker-tile') || [...doc.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
   const titulos = [...doc.querySelectorAll('.task-picker-tile strong')].map(x => x.textContent);
-  assert(titulos.includes('Obter avatar'), 'falta o tile Obter avatar: ' + JSON.stringify(titulos));
-  assert(titulos.includes('Atualizar fotos da agenda'), 'falta o tile da agenda: ' + JSON.stringify(titulos));
-  assert(titulos.includes('Remover fotos da agenda'), 'falta o tile de remover: ' + JSON.stringify(titulos));
-  [...doc.querySelectorAll('.task-picker-tile')].find(x => x.querySelector('strong').textContent === 'Obter avatar').click();
+  // Uma tarefa so para foto: os modos de agenda saem dentro do painel, nao como tiles
+  // separados (mesma decisao de test_tarefas_consulta_avatar_grupos.py).
+  assert(titulos.includes('Obter avatares'), 'falta o tile Obter avatares: ' + JSON.stringify(titulos));
+  assert(!titulos.includes('Atualizar fotos da agenda'), 'a agenda nao pode voltar a ter tile proprio');
+  assert(!titulos.includes('Remover fotos da agenda'), 'a remocao nao pode voltar a ter tile proprio');
+  [...doc.querySelectorAll('.task-picker-tile')].find(x => x.querySelector('strong').textContent === 'Obter avatares').click();
   const painel = doc.querySelectorAll('.task-panel');
   assert.equal(painel.length, 1, 'a tarefa precisa entrar na lista');
   assert(doc.querySelector('#app').textContent.includes('Obter avatar'), 'o cabecalho precisa dizer Obter avatar');
@@ -107,7 +109,7 @@ function abrir() {
   w.eval("atual.etapas[0].acoes=[{tipo:'OBTER_AVATAR',conteudo:'558197573129',opcoes:[]}];");
   w.eval("envioConsultas(JSON.stringify({consultas:[{OBTER_AVATAR:JSON.stringify({url:'https://x/a.jpg',numero:'558197573129'})}]}),'[]','OBTER_AVATAR')");
   const texto = doc.querySelector('#app').textContent;
-  assert(texto.includes('Resultado da consulta'), 'o painel precisa mostrar o resultado');
+  assert(texto.includes('Resultado das tarefas'), 'o painel precisa mostrar o resultado');
   // a foto subiu para a tela cheia; o numero fica no cabecalho dela
   // uma janela so para fotos: o visualizador do proprio editor
   assert(doc.querySelector('.image-view-overlay'), 'a foto precisa abrir em tela cheia');

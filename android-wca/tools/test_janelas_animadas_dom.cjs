@@ -21,7 +21,7 @@ w.eval('abrirSeletorTarefa(atual.etapas[0])');
 assert(w.document.querySelector('.task-picker-overlay'));
 assert(w.document.querySelector('.task-picker-overlay .task-picker-dialog'));
 assert(w.document.querySelector('.task-picker-grid'));
-assert.equal(w.document.querySelectorAll('.task-picker-tile').length,19);
+assert.equal(w.document.querySelectorAll('.task-picker-tile').length,30);
 assert.equal(w.document.querySelector('#app').dataset.modo,'editor');
 w.voltarEditor();assert(!w.document.querySelector('.task-picker-overlay'));
 w.eval("seletor={id:'t',device:'d',tipos:['contatos'],aba:'contatos',consulta:'',mostrados:100,totalFiltrado:0,selecionados:new Set(),carregando:{},erros:{},limite:10,retornoY:0};render()");
@@ -39,7 +39,7 @@ for(const regra of ['.task-picker-grid{animation:wca-cartao-entrada','.task-pick
 assert.equal(w.document.querySelectorAll('.catalog-overlay').length,0);
 // abertura por WAAPI: o WebView do aparelho nao toca a animacao CSS de entrada
 assert(html.includes('function animarEntrada'),'helper animarEntrada');
-for(const trecho of ["animarEntrada(fundo,'janela');const primeiro=grid.querySelector",
+for(const trecho of ["animarEntrada(fundo,'janela');\n  const primeiro=card.querySelector('.task-picker-tile')",
  "document.body.append(fundo);animarEntrada(fundo,'janela');renderListaCatalogoGatilhos()",
  "if(painelTarefaNova===a)painel.dataset.tarefaNova='1'",
  "novo.removeAttribute('data-tarefa-nova');animarEntrada(novo)"])assert(html.includes(trecho),trecho);

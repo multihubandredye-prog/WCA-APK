@@ -695,7 +695,9 @@ function paraAcaoAvulsa(a){
     ...(a.tipo==='MENCAO_FANTASMA'?{mencoes:(Array.isArray(a.mencoes)?a.mencoes:[]).map(x=>String(x||'').trim()).filter(Boolean)}:{}),
     // Carrossel: caminhos em `carrosselImagens`, titulos em ordem e o rotulo do botao.
     ...(a.tipo==='CARROSSEL'?{carrosselImagens:String(a.carrosselImagens||''),carrosselBotao:String(a.carrosselBotao||''),
-      carrosselTitulos:(Array.isArray(a.carrosselTitulos)?a.carrosselTitulos:[]).map(x=>String(x||''))}:{})};
+      carrosselTitulos:(Array.isArray(a.carrosselTitulos)?a.carrosselTitulos:[]).map(x=>String(x||''))}:{}),
+    // Chamada: o token do arquivo ja' vai em `conteudo`; duracao e URL tem campo proprio.
+    ...(a.tipo==='CHAMADA'?{chamadaDuracao:Number(a.chamadaDuracao)||0,chamadaAudioUrl:String(a.chamadaAudioUrl||'').trim()}:{})};
 }
 // Painel de envio (modelo do multi-envios-disparos-wca): um bloco por TAREFA e,
 // dentro dele, uma linha por operacao (destinatario + midia). Antes era uma linha
@@ -1300,6 +1302,9 @@ function midiasRecebidas(lista,msg){
       a.carrosselImagens=lista.join(',');
       pendente=null;if(msg)aviso(msg);desenharAvulso();return
     }
+    // Chamada: o arquivo e' o audio que vai TOCAR durante a chamada, nao uma midia a
+    // enviar. Vai direto em `conteudo`, sem lista nem legenda.
+    if(a&&a.tipo==='CHAMADA'){if(itens.length)a.conteudo=String(itens[0]);pendente=null;if(msg)aviso(msg);desenharAvulso();return}
     const chave=a.tipo==='IMAGEM'?'tarefaImagem':a.tipo==='VIDEO'?'tarefaVideo':a.tipo==='AUDIO'?'tarefaAudio':'tarefaDocumento';
     const nome=a.tipo==='IMAGEM'?'imagens':a.tipo==='VIDEO'?'videos':a.tipo==='AUDIO'?'audios':'documentos';
     a[chave]=a[chave]||{legenda:'',visualizacaoUnica:false,comprimir:false};
@@ -1691,7 +1696,7 @@ const ROTULO_TIPO={TEXTO:'Texto',IMAGEM:'Imagem',VIDEO:'Vídeo',AUDIO:'Áudio',D
   GRUPO_IMAGEM:'Alterar avatar do grupo',GRUPO_NOME:'Alterar nome do grupo',
   GRUPO_ANUNCIO:'Modo anúncio do grupo',GRUPO_SAIR:'Eliminar grupos',GRUPO_RESTRICAO:'Restrição do grupo',GRUPO_TOPICO:'Tópico do grupo',
   PERFIL_NOME:'Alterar nome do perfil',MARCAR_LIDA:'Marcar como lida',
-  FIXAR_CONVERSA:'Fixar conversa',MENSAGEM_TEMPORARIA:'Mensagens temporárias'};
+  FIXAR_CONVERSA:'Fixar conversa',MENSAGEM_TEMPORARIA:'Mensagens temporárias',CHAMADA:'Realizar chamada'};
 function resumoTarefa(a){
   const t=a.tarefaTexto||{};
   if(a.tipo==='TEXTO')return (a.conteudo||'').slice(0,60);
@@ -1708,6 +1713,8 @@ function resumoTarefa(a){
     const md=a.tarefaImagem||a.tarefaVideo||{};
     return (md.legenda||'').slice(0,60)||(a.conteudo?'1 mídia':'Nenhuma mídia');
   }
+  if(a.tipo==='CHAMADA'){const partes=[a.conteudo?tr('Áudio selecionado'):tr('Nenhum áudio selecionado')];
+    if(a.chamadaAudioUrl)partes.push(tr('URL do áudio'));if(a.chamadaDuracao)partes.push(a.chamadaDuracao+' s');return partes.join(' · ')}
   if(a.tipo==='LINK')return (a.conteudo||'').slice(0,60);
   if(a.tipo==='ENQUETE')return (a.conteudo||'').slice(0,60);
   if(a.tipo==='LOCALIZACAO')return tr(a.localizacao&&a.localizacao.atual?'Localização atual':'Localização fixa');

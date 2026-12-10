@@ -39,11 +39,11 @@ function abrir(extra) {
   return new JSDOM(html, {runScripts: 'dangerously', beforeParse(w) { w.scrollTo = () => {}; Object.assign(w, extra || {}); }});
 }
 const comAnimacao = abrir({wcaAnimacoes: true}), doc = comAnimacao.window.document;
-comAnimacao.window.mostrar(JSON.stringify([{recebido_no_apk: Date.now(), variaveis: {event: 'message', message_text: 'oi'}, dados: {}}]));
+comAnimacao.window.mostrar(JSON.stringify({eventos:[{recebido_no_apk: Date.now(), variaveis: {event: 'message', message_text: 'oi'}, dados: {}}],total:([{recebido_no_apk: Date.now(), variaveis: {event: 'message', message_text: 'oi'}, dados: {}}]).length}));
 assert.equal(doc.querySelectorAll('.card').length, 1, 'o cartão do recebimento precisa ser montado');
 assert.equal(doc.body.classList.contains('sem-animacao'), false, 'com animações ligadas o cartão anima');
 const semAnimacao = abrir({wcaAnimacoes: false});
-semAnimacao.window.mostrar('[]');
+semAnimacao.window.mostrar('{"eventos":[],"total":0}');
 assert.equal(semAnimacao.window.document.body.classList.contains('sem-animacao'), true,
   'com animações desligadas no app o cartão não pode animar');
 

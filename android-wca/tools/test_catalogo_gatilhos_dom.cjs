@@ -42,9 +42,12 @@ mid.querySelector('[aria-label="Remover gatilho"]').click();
 assert(w.document.querySelector('.remove-overlay').textContent.includes('Mídias'));
 w.document.querySelector('.remove-overlay button.danger').click();
 assert(!w.eval('atual.gatilhos.some(g=>g.tipo==="MIDIA")'));
-// faixa sozinha na criação; horário marcado legado migra para gatilhos de mensagem
+// na criacao o agendamento de um horario so' aparece junto (e so' ali: em
+// "+ ADICIONAR GATILHO" ele e' filtrado, como conferido la em cima)
 w.iniciar();
-assert(![...w.document.querySelectorAll('.catalog-item strong')].some(x=>x.textContent==='Horário marcado'));
+assert([...w.document.querySelectorAll('.catalog-item strong')].some(x=>x.textContent==='Horário marcado'),
+  'a criacao precisa oferecer o horário marcado');
+assert.equal(w.eval("itensCatalogo('adicionar').includes('HORARIO')"),false,'adicionar não pode oferecer o agendamento');
 [...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Faixa de horário').click();
 b('CRIAR PERFIL').click();
 assert.equal(w.eval('atual.tipoGatilho'),'QUALQUER');assert.deepEqual([...w.eval('atual.gatilhos')],[]);assert.equal(w.eval('atual.horarioAtivo'),true);

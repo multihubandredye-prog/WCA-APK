@@ -24,9 +24,12 @@ object GerenciadorFluxos {
         val body=recebido.optJSONObject("dados")?.optJSONObject("body") ?: run { informar("EVENTO_INVALIDO");return }
         val p=body.optJSONObject("Payload") ?: run { informar("EVENTO_INVALIDO");return }
         val eventoRecebido=body.optString("Event")
-        // O webhook novo entrega a resposta a status em um evento proprio.
-        if(eventoRecebido!="message" && eventoRecebido!="message.revoked" && eventoRecebido!="status.response") { informar("EVENTO_NAO_APLICAVEL");return }
-        val timestamp=runCatching { Instant.parse(p.optString("Timestamp", "")).toEpochMilli() }.getOrNull() ?: run { informar("HORARIO_INVALIDO");return }
+        // Chamada tem evento proprio e o carimho vem no corpo do evento, nao no Payload
+        // (as mensagens trazem nos dois). Sem esta excecao o aviso de chamada morria aqui.
+        val chamada=eventoRecebido=="call.offer"||eventoRecebido=="call.terminate"
+        if(!chamada && eventoRecebido!="message" && eventoRecebido!="message.revoked" && eventoRecebido!="status.response") { informar("EVENTO_NAO_APLICAVEL");return }
+        val timestamp=runCatching { Instant.parse(p.optString("Timestamp", "")).toEpochMilli() }
+            .getOrElse { runCatching { Instant.parse(body.optString("Timestamp", "")).toEpochMilli() }.getOrNull() } ?: run { informar("HORARIO_INVALIDO");return }
         if (kotlin.math.abs(System.currentTimeMillis()-timestamp)>5*60_000L) { informar("HORARIO_FORA_JANELA");return }
         val e=InterpretadorEvento.ler(body).orElse(null) ?: run { informar("TIPO_OU_DADOS_INVALIDOS");return }
         try { fila.execute { runCatching { processar(context.applicationContext,e,diagnostico=::informar,registro=recebido) }.onFailure { informar("ERRO_PROCESSAMENTO") } } }
@@ -52,7 +55,10 @@ object GerenciadorFluxos {
      */
     @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
-        if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL)) { informar("EVENTO_NAO_APLICAVEL");return }
+        if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+            // Chamada: o interpretador entrega a oferta como CHAMADA e o fim como
+            // CHAMADA_ENCERRADA ("recusada" e' um filtro do gatilho, nao um tipo de evento).
+            MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA)) { informar("EVENTO_NAO_APLICAVEL");return }
         val configs=LeitorFluxos.lerComCache(c); val dbh=banco(c); val db=dbh.writableDatabase
         var cfg: LeitorFluxos.Config?=null; var decisao: MotorFluxo.Decisao?=null
         db.beginTransaction()
@@ -133,7 +139,12 @@ object GerenciadorFluxos {
                 // e o flash seria tratado como mensagem a enviar.
                 val flash=acao.tipo==MotorFluxo.TipoAcao.FLASH
                 val consulta=acao.consulta() && !flash
-                val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("") else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
+                // Chamada: a API nao disca em grupo, entao o alvo e' quem ligou (ou quem
+                // mandou a mensagem que acionou o perfil), nunca o JID do grupo.
+                val alvosChamada=listOf(if (e.remetente.isNotBlank()) e.remetente else e.conversa)
+                val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
+                    else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA) alvosChamada
+                    else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=when {
                     acao.tipo==MotorFluxo.TipoAcao.APAGAR -> {
                         // As tres opcoes do editor: a mensagem do evento, a ultima enviada pelo
@@ -206,6 +217,12 @@ object GerenciadorFluxos {
                     } else if (enviada.tipo==MotorFluxo.TipoAcao.APAGAR || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"
+                        transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
+                    } else if (enviada.tipo==MotorFluxo.TipoAcao.CHAMADA) {
+                        // Chamada nao produz mensagem: o call_id devolvido pela API nao e'
+                        // citavel nem serve como "ultima enviada", entao nada e registrado
+                        // (mesma regra de quem publica status).
+                        fase="ENVIO"
                         transporte.enviar(c,config,destino,enviada,conferirConta=false);ultimaAcao=SystemClock.elapsedRealtime()
                     } else if (enviada.publicaStatus()) {
                         // Status sobe para status@broadcast: nao ha conversa nem destinatario

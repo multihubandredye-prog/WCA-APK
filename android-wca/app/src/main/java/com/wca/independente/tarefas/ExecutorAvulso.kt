@@ -66,10 +66,15 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.PIX_CARD -> MotorFluxo.TipoAcao.PIX_CARD
             ExecucaoTarefas.Tipo.MENCAO_FANTASMA -> MotorFluxo.TipoAcao.MENCAO_FANTASMA
             ExecucaoTarefas.Tipo.CARROSSEL -> MotorFluxo.TipoAcao.CARROSSEL
+            ExecucaoTarefas.Tipo.CHAMADA -> MotorFluxo.TipoAcao.CHAMADA
         }
         val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
             MotorFluxo.Imagem(acao.legenda, acao.visualizacaoUnica, acao.comprimir) else null
+        // Chamada: nao tem mensagem nem legenda (a API nao aceita texto na chamada).
+        // O token do arquivo fica em `conteudo', duracao e URL tem campo proprio.
+        if (acao.tipo==ExecucaoTarefas.Tipo.CHAMADA)
+            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, acao.chamadaDuracao, acao.chamadaAudioUrl)
         val loc = if (acao.tipo==ExecucaoTarefas.Tipo.LOCALIZACAO)
             (if (acao.localizacaoAtual) MotorFluxo.TarefaLocalizacao.atual()
              else MotorFluxo.TarefaLocalizacao.fixa(acao.latitude, acao.longitude)) else null
@@ -172,7 +177,9 @@ object ExecutorAvulso {
             // Tarefas novas: nome/tipo da chave no cartao Pix, mencoes (telefones ou
             // "@everyone") e os caminhos do carrossel com o rotulo do botao.
             texto("pixTitular",60), texto("pixTipoChave",40), lerLista(json,"mencoes",200,20),
-            texto("carrosselImagens",4000), texto("carrosselBotao",20), lerLista(json,"carrosselTitulos",60,10))
+            texto("carrosselImagens",4000), texto("carrosselBotao",20), lerLista(json,"carrosselTitulos",60,10),
+            // Chamada: teto de duracao da API (3600) -- o ExecucaoTarefas corta em 600.
+            inteiro("chamadaDuracao"), texto("chamadaAudioUrl",500))
     }
 
     /**
@@ -317,6 +324,15 @@ object ExecutorAvulso {
             MotorFluxo.Acao(motor.tipo, motor.conteudo, motor.opcoes, motor.tarefaTexto,
                 motor.respostaId, motor.imagem, 0, MotorFluxo.TarefaLocalizacao.fixa(lat,lon))
         } else motor
+        // Chamada: com arquivo da galeria vai em multipart (a API nao abre o caminho do
+        // telefone); com URL, ou sem audio, continua no JSON.
+        if (efetivo.tipo==MotorFluxo.TipoAcao.CHAMADA) {
+            aoMudar("enviando")
+            val (mensagem, id) = DespachanteFluxos.enviarChamada(c, dispositivo, chat, efetivo)
+            if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+            check(mensagem.isNotBlank()) { "A API não confirmou a chamada." }
+            return id
+        }
         // Carrossel da galeria sobe em multipart; os demais tipos continuam no JSON.
         if (efetivo.tipo==MotorFluxo.TipoAcao.CARROSSEL) {
             aoMudar("enviando")

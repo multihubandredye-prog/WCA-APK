@@ -556,6 +556,11 @@ object FlashEventos {
         if (e.extensao.isNotBlank()) linhas += "Formato" to e.extensao
         if (e.mensagemApagada.isNotBlank()) linhas += "Mensagem apagada" to e.mensagemApagada
         if (e.statusRespondido.isNotBlank()) linhas += "Status respondido" to e.statusRespondido
+        // Chamada: o corpo do evento nao tem texto, entao o cartao mostra o que o
+        // gatilho compara (tipo audio/video, recusa do auto-atendimento e motivo do fim).
+        if (e.chamadaTipo.isNotBlank()) linhas += "Tipo de chamada" to e.chamadaTipo
+        if (e.chamadaRecusada) linhas += "Recusada pelo auto-atendimento" to "Sim"
+        if (e.chamadaMotivo.isNotBlank()) linhas += "Motivo do fim" to e.chamadaMotivo
         linhas += "Identificador" to e.id
         linhas += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(e.instante))
         return Cartao(
@@ -596,6 +601,9 @@ object FlashEventos {
             .put("ExtensaoConfiavel", e.extensaoConfiavel)
             .put("MensagemApagada", e.mensagemApagada)
             .put("StatusRespondido", e.statusRespondido)
+            .put("TipoChamada", e.chamadaTipo)
+            .put("ChamadaRecusada", e.chamadaRecusada)
+            .put("MotivoFim", e.chamadaMotivo)
             .toString(2)
     }.getOrDefault("")
 
@@ -738,6 +746,9 @@ object FlashEventos {
         "APAGADA" -> "Mensagem apagada"
         "BOTAO" -> "Clique em botão"
         "CARROSSEL" -> "Clique no carrossel"
+        "CHAMADA" -> "Chamada recebida"
+        "CHAMADA_RECUSADA" -> "Chamada recusada automaticamente"
+        "CHAMADA_ENCERRADA" -> "Chamada encerrada"
         else -> tipo
     }
 

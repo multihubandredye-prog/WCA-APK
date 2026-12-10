@@ -11,7 +11,19 @@ public final class MotorFluxo {
     /** Toque num botão interativo (quick reply) da mensagem que o perfil enviou. */
     BOTAO,
     /** Toque no botão de um cartão do carrossel enviado (IDs reservados carousel_1..10). */
-    CARROSSEL }
+    CARROSSEL,
+    /** Chamada recebida (webhook `call.offer`). Aceita filtro de tipo e de números. */
+    CHAMADA,
+    /**
+     * Chamada recebida que a API recusou sozinha (`AutoRejected` no `call.offer`).
+     *
+     * Serve para responder justamente a quem ligou e não foi atendido; o gatilho
+     * "Chamada recebida" continua valendo para ela tambem, porque toda chamada
+     * recusada foi recebida.
+     */
+    CHAMADA_RECUSADA,
+    /** Chamada encerrada (webhook `call.terminate`). O payload nao traz o tipo. */
+    CHAMADA_ENCERRADA }
     public enum TipoAcao { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCALIZACAO, APAGAR,
                            APAGAR_STATUS, APAGAR_STATUS_ID, STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO, RESPONDER_STATUS,
                            /** Tarefas que nao enviam mensagem: foto do numero e fotos da agenda. */
@@ -39,7 +51,9 @@ public final class MotorFluxo {
                            /** Carrossel de imagens (POST /send/carousel): 2 a 10 imagens. */
                            CARROSSEL,
                            /** Flash de teste: mostra na tela os dados do evento recebido. */
-                           FLASH }
+                           FLASH,
+                           /** Chamada (POST /send/call): toca o numero e toca o audio escolhido. */
+                           CHAMADA }
     public enum Operador { E, OU }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
@@ -115,6 +129,16 @@ public final class MotorFluxo {
          */
         public final String carrosselImagens, carrosselBotao;
         public final java.util.List<String> carrosselTitulos;
+        /**
+         * Chamada (POST /send/call): duracao maxima em segundos e a URL publica do
+         * audio que deve tocar quando a pessoa atender.
+         *
+         * O arquivo escolhido na galeria continua em `conteudo` (o token de 32
+         * hex, como nas tarefas de midia): o aplicativo le o arquivo e manda em
+         * base64, porque a API nao enxerga o armazenamento do telefone.
+         */
+        public final int chamadaDuracao;
+        public final String chamadaAudioUrl;
 
         /** Botao de resposta: id que volta no clique (vazio usa o titulo). */
         public String idDoBotao(int indice) {
@@ -213,8 +237,22 @@ public final class MotorFluxo {
             this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, midiaBotoes, tituloBotoes, rodapeBotoes, "", "", java.util.List.of(), "", "", java.util.List.of());
         }
 
-        /** Completo + cartao Pix (titular/tipo da chave), mencao fantasma e carrossel. */
+        /**
+         * Atalho da tarefa de chamada: `conteudo` e o token do arquivo (vazio = so'
+         * tocar ou audio por URL), mais a duracao em segundos e a URL publica.
+         */
+        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, int chamadaDuracao, String chamadaAudioUrl) {
+            this(tipo, conteudo, opcoes, null, "", null, 0, null, null, List.of(), "", "", "", "", "",
+                 List.of(), "", "", List.of(), chamadaDuracao, chamadaAudioUrl);
+        }
+
+        /** Completo sem os campos da chamada: quem nao disca continua usando os mesmos 19 argumentos. */
         public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes, String pixTitular, String pixTipoChave, List<String> mencoes, String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos) {
+            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, midiaBotoes, tituloBotoes, rodapeBotoes, pixTitular, pixTipoChave, mencoes, carrosselImagens, carrosselBotao, carrosselTitulos, 0, "");
+        }
+
+        /** Completo + cartao Pix (titular/tipo da chave), mencao fantasma, carrossel e chamada. */
+        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes, String pixTitular, String pixTipoChave, List<String> mencoes, String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos, int chamadaDuracao, String chamadaAudioUrl) {
             // tipo/conteudo primeiro: os campos novos abaixo usam `tipo` para decidir
             // se aceitam o valor (Pix guarda titular; carrossel guarda os caminhos).
             this.tipo = Objects.requireNonNull(tipo);
@@ -236,6 +274,13 @@ public final class MotorFluxo {
             this.carrosselBotao = tipo==TipoAcao.CARROSSEL && carrosselBotao!=null ? carrosselBotao.trim() : "";
             this.carrosselTitulos = tipo==TipoAcao.CARROSSEL && carrosselTitulos!=null ? List.copyOf(carrosselTitulos) : List.of();
             if (this.carrosselBotao.length()>20) throw new IllegalArgumentException("O botão do carrossel vai até 20 caracteres");
+            // Chamada (POST /send/call): duracao maxima e URL publica do audio. Vazio
+            // nos dois casos a API so toca o telefone (dura o padrao dela, 15s).
+            boolean deChamada = tipo==TipoAcao.CHAMADA;
+            this.chamadaDuracao = deChamada ? chamadaDuracao : 0;
+            this.chamadaAudioUrl = deChamada && chamadaAudioUrl!=null ? chamadaAudioUrl.trim() : "";
+            if (deChamada && (this.chamadaDuracao < 0 || this.chamadaDuracao > 600)) throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
+            if (!this.chamadaAudioUrl.isEmpty() && !this.chamadaAudioUrl.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("URL do áudio da chamada inválida");
             this.tarefaLocalizacao=tarefaLocalizacao;
             if (tipo==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
             if (tipo!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
@@ -441,6 +486,14 @@ public final class MotorFluxo {
                 if (imagemBotoes.isEmpty())
                     throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
                 if (!opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+            } else if (tipo == TipoAcao.CHAMADA) {
+                // "Realizar chamada": `conteudo` e o token do arquivo escolhido (a
+                // legenda nao existe, a API nao aceita texto na chamada) e o resto vai
+                // nos campos proprios. Sem arquivo e sem URL, a chamada so toca.
+                if (!conteudo.isEmpty() && !conteudo.matches("[a-f0-9]{32}"))
+                    throw new IllegalArgumentException("Escolha um arquivo de áudio ou deixe a chamada sem áudio");
+                if (!opcoes.isEmpty()) throw new IllegalArgumentException("A chamada não usa linhas");
+                if (!alvos.isEmpty()) throw new IllegalArgumentException("A chamada usa os destinatários da tela");
             } else if (tipo == TipoAcao.MENCAO_FANTASMA) {
                 // Mencao fantasma: a mensagem e' o `conteudo` e os alvos vao em
                 // `mentions`. Sem lista, "@everyone" marca todos do grupo.
@@ -567,6 +620,16 @@ public final class MotorFluxo {
          */
         public final String enquetePergunta, enqueteTitulo;
         public final List<String> enqueteOpcoes;
+        /**
+         * Filtros do gatilho de chamada: o tipo ("audio", "video" ou vazio = qualquer)
+         * e os numeros que acionam (lista vazia = qualquer pessoa).
+         *
+         * O numero e' guardado so' com digitos e com DDI: a API entrega quem ligou ora
+         * como "5581...@s.whatsapp.net" ora como "5581...@lid", e o sufixo muda com o
+         * tipo de conta -- o que vale e' o numero.
+         */
+        public final String chamadaTipo;
+        public final List<String> chamadaNumeros;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
             this(tipo, comparacao, texto, formatos, 0);
         }
@@ -575,6 +638,12 @@ public final class MotorFluxo {
         }
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
+            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes, "", List.of());
+        }
+        /** Construtor completo: os filtros da chamada (so' os tres gatilhos de CHAMADA os usam). */
+        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
+                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
+                       String chamadaTipo, List<String> chamadaNumeros) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -597,6 +666,26 @@ public final class MotorFluxo {
             }
             if (opcoesEnq.size() > 12) throw new IllegalArgumentException("Respostas demais");
             this.enqueteOpcoes = Collections.unmodifiableList(opcoesEnq);
+            // Filtros da chamada: tipo e numeros. Fora dos tres gatilhos de chamada os
+            // campos sao zerados (mesma regra dos filtros de enquete), assim o editor
+            // pode guardar o que a tela tinha marcado antes de trocar de gatilho.
+            boolean deChamada = tipo == TipoEvento.CHAMADA || tipo == TipoEvento.CHAMADA_RECUSADA
+                || tipo == TipoEvento.CHAMADA_ENCERRADA;
+            String tipoChamada = chamadaTipo == null ? "" : chamadaTipo.trim().toLowerCase(Locale.ROOT);
+            if (tipoChamada.equals("vídeo")) tipoChamada = "video";
+            if (!tipoChamada.isEmpty() && !tipoChamada.equals("audio") && !tipoChamada.equals("video"))
+                throw new IllegalArgumentException("Tipo de chamada inválido");
+            List<String> numeros = new ArrayList<>();
+            if (chamadaNumeros != null) for (String n : chamadaNumeros) {
+                if (n == null) continue;
+                String digitos = n.trim().replaceAll("[^0-9]", "");
+                if (digitos.isEmpty()) continue;
+                if (!digitos.matches("[0-9]{5,20}")) throw new IllegalArgumentException("Número da chamada inválido");
+                if (!numeros.contains(digitos)) numeros.add(digitos);
+            }
+            if (numeros.size() > 10) throw new IllegalArgumentException("Números demais na chamada");
+            this.chamadaTipo = deChamada ? tipoChamada : "";
+            this.chamadaNumeros = Collections.unmodifiableList(deChamada ? numeros : List.of());
             if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
@@ -645,6 +734,20 @@ public final class MotorFluxo {
                     // Pergunta/titulo/respostas sao opcionais e so' este gatilho os usa.
                     if (!this.texto.isEmpty() || !fs.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     if (this.enquetePergunta.length() > 300 || this.enqueteTitulo.length() > 100) throw new IllegalArgumentException("Enquete do gatilho inválida");
+                    break;
+                case CHAMADA: case CHAMADA_RECUSADA:
+                    // Chamada recebida: tipo (audio/video) e lista de numeros, ambos
+                    // opcionais -- vazio aceita qualquer chamada de qualquer pessoa.
+                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    break;
+                case CHAMADA_ENCERRADA:
+                    // O call.terminate nao entrega CallType: filtrar por audio ou video
+                    // aqui nunca casaria. Melhor recusar o perfil agora do que guardar um
+                    // gatilho mudo (o filtro de numeros continua valido).
+                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.chamadaTipo.isEmpty()) throw new IllegalArgumentException("Chamada encerrada não filtra por tipo");
                     break;
                 case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_STATUS:
                 case LOCALIZACAO: case APAGADA:
@@ -718,6 +821,10 @@ public final class MotorFluxo {
             // Resposta de enquete: o campo de texto guarda os filtros opcionais no
             // formato "pergunta|titulo|resposta1;resposta2" (vazio = qualquer voto).
             if (tipoGatilho == TipoEvento.RESPONDIDA_ENQUETE && this.gatilho.length() > 600) throw new IllegalArgumentException("Gatilho inesperado");
+            // Chamada: os filtros vivem no Gatilho (tipo e numeros); o texto do fluxo
+            // de gatilho unico nao tem o que comparar, entao continua vazio.
+            if ((tipoGatilho == TipoEvento.CHAMADA || tipoGatilho == TipoEvento.CHAMADA_RECUSADA
+                 || tipoGatilho == TipoEvento.CHAMADA_ENCERRADA) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             Map<String, Etapa> mapa = new LinkedHashMap<>();
             for (Etapa etapa : etapas) if (mapa.put(etapa.id, etapa) != null) throw new IllegalArgumentException("Etapa repetida");
             if (!mapa.containsKey(inicio)) throw new IllegalArgumentException("Etapa inicial ausente");
@@ -751,6 +858,18 @@ public final class MotorFluxo {
          */
         public String enquetePergunta = "", enqueteTitulo = "";
         public List<String> enqueteOpcoes = List.of();
+        /**
+         * Dados da chamada (so' nos eventos CHAMADA e CHAMADA_ENCERRADA).
+         *
+         * `chamadaTipo` vale "audio" ou "video" no call.offer e vazio no call.terminate
+         * (a API nao informa o tipo quando a chamada acaba); `chamadaRecusada` e' o
+         * AutoRejected do auto-atendimento; `chamadaMotivo` e' o ShutdownCauser que a API
+         * manda no call.terminate ("MySelf", "SenderHungUp", "busy"...). O `id` do evento
+         * e' o CallID e o `remetente`, quem ligou -- no call.terminate a API nao repete o
+         * From: quem ligou vai em TerminatedBy, e' dai que o interpretador lê.
+         */
+        public String chamadaTipo = "", chamadaMotivo = "";
+        public boolean chamadaRecusada = false;
         public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
                       boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal) {
             this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,System.currentTimeMillis());
@@ -780,6 +899,16 @@ public final class MotorFluxo {
             this.enquetePergunta=enquetePergunta==null ? "" : enquetePergunta;
             this.enqueteTitulo=enqueteTitulo==null ? "" : enqueteTitulo;
             this.enqueteOpcoes=Collections.unmodifiableList(new ArrayList<>(enqueteOpcoes==null ? List.of() : enqueteOpcoes));
+        }
+        /** Construtor do evento de chamada: tipo, recusa automatica e motivo do fim. */
+        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
+                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+                      String statusRespondido, String chamadaTipo, boolean chamadaRecusada, String chamadaMotivo) {
+            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,
+                 "",false,Double.NaN,Double.NaN,"",statusRespondido);
+            this.chamadaTipo=chamadaTipo==null ? "" : chamadaTipo;
+            this.chamadaRecusada=chamadaRecusada;
+            this.chamadaMotivo=chamadaMotivo==null ? "" : chamadaMotivo;
         }
         /** Resposta a status: o identificador do status respondido acompanha o evento. */
         public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
@@ -909,6 +1038,32 @@ public final class MotorFluxo {
         return botaoCasa(selecionado, g, -1);
     }
     /**
+     * A chamada casa com os filtros opcionais do gatilho de chamada.
+     *
+     * Cada gatilho vale para um evento proprio: "Chamada recebida" casa com o
+     * call.offer, "Chamada encerrada" com o call.terminate e "Chamada recusada pelo
+     * auto-atendimento" com o call.offer que trouxe AutoRejected. O filtro de tipo
+     * (audio/video) e' opcional e so' existe onde a API informa o tipo; a lista de
+     * numeros tambem e' opcional e compara o numero sem pontuacao e sem sufixo, porque
+     * a API entrega o autor ora como @s.whatsapp.net, ora como @lid.
+     */
+    public static boolean chamadaCasa(MotorFluxo.Evento evento, MotorFluxo.Gatilho g) {
+        if (g==null || evento==null) return false;
+        if (g.tipo==TipoEvento.CHAMADA) { if (evento.tipo!=TipoEvento.CHAMADA) return false; }
+        else if (g.tipo==TipoEvento.CHAMADA_ENCERRADA) { if (evento.tipo!=TipoEvento.CHAMADA_ENCERRADA) return false; }
+        else if (g.tipo==TipoEvento.CHAMADA_RECUSADA) { if (evento.tipo!=TipoEvento.CHAMADA || !evento.chamadaRecusada) return false; }
+        else return false;
+        if (!g.chamadaTipo.isEmpty() && !g.chamadaTipo.equals(evento.chamadaTipo)) return false;
+        if (g.chamadaNumeros.isEmpty()) return true;
+        String numero = soDigitos(evento.remetente);
+        if (numero.isEmpty()) numero = soDigitos(evento.conversa);
+        return !numero.isEmpty() && g.chamadaNumeros.contains(numero);
+    }
+    /** Somente os digitos de um JID ou de um numero escrito com pontuacao. */
+    public static String soDigitos(String valor) {
+        return valor==null ? "" : valor.trim().replaceAll("[^0-9]", "");
+    }
+    /**
      * Mesmo teste do botao, com o cartao de carrossel por perfil.
      *
      * O texto de um clique em carrossel chega como "carousel_N\n<rotulo>". O
@@ -962,6 +1117,7 @@ public final class MotorFluxo {
             case BOTAO: return evento.tipo == TipoEvento.BOTAO && botaoCasa(evento.texto, g);
             case CARROSSEL: return evento.tipo == TipoEvento.CARROSSEL && botaoCasa(evento.texto, g);
             case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.tipo == g.tipo;
+            case CHAMADA: case CHAMADA_RECUSADA: case CHAMADA_ENCERRADA: return chamadaCasa(evento, g);
             case RESPONDIDA_ENQUETE: return evento.tipo == TipoEvento.RESPONDIDA_ENQUETE && enqueteCasa(evento, g);
             default: return false;
         }
@@ -994,6 +1150,10 @@ public final class MotorFluxo {
             if (fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS && !boasVindasPermitidas) return Optional.empty();
             if (fluxo.tipoGatilho == TipoEvento.QUALQUER || fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS) {
                 if (!MENSAGENS.contains(evento.tipo)) return Optional.empty();
+            } else if (fluxo.tipoGatilho == TipoEvento.CHAMADA_RECUSADA) {
+                // Perfil de gatilho unico: o evento chega como chamada recebida e a recusa
+                // automatica do auto-atendimento vai num campo proprio do evento.
+                if (evento.tipo != TipoEvento.CHAMADA || !evento.chamadaRecusada) return Optional.empty();
             } else if (evento.tipo != fluxo.tipoGatilho) return Optional.empty();
             // Resposta a status: o texto do gatilho procura no proprio texto respondido; o
             // identificador do status fica em statusRespondido e nao serve de comparacao.

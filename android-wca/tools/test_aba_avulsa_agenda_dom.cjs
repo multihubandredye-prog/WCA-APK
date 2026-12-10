@@ -19,11 +19,21 @@ function abrir({permitida = false} = {}) {
   w.eval("AV.dispositivo='d1';AV.conta='558197573129';");
   return w;
 }
+// Os tres modos de foto cabem numa tarefa so no seletor ('Obter avatares'), mas o
+// motor e a tela continuam aceitando os tipos de agenda, que e' o que este teste
+// cobre. Entao a tarefa entra direto na etapa, como nos casos 6 a 10 abaixo.
+const TIPO_DA_TAREFA = {
+  'Atualizar fotos da agenda': 'ADICIONAR_AVATAR_AGENDA',
+  'Remover fotos da agenda': 'REMOVER_AVATAR_AGENDA',
+  'Obter avatar': 'OBTER_AVATAR', 'Obter avatares': 'OBTER_AVATAR',
+};
 function adicionar(w, nome) {
-  w.eval('abrirSeletorTarefa(atual.etapas[0])');
-  const tile = [...w.document.querySelectorAll('.task-picker-tile')].find(t => t.textContent.includes(nome));
-  assert(tile, 'o seletor precisa ter o tile ' + nome);
-  tile.click();
+  const tipo = TIPO_DA_TAREFA[nome];
+  assert(tipo, 'nome de tarefa desconhecido no teste: ' + nome);
+  w.eval(`AV.fase='';AV.progresso=null;AV.painel=null;AV.resultado=null;` +
+    `atual.etapas[0].acoes=[{tipo:'${tipo}',conteudo:'',opcoes:[]}];desenharAvulso()`);
+  assert(w.document.querySelector('.task-panel, .avulso-tarefa, [data-tipo]') || w.document.body.textContent.includes(nome),
+    'a tarefa ' + nome + ' nao apareceu na tela');
 }
 
 // 1) sem permissao, a tarefa de agenda avisa e oferece o botao que pede

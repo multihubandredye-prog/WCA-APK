@@ -38,12 +38,16 @@ TIPOS = {
     "GRUPO_NOME": "Alterar nome do grupo", "GRUPO_ANUNCIO": "Modo anúncio do grupo",
     "GRUPO_RESTRICAO": "Restrição do grupo", "GRUPO_TOPICO": "Tópico do grupo",
     "GRUPO_SAIR": "Eliminar grupos",
+    "CHAMADA": "Realizar chamada",
 }
 
 GATILHOS = ["Texto específico", "Clique em botão", "Qualquer mensagem", "Imagem", "Áudio",
             "Vídeo", "Documento ou arquivo", "Mídias", "Figurinha", "Enquete recebida",
             "Resposta de enquete", "Link recebido", "Localização recebida", "Mensagem apagada",
-            "Boas-vindas", "Resposta ao status", "Faixa de dias e horários"]
+            "Boas-vindas", "Resposta ao status", "Faixa de dias e horários",
+            # A chamada entrou depois: a API entrega oferta e fim, e o auto-atendimento
+            # recusa algumas ofertas antes de o aparelho tocar.
+            "Chamada recebida", "Chamada recusada automaticamente", "Chamada encerrada"]
 
 
 class GuiaDeAjuda(unittest.TestCase):

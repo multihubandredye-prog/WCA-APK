@@ -203,14 +203,15 @@ object ApiLocal {
      * os campos — é assim que a própria API entende "remover a foto do grupo".
      */
     fun requisicaoMultipart(context: Context, device: String?, path: String, campos: Map<String, String>,
-                            arquivo: File?, campoArquivo: String, nomeArquivo: String): org.json.JSONObject {
+                            arquivo: File?, campoArquivo: String, nomeArquivo: String,
+                            tipoConteudo: String = "image/jpeg"): org.json.JSONObject {
         check(ControleLicenca.motivo(context) == null) { ControleLicenca.motivo(context) ?: "Licença indisponível." }
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
         synchronized(lock) {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
         }
         val limite = 16L * 1024L * 1024L
-        require(arquivo == null || arquivo.length() in 1..limite) { "Imagem do grupo inválida ou maior que 16 MB." }
+        require(arquivo == null || arquivo.length() in 1..limite) { "Arquivo inválido ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
         val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
@@ -231,7 +232,7 @@ object ApiLocal {
                 if (arquivo != null) {
                     texto("--$fronteira\r\n")
                     texto("Content-Disposition: form-data; name=\"$campoArquivo\"; filename=\"$nomeArquivo\"\r\n")
-                    texto("Content-Type: image/jpeg\r\n\r\n")
+                    texto("Content-Type: $tipoConteudo\r\n\r\n")
                     arquivo.inputStream().use { it.copyTo(out, 32 * 1024) }
                     texto("\r\n")
                 }

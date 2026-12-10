@@ -38,7 +38,9 @@ public final class ExecucaoTarefas {
         /** Mencao fantasma (POST /send/message com "mentions"). */
         MENCAO_FANTASMA,
         /** Carrossel de imagens (POST /send/carousel): de 2 a 10 imagens. */
-        CARROSSEL }
+        CARROSSEL,
+        /** Chamada (POST /send/call): toca o número e toca um áudio quando atendem. */
+        CHAMADA }
 
     /** Linha da lista interativa: os mesmos limites da API em /send/list. */
     public static final int MAX_TITULO_LINHA = 24;
@@ -124,7 +126,7 @@ public final class ExecucaoTarefas {
                  "", "", List.of(), "", "", List.of());
         }
 
-        /** Completo + campos das tarefas novas (Pix, mencao fantasma e carrossel). */
+        /** Completo sem os campos da chamada: as tarefas antigas seguem com 26 argumentos. */
         public Acao(Tipo tipo, String conteudo, List<String> opcoes, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
@@ -132,6 +134,21 @@ public final class ExecucaoTarefas {
                     String imagemBotoes, String tituloBotoes, String rodapeBotoes,
                     String pixTitular, String pixTipoChave, List<String> mencoes,
                     String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos) {
+            this(tipo, conteudo, opcoes, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
+                 digitandoSegundos, encerramentoMinutos, localizacaoAtual, latitude, longitude, statusId,
+                 midias, legendas, alvos, imagemBotoes, tituloBotoes, rodapeBotoes,
+                 pixTitular, pixTipoChave, mencoes, carrosselImagens, carrosselBotao, carrosselTitulos, 0, "");
+        }
+
+        /** Completo + campos da chamada (duracao maxima e URL publica do audio). */
+        public Acao(Tipo tipo, String conteudo, List<String> opcoes, String legenda, boolean visualizacaoUnica,
+                    boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
+                    int encerramentoMinutos, boolean localizacaoAtual, String latitude, String longitude, String statusId,
+                    List<String> midias, List<String> legendas, List<String> alvos,
+                    String imagemBotoes, String tituloBotoes, String rodapeBotoes,
+                    String pixTitular, String pixTipoChave, List<String> mencoes,
+                    String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos,
+                    int chamadaDuracao, String chamadaAudioUrl) {
             this.tipo = Objects.requireNonNull(tipo);
             this.conteudo = conteudo == null ? "" : conteudo;
             this.opcoes = Collections.unmodifiableList(new ArrayList<>(opcoes == null ? List.of() : opcoes));
@@ -169,6 +186,12 @@ public final class ExecucaoTarefas {
             this.carrosselImagens = tipo == Tipo.CARROSSEL && carrosselImagens != null ? carrosselImagens.trim() : "";
             this.carrosselBotao = tipo == Tipo.CARROSSEL && carrosselBotao != null ? carrosselBotao.trim() : "";
             this.carrosselTitulos = Collections.unmodifiableList(new ArrayList<>(carrosselTitulos == null ? List.of() : carrosselTitulos));
+            // Chamada: `conteudo' guarda o token do arquivo escolhido (vazio = so tocar
+            // ou audio por URL), `chamadaDuracao' e o teto em segundos e a URL publica
+            // e' a outra fonte possivel de audio.
+            boolean deChamada = tipo == Tipo.CHAMADA;
+            this.chamadaDuracao = deChamada ? chamadaDuracao : 0;
+            this.chamadaAudioUrl = deChamada && chamadaAudioUrl != null ? chamadaAudioUrl.trim() : "";
             validar();
         }
 
@@ -182,9 +205,15 @@ public final class ExecucaoTarefas {
         /** Carrossel: caminhos separados por virgula, rotulo do botao e titulos. */
         public String carrosselImagens = "", carrosselBotao = "";
         public java.util.List<String> carrosselTitulos = java.util.List.of();
+        /** Chamada: duracao maxima em segundos (0 = o padrao da API) e URL do audio. */
+        public int chamadaDuracao = 0;
+        public String chamadaAudioUrl = "";
 
         /** Tokens a enviar nesta tarefa: a lista da galeria ou, sem ela, o token unico. */
         public List<String> tokensMidia() {
+            // Chamada: o token em `conteudo' e' o audio que vai TOCAR durante a chamada,
+            // nao uma mensagem a enviar. Listar aqui faria a tela discar de novo.
+            if (tipo == Tipo.CHAMADA) return List.of();
             if (!midias.isEmpty()) return midias;
             return conteudo.isEmpty() ? List.of() : List.of(conteudo);
         }
@@ -453,6 +482,29 @@ public final class ExecucaoTarefas {
                             throw new IllegalArgumentException("Menção precisa do número completo (DDI + DDD + número)");
                     }
                     if (!this.opcoes.isEmpty()) throw new IllegalArgumentException("A menção não usa linhas");
+                    break;
+                }
+                case CHAMADA: {
+                    // POST /send/call: o numero discado e' o destinatario da tela (ou a
+                    // conversa que acionou o perfil). `conteudo' e o token do arquivo da
+                    // galeria e a URL publica e' a outra fonte possivel -- sem nenhuma das
+                    // duas a chamada apenas toca, que e' o uso principal (a API gera
+                    // silencio e desliga no fim da duracao).
+                    if (!this.conteudo.isEmpty() && !this.conteudo.matches("[a-f0-9]{32}"))
+                        throw new IllegalArgumentException("Escolha um arquivo de áudio ou deixe a chamada sem áudio");
+                    if (!this.chamadaAudioUrl.isEmpty() && !this.chamadaAudioUrl.matches("(?i)^https?://\\S{3,}$"))
+                        throw new IllegalArgumentException("A URL do áudio precisa começar com http:// ou https://");
+                    if (!this.conteudo.isEmpty() && !this.chamadaAudioUrl.isEmpty())
+                        throw new IllegalArgumentException("Escolha um arquivo de áudio ou uma URL, não os dois");
+                    if (this.chamadaDuracao < 0 || this.chamadaDuracao > 600)
+                        throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
+                    // A API nao aceita texto nem legenda na chamada: nada de mensagem.
+                    if (!this.legenda.isEmpty() || !this.midias.isEmpty() || !this.legendas.isEmpty()
+                        || !this.opcoes.isEmpty() || !this.alvos.isEmpty() || !this.statusId.isEmpty()
+                        || visualizacaoUnica || comprimir || encaminhada || localizacaoAtual
+                        || !this.latitude.isEmpty() || !this.longitude.isEmpty()
+                        || duracaoSegundos > 0 || digitandoSegundos > 0 || encerramentoMinutos > 0)
+                        throw new IllegalArgumentException("A chamada não usa mensagem nem legenda");
                     break;
                 }
                 case CARROSSEL: {

@@ -29,9 +29,62 @@ public final class InterpretadorEvento {
         return sel.startsWith("carousel_") ? MotorFluxo.TipoEvento.CARROSSEL : MotorFluxo.TipoEvento.BOTAO;
     }
 
+    /**
+     * call.offer e call.terminate viram os gatilhos de chamada.
+     *
+     * Os dois payload sao montados a mao pela API e nao tem nada em comum com uma
+     * mensagem: falta IsFromMe, falta ChatID, falta ID (o identificador e' CallID) e,
+     * no call.terminate, falta ate o From -- quem ligou vai em TerminatedBy. Por isso o
+     * ramo precisa ser lido ANTES da portaria que exige os campos da mensagem.
+     *
+     * Nao existe evento "chamada atendida": a API entrega a oferta e o fim. O tipo
+     * (audio/video) so' vem na oferta, e o AutoRejected marca a chamada que o
+     * auto-atendimento recusou antes de tocar.
+     */
+    private static Optional<MotorFluxo.Evento> lerChamada(JSONObject body, JSONObject p, String nomeEvento) {
+        String conta=body.optString("DeviceID", "").split("@",2)[0].split(":",2)[0];
+        if (!conta.matches("[0-9]{5,20}")) return Optional.empty();
+        boolean encerrada="call.terminate".equals(nomeEvento);
+        // Oferta: From. Fim: TerminatedBy (e' o JID do parceiro, nao "eu/eles").
+        String autor=(encerrada ? p.optString("TerminatedBy", "") : p.optString("From", "")).trim();
+        String grupo=p.optString("GroupJID", "").trim();
+        boolean isGrupo=!grupo.isEmpty() && grupo.endsWith("@g.us");
+        // A API devolve o numero sem sufixo quando nao resolveu o LID: completa com o
+        // sufixo de conta normal, que e' o que a conversa do WhatsApp usa.
+        String digitos=MotorFluxo.soDigitos(autor);
+        if (!(autor.endsWith("@s.whatsapp.net") || autor.endsWith("@lid"))) {
+            if (!digitos.matches("[0-9]{5,20}")) return Optional.empty();
+            autor=digitos+"@s.whatsapp.net";
+        }
+        if (isGrupo && !grupo.matches("[0-9]{5,25}@g\\.us")) isGrupo=false;
+        String conversa=isGrupo ? grupo : autor;
+        String id=p.optString("CallID", "").trim();
+        if (id.isEmpty()) id=p.optString("ID", "").trim();
+        if (!id.matches("[0-9A-Za-z._-]{1,200}")) return Optional.empty();
+        String tipoChamada=p.optString("CallType", "").trim().toLowerCase(Locale.ROOT);
+        if (!tipoChamada.equals("audio") && !tipoChamada.equals("video")) tipoChamada="";
+        boolean recusada=!encerrada && p.optBoolean("AutoRejected", false);
+        String motivo=p.optString("ShutdownCauser", "").trim();
+        if (motivo.length()>60 || !motivo.matches("[A-Za-z0-9_-]*")) motivo="";
+        // O carimho da chamada vem no corpo do evento (nao no Payload): call.offer usa a
+        // hora do protocolo e call.terminate a hora do envio. Sem ele vale o agora.
+        long instante=0L;
+        try { instante=java.time.Instant.parse(body.optString("Timestamp", "")).toEpochMilli(); } catch(Exception ignorado) {}
+        if (instante<=0L) { try { instante=java.time.Instant.parse(p.optString("Timestamp", "")).toEpochMilli(); } catch(Exception ignorado) {} }
+        if (instante<=0L && p.opt("Timestamp") instanceof Number) instante=((Number)p.opt("Timestamp")).longValue()*1000L;
+        if (instante<=0L) instante=System.currentTimeMillis();
+        return Optional.of(new MotorFluxo.Evento(conta, conversa, autor, id,
+            isGrupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL,
+            encerrada ? MotorFluxo.TipoEvento.CHAMADA_ENCERRADA : MotorFluxo.TipoEvento.CHAMADA,
+            false, "", List.of(), "", instante, "", tipoChamada, recusada, motivo));
+    }
+
     public static Optional<MotorFluxo.Evento> ler(JSONObject body) {
         if (body == null) return Optional.empty();
         JSONObject p=body.optJSONObject("Payload");
+        // Chamada tem payload proprio: lido antes da portaria das mensagens.
+        String tipoEvento=body.opt("Event") instanceof String ? body.optString("Event", "") : "";
+        if (p!=null && ("call.offer".equals(tipoEvento) || "call.terminate".equals(tipoEvento))) return lerChamada(body, p, tipoEvento);
         if (p==null || !(p.opt("IsFromMe") instanceof Boolean) || !(p.opt("IsGroup") instanceof Boolean)) return Optional.empty();
         if (!(body.opt("Event") instanceof String) || !(body.opt("DeviceID") instanceof String)
             || !(p.opt("Type") instanceof String) || !(p.opt("ChatID") instanceof String)

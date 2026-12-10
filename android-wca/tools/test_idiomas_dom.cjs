@@ -11,7 +11,7 @@ for(const lang of ['pt','en','it','fr','ru']){
  menu.window.atualizarPausa(true);assert.equal(menu.window.document.querySelector('#toggleTitle').textContent,dic['Habilitar WCA']);
  const dom=new JSDOM(prep('receiver-eventos.html'),{runScripts:'dangerously'}),w=dom.window;
  const row={recebido_no_apk:1,variaveis:{event:'message',type_message:'text_message',sender_name:'Mensagem',message_text:'Sim'},dados:{body:{Payload:{Body:'Sim',IsFromMe:true}}}};
- w.mostrar(JSON.stringify([row]));let d=w.document;
+ w.mostrar(JSON.stringify({eventos:[row],total:([row]).length}));let d=w.document;
  assert.equal(d.querySelector('.name').textContent,'Mensagem');assert.equal(d.querySelector('.summary').textContent,'Sim');
  assert.equal(d.querySelector('.event').textContent,dic.Mensagem);
  const fields=[...d.querySelectorAll('.field')].map(e=>[e.querySelector('.key').textContent,e.querySelector('.value').textContent]);

@@ -25,7 +25,7 @@ assert(!ed.includes("window.matchMedia&&window.matchMedia('(prefers-reduced-moti
   'nenhuma janela pode desistir da animacao por reduced-motion');
 
 // todas as janelas e paineis continuam animando nos dois sentidos
-for(const k of ["animarEntrada(fundo,'janela');const primeiro=grid.querySelector",
+for(const k of ["animarEntrada(fundo,'janela');\n  const primeiro=card.querySelector('.task-picker-tile')",
                 "document.body.append(fundo);animarEntrada(fundo,'janela');cancelar.focus()",
                 "document.body.append(fundo);animarEntrada(fundo,'janela');const atual=lista.querySelector",
                 "{duration:480,easing:'ease-out'}",

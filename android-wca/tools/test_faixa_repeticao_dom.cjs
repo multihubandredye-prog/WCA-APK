@@ -67,9 +67,11 @@ assert(!('intervaloFaixaMin' in w.eval('atual')));
 assert(!resumo().includes('a cada'));
 // A cada sem destinatários avisa na tarefa e o erro aponta o campo
 w.eval("atual.intervaloFaixaMin=30;atual.etapas[0].acoes[0].tarefaTexto.destino='CONVERSA_DO_EVENTO';atual.etapas[0].acoes[0].tarefaTexto.destinatarios=[];render()");
-assert([...w.document.querySelectorAll('.notice')].some(x=>x.textContent.includes('escolha os destinatários')));
+// a explicacao virou a bolinha de ajuda da faixa (nao ha mais .notice ali)
+assert([...w.document.querySelectorAll('.help-bubble')].some(x=>/destinatários definidos nas tarefas/.test(x.textContent)),
+  'a faixa com A cada precisa dizer que envia para os destinatários das tarefas');
 w.salvar();
-assert.match(w.document.querySelector('.erro-campo').textContent,/escolha os destinatários/);
+assert.match(w.document.querySelector('.erro-campo').textContent,/Escolha ao menos um destinatário para esta tarefa\.?/);
 assert.equal(w.document.querySelector('#status').textContent,'');
 w.eval("atual.etapas[0].acoes[0].tarefaTexto.destino='USUARIOS';atual.etapas[0].acoes[0].tarefaTexto.destinatarios=['5581999999999'];render();salvar()");
 assert(w.eval('!!gravando'));

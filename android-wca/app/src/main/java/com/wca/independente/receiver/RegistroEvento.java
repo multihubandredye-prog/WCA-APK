@@ -56,8 +56,11 @@ public final class RegistroEvento {
      * recebeu varias), entao o aplicativo passa a nao repetir o que ja' mostrou.
      *
      * A chave e' (Event, ID): a mesma mensagem pode gerar eventos diferentes
-     * (editada, apagada), e esses tem de continuar chegando. Eventos sem ID
-     * (recibos, presenca, chamadas) devolvem null e seguem o fluxo normal.
+     * (editada, apagada), and esses tem de continuar chegando. Na chamada, que nao
+     * tem ID de mensagem, vale o CallID: o auto-atendimento manda a mesma oferta
+     * mais de uma vez, e sem isso o perfil ligava duas vezes para o mesmo contato.
+     * Eventos sem nenhum dos dois (recibos, presenca) devolvem null e seguem o
+     * fluxo normal.
      */
     public static String chaveRepetida(JSONObject event) {
         if (event == null) return null;
@@ -69,6 +72,10 @@ public final class RegistroEvento {
         JSONObject payload = body.optJSONObject("Payload");
         if (payload == null) return null;
         String id = payload.optString("ID", "").trim();
+        // Chamada nao tem ID de mensagem; o CallID faz o papel. offer e terminate
+        // partilham o CallID, mas o Event e' outro -- as duas chaves seguem separadas,
+        // entao o aviso de fim nunca e' engolido como repeticao da oferta.
+        if (id.isEmpty()) id = payload.optString("CallID", "").trim();
         if (id.isEmpty() || id.length() > 200 || evento.isEmpty()) return null;
         return evento + "|" + id;
     }

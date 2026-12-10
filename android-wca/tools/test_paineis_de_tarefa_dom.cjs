@@ -21,7 +21,10 @@ const casos={
   ADICIONAR_AVATAR_AGENDA:['Quais contatos'],REMOVER_AVATAR_AGENDA:['Apaga as fotos de perfil'],
   CRIAR_GRUPO:['Nome do grupo'],GERENCIAR_ADMIN:['ESCOLHER GRUPO'],GRUPO_IMAGEM:['ESCOLHER GRUPO'],GRUPO_NOME:['Novo nome do grupo'],
   GRUPO_ANUNCIO:['ESCOLHER GRUPO'],GRUPO_SAIR:['ESCOLHER GRUPOS'],GRUPO_RESTRICAO:['Bloquear a edição'],
-  GRUPO_TOPICO:['Texto do tópico']
+  GRUPO_TOPICO:['Texto do tópico'],
+  // a chamada e' a unica tarefa que nao manda mensagem: o painel e' o audio (opcional)
+  // e o tempo do toque, e o numero vem da conversa que acionou o perfil
+  CHAMADA:['Duração máxima da chamada','URL pública do áudio (opcional)']
 };
 // FLASH so' existe no editor de perfil: e' um diagnostico do evento que acionou
 // o perfil, e a aba ENVIOS nao tem evento.

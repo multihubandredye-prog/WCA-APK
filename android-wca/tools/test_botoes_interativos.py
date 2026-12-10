@@ -93,8 +93,8 @@ class GatilhoDeClique(unittest.TestCase):
         # O clique em cartao de carrossel tem tipo proprio (a API o entrega como
         # CarouselResponseMessage); FLASH e' a tarefa de diagnostico por perfil.
         self.assertIn("BOTAO,", self.motor)
-        self.assertIn("CARROSSEL }", self.motor)
-        self.assertIn("FLASH }", self.motor)
+        self.assertIn("CARROSSEL,", self.motor)
+        self.assertIn("FLASH,", self.motor)
         self.assertIn("BOTOES_INTERATIVOS,", self.motor)
 
     def test_casa_por_id_ou_texto(self):
@@ -274,7 +274,7 @@ class LeituraNoAndroid(unittest.TestCase):
         # O enum cresceu com as tarefas da referencia: Pix, mencao fantasma e carrossel.
         self.assertIn("PIX_CARD,", execucao)
         self.assertIn("MENCAO_FANTASMA,", execucao)
-        self.assertIn("CARROSSEL }", execucao)
+        self.assertIn("CARROSSEL,", execucao)
         self.assertIn("case BOTOES_INTERATIVOS: {", execucao)
         avulso = ler(TAREFAS / "ExecutorAvulso.kt")
         self.assertIn("ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS -> MotorFluxo.TipoAcao.BOTOES_INTERATIVOS", avulso)

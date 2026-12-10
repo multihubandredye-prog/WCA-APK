@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');let saved;
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
-for(const m of ["FORMATOS_MIDIA=","MIDIA:'Mídias'","MIDIA:'midia'","const base=['TEXTO','QUALQUER','LINK','MIDIA'","grupoE","'Limite de 10 formatos por gatilho.'","g.tipo==='MIDIA'","midia:'<rect"])assert(html.includes(m),m);
+for(const m of ["FORMATOS_MIDIA=","MIDIA:'Mídias'","MIDIA:'midia'","const base=['TEXTO','BOTAO','CARROSSEL','QUALQUER','LINK','MIDIA'","grupoE","'Limite de 10 formatos por gatilho.'","g.tipo==='MIDIA'","midia:'<rect"])assert(html.includes(m),m);
 assert(!html.includes("QUALQUER','IMAGEM','AUDIO','VIDEO','DOCUMENTO'"));
 const motor=fs.readFileSync('android-wca/app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java','utf8');
 for(const m of ["BOAS_VINDAS, MIDIA","EnumSet.of(TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO)","case MIDIA:"])assert(motor.includes(m),m);

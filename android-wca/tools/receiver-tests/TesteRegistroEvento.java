@@ -20,5 +20,17 @@ public class TesteRegistroEvento {
   JSONObject semId=RegistroEvento.preparar("{\"body\":{\"Event\":\"message.ack\",\"Payload\":{\"Type\":\"Unknown\"}}}");
   if (RegistroEvento.chaveRepetida(semId)!=null) throw new AssertionError("evento sem ID ganhou chave");
   System.out.println("Deduplicacao: mesma mensagem repetida tem a mesma chave; edicao e evento sem ID ficam de fora.");
+  // Chamada: nao tem ID de mensagem, entao o CallID segura a repeticao. A oferta
+  // duplicada nao pode ligar duas vezes, e o aviso de fim (mesmo CallID, Event
+  // diferente) nao pode ser descartado como repeticao.
+  JSONObject oferta=RegistroEvento.preparar("{\"body\":{\"Event\":\"call.offer\",\"Payload\":{\"CallID\":\"ac83f2\",\"From\":\"55819@lid\",\"Type\":\"AudioCallOfferMessage\"}}}");
+  JSONObject outra=RegistroEvento.preparar("{\"body\":{\"Event\":\"call.offer\",\"Payload\":{\"CallID\":\"ac83f2\",\"From\":\"55819@lid\",\"Type\":\"AudioCallOfferMessage\"}}}");
+  String kc=RegistroEvento.chaveRepetida(oferta);
+  if (kc==null || !kc.equals(RegistroEvento.chaveRepetida(outra))) throw new AssertionError("oferta repetida sem chave igual: "+kc);
+  JSONObject fim=RegistroEvento.preparar("{\"body\":{\"Event\":\"call.terminate\",\"Payload\":{\"CallID\":\"ac83f2\",\"Type\":\"CallTerminateMessage\"}}}");
+  if (kc.equals(RegistroEvento.chaveRepetida(fim))) throw new AssertionError("fim da chamada tratado como repeticao da oferta");
+  JSONObject semCallId=RegistroEvento.preparar("{\"body\":{\"Event\":\"call.offer\",\"Payload\":{\"Type\":\"AudioCallOfferMessage\"}}}");
+  if (RegistroEvento.chaveRepetida(semCallId)!=null) throw new AssertionError("chamada sem CallID ganhou chave");
+  System.out.println("Deduplicacao de chamada: oferta repetida tem a mesma chave, fim da chamada fica de fora.");
  }
 }

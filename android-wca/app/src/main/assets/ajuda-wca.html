@@ -245,6 +245,20 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 </ul>
 <p>É esse gatilho que faz o fluxo avançar de um bloco para o outro. Quando o botão abre um menu, o próprio clique já leva ao bloco escolhido.</p>
 </div></details>
+<details><summary>Chamada recebida<span class="tag">CHAMADA</span><span class="seta">›</span></summary><div class="corpo">
+<p>A API entrega a chamada em dois avisos: a oferta, quando o número toca, e o fim, quando a chamada termina.</p>
+<p>Não existe aviso de chamada atendida. O perfil pode acionar por qualquer um dos dois, com três gatilhos:</p>
+<ul>
+<li><b>Chamada recebida:</b> qualquer oferta, atendida ou não.</li>
+<li><b>Chamada recusada automaticamente:</b> o auto-atendimento recusou antes de o aparelho tocar.</li>
+<li><b>Chamada encerrada:</b> a chamada terminou, por qualquer motivo.</li>
+</ul>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Tipo de chamada</td><td>áudio ou vídeo, com filtro opcional</td></tr>
+<tr><td>Números que acionam</td><td>até 10 números, um por linha</td></tr></table>
+<span class="dica">Combine com a tarefa Realizar chamada para devolver a ligação de quem não foi atendido.</span>
+<span class="alerta">O aviso de fim não informa se era áudio ou vídeo, então esse gatilho não tem filtro de tipo.</span>
+</div></details>
 <details><summary>Qualquer mensagem<span class="tag">QUALQUER</span><span class="seta">›</span></summary><div class="corpo">
 <p>Casa com texto, foto, áudio, vídeo, arquivo, figurinha ou enquete — qualquer coisa que chegue na conversa.</p>
 <span class="alerta">É o gatilho mais amplo: use com filtro de conversas, senão o perfil responde a tudo.</span>
@@ -497,6 +511,16 @@ summary .tag{font-size:1.15rem;letter-spacing:.08em;font-weight:700;padding:.35r
 <tr><td>Texto do botão</td><td>opcional, até 20 caracteres</td></tr></table>
 <span class="dica">O texto do botão é o mesmo em todos os cartões; quem distingue um cartão do outro é o número.</span>
 <span class="dica">Como nos botões interativos, o clique também avança os menus do perfil quando o texto do botão combina com uma resposta.</span>
+</div></details>
+<details><summary>Realizar chamada<span class="tag">CHAMADA</span><span class="seta">›</span></summary><div class="corpo">
+<p>Disca para os destinatários da tarefa pela API local, o mesmo caminho que o Tasker usa em /send/call.</p>
+<p>A chamada pode ser muda: sem áudio, ela só toca e espera.</p>
+<table><tr><th>Campo</th><th>Regra</th></tr>
+<tr><td>Áudio</td><td>arquivo da galeria do app ou URL pública, nunca os dois</td></tr>
+<tr><td>Duração máxima da chamada</td><td>segundos de 1 a 600; vazio usa 15 segundos</td></tr></table>
+<p>Na conversa que acionou o perfil o número discado é o de quem ligou; nos demais casos vale a lista escolhida na tarefa.</p>
+<span class="dica">O arquivo escolhido na galeria sobe junto com o envio, em multipart.</span>
+<span class="alerta">Tocar o áudio dentro da chamada é experimental na API; o toque funciona em qualquer caso.</span>
 </div></details>
 
 <details><summary>Flash de teste<span class="tag">FLASH</span><span class="seta">›</span></summary><div class="corpo">

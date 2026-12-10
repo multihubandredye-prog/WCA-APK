@@ -161,6 +161,18 @@ object DespachanteFluxos {
                 }
                 "/send/carousel"
             }
+            MotorFluxo.TipoAcao.CHAMADA -> {
+                // POST /send/call: o numero discado e' o proprio destino da tarefa.
+                // `duration` e' opcional (sem ele a API usa 15 segundos) e o audio pode
+                // vir de uma URL publica. Com arquivo da galeria o envio nao passa por
+                // aqui: vai em multipart em enviarChamada, porque a API roda em outro
+                // espaco e nao consegue abrir o caminho do telefone.
+                if (acao.conteudo.isNotBlank()) error("A chamada com arquivo da galeria sobe em multipart.")
+                require(acao.chamadaAudioUrl.isEmpty() || acao.chamadaDuracao >= 0) { "Chamada inválida." }
+                if (acao.chamadaAudioUrl.isNotEmpty()) body.put("audio_url", acao.chamadaAudioUrl)
+                if (acao.chamadaDuracao > 0) body.put("duration", acao.chamadaDuracao)
+                "/send/call"
+            }
             // FLASH não envia nada: o GerenciadorFluxos monta o cartão direto e
             // nunca chama o transporte. O ramo existe para o erro ser explícito
             // caso alguém chegue aqui por engano (teste, chamada manual).
@@ -416,6 +428,38 @@ object DespachanteFluxos {
     }
 
     /**
+     * Chamada (POST /send/call): toca o numero e, quando ha' arquivo, toca o audio
+     * depois que a pessoa atende.
+     *
+     * A API aceita tres fontes excludentes de audio: arquivo em multipart (campo
+     * `audio`), URL publica (`audio_url`) ou nenhuma -- sem audio a chamada apenas
+     * toca. O arquivo escolhido na galeria sobe em multipart, como no carrossel.
+     *
+     * A resposta nao traz message_id: o identificador util e' o `call_id`, que e' o
+     * que volta para o historico de envios.
+     */
+    internal fun enviarChamada(c: Context, dispositivo: String, chat: String, acao: MotorFluxo.Acao): Pair<String,String> {
+        val token=acao.conteudo.trim()
+        if (token.isEmpty()) {
+            val (rota,corpo)=montar(c,chat,acao)
+            val r=ApiLocal.requisicao(c,"POST",rota,dispositivo,corpo.toString())
+            check(r.optString("code")=="SUCCESS") { r.optString("message").ifBlank { "A API não confirmou a chamada." } }
+            return (r.optString("message").ifBlank { "Chamada iniciada." }) to
+                (r.optJSONObject("results")?.optString("call_id").orEmpty())
+        }
+        require(token.matches(Regex("[a-f0-9]{32}"))) { "Áudio da chamada inválido." }
+        require(acao.chamadaAudioUrl.isEmpty()) { "Escolha um arquivo de áudio ou uma URL, não os dois." }
+        val arquivo=ArmazenamentoFluxos.arquivoMidia(c, token)
+        require(arquivo.isFile) { "Áudio da chamada não encontrado no aparelho." }
+        val campos=linkedMapOf<String,String>("phone" to chat)
+        if (acao.chamadaDuracao>0) campos["duration"]=acao.chamadaDuracao.toString()
+        val r=ApiLocal.requisicaoMultipart(c, dispositivo, "/send/call", campos, arquivo, "audio", arquivo.name, "audio/mpeg")
+        check(r.optString("code")=="SUCCESS") { r.optString("message").ifBlank { "A API não confirmou a chamada." } }
+        return (r.optString("message").ifBlank { "Chamada iniciada." }) to
+            (r.optJSONObject("results")?.optString("call_id").orEmpty())
+    }
+
+    /**
      * [conferirConta] = false pula o GET /devices.
      *
      * Quem envia em lote (10 grupos x 6 imagens) ja' conferiu a conta no inicio:
@@ -443,6 +487,9 @@ object DespachanteFluxos {
         // abaixo so' serve para caminho absoluto ou URL).
         if (efetiva.tipo==MotorFluxo.TipoAcao.CARROSSEL)
             return enviarCarrossel(c,config.dispositivo,chat,efetiva).second
+        // Chamada: o audio da galeria sobe em multipart; URL e "so tocar" vao no JSON.
+        if (efetiva.tipo==MotorFluxo.TipoAcao.CHAMADA)
+            return enviarChamada(c,config.dispositivo,chat,efetiva).second
         val (route,body)=montar(c,chat,efetiva)
         val result=ApiLocal.requisicao(c,"POST",route,config.dispositivo,body.toString())
         check(result.optString("code")=="SUCCESS") { "A API não confirmou o envio." }

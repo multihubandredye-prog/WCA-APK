@@ -143,8 +143,14 @@ object ArmazenamentoFluxos {
                     val opEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
                     require(opEnq.length()<=12) { "Respostas demais" }
                     val listaEnq=(0 until opEnq.length()).map { n -> require(opEnq.opt(n) is String) { "Resposta inválida" }; opEnq.getString(n) }
+                    // Chamada: tipo (audio/video) e os numeros que acionam. O MotorFluxo
+                    // confere o formato de cada numero e o teto de dez itens.
+                    require(!g.has("chamadaTipo") || g.opt("chamadaTipo") is String) { "Tipo de chamada inválido." }
+                    val nums=g.optJSONArray("chamadaNumeros") ?: JSONArray()
+                    require(nums.length()<=10) { "Números demais na chamada." }
+                    val listaNums=(0 until nums.length()).map { n -> require(nums.opt(n) is String) { "Número inválido" }; nums.getString(n) }
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
-                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq)
+                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""),listaNums)
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }
@@ -554,6 +560,22 @@ object ArmazenamentoFluxos {
                         require(lista.isEmpty()) { "A menção não usa linhas." }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, LeitorFluxos.lerTarefaTexto(paraValidar), "",
                             null, 0, null, null, emptyList(), mencoes, "", "", emptyList()))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.CHAMADA) {
+                        // Chamada (POST /send/call): `conteudo` e o token do arquivo da
+                        // galeria (que precisa existir) ou vazio; a URL publica e a
+                        // duracao vao em campos proprios. Sem audio, a chamada so' toca.
+                        val token = conteudo.trim()
+                        if (token.isNotEmpty()) {
+                            require(token.matches(Regex("[a-f0-9]{32}")) && java.io.File(midias(c), token).isFile) { "Áudio da chamada não encontrado no aparelho." }
+                            require(!a.has("tarefaTexto") && !a.has("tarefaAudio")) { "A chamada não usa mensagem nem legenda." }
+                        }
+                        val duracao = if (a.has("chamadaDuracao")) a.opt("chamadaDuracao") else 0
+                        require(duracao is Int && (duracao as Int) in 0..600) { "A chamada dura de 1 a 600 segundos." }
+                        val url = texto(a, "chamadaAudioUrl", 500, false)
+                        require(url.isEmpty() || url.matches(Regex("^(https?://)\\S{3,}\$"))) { "A URL do áudio precisa começar com http:// ou https://" }
+                        require(url.isEmpty() || token.isEmpty()) { "Escolha um arquivo de áudio ou uma URL, não os dois." }
+                        require(lista.isEmpty()) { "A chamada não usa linhas." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, token, emptyList(), duracao as Int, url))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.LINK) {
                         // Link: endereco valido em `conteudo`; titulo e descricao do
                         // preview em opcoes[0] e opcoes[1] (podem ficar vazios).

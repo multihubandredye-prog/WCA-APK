@@ -19,10 +19,12 @@ object LeitorFluxos {
          * GerenciadorFluxos/DespachanteFluxos.
          */
         fun textoSomente(): Boolean {
-            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.PERFIL_NOME || it.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA || it.tipo==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.tipo==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.tipo==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.tipo==MotorFluxo.TipoAcao.FLASH || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
+            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.PERFIL_NOME || it.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA || it.tipo==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.tipo==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.tipo==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.tipo==MotorFluxo.TipoAcao.CHAMADA || it.tipo==MotorFluxo.TipoAcao.FLASH || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
             if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO) return acoesOk
-            if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.tipo in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL) } && acoesOk
-            return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL) && acoesOk
+            if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.tipo in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+                MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA) } && acoesOk
+            return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+                MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA) && acoesOk
         }
         fun origemPermite(e: MotorFluxo.Evento): Boolean = FiltroOrigens.permite(origens,e.conversa)
         fun horarioPermite(instante: Long): Boolean = !horarioAtivo || JanelaHorario.permite(instante,java.time.ZoneId.systemDefault(),inicio,fim,dias)
@@ -47,13 +49,15 @@ object LeitorFluxos {
             val t=a.getJSONObject("tarefaTexto")
             return TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), t.optString("mensagem",""), false, 0, 0, true)
         }
+        // Chamada: a API nao aceita texto na chamada, entao a tarefa nao traz
+        // tarefaTexto nenhum (o token do arquivo fica em `conteudo`).
         // Tipos sem mensagem que ainda carregam tarefaTexto no rascunho (APAGAR_STATUS
         // guarda so o statusId; marcar como lida e sair de grupo nao enviam nada):
         // antes caia tudo em "Campo inválido: conteudo" e o perfil nao salvava.
         if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR","APAGAR_STATUS","APAGAR_STATUS_ID",
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
-                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO")) return null
+                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA")) return null
         require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL"))
         val t=a.getJSONObject("tarefaTexto");val alvos=t.getJSONArray("destinatarios")
         require(t.opt("encaminhada") is Boolean && t.opt("duracao") is Int && t.opt("digitando") is Int)
@@ -149,7 +153,8 @@ object LeitorFluxos {
                             val opts=copia.getJSONArray("opcoes")
                             acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.getString("conteudo"),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes",""),
                             lerPix(copia).first,lerPix(copia).second,lerMencoes(copia),
-                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia)))
+                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia),
+                            copia.optInt("chamadaDuracao",0),copia.optString("chamadaAudioUrl","")))
                         }
                     } else {
                         val copia=if(im?.optBoolean("usarLegendaComum",false)==true) JSONObject(a.toString()).also { it.getJSONObject(chaveMidia).put("legenda",im.getString("legendaComum")) } else a
@@ -160,7 +165,8 @@ object LeitorFluxos {
                         // um contato ou grupo", mesmo com o grupo escolhido na tela.
                         acoes.add(MotorFluxo.Acao(MotorFluxo.TipoAcao.valueOf(copia.getString("tipo")),copia.optString("conteudo",""),(0 until opts.length()).map { opts.getString(it) },lerTarefaTexto(copia),"",lerImagem(copia),copia.optInt("encerramentoMinutos",0),lerLocalizacao(copia),lerStatusId(copia),lerAlvos(copia),copia.optString("midiaBotoes",""),copia.optString("tituloBotoes",""),copia.optString("rodapeBotoes",""),
                             lerPix(copia).first,lerPix(copia).second,lerMencoes(copia),
-                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia)))
+                            copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia),
+                            copia.optInt("chamadaDuracao",0),copia.optString("chamadaAudioUrl","")))
                     }
                 }
                 val opcoes=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("destino"),o.optString("descricao","")) }
@@ -171,8 +177,11 @@ object LeitorFluxos {
                 val gs=(0 until listaGatilhos.length()).map { k ->
                     val g=listaGatilhos.getJSONObject(k);val formatos=g.optJSONArray("formatos") ?: JSONArray()
                     val opcoesEnq=g.optJSONArray("enqueteOpcoes") ?: JSONArray()
+                    // Chamada: tipo (audio/video) e a lista de numeros que acionam.
+                    val numeros=g.optJSONArray("chamadaNumeros") ?: JSONArray()
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(g.getString("tipo")),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),(0 until formatos.length()).map { formatos.getString(it) },g.optInt("cartao",0),
-                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),(0 until opcoesEnq.length()).map { opcoesEnq.getString(it) })
+                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),(0 until opcoesEnq.length()).map { opcoesEnq.getString(it) },
+                        g.optString("chamadaTipo",""),(0 until numeros.length()).map { numeros.getString(it) })
                 }
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
                 else MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OU")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))

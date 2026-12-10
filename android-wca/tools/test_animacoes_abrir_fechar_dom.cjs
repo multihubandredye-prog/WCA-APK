@@ -18,16 +18,24 @@ assert(ed.includes("{opacity:0,transform:'translateY(1.4rem) scale(.55)'}],{dura
 // --- TODA janela criada precisa chamar animarEntrada na abertura
 const overlays=[...ed.matchAll(/el\('div',undefined,'([a-z-]*overlay)'\)/g)].map(m=>m[1]);
 assert(overlays.length>=7,'esperado ao menos 7 overlays, achei '+overlays.length);
+// A janela e' conferida na funcao que a cria (nao num trecho de tamanho fixo: a
+// do seletor de tarefas tem mais de 6mil caracteres antes do animarEntrada).
+function escopoDaJanela(nome){
+  const i=ed.indexOf(`,undefined,'${nome}')`);
+  assert(i>0,`${nome}: nenhuma janela criada com esse nome`);
+  const inicio=Math.max(0,ed.lastIndexOf(`
+function `,i)+1);
+  const fim=ed.indexOf(`
+function `,i)>0?ed.indexOf(`
+function `,i):ed.length;
+  return ed.slice(inicio,fim);
+}
 for(const nome of overlays){
-  // localiza a funcao que cria esta janela e confere a chamada de animacao
-  const i=ed.indexOf(`'${nome}'`);
-  const trecho=ed.slice(i, i+3600);
-  assert(trecho.includes('animarEntrada('), `${nome}: abertura sem animarEntrada`);
+  assert(escopoDaJanela(nome).includes('animarEntrada('), `${nome}: abertura sem animarEntrada`);
 }
 // --- e fechar via fecharJanela (que anima a saida), nunca remove() direto
 for(const nome of overlays){
-  const i=ed.indexOf(`'${nome}'`);
-  const trecho=ed.slice(i, i+3600);
+  const trecho=escopoDaJanela(nome);
   assert(trecho.includes('fecharJanela(') || trecho.includes('fecharCatalogo') || trecho.includes('fecharSeletorTarefa')
          || trecho.includes('fecharGaleria'), `${nome}: fechamento sem animacao`);
 }

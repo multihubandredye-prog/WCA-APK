@@ -71,7 +71,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', self.armazenamento)
         # 5) lerTarefaTexto não pode recusar tipos que não enviam mensagem
         self.assertIn('if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR"', self.leitor)
-        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO")) return null', self.leitor)
+        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO","CHAMADA")) return null', self.leitor)
 
     def test_marcar_como_lida_sem_mensagem_de_origem_exige_id(self):
         """Perfil por horário/faixa não tem mensagem recebida para marcar como lida."""
