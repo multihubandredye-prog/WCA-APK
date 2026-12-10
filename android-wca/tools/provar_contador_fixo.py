@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Prova de pixel (chromium): o contador "150 / 2262" fica preso no topo ao rolar.
+"""Prova de pixel (chromium): a linha "Mostrando 200 de 2262 avisos" fica presa no topo
+ao rolar.
 
 Pedido de 10/12, 19:13: "quando eu arrasto ele só some tambem, então deveria ter como criar
 uma loja [trava] para ele ficar fixo lá na parte de cima". O CSS diz `position:sticky`
@@ -117,7 +118,7 @@ def main() -> int:
             # entao o contador fica a ~1rem do teto -- nao e' ele ter descido com a lista.
             if depois['cabecalho']['topo'] > 20:
                 falhas.append('%dpx: o contador saiu do topo (%dpx)' % (largura, depois['cabecalho']['topo']))
-            if depois['contador'] != '200 / 2262':
+            if depois['contador'] != 'Mostrando 200 de 2262 avisos':
                 falhas.append('%dpx: contador errado: %r' % (largura, depois['contador']))
             if depois['posicionamento'] != 'sticky':
                 falhas.append('%dpx: o cabecalho nao e sticky: %s' % (largura, depois['posicionamento']))

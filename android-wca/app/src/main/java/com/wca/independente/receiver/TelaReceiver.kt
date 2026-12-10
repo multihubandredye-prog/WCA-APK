@@ -31,6 +31,13 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
     private var destroyed = false
     private var last = ""
     /**
+     * 10/12, 19:56: "essas valores seria bom deixar abaixo do nome, na frente do nome
+     * RECEBIMENTOS WCA... seria mais profissional do que deixar da forma que está". A barra
+     * de titulo da janela passa a mostrar quantos avisos estao guardados; a chamada vem do
+     * ciclo de 3 s, na main thread, entao a Activity so' precisa escrever no TextView.
+     */
+    var onTotalo: ((guardados: Int, maximo: Int) -> Unit)? = null
+    /**
      * Quantos eventos a pagina tem agora. Comeca em LOTE e cresce de LOTE em LOTE
      * quando o usuario toca em "Carregar mais" (pedido de 09/12, 15:26: com
      * quase 1.000 eventos guardados a lista demorava porque abria tudo de uma
@@ -42,6 +49,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
         if (!pending) {
             pending = true
             worker.execute {
+                var guardados = 0
                 val result = runCatching {
                     val data=HistoricoReceiver.listar(activity.applicationContext)
                     val total=data.length()
@@ -55,11 +63,17 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         if (id.isNotBlank()) MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
                         fatia.put(item)
                     }
-                    JSONObject().put("eventos",fatia).put("total",total).put("limite",limite).toString()
+                    guardados = total
+                    JSONObject().put("eventos",fatia).put("total",total).put("limite",limite)
+                        .put("capacidade",HistoricoReceiver.MAX_EVENTOS).toString()
                 }
                 handler.post {
                     pending = false
                     if (active && loaded && !destroyed && !activity.isDestroyed) result.onSuccess { json ->
+                        // o titulo: "2261 / 5000", uma vez por leitura, sem tocar na WebView.
+                        // O numero vem da propria leitura na thread de trabalho: reparsear o
+                        // payload aqui custaria abrir ~33 MB de JSON na main thread.
+                        onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)
                         if (json != last) { last = json; web.evaluateJavascript("mostrar(${JSONObject.quote(json)})",null) }
                     }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os dados foram preservados.")})",null) }
                 }

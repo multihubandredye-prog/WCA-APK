@@ -10,7 +10,7 @@ Aqui o que se verifica e' de verdade, nao de fonte lida:
   1. O Kotlin (TelaReceiver.kt) entrega o objeto {eventos,total,limite} com a
      ULTIMA fatia do array (os mais novos) e so' anota miniatura nessa fatia.
   2. A pagina (receiver-eventos.html) e' executada no node com um DOM minimo:
-     recebe 50 de 987, mostra "50 / 987", desenha 50 cartoes + 1 botao "Carregar
+     recebe 50 de 987, mostra "Mostrando 50 de 987 avisos", desenha 50 cartoes + 1 botao "Carregar
      mais"; o toque chama ReceiverBridge.carregarMais(); entao 100 de 987; e o
      payload repetido nao redesenha nada.
   3. Rolar ate perto do fim (09/12, 15:58: "quando eu rolo e chega no final das
@@ -84,7 +84,7 @@ function diz(cond, msg) { if (!cond) falhas.push(msg); }
 // 1) primeira pagina: 50 de 987
 const todos = Array.from({ length: 987 }, (_, i) => evento(i));
 mostrar(todos.slice(987 - 50, 987), 987, 50);
-diz(ids.status.textContent === '50 / 987', 'contador deveria ser "50 / 987", veio ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === 'Mostrando 50 de 987 avisos', 'contador deveria ser "50 / 987", veio ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 50, 'deveriam ser 50 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'deveria existir 1 botao "Carregar mais", ha ' + mais().length);
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo do botao: ' + mais()[0].textContent);
@@ -101,14 +101,14 @@ diz(mais()[0].disabled === true, 'botao deveria ficar desabilitado apos o toque'
 
 // 4) segunda pagina: 100 de 987
 mostrar(todos.slice(987 - 100, 987), 987, 100);
-diz(ids.status.textContent === '100 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === 'Mostrando 100 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 100, 'deveriam ser 100 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'ainda deveria haver 1 botao');
 
 // 4.5) rolar ate perto do fim pede o proximo lote sozinho, e nao pede duas vezes
 pedidos = 0;
 mostrar(todos.slice(987 - 150, 987), 987, 150);
-diz(ids.status.textContent === '150 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === 'Mostrando 150 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo logo apos o lote: ' + mais()[0].textContent);
 scroll.rolar();
 diz(pedidos === 1, 'rolar ate o fim deveria pedir 1 lote, pediu ' + pedidos);
@@ -117,7 +117,7 @@ scroll.rolar();
 diz(pedidos === 1, 'com um pedido em andamento nao pode pedir de novo: ' + pedidos);
 // o lote chega: o rodape volta ao rotulo normal e um novo rolar pode pedir
 mostrar(todos.slice(987 - 200, 987), 987, 200);
-diz(ids.status.textContent === '200 / 987', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === 'Mostrando 200 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo depois que o lote chega: ' + mais()[0].textContent);
 scroll.rolar();
 diz(pedidos === 2, 'o proximo rolar deveria pedir mais um, totais ' + pedidos);
@@ -243,7 +243,7 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
 
     def test_a_pagina_usa_o_payload_novo(self):
         self.assertIn('dados.eventos', HTML)
-        self.assertIn("rows.length<total?rows.length+' / '+total:String(total)", HTML)
+        self.assertIn("rows.length<total?tr('Mostrando {a} de {b} avisos').replace('{a}',rows.length).replace('{b}',total):String(total)", HTML)
         self.assertIn("tr('Carregar mais')", HTML)
         self.assertIn('window.ReceiverBridge.carregarMais()', HTML)
 

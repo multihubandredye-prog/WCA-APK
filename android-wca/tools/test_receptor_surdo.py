@@ -78,8 +78,12 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
         self.assertIn('motivoAjuste = if (corte == "bytes") "trimmed-bytes" else "trimmed-rows"', ler,
                       'com motivo herdado da quarentena, a tela mentiria sobre o corte')
         self.assertIn('corte = \"linhas\"', ler)
-        # a leitura roda a cada POST: nao pode serializar/copiar o arquivo inteiro de graca
-        self.assertIn('f.length() > MAX_BYTES', ler)
+        # a leitura roda a cada POST: nao pode serializar/copiar o arquivo inteiro de graca.
+        # 10/12, 19:56: com o teto de bytes acima dos 5.000 eventos, o corte por tamanho nao
+        # e' mais o que manda -- entao ele so' roda depois da folga (SLACK_BYTES), e a
+        # sentinela de "nunca recusa a leitura" continua de pe (sem require, sem lancar).
+        self.assertIn('f.length() > SLACK_BYTES', ler)
+        self.assertIn('saida.length() > MAX_EVENTOS', ler)
         self.assertNotIn('bruto.toByteArray', ler, 'medir bytes copiando o texto inteiro custa 12 MB por POST')
 
     def test_o_arquivo_estragado_e_preservado(self):

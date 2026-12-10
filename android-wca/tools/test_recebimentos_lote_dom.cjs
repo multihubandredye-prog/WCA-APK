@@ -79,7 +79,7 @@ await checa('a primeira pagina pinta os cartoes e o contador', () => {
   const {w} = abrir();
   entregar(w, lote(50));
   assert.equal(cartoes(w), 50);
-  assert.equal(status(w), '50 / 2262');
+  assert.equal(status(w), 'Mostrando 50 de 2262 avisos');
   assert.ok(mais(w), 'sem botao de carregar mais');
   assert.equal(w.eval('lote.total'), TOTAL, 'lote.total nao foi preenchido');
   assert.equal(w.eval('lote.linhas'), 50, 'lote.linhas nao foi preenchido');
@@ -95,7 +95,7 @@ await checa('rolar chama a ponte, e nao so uma vez', () => {
   pagina(w);                              // a partir daqui a lista e' maior que a tela
   entregar(w, lote(150));
   assert.equal(chamadas.length, 1, 'com a lista rolav el, o aplicar nao pode pedir lote: ' + chamadas.length);
-  assert.equal(status(w), '150 / 2262', 'contador errado: ' + status(w));
+  assert.equal(status(w), 'Mostrando 150 de 2262 avisos', 'contador errado: ' + status(w));
   assert.equal(cartoes(w), 150);
   assert.equal(mais(w).textContent, 'Carregar mais', 'botao errado apos o lote: ' + mais(w).textContent);
   rolar(w);
@@ -105,7 +105,7 @@ await checa('rolar chama a ponte, e nao so uma vez', () => {
   assert.equal(w.eval('lote.pedindo'), false, 'o pedindo nao se soltou quando o lote chegou');
   rolar(w);
   assert.equal(chamadas.length, 3, 'depois do primeiro lote a ponte morreu: ' + chamadas.length);
-  assert.equal(status(w), '250 / 2262');
+  assert.equal(status(w), 'Mostrando 250 de 2262 avisos');
 });
 
 await checa('tocar no botao depois de um lote carregado pede de novo', () => {
@@ -120,7 +120,7 @@ await checa('tocar no botao depois de um lote carregado pede de novo', () => {
   mais(w).click();
   assert.equal(chamadas.length, 3, 'o segundo toque no botao nao chamou a ponte: ' + chamadas.length);
   entregar(w, lote(350));
-  assert.equal(status(w), '350 / 2262');
+  assert.equal(status(w), 'Mostrando 350 de 2262 avisos');
 });
 
 await checa('o botao sai de Carregando quando o lote chega', () => {

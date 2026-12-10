@@ -20,8 +20,22 @@ object HistoricoReceiver {
      *
      * Estourar nao recusa mais a chegada: a leitura poda os registros mais antigos
      * ate' caber (10/12 -- lancar aqui calava o receptor inteiro).
+     *
+     * 10/12, 19:56: com 12 MB o teto de eventos NUNCA era o MAX_EVENTOS pedido --
+     * medindo registros do proprio formato (body + as ~90 chaves de variaveis), 2.261
+     * eventos ja' dao 14,9 MB, entao o contador congelava em ~2.200 e o usuario via
+     * "200 / 2261" sem subir nunca, recebendo mensagens ou nao. 36 MB e' o que 5.000
+     * eventos desse tamanho precisam (33 MB medidos).
      */
-    private const val MAX_BYTES = 12_000_000L
+    const val MAX_BYTES = 36_000_000L
+    /**
+     * Folga de reescrita: o corte por bytes so' roda quando o arquivo passa de 40 MB e
+     * ai' volta a' baixa de 36 MB. Sem folga, com o historico cheio cada mensagem nova
+     * estouraria o teto em um registro e reescreveria os 36 MB inteiros -- 670 ms de JSON
+     * (medido na JVM) + escrita de flash a cada aviso chegado. Com folga o trabalho fica
+     * amortizado em ~500 mensagens.
+     */
+    private const val SLACK_BYTES = 40_000_000L
     private fun file(context: Context) = File(context.filesDir, "receiver/historico.json")
     @Volatile private var ultimoAjuste: String? = null
     /** Codigo tecnico do motivo (not-a-file, read-failed, json-corrupt). */
@@ -44,7 +58,7 @@ object HistoricoReceiver {
         val f = file(context)
         if (!f.exists()) return@synchronized JSONArray()
         if (!f.isFile) return@synchronized arquivar(context, f, "not-a-file")
-        val estourado = f.length() > MAX_BYTES
+        // O tamanho acima do teto nao recusa a leitura: ela so' decide se vai podar depois.
         val bruto = runCatching { f.readText(Charsets.UTF_8) }.getOrNull()
             ?: return@synchronized arquivar(context, f, "read-failed")
         val arr = runCatching { JSONArray(bruto) }.getOrNull()
@@ -52,9 +66,12 @@ object HistoricoReceiver {
         var saida = arr
         var corte = ""
         if (saida.length() > MAX_EVENTOS) { saida = podar(saida, MAX_EVENTOS); corte = "linhas" }
-        // So' serializa de novo quando havia algo a cortar: a leitura acontece a cada POST.
-        if ((estourado || corte.isNotEmpty()) && saida.toString().toByteArray(Charsets.UTF_8).size > MAX_BYTES) {
-            saida = cabiveis(saida); corte = "bytes"
+        // O corte por linha e' barato (copia o array); o por bytes varre e resserializa tudo,
+        // entao so' entra depois da folga -- nunca a cada POST com o arquivo no teto.
+        if (saida.length() > MAX_EVENTOS || f.length() > SLACK_BYTES) {
+            if (saida.toString().toByteArray(Charsets.UTF_8).size > MAX_BYTES) {
+                saida = cabiveis(saida); corte = "bytes"
+            }
         }
         if (corte.isEmpty()) return@synchronized saida
         escrever(context, saida)

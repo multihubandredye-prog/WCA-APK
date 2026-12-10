@@ -1833,7 +1833,31 @@ class MainActivity : Activity() {
         val density = resources.displayMetrics.density
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA"); textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setTypeface(null, android.graphics.Typeface.BOLD) }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        // 10/12, 19:56: "esses valores seria bom deixar ... na frente do nome RECEBIMENTOS
+        // WCA, lá onde tem o título mesmo". O contador mora no proprio titulo -- colado no
+        // nome, em corpo menor e cinza, para nao competir com ele. Uma linha sozinha abaixo
+        // do cabecalho foi rejeitada ("parece menos profissional").
+        val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")
+        val tituloBarra = TextView(this).apply {
+            textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            maxLines = 1; text = nomeBarra
+        }
+        fun pintaContador(guardados: Int, maximo: Int) {
+            val numero = "$guardados / $maximo"
+            if (guardados <= 0 || maximo <= 0) {
+                tituloBarra.text = nomeBarra; tituloBarra.contentDescription = null; return
+            }
+            val texto = android.text.SpannableStringBuilder(nomeBarra).append("   ").append(numero)
+            val inicio = texto.length - numero.length
+            texto.setSpan(android.text.style.RelativeSizeSpan(12f / 18f), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            texto.setSpan(android.text.style.ForegroundColorSpan(0xff93afb3.toInt()), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            texto.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            tituloBarra.text = texto
+            tituloBarra.contentDescription =
+                IdiomaWca.t(this@MainActivity, "Avisos guardados no histórico") + ": " + numero
+        }
+        bar.addView(tituloBarra, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
             setTextColor(0xffff9393.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Limpar histórico de recebimentos")
@@ -1867,6 +1891,8 @@ class MainActivity : Activity() {
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val tela = com.wca.independente.receiver.TelaReceiver(this, body)
+        // O numero do titulo vem do mesmo ciclo de 3 s da lista: nada de leitura extra.
+        tela.onTotalo = { guardados, maximo -> pintaContador(guardados, maximo) }
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)
