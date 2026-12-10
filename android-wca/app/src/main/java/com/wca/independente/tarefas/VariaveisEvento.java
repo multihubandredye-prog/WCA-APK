@@ -113,7 +113,8 @@ public final class VariaveisEvento {
     private static final String[] LEGENDAS = {"caption_image", "caption_video", "caption_audio",
                                               "caption_document", "caption_video_note"};
 
-    private static final String[] CARIMBOS = {"recebido_em", "timestamp_payload", "timestamp_body"};
+    private static final String[] CARIMBOS = {"recebido_em", "timestamp_payload", "timestamp_body",
+                                              "event_timestamp", "timestamp"};
 
     /** O texto so' mexe com chaves entre {} -- sem elas, nada e' reescrito. */
     public static boolean temVariavel(String texto) {
@@ -157,8 +158,10 @@ public final class VariaveisEvento {
         }
         if (nome.equals("time") || nome.equals("hora")) return formatado(fonte, "HH:mm:ss");
         if (nome.equals("date") || nome.equals("data")) return formatado(fonte, "dd/MM/yyyy");
-        if (nome.equals("datetime") || nome.equals("data_hora")) return formatado(fonte, "dd/MM/yyyy HH:mm:ss");
-        if (nome.equals("weekday") || nome.equals("dia_semana")) return formatado(fonte, "EEEE");
+        if (nome.equals("datetime") || nome.equals("data_hora") || nome.equals("data_e_hora")) return formatado(fonte, "dd/MM/yyyy HH:mm:ss");
+        // "semana" e "week_day" virao aqui (10/12, 18:2x): a pessoa escreve o dia da semana
+        // como ve na tela ("Dia da semana"), nao como o codigo do webhook.
+        if (nome.equals("weekday") || nome.equals("week_day") || nome.equals("dia_semana") || nome.equals("dia_da_semana") || nome.equals("semana")) return formatado(fonte, "EEEE");
         if (nome.equals("year") || nome.equals("ano")) return formatado(fonte, "yyyy");
         if (nome.equals("month") || nome.equals("mes")) return formatado(fonte, "MM");
         if (nome.equals("day") || nome.equals("dia")) return formatado(fonte, "dd");
@@ -178,20 +181,94 @@ public final class VariaveisEvento {
         return new java.text.SimpleDateFormat(padrao, java.util.Locale.getDefault()).format(new Date(ms));
     }
 
-    /** Momento do evento em milissegundos; aceita segundos (10 digitos) ou milissegundos. */
+    /**
+     * Momento do evento em milissegundos, no fuso do APARELHO.
+     *
+     * Aceita epoch em segundos ou milissegundos, e os formatos de data-hora que a API
+     * entrega (ISO com "Z", com offset tipo +05:30, sem fuso, e "aaaa-MM-dd HH:mm:ss").
+     * A conversao para o fuso do telefone e' obrigatoria: um offset escrito no aviso nao
+     * e a hora da pessoa -- 15:00+05:30 sao 12:00 aqui (pedido de 10/12, 18:2x).
+     */
     public static long carimbo(Fonte fonte) {
         for (String chave : CARIMBOS) {
-            String v = fonte.valor(chave);
-            if (v == null) continue;
-            String digitos = v.trim().replaceAll("[^0-9]", "");
-            if (digitos.length() < 10 || digitos.length() > 17) continue;
-            try {
-                long n = Long.parseLong(digitos);
-                return digitos.length() <= 11 ? n * 1000L : n;
-            } catch (NumberFormatException ignora) { }
+            long ms = daData(fonte.valor(chave));
+            if (ms > 0L) return ms;
         }
         return 0L;
     }
+
+    /**
+     * Um carimbo de texto -> milissegundos, no fuso do aparelho; 0 quando nao e' data
+     * legivel. Nada aqui inventa relogio: se o aviso traz "+05:30" ou "Z", converte para o
+     * fuso do telefone; se nao traz fuso nenhum, e' a hora local do telefone -- a mesma
+     * regra do carimbo do evento em GerenciadorFluxos, para {time} e o historico do
+     * RECEBIMENTOS nao divergirem.
+     */
+    static long daData(String bruto) {
+        String v = bruto == null ? "" : bruto.trim();
+        if (v.isEmpty()) return 0L;
+        // So' digitos (ou sinal + digitos, que e' epoch): 10-11 = segundos, 12+ = milissegundos.
+        if (v.matches("[+-]?\\d+")) {
+            String digitos = v.replaceFirst("^[+-]", "");
+            if (digitos.length() < 10 || digitos.length() > 17 || v.startsWith("-")) return 0L;
+            try {
+                long n = Long.parseLong(digitos);
+                return digitos.length() <= 11 ? n * 1000L : n;
+            } catch (NumberFormatException ignora) {
+                return 0L;
+            }
+        }
+        // Data escrita: separa o fuso, limpa a fracao de segundo, e so' troca o espaco por
+        // 'T' na ISO (yyyy-MM-dd) -- em "10/12/2025 12:00" o espaco faz parte do molde.
+        String fuso = "";
+        java.util.regex.Matcher m = FUSO_FINAL.matcher(v);
+        // "2025-12-10" tem sinal negativo? nao: o fuso so' e' reconhecido depois dos minutos
+        // da hora, para o traco do ano e o do dia brasileiro nao serem lidos como offset.
+        if (m.find()) { fuso = m.group(); v = v.substring(0, m.start()); }
+        else if (v.endsWith("Z") || v.endsWith("z")) { fuso = "+00:00"; v = v.substring(0, v.length() - 1); }
+        int ponto = v.indexOf('.');
+        if (ponto > 9) {
+            int ate = ponto + 1;
+            while (ate < v.length() && Character.isDigit(v.charAt(ate))) ate++;
+            v = v.substring(0, ponto) + v.substring(ate);
+        }
+        v = v.trim().replace(' ', 'T');
+        if (!fuso.isEmpty() && !fuso.contains(":")) fuso = fuso.substring(0, 3) + ":" + fuso.substring(3);
+        String comFuso = v + fuso;
+        for (String molde : MOLDES) {
+            try {
+                java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern(molde);
+                if (molde.indexOf('X') >= 0) {          // fuso escrito no aviso: converte
+                    return java.time.OffsetDateTime.parse(comFuso, fmt).toInstant().toEpochMilli();
+                }
+                if (molde.indexOf('H') >= 0) {          // sem fuso: hora local do telefone
+                    return java.time.LocalDateTime.parse(v, fmt).atZone(java.time.ZoneId.systemDefault())
+                            .toInstant().toEpochMilli();
+                }
+                return java.time.LocalDate.parse(v, fmt).atStartOfDay(java.time.ZoneId.systemDefault())
+                        .toInstant().toEpochMilli();   // so a data
+            } catch (RuntimeException tentaOutro) { }
+        }
+        return 0L;
+    }
+
+    /**
+     * Do mais completo para o mais curto; o primeiro que casar manda. O 'X' e' o unico
+     * simbolo que aceita "+05:30", "+0530" e "+05" (o 'Z' do padrao nao aceita sinal com
+     * dois digitos). Espaco so' sobra em "dd/MM/yyyy HH:mm" -- na ISO ja virou 'T'.
+     */
+    /** Fuso so' depois de HH:mm -- nao confunde "25-12-2025" nem "2025-12-10" com offset. */
+    private static final java.util.regex.Pattern FUSO_FINAL =
+            java.util.regex.Pattern.compile("[+-]\\d{2}:?\\d{2}$");
+
+    private static final String[] MOLDES = {
+        "yyyy-MM-dd'T'HH:mm:ssXXX", "yyyy-MM-dd'T'HH:mm:ssXX", "yyyy-MM-dd'T'HH:mm:ssX",
+        "yyyy-MM-dd'T'HH:mmXXX", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm",
+        "dd/MM/yyyy'T'HH:mm:ssXXX", "dd/MM/yyyy'T'HH:mmXXX", "dd/MM/yyyy'T'HH:mm:ss",
+        "dd/MM/yyyy'T'HH:mm",
+        "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm",
+        "dd/MM/yyyy", "yyyy-MM-dd",
+    };
 
     /** Reescreve a tarefa inteira com os valores do evento (o que tem texto digitado). */
     public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte) {
