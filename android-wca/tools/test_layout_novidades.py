@@ -99,6 +99,30 @@ def html_do_template(caminho=JANELA):
     return modelo          # o template ja' e' um documento completo
 
 
+def _chromium_pronto():
+    """O CI roda a suite inteira (apk-release.yml) sem playwright nem navegador.
+
+    A medicao de layout e' o teste mais forte que existe aqui, mas nao pode ser o motivo de
+    um release falhar por ambiente. Sem browser a classe se declara saltada -- e o proprio
+    resultado diz que a CSS nao foi medida, em vez de fingir que passou.
+    """
+    if os.environ.get('WCA_SEM_CHROMIUM') == '1':
+        return False
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return False
+    try:
+        pw = sync_playwright().start()
+        b = pw.chromium.launch()
+        b.close()
+        pw.stop()
+        return True
+    except Exception:
+        return False
+
+
+@unittest.skipUnless(_chromium_pronto(), 'sem chromium: a janela nao foi medida de verdade')
 class MedicaoNoChromium(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
