@@ -370,7 +370,10 @@ class PreviaDeMidiaTest(unittest.TestCase):
         self.assertIn('midiaDoRegistro', trecho)
         gerenciador = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8')
         self.assertIn('registro=recebido', gerenciador)
-        self.assertIn('mostrarDoEvento(c,e,acao.conteudo,acao.alvos,registro)', gerenciador)
+        # 10/12: o texto sai de `enviada` (a copia com as variaveis do evento ja'
+        # trocadas), nao de `acao` -- senao o cartao do Flash mostraria "{name}" cru.
+        # Quando a tarefa nao tem variavel nenhuma, `enviada` e' o proprio `acao`.
+        self.assertIn('mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro)', gerenciador)
 
     def test_miniatura_vem_do_mesmo_diretorio_do_recebimentos(self):
         trecho = self.flash[self.flash.index('fun miniatura'):]

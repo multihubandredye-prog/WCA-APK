@@ -127,6 +127,12 @@ object GerenciadorFluxos {
             }
             // Diagnostico do fim do caminho: um perfil so' de Flash nao "confirma envio".
             var soFlash = next.acoes.isNotEmpty()
+            // Variaveis do evento dentro do texto das tarefas ({name}, {number}, {time}...):
+            // quem monta a fonte e' o webhook (ParserTasker), e o texto so' e' reescrito na
+            // hora de enviar -- o perfil guardado continua com o {nome} que o usuario digitou,
+            // entao o mesmo perfil serve para qualquer pessoa (pedido 10/12).
+            val variaveisDoEvento = recebido.optJSONObject("variaveis") ?: JSONObject()
+            val fonte = VariaveisEvento.Fonte { chave -> if (variaveisDoEvento.has(chave)) variaveisDoEvento.optString(chave, "") else null }
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
                 if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
@@ -158,7 +164,7 @@ object GerenciadorFluxos {
                 val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
                     else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA||acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) alvosChamada
                     else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
-                val enviada=when {
+                val enviada=VariaveisEvento.preencher(when {
                     acao.tipo==MotorFluxo.TipoAcao.APAGAR -> {
                         // As tres opcoes do editor: a mensagem do evento, a ultima enviada pelo
                         // proprio perfil nesta conversa, ou um identificador informado.
@@ -223,7 +229,7 @@ object GerenciadorFluxos {
                             acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     else -> acao
-                }
+                }, fonte)
                 for (destino in destinos) {
                     val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
@@ -231,7 +237,7 @@ object GerenciadorFluxos {
                     if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
-                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,acao.conteudo,acao.alvos,registro) }
+                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro) }
                     } else if (consulta) {
                         // Mesmo caminho do "enviar", mas sem chat: o resultado e o JSON.
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado
