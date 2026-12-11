@@ -41,8 +41,8 @@ MONTAR = """() => {
   render();
   atual.etapas[0].nome = 'MENU DE SERVIÇOS';
   const mais = () => {
-    const b = [...document.querySelectorAll('[aria-label="Adicionar submenu"]')];
-    b[b.length - 1].click();
+    const b = [...document.querySelectorAll('[data-add-regra]')];
+    b[0].click();          // o + do card mais fundo e' o primeiro: o do pai fica no fim da lista
   };
   mais();                                    // Regra 2 dentro da Regra 1
   atual.etapas[0].opcoes[0].resposta = '1';
@@ -52,7 +52,7 @@ MONTAR = """() => {
   atual.etapas[2].nome = 'CAMISA';
   render();
   return { etapas: atual.etapas.length,
-           botoes: document.querySelectorAll('[aria-label="Adicionar submenu"]').length };
+           botoes: document.querySelectorAll('[data-add-regra]').length };
 }"""
 
 VISIVEIS = """(x) => [...x.querySelectorAll('input,button,select,textarea')].filter((n) => {
@@ -65,13 +65,17 @@ VISIVEIS = """(x) => [...x.querySelectorAll('input,button,select,textarea')].fil
 
 MEDIR = """() => {
   const visiveis = %s;
-  const ret = (x) => { const r = x.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) }; };
+  const ret = (x) => { if (!x) return null; const r = x.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; };
+  const fab = document.querySelector('[data-fab-regra]');
+  const rodape = document.getElementById('editor-footer');
+  const addDoCard = (x) => { const p = x.querySelector(':scope > .stage-content > .submenu-panel'); return p && p.querySelector(':scope > [data-add-regra]'); };
+  const dentro = (a, b) => !!a && !!b && a.x >= b.x - 1 && a.x + a.w <= b.x + b.w + 1 && a.y >= b.y && a.y + a.h <= b.y + b.h + 1;
   const raiz = document.querySelector('section.card');
   const painel = raiz.querySelector(':scope > .stage-content > .submenu-panel');
   const cards = [...document.querySelectorAll('section.branch-node')];
   const secoes = [...document.querySelectorAll('.submenu-panel')].map((x) => ({
     ret: ret(x),
-    mais: x.querySelectorAll(':scope > .submenu-head button[aria-label]').length,
+    mais: x.querySelectorAll(':scope > [data-add-regra]').length,
     itens: x.querySelectorAll(':scope > section.branch-node').length,
     compactos: x.querySelectorAll(':scope > .submenu-card').length }));
   const filho = painel.querySelector(':scope > section.branch-node');
@@ -80,6 +84,12 @@ MEDIR = """() => {
   return {
     pilha: [...painel.children].map((x) => Object.assign(ret(x), {
       classe: (x.className || '').split(' ')[0], texto: (x.textContent || '').trim().slice(0, 30) })),
+    fab: fab ? ret(fab) : null,
+    fab_rotulo: fab ? (fab.getAttribute('aria-label') || '') : '',
+    rodape: rodape ? ret(rodape) : null,
+    add_dentro_do_card: dentro(ret(addDoCard(raiz)), ret(raiz)),
+    add_no_fim: (() => { const c = [...painel.children]; const a = addDoCard(raiz);
+      return !!a && c[c.length - 1] === a; })(),
     cards: cards.map(ret),
     titulos: cards.map((x) => ((x.querySelector('.stage-toggle h3') || {}).textContent || '').trim()),
     secoes,
@@ -97,8 +107,8 @@ FUNDO = """() => {
   const visiveis = %s;
   const N = 20;
   for (let i = 0; i < N; i++) {
-    const b = [...document.querySelectorAll('[aria-label="Adicionar submenu"]')];
-    b[b.length - 1].click();
+    const b = [...document.querySelectorAll('[data-add-regra]')];
+    b[0].click();
   }
   for (let k = 0; k < 60; k++) {
     const fechados = [...document.querySelectorAll('.branch-node .stage-toggle')]
@@ -109,7 +119,7 @@ FUNDO = """() => {
   const mede = (x) => { const r = x.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) }; };
   const cards = [...document.querySelectorAll('section.branch-node')].map((x) => Object.assign(mede(x), {
     fundo: x.classList.contains('fundo'), raso: x.classList.contains('raso'),
-    mais: x.querySelectorAll(':scope > .stage-content > .submenu-panel > .submenu-head button[aria-label]').length,
+    mais: x.querySelectorAll(':scope > .stage-content > .submenu-panel > [data-add-regra]').length,
     vinculo: x.querySelectorAll(':scope > .stage-content > .op-vinculo').length }));
   // a cadeia: cada card tem de morar no painel do anterior
   let degraus = 0, cur = document.querySelector('section.card .submenu-panel > section.branch-node');
@@ -159,6 +169,10 @@ def main() -> int:
                                           % (s['ret']['x'], s['mais'], s['itens'], s['compactos']) for s in m['secoes']))
             print('  card de dentro: %r | campos do vinculo %s Receber=%r'
                   % (m['titulo_filho'], m['vinculo'], m['receber_certo']))
+            print('  + ADICIONAR REGRA dentro do card: %s | e a ultima linha: %s'
+                  % (m['add_dentro_do_card'], m['add_no_fim']))
+            print('  FAB: %s x=%d y=%d %dx%d | rodape y=%d' % (m['fab_rotulo'], m['fab']['x'], m['fab']['y'],
+                  m['fab']['w'], m['fab']['h'], m['rodape']['y']))
             fechado = pagina.evaluate(FECHAR_FILHO)
             print('  tocando no titulo: fechado=%s campos=%d' % (fechado['fechado'], fechado['campos']))
             if largura == 411:
@@ -216,6 +230,25 @@ def main() -> int:
                 falhas.append('%dpx: card de regra estreito: %s' % (largura, [c['w'] for c in m['cards']]))
             if any(s['mais'] != 1 for s in m['secoes']):
                 falhas.append('%dpx: secao sem exatamente um botao +: %s' % (largura, [s['mais'] for s in m['secoes']]))
+            # 11/12, 07:46 (prints do AutoResponder): o criar regra de cada card fica DENTRO do
+            # card, no fim da lista; o unico botao fora dos cards e' o FAB redondo do canto.
+            if not m['add_dentro_do_card']:
+                falhas.append('%dpx: o + ADICIONAR REGRA nao esta desenhado dentro do card' % largura)
+            if not m['add_no_fim']:
+                falhas.append('%dpx: o + nao e a ultima linha da pilha de cards do card' % largura)
+            if not m['fab']:
+                falhas.append('%dpx: sumiu o botao flutuante de regra' % largura)
+            else:
+                fab, rod = m['fab'], m['rodape']
+                if fab['w'] < 40 or abs(fab['w'] - fab['h']) > 2:
+                    falhas.append('%dpx: o FAB nao e redondo: %sx%s' % (fab['w'], fab['h']))
+                if fab['x'] + fab['w'] > largura or fab['x'] < 0:
+                    falhas.append('%dpx: o FAB saiu da tela: x=%s w=%s' % (fab['x'], fab['w']))
+                if rod and fab['y'] + fab['h'] > rod['y']:
+                    falhas.append('%dpx: o FAB encosta no rodape de SALVAR: fab.y+h=%s rodape.y=%s'
+                                  % (fab['y'] + fab['h'], rod['y']))
+                if m['fab_rotulo'] != 'Adicionar regra':
+                    falhas.append('%dpx: o FAB esta sem nome acessivel: %r' % (largura, m['fab_rotulo']))
         navegador.close()
 
     if args.png:

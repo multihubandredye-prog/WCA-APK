@@ -71,7 +71,7 @@ function montar(nomeRaiz) {
 // 4) o card de dentro e' um card fechavel: fechado, nao mostra nenhum campo de edicao
 {
   const { w } = montar(Titulo('REGRA 1'));
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  w.document.querySelector('[data-add-regra]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   assert.equal(w.eval('atual.etapas.length'), 2, 'o submenu nao virou card');
   // aberto por quem acabou de criar (e' ai que a pessoa vai digitar as opcoes)
@@ -131,7 +131,7 @@ function montar(nomeRaiz) {
 // 7) a palavra "bloco" nao aparece em lugar nenhum da tela de atendimento
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  w.document.querySelector('[data-add-regra]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   // textContent de <body> inclui o miolo de <script>: so' o que esta' na tela conta.
   // rotulo de botao de icone mora em aria-label/title, entao ele entra na varredura.
@@ -154,29 +154,45 @@ function montar(nomeRaiz) {
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
   const somaPorPainel = () => [...w.document.querySelectorAll('.submenu-panel')]
-    .map(x => x.querySelectorAll(':scope > .submenu-head button[aria-label]').length);
+    .map(x => x.querySelectorAll(':scope > [data-add-regra]').length);
   assert.deepEqual(somaPorPainel(), [1], 'o card deveria ter um unico + de submenu: ' + JSON.stringify(somaPorPainel()));
   assert(!!w.document.querySelector('.submenu-head h3') &&
          w.document.querySelector('.submenu-head h3').textContent === 'Submenu', 'a secao nao se chama Submenu');
   assert(!w.document.body.textContent.includes('GRUPO DE RESPOSTAS'), 'o botao de grupo voltou');
   assert(!w.document.querySelector('.submenu-card'), 'havia card de submenu sem ninguem ter criado');
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  // 11/12: o + mora no FIM da lista do card, entao "o primeiro da pagina" e' o do card mais
+  // fundo. Todo clique aqui escolhe o + do painel que o teste quer mexer.
+  const painelRaiz = () => w.document.querySelector('section.card .submenu-panel');
+  const addDo = (painel) => painel.querySelector(':scope > [data-add-regra]');
+  const cardsDoPainel = (x) => x.querySelectorAll(':scope > section.branch-node').length;
+  addDo(painelRaiz()).click();
   assert.deepEqual(somaPorPainel(), [1, 1], 'criar um item mudou a conta de +: ' + JSON.stringify(somaPorPainel()));
   const lixoPorCard = () => [...w.document.querySelectorAll('section.branch-node')]
     .map(x => [...x.children].filter(f => f.classList.contains('stage-header'))
       .reduce((s, h) => s + h.querySelectorAll('.icon-trash').length, 0));
   assert.deepEqual(lixoPorCard(), [1], 'cada card de dentro precisa de um so botao de remover: ' + JSON.stringify(lixoPorCard()));
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  addDo(painelRaiz()).click();
   assert.deepEqual(somaPorPainel(), [1, 1, 1], 'o + se acumulou: ' + JSON.stringify(somaPorPainel()));
   // o + do card de dentro soma no card de dentro, nunca na lista do pai
-  const painelRaiz = () => w.document.querySelector('section.card .submenu-panel');
-  const cardsDoPainel = (x) => x.querySelectorAll(':scope > section.branch-node').length;
   assert.equal(cardsDoPainel(painelRaiz()), 2, 'cards dentro do card pai: ' + cardsDoPainel(painelRaiz()));
-  w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[1].click();
+  const primeiroFilho = painelRaiz().querySelector(':scope > section.branch-node');
+  addDo(primeiroFilho.querySelector(':scope > .stage-content > .submenu-panel')).click();
   assert.equal(cardsDoPainel(painelRaiz()), 2, 'o + do filho mexeu na lista do pai');
   assert(w.document.querySelectorAll('section.branch-node .submenu-panel > section.branch-node').length >= 1,
     'o card de dentro nao ganhou o proprio card');
   // 23:05: nao existe mais "card da opcao" separado do "card da regra" -- um card so'
+  // 11/12, 07:46 (prints do AutoResponder): o + de regra e a ULTIMA linha da lista dentro do
+  // card -- nao cabecalho de secao -- e o unico botao de criar regra solto na tela e' o FAB
+  // redondo do canto, como na tela de regras do aplicativo.
+  for (const s of [...w.document.querySelectorAll('.submenu-panel')])
+    assert.equal(s.lastElementChild.dataset.addRegra, '1', 'o + nao e a ultima linha do card');
+  assert.equal([...w.document.querySelectorAll('[data-add-regra]')].length,
+    w.document.querySelectorAll('.submenu-panel').length, 'nem todo card tem o proprio +');
+  const fabs = w.document.querySelectorAll('[data-fab-regra]');
+  assert.equal(fabs.length, 1, 'a tela deveria ter um unico + flutuante: ' + fabs.length);
+  assert.equal(fabs[0].textContent, '+', 'o FAB nao e' + ' um +');
+  assert.equal(fabs[0].getAttribute('aria-label'), 'Adicionar regra', 'o FAB perdeu o nome acessivel');
+  assert(!w.document.querySelector('section [data-fab-regra]'), 'o FAB foi desenhado dentro de um card');
   assert.equal(w.document.querySelectorAll('.submenu-card').length, 0,
     'voltou o card de opcao duplicando o card da regra');
   const vinculos = [...w.document.querySelectorAll('section.branch-node .op-vinculo')];
@@ -191,7 +207,7 @@ function montar(nomeRaiz) {
       'voltou o + por linha');
     const soltos = [...s.querySelectorAll('.stage-content button')].filter(b =>
       !b.closest('.submenu-head') && !b.closest('.stage-header') && !b.classList.contains('select-trigger') &&
-      !b.closest('.task-panel') && !b.closest('.op-vinculo') && !b.classList.contains('btn-mais-submenu') &&
+      !b.closest('.task-panel') && !b.closest('.op-vinculo') && !b.classList.contains('submenu-add') &&
       !b.classList.contains('help'));
     assert.deepEqual(soltos.map(b => b.getAttribute('aria-label') || b.textContent.trim()), [],
       'botao solto dentro do card de dentro: ' + soltos.map(b => b.textContent.trim()).join(','));
@@ -204,7 +220,7 @@ function montar(nomeRaiz) {
 //    do titulo); e' filha direta do card, entao nao briga por espaco
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  w.document.querySelector('[data-add-regra]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   const cards = [...w.document.querySelectorAll('section.branch-node')];
   assert(cards.length >= 1, 'nenhum card de dentro desenhado');
@@ -220,7 +236,7 @@ function montar(nomeRaiz) {
 //     mais o par "card da opcao" + "card da regra" (era a frase repetida duas vezes na pilha).
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  w.document.querySelector('[data-add-regra]').click();
   w.eval("atual.etapas[0].opcoes[0].resposta='1';render()");
   const painel = () => w.document.querySelector('section.card .submenu-panel');
   const filho = painel().querySelector(':scope > section.branch-node');
@@ -274,9 +290,9 @@ function montar(nomeRaiz) {
   const { w } = montar(Titulo('MENU FUNDO'));
   const profundidade = 8;
   for (let i = 0; i < profundidade; i++) {
-    const b = [...w.document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+    const b = [...w.document.querySelectorAll('[data-add-regra]')];
     assert(b.length >= i + 1, 'nao ha + no nivel ' + (i + 1) + ' (apenas ' + b.length + ')');
-    b[b.length - 1].click();
+    b[0].click();  // o primeiro e' sempre o do card mais fundo: o + do pai vem depois dos filhos
   }
   assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada toque deveria abrir um card dentro do anterior');
   // a cadeia aninhada: filho dentro do pai, neto dentro do filho...
@@ -289,7 +305,7 @@ function montar(nomeRaiz) {
     assert(atual.querySelector('.op-vinculo input'), 'card do nivel ' + degraus + ' sem campo Receber');
     const panelAqui = atual.querySelector(':scope > .stage-content > .submenu-panel');
     assert(panelAqui, 'nivel ' + degraus + ' sem secao de submenu');
-    assert.equal(panelAqui.querySelectorAll(':scope > .submenu-head button[aria-label]').length, 1,
+    assert.equal(panelAqui.querySelectorAll(':scope > [data-add-regra]').length, 1,
       'nivel ' + degraus + ' sem exatamente um +');
     atual = atual.querySelector('.submenu-panel > section.branch-node');
   }
@@ -303,7 +319,7 @@ function montar(nomeRaiz) {
   const secoes = [...w.document.querySelectorAll('.submenu-panel')];
   assert.equal(secoes.length, profundidade + 1, 'cada card deveria ter sua secao de submenu');
   for (const s of secoes)
-    assert.equal(s.querySelectorAll(':scope > .submenu-head button[aria-label]').length, 1,
+    assert.equal(s.querySelectorAll(':scope > [data-add-regra]').length, 1,
       'secao com mais de um botao de +');
   assert.equal(w.document.querySelectorAll('.submenu-card').length, 0, 'voltou card de opcao na descida');
   w.document.close();

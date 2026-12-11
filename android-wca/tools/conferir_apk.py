@@ -123,9 +123,11 @@ def principal(v: str) -> int:
     confere('o card de menu tem campo de nome no editor', "tr('Nome do card')" in editor)
     confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
-    confere('a barra diz + ADICIONAR REGRA no editor', "root.append(button(tr('+ ADICIONAR REGRA')" in editor)
-    confere('o submenu tem um + por card no editor', "tr('Adicionar submenu')" in editor
-            and "aria-label',tr('Adicionar submenu')" in editor)
+    confere('o fab redondo cria regra na tela', "fab.dataset.fabRegra='1'" in editor
+            and "tr('Adicionar regra')" in editor and '.btn-fab-regra{position:fixed' in editor)
+    confere('o + de regra mora dentro do card no editor', "tr('+ ADICIONAR REGRA')" in editor
+            and "mais.dataset.addRegra='1'" in editor and "painel.append(mais);" in editor
+            and "cab.append(mais)" not in editor)
     confere('o item de submenu e card com Receber/Enviar no editor',
             "tr('Receber')" in editor and "tr('Enviar')" in editor and '.submenu-card{' in editor)
     confere('a nomenclatura de grupo de respostas saiu do editor',

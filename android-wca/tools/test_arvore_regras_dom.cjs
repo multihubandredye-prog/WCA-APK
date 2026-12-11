@@ -24,9 +24,15 @@ function abrir() {
   w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
   return { w, salvo: () => sent };
 }
-const mais = (w, n) => w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[n];
+// 11/12: cada card tem o + no FIM da propria lista, entao a ordem da pagina e' do mais fundo
+// para o mais raso. Os testes escolhem o + pelo painel, nunca pelo indice global.
+const painelDo = (x) => x.querySelector(':scope > .stage-content > .submenu-panel');
+const mais = (w, n) => n === 0 ? addRaiz(w)
+  : [...painelRaiz(w).querySelectorAll(':scope > section.branch-node')][n - 1] &&
+    painelDo([...painelRaiz(w).querySelectorAll(':scope > section.branch-node')][n - 1]).querySelector(':scope > [data-add-regra]');
 const itens = (x) => x.querySelectorAll(':scope > section.branch-node').length;
 const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel');
+const addRaiz = (w) => painelRaiz(w).querySelector(':scope > [data-add-regra]');
 
 // 1) o + cria UM item de submenu e o card dele, comecando vazio (nada de regra pronta dentro)
 {
@@ -57,8 +63,10 @@ const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel'
   assert(filho.querySelector('.op-vinculo input'), 'o card de dentro nao carrega o Receber da opcao');
   // e ele tem a propria secao Submenu com o proprio +
   assert(filho.querySelector('.submenu-head'), 'o card de dentro nao tem secao Submenu');
-  assert.equal(filho.querySelectorAll('.submenu-panel > .submenu-head button[aria-label]').length, 1,
+  assert.equal(painelDo(filho).querySelectorAll(':scope > [data-add-regra]').length, 1,
     'o card de dentro deveria ter exatamente um +');
+  assert(painelDo(filho).lastElementChild.dataset.addRegra === '1',
+    'o + do card de dentro nao e a ultima linha da lista');
   w.document.close();
   console.log('OK    o card de dentro e o proximo da pilha, com o proprio +');
 }
@@ -126,7 +134,7 @@ for (const sumido of ["tr('+ GRUPO DE RESPOSTAS')", "tr('Grupo de respostas ')",
   assert(!html.includes(sumido), 'a estrutura antiga voltou: ' + sumido);
 }
 assert(html.includes(".submenu-card{"), 'o card de submenu nao tem estilo proprio');
-assert(html.includes("tr('Adicionar submenu')") && html.includes("tr('Submenu')"));
+assert(html.includes("tr('+ ADICIONAR REGRA')") && html.includes("tr('Submenu')"));
 console.log('OK    a nomenclatura de grupo/regra sumiu do editor');
 
 console.log('\nSubmenu aninhado: um + por card, card da regra dentro do card de fora, cadeia salva OK');

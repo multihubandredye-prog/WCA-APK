@@ -19,9 +19,9 @@ w.eval("atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='x';atual.
 // sempre o + mais fundo: cada card novo abre com o proprio submenu no fim do documento
 const PROFUNDIDADE = 20;
 for (let n = 0; n < PROFUNDIDADE; n++) {
-  const botoes = [...w.document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+  const botoes = [...w.document.querySelectorAll('[data-add-regra]')];
   assert.equal(botoes.length, n + 1, 'na nivel ' + n + ' havia(m) ' + botoes.length + ' botoes de +');
-  botoes[botoes.length - 1].click();
+  botoes[0].click();  // o + do card mais fundo e' o primeiro da pagina: o do pai vem depois
 }
 w.eval("render()");
 
@@ -58,7 +58,7 @@ assert.equal(new Set(titulos).size, titulos.length, 'numeros repetidos: ' + titu
 
 // um + por card, em nenhum lugar dois botoes de adicionar na mesma linha
 const duplicados = [...w.document.querySelectorAll('.submenu-panel')]
-  .filter(p => p.querySelectorAll(':scope > .submenu-head button[aria-label]').length !== 1).length;
+  .filter(p => p.querySelectorAll(':scope > [data-add-regra]').length !== 1).length;
 assert.equal(duplicados, 0, 'painéis sem exatamente um +: ' + duplicados);
 
 d.window.close();

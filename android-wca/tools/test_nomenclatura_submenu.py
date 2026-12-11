@@ -64,7 +64,8 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         aviso de remover e na trilha. Trocar a palavra no modelo seria mentir no JSON."""
         self.assertIn("tr('Receber')", self.editor)
         self.assertIn("tr('Enviar')", self.editor)
-        self.assertIn("tr('Adicionar submenu')", self.editor)
+        self.assertIn("tr('+ ADICIONAR REGRA')", self.editor)
+        self.assertIn("tr('Adicionar regra')", self.editor)
         self.assertIn("?'Respostas deste caminho':", self.editor)
         self.assertIn("tr('Resposta')+': '+o.resposta", self.editor)
         self.assertIn("o.resposta=v", self.editor)

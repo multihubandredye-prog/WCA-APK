@@ -104,6 +104,15 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .cabecalho-img-acoes button{margin:0}.image-view-overlay{position:fixed;inset:0;z-index:1400;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}.image-view-overlay img{max-width:100%;max-height:72vh;object-fit:contain}#editor-footer .footer-actions{display:flex;justify-content:center;align-items:stretch;gap:.8rem;max-width:42rem;margin:auto}#editor-footer .footer-actions .save-button{width:auto;flex:1 1 22rem;max-width:26rem;min-width:0;min-height:4.8rem;margin:0;padding:.7rem 1rem}#editor-footer .map-button{flex:0 1 13rem;min-width:0;min-height:4.8rem;margin:0;padding:.7rem 1rem;white-space:normal}body.editing{padding-bottom:12rem}.remove-overlay{position:fixed;inset:0;z-index:1450;background:#000b;display:flex;align-items:center;justify-content:center;padding:2rem}button,.task-summary,.select-item{-webkit-tap-highlight-color:transparent;transition:filter .16s ease,transform .16s ease,box-shadow .16s ease}button:active,.task-summary:active,.select-item:active{filter:brightness(1.12);transform:scale(.985);box-shadow:inset 0 0 0 .12rem #80d3d888}button:focus-visible,.task-summary:focus-visible{outline:.18rem solid #80d3d8;outline-offset:.18rem}@keyframes wca-janela-entrada{from{opacity:0}to{opacity:1}}@keyframes wca-cartao-entrada{from{opacity:0;transform:translateY(1.4rem) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}.remove-overlay,.select-overlay,.exit-overlay,.map-overlay,.image-view-overlay,.catalog-overlay,.task-picker-overlay{animation:wca-janela-entrada .2s ease-out}.remove-overlay>.exit-dialog,.select-overlay>.select-dialog,.exit-overlay>.exit-dialog,.map-overlay>.map-card,.catalog-overlay>.catalog-dialog,.task-picker-overlay>.task-picker-dialog{animation:wca-cartao-entrada .24s ease-out}#app.view-enter{animation:wca-cartao-entrada .24s ease-out}.task-picker-grid{animation:wca-cartao-entrada .24s ease-out}.task-picker-tile{animation:wca-cartao-entrada .26s ease-out both}.task-picker-grid>.task-picker-tile:nth-child(2){animation-delay:.05s}.task-picker-grid>.task-picker-tile:nth-child(3){animation-delay:.1s}.picker-card{animation:wca-cartao-entrada .24s ease-out}details[open]>.help-bubble{animation:wca-cartao-entrada .18s ease-out}body.sem-animacao .remove-overlay,body.sem-animacao .select-overlay,body.sem-animacao .exit-overlay,body.sem-animacao .map-overlay,body.sem-animacao .image-view-overlay,body.sem-animacao .catalog-overlay,body.sem-animacao .task-picker-overlay,body.sem-animacao .remove-overlay>.exit-dialog,body.sem-animacao .select-overlay>.select-dialog,body.sem-animacao .exit-overlay>.exit-dialog,body.sem-animacao .map-overlay>.map-card,body.sem-animacao .catalog-overlay>.catalog-dialog,body.sem-animacao .task-picker-overlay>.task-picker-dialog,body.sem-animacao #app.view-enter,body.sem-animacao .task-picker-grid,body.sem-animacao .task-picker-tile,body.sem-animacao .picker-card,body.sem-animacao details[open]>.help-bubble{animation:none!important}.rule-card{margin:1rem 0;padding:1rem;border:.14rem solid #285464;border-radius:1rem}.submenu-panel{margin:1rem 0 0;border-top:.14rem solid #285464;padding-top:.6rem}
 .submenu-head{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .submenu-head h3{margin:0;color:#b5fb2a;font-size:1.6rem}
+/* O adicionar do card: linha larga no fim da lista, como o "+ Adicionar resposta" do AutoResponder. */
+.submenu-add{display:block;width:100%;margin:.8rem 0 .2rem;padding:.8rem 1rem;border:.14rem dashed #4f9a52;
+border-radius:.9rem;background:rgba(20,45,25,.4);color:#b5fb2a;font-size:1.55rem;font-weight:600;text-align:left}
+/* O adicionar da tela de regras: FAB redondo no canto, acima do rodape de SALVAR. */
+.btn-fab-regra{position:fixed;right:1.8rem;bottom:calc(9.4rem + env(safe-area-inset-bottom));z-index:25;
+width:7.4rem;height:7.4rem;min-height:7.4rem;padding:0;border-radius:50%;border:.16rem solid #d9ff8f;
+background:linear-gradient(140deg,#b5fb2a,#57c05a);color:#0c2412;font-size:4.2rem;font-weight:700;line-height:1;
+box-shadow:0 .5rem 1.4rem #00000099}
+body.wca-digitando .btn-fab-regra{visibility:hidden;pointer-events:none}
 .submenu-card{border:.14rem solid #2f7d3f;border-radius:.9rem;padding:.7rem .8rem;margin:.7rem 0;background:rgba(20,45,25,.22)}
 .submenu-card.raso{border:.07rem solid transparent;border-left:.3rem solid #2f7d3f;border-radius:.3rem .9rem .9rem .3rem;padding:.5rem .15rem;margin:.45rem 0}
 /* a faixa verde marca o Receber da opcao logo no topo do card da regra (10/12, 23:05) */
@@ -2067,10 +2076,12 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  const painel=el('div',undefined,'submenu-panel');
  const cab=el('div',undefined,'submenu-head');cab.append(el('h3',tr('Submenu')));
  const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção do Submenu vira um card dentro deste. Toque no card para abrir o submenu dele; é assim que um submenu nasce dentro do outro.'));cab.append(dica);
- const mais=button('+',()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA')},'btn-mais-submenu');
- mais.setAttribute('aria-label',tr('Adicionar submenu'));
- cab.append(mais);painel.append(cab);vincular(e,'adicionar',mais);
- if(!e.opcoes.length)painel.append(el('p',tr('Nenhum submenu ainda. Toque no + para criar o primeiro card dentro deste.'),'muted'));
+ // AutoResponder (prints de 11/12, 07:46): o adicionar fica no FIM da lista de respostas, dentro
+ // do card -- nao e' um + de cabecalho de secao, e nao e' a barra solta embaixo dos cards.
+ const mais=button(tr('+ ADICIONAR REGRA'),()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA')},'submenu-add');
+ mais.dataset.addRegra='1';
+ painel.append(cab);vincular(e,'adicionar',mais);
+ if(!e.opcoes.length)painel.append(el('p',tr('Nenhum submenu ainda. Toque em + ADICIONAR REGRA, no fim da lista, para criar o card dentro deste.'),'muted'));
  e.opcoes.forEach((o,n)=>{
   const filho=f.etapas.find(x=>x.id===o.destino&&x.interno);
   if(filho){
@@ -2102,7 +2113,8 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
   if(tipo==='BLOCO')select(card,tr('Ir para'),o.destino,blocosVisiveis(f).map(x=>[x.id,rotuloCard(f,x)]),v=>{o.destino=v;render()});
   painel.append(card);
  });
+ painel.append(mais);
  c.append(painel)}} visiveis.forEach((e,i)=>desenharEtapa(e,i,root,0));
- if(usandoAtendimento)root.append(button(tr('+ ADICIONAR REGRA'),()=>{const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,nome:''};blocosAbertos.add(nova);if(f.etapas.length>=200){$('status').textContent=tr('Limite de caminhos atingido.');return}f.etapas.push(nova);if(!f.inicio)f.inicio=nova.id;render()}));if(galeria)renderGaleria();}
+ if(usandoAtendimento){const fab=button('+',()=>{const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,nome:''};blocosAbertos.add(nova);if(f.etapas.length>=200){$('status').textContent=tr('Limite de caminhos atingido.');return}f.etapas.push(nova);if(!f.inicio)f.inicio=nova.id;render()},'btn-fab-regra');fab.dataset.fabRegra='1';fab.setAttribute('aria-label',tr('Adicionar regra'));root.append(fab)}if(galeria)renderGaleria();}
 render();if(window.FluxosBridge){if(window.FluxosBridge.carregarTudo)window.FluxosBridge.carregarTudo();else window.FluxosBridge.carregar();if(window.FluxosBridge.contarAtendimentos)window.FluxosBridge.contarAtendimentos()}
 </script></body></html>

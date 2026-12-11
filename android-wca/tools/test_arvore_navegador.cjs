@@ -17,11 +17,11 @@ const raiz=path.resolve(__dirname,'../..');
   documento={versao:1,fluxos:[JSON.parse(JSON.stringify(f)),JSON.parse(JSON.stringify(f))]};
   atual=f;editorAberto=true;render();
   // tres niveis criados pelos botoes reais do editor, nao por dados escritos a mao
-  [...document.querySelectorAll('[aria-label="Adicionar submenu"]')].pop().click();
+  document.querySelector('[data-add-regra]').click();  // o + mais fundo e' o primeiro da pagina
   const b=atual.etapas[0];
   const item=b.opcoes[0];item.resposta='Resp|B';
   const filho=atual.etapas.find(e=>e.id===item.destino);filho.nome='IMÃ';render();
-  [...document.querySelectorAll('[aria-label="Adicionar submenu"]')].pop().click();
+  document.querySelector('[data-add-regra]').click();  // o + mais fundo e' o primeiro da pagina
   const neto=atual.etapas.find(e=>e.id===filho.opcoes[0].destino);neto.nome='PERFURADO LOCAL';
   blocosVisiveis(atual).forEach(x=>blocosAbertos.add(x));render();});
  await p.waitForTimeout(400);
@@ -55,7 +55,7 @@ const raiz=path.resolve(__dirname,'../..');
    const cadeia=[];let x=document.querySelector('section.card .submenu-panel > section.branch-node');
    while(x){const r=x.getBoundingClientRect();cadeia.push({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),
      receber:!!x.querySelector(':scope > .stage-content > .op-vinculo input'),
-     mais:x.querySelectorAll(':scope > .stage-content > .submenu-panel > .submenu-head button[aria-label]').length});
+     mais:x.querySelectorAll(':scope > .stage-content > .submenu-panel > [data-add-regra]').length});
      x=x.querySelector(':scope > .stage-content > .submenu-panel > section.branch-node')}
    return cadeia});
  console.log('Cadeia aninhada (x,y,largura,receber,+):',pilha.map(c=>c.x+'/'+c.y+'/'+c.w+'/'+(c.receber?'R':'-')+'/'+c.mais).join(' > '));

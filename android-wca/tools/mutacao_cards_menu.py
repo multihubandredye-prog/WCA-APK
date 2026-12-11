@@ -3,7 +3,7 @@
 
     python3 tools/mutacao_cards_menu.py
 
-Cada mutacao desfaz, numa copia, UMA decisao da rodada de 10/12 (20:30): o titulo que
+Cada mutacao desfaz, numa copia, UMA decisao das rodadas de 10/12 e 11/12: o titulo que
 cita o nome, o card de dentro fechavel, a numeracao unica, o campo de nome gravado no
 perfil, o vocabulario de menu, a linha do caminho fora do cabecalho e o fim do titulo
 duplicado. Se alguma mutacao sobreviver, a guarda nao mede nada e o script sai 1.
@@ -34,9 +34,9 @@ MUTACOES = [
     ('o campo de nome deixa de escrever no modelo (o card nao guarda o nome)',
      "v=>{e.nome=String(v||'').slice(0,40);if(titulo)titulo.textContent=rotuloCard(f,e)}",
      "v=>{if(titulo)titulo.textContent=rotuloCard(f,e)}"),
-    ('volta a nomenclatura de bloco na barra de cards',
-     "root.append(button(tr('+ ADICIONAR REGRA')",
-     "root.append(button(tr('+ BLOCO')"),
+    ('volta a nomenclatura de bloco no botao flutuante de regra',
+     "tr('Adicionar regra')",
+     "tr('Adicionar bloco')"),
     ('volta a nomenclatura de bloco no botao de remover card',
      "lixeira(tr('REMOVER MENU')",
      "lixeira(tr('REMOVER BLOCO')"),
@@ -55,9 +55,15 @@ MUTACOES = [
     ('o card de dentro volta a ser desenhado na raiz da tela, nao dentro do card de fora',
      "desenharEtapa(filho,0,painel,nivel+1,{opcao:o,pai:e,indice:n});",
      "desenharEtapa(filho,0,root,nivel+1,{opcao:o,pai:e,indice:n});"),
-    ('volta a existir um segundo + dentro do corpo do card (o "monte de +" da reclamaao)',
-     " cab.append(mais);painel.append(cab);vincular(e,'adicionar',mais);",
-     " cab.append(mais);painel.append(cab);vincular(e,'adicionar',mais);c.append(button('+',()=>{},'add-response'));"),
+    ('o + volta para o cabecalho da secao, acima dos cards (o padrao antigo)',
+     " painel.append(mais);",
+     " cab.append(mais);"),
+    ('o + sai da pilha de cards e volta a ser barra do corpo do card',
+     " painel.append(mais);",
+     " c.append(mais);"),
+    ('o + flutuante de regra desaparece da tela',
+     "fab.dataset.fabRegra='1';",
+     ""),
     ('a moldura funda volta a ter padding proprio (20 niveis engolem a tela)',
      "e.interno?(nivel>=3?'branch-node fundo':'branch-node'):'card'",
      "e.interno?'branch-node':'card'"),

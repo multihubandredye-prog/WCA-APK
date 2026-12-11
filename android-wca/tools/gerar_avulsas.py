@@ -171,8 +171,10 @@ PATCHES = [
     ),
     (
         "sem + MENU na aba",
-        " if(usandoAtendimento)root.append(button(tr('+ ADICIONAR REGRA'),",
-        " if(atendendo)root.append(button(tr('+ ADICIONAR REGRA'),",
+        # 11/12: o adicionar da tela virou FAB; a ancora e' so' o comeco da linha, para nao
+        # quebrar quando o miolo do handler mudar.
+        " if(usandoAtendimento){const fab=button('+',",
+        " if(atendendo){const fab=button('+',",
     ),
     (
         "sem carregar perfis na aba",
