@@ -111,6 +111,30 @@ def principal(v: str) -> int:
                 any(k.startswith('Avisos guardados no hist') for k in chaves))
         confere('%s com o rotulo da contagem parcial' % i, 'Mostrando {a} de {b} avisos' in chaves)
     confere('a nota do topo do changelog esta no catalogo pt do apk', nota_topo in catalogo['pt'])
+
+    # --- cards do menu de atendimento (10/12, 20:30) ---
+    editor = avulsas = ''
+    for nome in ('assets/tarefas-editor.html', 'assets/tarefas-avulsas.html'):
+        confere('%s empacotado' % nome, nome in nomes)
+        if nome.endswith('tarefas-editor.html'):
+            editor = z.read(nome).decode('utf-8')
+        else:
+            avulsas = z.read(nome).decode('utf-8')
+    confere('o card de menu tem campo de nome no editor', "tr('Nome do card')" in editor)
+    confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
+    confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
+    confere('a barra diz + MENU no editor', "root.append(button(tr('+ MENU')" in editor)
+    confere('o grupo de respostas nao rouba o nome Regra', "tr('Grupo de respostas ')" in editor)
+    confere('a avulsa continua sem cards de atendimento',
+            'window.abaAvulsa?false:usandoAtendimento' in avulsas)
+    for texto in ("tr('Bloco ", "'+ BLOCO'", 'REMOVER BLOCO', 'Bloco inicial'):
+        confere('editor sem o rotulo antigo %r' % texto, texto not in editor)
+        confere('avulsa sem o rotulo antigo %r' % texto, texto not in avulsas)
+    for i in IDIOMAS:
+        chaves = catalogo[i]
+        confere('%s com o rotulo Nome do card' % i, 'Nome do card' in chaves)
+        confere('%s com + GRUPO DE RESPOSTAS' % i, '+ GRUPO DE RESPOSTAS' in chaves)
+        confere('%s com a nota da 1.1.78' % i, nota_topo in chaves)
     for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',
                   'trimmed-bytes', 'trimmed-rows', 'historico.json'):
         confere('dex com a string %r' % texto[:34], tem(dex, texto))
