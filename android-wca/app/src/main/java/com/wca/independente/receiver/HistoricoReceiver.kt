@@ -230,7 +230,11 @@ object HistoricoReceiver {
         if (!fita.isFile && legado.isFile) migrar(context, legado)
         bytesFita = if (fita.isFile) fita.length() else 0L
         val ind = indice(context)
-        if (!ind.isFile) { if (contarLinhas(fita(context)) > 0) reconstruir(context); return }
+        if (!ind.isFile) {
+            if (contarLinhas(fita(context)) > 0) reconstruir(context)
+            fecharCicloSeCheio(context)     // sem indice nao se passa pelo fim do carregar()
+            return
+        }
         val texto = runCatching { ind.readText(Charsets.UTF_8) }.getOrNull() ?: return
         for (linha in texto.split('\n')) {
             if (linha.isEmpty()) continue
@@ -251,6 +255,7 @@ object HistoricoReceiver {
         // que o usuario viu "200 / 2261" parado. Reconstruir o indice a partir da FITA e'
         // o unico caminho que nao descarta um aviso ja' gravado.
         if (!reconstruido && total != contarLinhas(fita(context))) reconstruir(context)
+        fecharCicloSeCheio(context)
     }
     /** Quantas linhas a fita tem. So' conta '\n': nada de parsear 32 MB para isso. */
     private fun contarLinhas(f: File): Int {
@@ -467,8 +472,9 @@ object HistoricoReceiver {
     }
 
     /**
-     * Fechou os 5.000 avisos: comeca uma fita nova (pedido de 11/12, 10:54 -- antes o
-     * contador apenas parava de subir e a tela ficava no mesmo numero para sempre).
+     * Fecha o ciclo sem herdar nada: usado quando a FITA encontrada no disco ja' esta'
+     * completa (12/12). Quem fecha o ciclo no meio de uma mensagem e'
+     * [recomecarComOUltimo], que aproveita o aviso da vez.
      */
     private fun reiniciar(context: Context) {
         vazio(fita(context)); vazio(indice(context))
@@ -476,6 +482,49 @@ object HistoricoReceiver {
         MiniaturasReceiver.limpar(context, emptySet())
         limparOriginais(context, emptySet())
         esvaziarMemoria(reinicio = true)
+        motivoAjuste = "reset-5000"
+        ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
+    }
+
+    /**
+     * 12/12, print do usuario: a tela continuava em "5000 / 5000" sem nunca recomecar. O corte
+     * so' acontecia no aviso SEGUINTE, mas abrir a tela apenas LE -- com um ciclo completo no
+     * arquivo (o historico migrado da 1.1.85, por exemplo) o numero ficava pendurado no teto
+     * para sempre se nenhuma mensagem chegasse. Fecha o ciclo na leitura: fita nova, contagem
+     * zero, e a linha de aviso diz o que aconteceu.
+     */
+    private fun fecharCicloSeCheio(context: Context) {
+        if (total < MAX_EVENTOS) return
+        reiniciar(context)
+        chaves.clear(); hojeContagem = 0     // o ciclo que acabou de fechar nao deixa rastro
+    }
+
+    /**
+     * Fechou o ciclo dos [MAX_EVENTOS]: a fita recomeca, e o aviso que fechou o ciclo e' o
+     * registro numero 1 da fita nova. E' o pedido do usuario (11/12, 10:54 + o print de agora):
+     * "quando chega a 5.000 tem de resetar" -- nao "quando chega a 5.001".
+     *
+     * A janela de duplicacao e a contagem do dia continuam vivas (esvaziarMemoria com
+     * reinicio = true): uma mensagem vista ha' cinco minutos nao deve entrar repetida no
+     * historico que acabou de nascer, e o dia nao acaba porque o ciclo do historico acabou.
+     */
+    private fun recomecarComOUltimo(context: Context, linha: String, chave: String?, originalId: String?, event: JSONObject) {
+        val miniatura = event.optString("miniatura").takeIf { it.isNotEmpty() }
+        val diagnostico = event.optString("diagnostico_id").takeIf { it.isNotEmpty() }
+        val dia = diaDo(event)
+        vazio(fita(context)); vazio(indice(context))
+        runCatching { file(context).delete() }
+        MiniaturasReceiver.limpar(context, setOfNotNull(miniatura))
+        limparOriginais(context, setOfNotNull(originalId))
+        esvaziarMemoria(reinicio = true)
+        if (acrescentar(context, fita(context), linha + "\n")) {
+            acrescentar(context, indice(context),
+                "E${chave ?: ""}$TAB${originalId ?: ""}$TAB${diagnostico ?: ""}$TAB$dia\n")
+            total = 1
+            bytesFita = linha.toByteArray(StandardCharsets.UTF_8).size + 1L
+            if (originalId != null) originaisVivos.add(originalId)
+            if (diagnostico != null) idsVivos.add(diagnostico)
+        }
         motivoAjuste = "reset-5000"
         ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
     }
@@ -530,9 +579,10 @@ object HistoricoReceiver {
      */
     fun adicionar(context: Context, event: JSONObject, original: ByteArray? = null) = synchronized(lock) {
         carregar(context)
-        // 5.000: fita nova, MAS o aviso da vez entra nela -- descartar o recem-chegado
-        // para "comecar do zero" jogaria fora justamente a mensagem que o usuario espera.
-        if (total >= MAX_EVENTOS) reiniciar(context)
+        // O corte dos 5.000 nao e' mais aqui: ele aconteceria antes do aviso da vez entrar,
+        // entao a tela passava o tempo dela mostrando "5000 / 5000" ate' alguem mandar outra
+        // mensagem. Fecha o ciclo depois de gravar, com o aviso que o fechou abrindo a fita
+        // nova -- nada do que acabou de chegar e' jogado fora.
         // Arquivo privado separado mantém os bytes exatos sem multiplicar o tráfego da WebView.
         // Falhar ao guardar o original não deve interromper o tratamento de mensagens.
         val originalId=if(original!=null && original.size in 1..2_000_000) runCatching {
@@ -559,6 +609,7 @@ object HistoricoReceiver {
         // O limite de bytes nao pode recusar a CHEGADA: o evento novo fica e os mais
         // antigos saem. Recusar era justamente o que calava o receptor para sempre.
         if (bytesFita > SLACK_BYTES) compactar(context)
+        if (total >= MAX_EVENTOS) recomecarComOUltimo(context, linha, chave, originalId, event)
     }
     /**
      * Corta a fita quando os corpos grandes a passam do teto: guarda os mais novos que

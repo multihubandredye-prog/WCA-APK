@@ -115,10 +115,33 @@ class TetoQueCongelavaOContador(unittest.TestCase):
         # pedido ("sempre que chegar a 5.000 e para resetar"). Antes era janela rolante: o
         # contador parava em 5.000 e os 32 MB eram reescritos aviso por aviso.
         adicionar = corpo('fun adicionar(')
-        self.assertIn('if (total >= MAX_EVENTOS) reiniciar(context)', adicionar,
+        self.assertIn('if (total >= MAX_EVENTOS) recomecarComOUltimo(context, linha, chave, originalId, event)', adicionar,
                       'chegar em 5.000 deixou de reiniciar o historico')
-        self.assertLess(adicionar.index('total >= MAX_EVENTOS'), adicionar.index('acrescentar(context, fita(context)'),
-                        'o reinicio tem de vir ANTES de acrescentar o aviso da vez')
+        # 12/12: o corte tem de vir DEPOIS de gravar. Fechando antes, o contador passava o dia
+        # parado em "5000 / 5000" -- so' zerava quando o aviso SEGUINTE chegasse, e quem abria a
+        # tela apenas le, nao escreve. O aviso que fecha o ciclo abre a fita nova como numero 1.
+        self.assertGreater(adicionar.index('total >= MAX_EVENTOS'), adicionar.index('acrescentar(context, fita(context)'),
+                        'o ciclo tem de fechar DEPOIS do aviso entrar, com ele abrindo a fita nova')
+        # e o arquivo que ja' esta' completo no disco fecha na leitura, sem esperar mensagem nenhuma
+        self.assertIn('fecharCicloSeCheio(context)', corpo('private fun carregar(context: Context)'),
+                      'um ciclo completo gravado voltou a ficar pendurado na tela')
+
+    def test_um_arquivo_com_o_ciclo_completo_fecha_na_leitura(self):
+        """12/12: "continua lá com o valor 5.000 e não resetou; deveria ter zerado ...
+        provavelmente essa informação fica salva no arquivo". Ficava mesmo: o corte só
+        acontecia quando o próximo aviso chegasse, e abrir a tela apenas lê. Quem tem os
+        5.000 gravados -- migrado da 1.1.85 ou parado no meio do dia -- tem de ver o ciclo
+        fechado na primeira leitura, com e sem índice."""
+        carregar = corpo('private fun carregar(context: Context)', HIST)
+        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 2,
+                         'o ciclo precisa fechar nos dois caminhos de quem nao tem indice '
+                         '(a fita migrada da 1.1.85) e de quem tem')
+        fechar = corpo('private fun fecharCicloSeCheio', HIST)
+        self.assertIn('if (total < MAX_EVENTOS) return', fechar)
+        self.assertIn('reiniciar(context)', fechar)
+        # a janela de duplicacao nao pode ir junto com a fita: mensagem vista ha cinco
+        # minutos nao deve entrar repetida no historico que acabou de nascer
+        self.assertIn('chaves.clear()', fechar, 'o ciclo fechado tem de comecar uma janela nova')
 
     def test_a_folga_evita_reescrever_tudo_a_cada_aviso(self):
         ler = corpo('private fun ler(')
@@ -152,35 +175,57 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         self.assertIn('onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)', TELA)
         self.assertNotIn('JSONObject(json)', TELA, 'a ponte voltou a parsear o payload na main thread')
 
-    def test_o_numero_fica_abaixo_do_titulo_dentro_do_cabecalho(self):
-        """10/12, 19:56 pedia o numero na frente do nome. 11/12, 13:16 mostra o que aquilo
-        causou no aparelho: colado no titulo, o "200 / 5.000" empurrava o nome para fora da
-        tela (no print o "WCA" desaparece atras da borda). O numero passou a ter a propria
-        linha, ABAIXO do titulo, mas dentro do mesmo cabecalho -- continua sem ser aquela
-        faixa solta abaixo da barra, que o usuario ja recusou."""
+    def test_o_contador_do_historico_mora_dentro_do_titulo(self):
+        """10/12, 19:56 colocou o "3820 / 5000" dentro do nome e 12/12 pediu de volta: "a outra
+        poderia ter deixado como estava". O numero volta a ser escrito no mesmo TextView do
+        titulo -- e o que desceu para a linha de baixo foi a OUTRA informacao, a da pagina."""
         abrir = corpo('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
         self.assertIn('fun pintaContador(guardados: Int, maximo: Int)', abrir)
         self.assertIn('"$guardados / $maximo"', abrir)
-        # o titulo nao carrega mais nada depois do nome: ele inteiro na linha dele
-        self.assertNotIn('SpannableStringBuilder(nomeBarra)', abrir,
-                         'numero colado no titulo de novo -- e o nome sai da tela')
-        self.assertIn('maxLines = 1; text = nomeBarra', abrir)
-        # o numero e' um TextView proprio, em corpo menor e cinza
-        self.assertIn('val contadorBarra = TextView(this).apply {', abrir)
-        self.assertIn('textSize = 13f; setTextColor(0xff93afb3.toInt())', abrir)
-        # as duas linhas moram na MESMA coluna do cabecalho, titulo primeiro, contador depois
-        self.assertIn('cabeca.addView(tituloBarra', abrir)
-        self.assertIn('cabeca.addView(contadorBarra', abrir)
-        self.assertLess(abrir.index('cabeca.addView(tituloBarra'), abrir.index('cabeca.addView(contadorBarra'),
-                        'o contador tem de vir DEBAIXO do titulo')
-        # e a coluna entra na barra, antes dos botoes -- nao solta na pagina
-        self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
-        self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
-        self.assertNotIn('root.addView(contadorBarra', abrir, 'contador solto abaixo do cabecalho')
+        # colado depois do nome, no mesmo texto
+        self.assertIn('android.text.SpannableStringBuilder(nomeBarra).append("   ").append(numero)', abrir)
+        # em corpo menor e cinza, para nao competir com o nome
+        self.assertIn('RelativeSizeSpan(12f / 18f)', abrir)
+        self.assertIn('ForegroundColorSpan(0xff93afb3.toInt())', abrir)
         # quem pinta e' a ponte da tela, no ciclo de 3 s: nenhuma leitura extra do historico
         self.assertIn('tela.onTotalo = { guardados, maximo -> pintaContador(guardados, maximo) }', abrir)
         self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onTotalo'):])
+        # e nao existe um segundo views de contador: a linha de baixo e' a da pagina
+        self.assertNotIn('contadorBarra', abrir)
+
+    def test_a_linha_da_pagina_fica_fixa_abaixo_do_titulo(self):
+        """12/12: "quando eu queria que a informacao ficasse abaixo do titulo fixa era essa
+        informacao aqui: Mostrando 200 de 3820 avisos". Ela morava dentro da lista, que rola --
+        nao era fixa nada. Passa a ser desenhada no cabecalho, na linha debaixo do nome, e sai
+        de dentro da lista para nao aparecer duas vezes."""
+        abrir = corpo('private fun abrirRecebimentos()', MAIN)
+        self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
+        self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
+        self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b} avisos")', abrir)
+        self.assertIn('.replace("{a}", mostrados.toString()).replace("{b}", total.toString())', abrir)
+        # as duas linhas moram na MESMA coluna do cabecalho: nome primeiro, pagina depois
+        self.assertIn('cabeca.addView(tituloBarra', abrir)
+        self.assertIn('cabeca.addView(linhaFixa', abrir)
+        self.assertLess(abrir.index('cabeca.addView(tituloBarra'), abrir.index('cabeca.addView(linhaFixa'),
+                        'a linha da pagina tem de ficar DEBAIXO do titulo')
+        # e a coluna entra na barra, antes dos botoes -- nao solta na pagina
+        self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
+        self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
+        self.assertNotIn('root.addView(linhaFixa', abrir, 'linha solta abaixo do cabecalho')
+        # vem do mesmo ciclo de 3 s, com o lote que a pagina desenhou
+        self.assertIn('tela.onStatus = { mostrados, total -> pintaLinhaFixa(mostrados, total) }', abrir)
+        self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onStatus'):])
+        self.assertIn('var onStatus:', TELA)
+        self.assertIn('mostrados = fatia.length()', TELA)
+        self.assertIn('onStatus?.invoke(mostrados, guardados)', TELA)
+        self.assertLess(TELA.index('handler.post {', TELA.index('worker.execute')),
+                        TELA.index('onStatus?.invoke('))
+        # dentro do aplicativo a frase nao se repete na lista; no navegador ela continua
+        pagina = PAGINA.read_text(encoding='utf-8')
+        self.assertIn('const noApp=!!window.ReceiverBridge', pagina)
+        self.assertIn("(noApp?'':rows.length<total?tr('Mostrando {a} de {b} avisos')", pagina)
+        self.assertIn("if(cab&&cab.style)cab.style.display=noApp&&rows.length?'none':''", pagina)
 
     def test_a_descricao_do_contador_esta_nos_cinco_catalogos(self):
         import json

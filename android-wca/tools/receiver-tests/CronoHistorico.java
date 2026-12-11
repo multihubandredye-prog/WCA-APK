@@ -172,26 +172,54 @@ public final class CronoHistorico {
         reabrir();
         int limite = HistoricoReceiver.MAX_EVENTOS;
         int i = 1_000_000;
-        while (HistoricoReceiver.INSTANCE.totalGuardados(c) < limite && i < 1_005_000) {
+        while (HistoricoReceiver.INSTANCE.totalGuardados(c) < limite - 1) {
+            if (i > 1_010_000) { confere("oenchimento parou sem chegar ao teto", false); break; }
             JSONObject ev = evento(i);
             ev.put("diagnostico_id", String.format("%032x", i));
             HistoricoReceiver.INSTANCE.adicionar(c, ev, null);
             i++;
         }
-        int noTeto = HistoricoReceiver.INSTANCE.totalGuardados(c);
+        int asVesperas = HistoricoReceiver.INSTANCE.totalGuardados(c);
+        // O aviso que FECHA o ciclo entra na fita nova como registro numero 1: zerar sem
+        // aproveitar o recem-chegado jogaria fora a mensagem que o usuario esta' esperando.
         JSONObject extra = evento(2_000_000);
         extra.put("diagnostico_id", String.format("%032x", 2_000_000));
         HistoricoReceiver.INSTANCE.adicionar(c, extra, null);
-        int depois = HistoricoReceiver.INSTANCE.totalGuardados(c);
-        System.out.printf("  no teto: %d | depois de mais um aviso: %d%n", noTeto, depois);
-        confere("chegar em 5.000 reinicia o historico (voltou para " + depois + ")", noTeto == limite && depois < limite);
+        int fechou = HistoricoReceiver.INSTANCE.totalGuardados(c);
+        System.out.printf("  as vesperas: %d | depois do aviso que fecha o ciclo: %d%n", asVesperas, fechou);
+        confere("o teto e' alcanado (as vesperas estava em " + asVesperas + ")", asVesperas == limite - 1);
+        confere("chegar em 5.000 reseta na hora, sem esperar o proximo aviso (voltou para " + fechou + ")",
+                fechou == 1);
         confere("a linha de aviso diz que reiniciou", HistoricoReceiver.INSTANCE.ajusteDetalhado().contains("5.000"));
         confere("a janela de duplicacao sobrevive ao corte (o aviso da vez nao entra duas vezes)",
                 HistoricoReceiver.INSTANCE.jaExiste(c, extra));
         confere("um aviso nunca visto depois do corte entra na fita nova",
                 !HistoricoReceiver.INSTANCE.jaExiste(c, evento(3_000_000)));
-        confere("o arquivo voltou a ser pequeno", new File(dir, "receiver/historico.jsonl").length() < 20_000);
-        confere("o aviso que provocou o reinicio esta' la", HistoricoReceiver.INSTANCE.listarUltimos(c, 10).length() == 1);
+        long fitaPos = new File(dir, "receiver/historico.jsonl").length();
+        System.out.printf("  fita depois do corte: %d bytes%n", fitaPos);
+        confere("o arquivo voltou a ser pequeno", fitaPos < 20_000);
+        confere("o aviso que fechou o ciclo e o primeiro da fita nova",
+                HistoricoReceiver.INSTANCE.listarUltimos(c, 10).length() == 1
+                        && HistoricoReceiver.INSTANCE.listarUltimos(c, 10).getJSONObject(0)
+                        .optString("diagnostico_id").equals(String.format("%032x", 2_000_000)));
+        // E o caso do telefone do usuario: 5.000 JA' gravados, nenhuma mensagem nova chegando.
+        // Nesse arquivo o ciclo fecha na LEITURA, porque abrir a tela nao escreve nada.
+        File dir4 = dirHistorico("historico.json", 0);
+        java.io.PrintWriter pw = new java.io.PrintWriter(new File(dir4, "receiver/historico.jsonl"), "UTF-8");
+        for (int z = 0; z < limite; z++) pw.println(evento(5_000_000 + z).toString());
+        pw.close();
+        Context c4 = new Context(dir4);
+        reabrir();
+        int soLendo = HistoricoReceiver.INSTANCE.totalGuardados(c4);
+        confere("um arquivo com os 5.000 completos fecha o ciclo ao ser lido (leu " + soLendo + ")",
+                soLendo < limite);
+        confere("e a tela nao fica parada em 5.000", soLendo == 0);
+        confere("o arquivo cheio foi trocado por uma fita nova",
+                new File(dir4, "receiver/historico.jsonl").length() == 0L);
+        confere("a linha de aviso diz que recomecou", HistoricoReceiver.INSTANCE.ajusteDetalhado().contains("5.000"));
+        reabrir();
+        HistoricoReceiver.INSTANCE.adicionar(c4, evento(6_000_000), null);
+        confere("e o historico volta a receber do um", HistoricoReceiver.INSTANCE.totalGuardados(c4) == 1);
 
         // ============ 5) limpar ============
         HistoricoReceiver.INSTANCE.limpar(c);

@@ -141,7 +141,8 @@ class HistoricoGrandeTest(unittest.TestCase):
         self.assertNotIn('require(arr.length() <= MAX_EVENTOS)', self.historico)
         # 11/12, 10:54: ao chegar em 5.000 o historico REECOMECA (era janela rolante, o
         # contador parava l em cima e o arquivo era reescrito aviso por aviso).
-        self.assertIn('if (total >= MAX_EVENTOS) reiniciar(context)', self.historico)
+        self.assertIn('if (total >= MAX_EVENTOS) recomecarComOUltimo(', self.historico)
+        self.assertIn('fecharCicloSeCheio(context)', self.historico)
         # o ciclo fecha de verdade: a fita e o indice voltam vazios, e o motivo
         # aparece na linha de ajuste da tela
         self.assertIn('motivoAjuste = "reset-5000"', self.historico)

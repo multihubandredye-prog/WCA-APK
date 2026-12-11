@@ -75,8 +75,10 @@ const mais = () => ids.list.children.filter((c) => c.className === 'mais');
 function evento(i) {
   return { recebido_no_apk: 1700000000000 + i, variaveis: { event: 'message', message_id: 'm' + i, type_message: 'text_message', message_text: 'oi ' + i }, dados: { body: { Payload: {} } } };
 }
+let ultimoJson = '';
 function mostrar(eventos, total, limite) {
-  api.mostrar(JSON.stringify({ eventos, total, limite }));
+  ultimoJson = JSON.stringify({ eventos, total, limite });
+  api.mostrar(ultimoJson);
 }
 const falhas = [];
 function diz(cond, msg) { if (!cond) falhas.push(msg); }
@@ -84,7 +86,11 @@ function diz(cond, msg) { if (!cond) falhas.push(msg); }
 // 1) primeira pagina: 50 de 987
 const todos = Array.from({ length: 987 }, (_, i) => evento(i));
 mostrar(todos.slice(987 - 50, 987), 987, 50);
-diz(ids.status.textContent === 'Mostrando 50 de 987 avisos', 'contador deveria ser "50 / 987", veio ' + JSON.stringify(ids.status.textContent));
+// 12/12: com o aplicativo na frente (ReceiverBridge existe) a frase "Mostrando 50 de 987
+// avisos" e' desenhada no CABECALHO da janela, fixa abaixo do titulo -- a lista nao repete ela.
+// O numero que a linha usa continua vindo no payload (total/limite), e os cartoes sao os mesmos.
+diz(ids.status.textContent === '', 'a lista nao pode repetir a frase do cabecalho: ' + JSON.stringify(ids.status.textContent));
+diz(JSON.parse(ultimoJson).total === 987 && JSON.parse(ultimoJson).limite === 50, 'o payload precisa trazer os dois numeros da linha fixa');
 diz(cartoes() === 50, 'deveriam ser 50 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'deveria existir 1 botao "Carregar mais", ha ' + mais().length);
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo do botao: ' + mais()[0].textContent);
@@ -101,14 +107,14 @@ diz(mais()[0].disabled === true, 'botao deveria ficar desabilitado apos o toque'
 
 // 4) segunda pagina: 100 de 987
 mostrar(todos.slice(987 - 100, 987), 987, 100);
-diz(ids.status.textContent === 'Mostrando 100 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === '', 'contador da lista com o aplicativo na frente: ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 100, 'deveriam ser 100 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'ainda deveria haver 1 botao');
 
 // 4.5) rolar ate perto do fim pede o proximo lote sozinho, e nao pede duas vezes
 pedidos = 0;
 mostrar(todos.slice(987 - 150, 987), 987, 150);
-diz(ids.status.textContent === 'Mostrando 150 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === '', 'contador apos o rolar: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo logo apos o lote: ' + mais()[0].textContent);
 scroll.rolar();
 diz(pedidos === 1, 'rolar ate o fim deveria pedir 1 lote, pediu ' + pedidos);
@@ -117,7 +123,7 @@ scroll.rolar();
 diz(pedidos === 1, 'com um pedido em andamento nao pode pedir de novo: ' + pedidos);
 // o lote chega: o rodape volta ao rotulo normal e um novo rolar pode pedir
 mostrar(todos.slice(987 - 200, 987), 987, 200);
-diz(ids.status.textContent === 'Mostrando 200 de 987 avisos', 'contador: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === '', 'contador depois que o lote chega: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo depois que o lote chega: ' + mais()[0].textContent);
 scroll.rolar();
 diz(pedidos === 2, 'o proximo rolar deveria pedir mais um, totais ' + pedidos);
@@ -132,7 +138,7 @@ scroll.scrollHeight = 2000;
 // 5) tudo carregado: sem botao, contador so com o total
 mostrar(todos, 987, 987);
 diz(mais().length === 0, 'com tudo carregado nao pode haver botao');
-diz(ids.status.textContent === '987', 'contador final: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === '', 'contador final com o aplicativo na frente: ' + JSON.stringify(ids.status.textContent));
 
 // 5.5) com tudo carregado, rolar nao pede nada
 pedidos = 0;
@@ -143,6 +149,15 @@ diz(pedidos === 0, 'com tudo carregado nao pode haver pedido: ' + pedidos);
 mostrar([], 0, 50);
 diz(ids.status.textContent === 'Nenhum evento recebido.', 'lista vazia: ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 0, 'lista vazia nao pode ter cartoes');
+
+// 8) sem o aplicativo (pagina aberta num navegador): nada sobe para o cabecalho, entao a
+// frase volta para dentro da lista, exatamente como era antes da 1.1.88.
+delete global.window.ReceiverBridge;
+mostrar(todos.slice(987 - 60, 987), 987, 60);
+diz(ids.status.textContent === 'Mostrando 60 de 987 avisos', 'sem o aplicativo a lista tem de mostrar a contagem: ' + JSON.stringify(ids.status.textContent));
+mostrar(todos.slice().reverse(), 987, 987);
+diz(ids.status.textContent === '987', 'tudo carregado, sem o aplicativo: ' + JSON.stringify(ids.status.textContent));
+global.window.ReceiverBridge = { carregarMais() { pedidos++; }, miniatura() { return ''; } };
 
 // 7) payload quebrado -> erro, sem exploso
 api.mostrar('{isto não é json');

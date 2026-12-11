@@ -148,6 +148,22 @@ class GuardaDeTexto(unittest.TestCase):
         adicionar = corpo('fun adicionar(context: Context, event: JSONObject')
         self.assertIn('if (total >= MAX_EVENTOS)', adicionar,
                       'chegar em 5.000 voltou a ser janela rolante: o pedido era resetar')
+
+    def test_os_5000_nao_podem_ficar_parados_na_tela(self):
+        """12/12: "só que continua lá com o valor 5.000 e não resetou; deveria ter zerado".
+        Resetar so' no aviso seguinte era o buraco: quem abre a tela apenas LE, e se nenhuma
+        mensagem chegasse o numero passava o dia inteiro pendurado no teto. O ciclo fecha na
+        escrita (com o aviso da vez abrindo a fita nova) E na leitura de um arquivo cheio."""
+        adicionar = corpo('fun adicionar(context: Context, event: JSONObject')
+        escrever = adicionar.index('acrescentar(context, fita(context), linha + "' + chr(92) + 'n")')
+        fechar = adicionar.index('recomecarComOUltimo(context, linha, chave, originalId, event)')
+        self.assertGreater(fechar, escrever,
+                           'o ciclo voltou a fechar ANTES do aviso entrar: a tela fica em 5.000')
+        carregar = corpo('private fun carregar(context: Context)')
+        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 2,
+                         'o arquivo com os 5.000 gravados precisa fechar o ciclo tambem sem '
+                         'indice (1.1.85 -> 1.1.86) e com indice')
+        self.assertIn('if (total < MAX_EVENTOS) return', corpo('private fun fecharCicloSeCheio'))
         self.assertIn('o histórico chegou a 5.000 avisos e recomeçou', HIST,
                       'o reinicio tem de ser dito na linha de ajuste')
 

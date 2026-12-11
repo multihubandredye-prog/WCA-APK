@@ -105,6 +105,8 @@ def principal(v: str) -> int:
     confere('a pagina diz "Mostrando 200 de 2261 avisos"',
             "tr('Mostrando {a} de {b} avisos')" in pagina)
     confere('a linha do contador continua fixa no topo', 'position:sticky' in pagina)
+    confere('dentro do aplicativo a frase do lote sobe para o cabecalho',
+            'const noApp=!!window.ReceiverBridge' in pagina)
     for i in IDIOMAS:
         chaves = catalogo[i]
         confere('%s com a descricao do contador' % i,
@@ -142,8 +144,12 @@ def principal(v: str) -> int:
         confere('%s com o rotulo Nome do card' % i, 'Nome do card' in chaves)
         confere('%s com + GRUPO DE RESPOSTAS' % i, '+ GRUPO DE RESPOSTAS' in chaves)
         confere('%s com a nota da 1.1.78' % i, nota_topo in chaves)
+    # 12/12: o "5000 / 5000" parado. Os tres nomes abaixo so' existem no dex se o ciclo
+    # fechar de verdade -- na escrita (recomecarComOUltimo) e na leitura (fecharCicloSeCheio).
     for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',
-                  'trimmed-bytes', 'trimmed-rows', 'historico.json'):
+                  'trimmed-bytes', 'trimmed-rows', 'historico.json',
+                  'reset-5000', 'recomecarComOUltimo', 'fecharCicloSeCheio',
+                  'o histórico chegou a 5.000 avisos e recomeçou'):
         confere('dex com a string %r' % texto[:34], tem(dex, texto))
 
     for f in falhas:

@@ -38,6 +38,12 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
      */
     var onTotalo: ((guardados: Int, maximo: Int) -> Unit)? = null
     /**
+     * 12/12: "quando eu queria que a informacao ficasse abaixo do titulo fixa era essa:
+     * 'Mostrando 200 de 3820 avisos'". A frase sai da lista (que rola) e passa a ser desenhada
+     * no cabecalho da janela, sempre a vista. Vem do mesmo ciclo de 3 s do onTotalo.
+     */
+    var onStatus: ((mostrados: Int, total: Int) -> Unit)? = null
+    /**
      * Quantos eventos a pagina tem agora. Comeca em LOTE e cresce de LOTE em LOTE
      * quando o usuario toca em "Carregar mais" (pedido de 09/12, 15:26: com
      * quase 1.000 eventos guardados a lista demorava porque abria tudo de uma
@@ -50,6 +56,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
             pending = true
             worker.execute {
                 var guardados = 0
+                var mostrados = 0
                 val result = runCatching {
                     // 11/12, 10:54: a tela nao reabre mais o historico inteiro a cada 3 s.
                     // listarUltimos le so' o final da fita (o que a pagina mostra) e o
@@ -64,7 +71,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         // cada foto virava centenas de KB de texto na ponte JS.
                         if (id.isNotBlank()) MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
                     }
-                    guardados = total
+                    guardados = total; mostrados = fatia.length()
                     JSONObject().put("eventos",fatia).put("total",total).put("limite",limite)
                         .put("capacidade",HistoricoReceiver.MAX_EVENTOS).toString()
                 }
@@ -75,6 +82,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         // O numero vem da propria leitura na thread de trabalho: reparsear o
                         // payload aqui custaria abrir ~33 MB de JSON na main thread.
                         onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)
+                        onStatus?.invoke(mostrados, guardados)
                         if (json != last) { last = json; web.evaluateJavascript("mostrar(${JSONObject.quote(json)})",null) }
                     }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os dados foram preservados.")})",null) }
                 }
