@@ -37,7 +37,7 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         m = re.search(r"select\(right,tr\('Ao receber esta resposta'\),tipo,\[(.*?)\],v=>", self.editor)
         self.assertIsNotNone(m, 'seletor de destino nao encontrado no editor')
         trio = m.group(1)
-        for esperado in ["['BLOCO',tr('Ir para um bloco')]",
+        for esperado in ["['BLOCO',tr('Ir para um menu')]",
                          "['TAREFAS',tr('Executar tarefas')]",
                          "['REGRA',tr('Abrir um submenu')]"]:
             self.assertIn(esperado, trio, 'seletor mudou: ' + trio)

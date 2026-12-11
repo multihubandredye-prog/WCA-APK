@@ -1,0 +1,95 @@
+# -*- coding: utf-8 -*-
+"""Guarda contra si mesma: as mutacoes fieis do editor de cards tem de quebrar as guardas.
+
+    python3 tools/mutacao_cards_menu.py
+
+Cada mutacao desfaz, numa copia, UMA decisao da rodada de 10/12 (20:30): o titulo que
+cita o nome, o card de dentro fechavel, a numeracao unica, o campo de nome gravado no
+perfil, o vocabulario de menu, a linha do caminho fora do cabecalho e o fim do titulo
+duplicado. Se alguma mutacao sobreviver, a guarda nao mede nada e o script sai 1.
+
+Roda o test_cards_menu_dom.cjs de verdade (jsdom), nao uma copia da logica.
+"""
+from __future__ import annotations
+
+import pathlib
+import shutil
+import subprocess
+import sys
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+EDITOR = RAIZ / 'app/src/main/assets/tarefas-editor.html'
+GUARDA = RAIZ / 'tools/test_cards_menu_dom.cjs'
+
+MUTACOES = [
+    ('o titulo do card para de citar o nome',
+     "function rotuloCard(f,e){return tr('Regra ')+numeroDoCard(f,e)+(nomeDoCard(e)?' · '+nomeDoCard(e):'')}",
+     "function rotuloCard(f,e){return tr('Regra ')+numeroDoCard(f,e)}"),
+    ('o card de dentro deixa de ter cabecalho fechavel (desenha tudo aberto)',
+     "}else if(e.interno){const abrir=button(",
+     "}else if(false&&e.interno){const abrir=button("),
+    ('a numeracao volta a contar so os cards de raiz (filho repete o pai)',
+     "function numeroDoCard(f,e){const n=f.etapas.findIndex(x=>x===e);return n<0?1:n+1}",
+     "function numeroDoCard(f,e){return 1}"),
+    ('o campo de nome deixa de escrever no modelo (o card nao guarda o nome)',
+     "v=>{e.nome=String(v||'').slice(0,40);if(titulo)titulo.textContent=rotuloCard(f,e)}",
+     "v=>{if(titulo)titulo.textContent=rotuloCard(f,e)}"),
+    ('volta a nomenclatura de bloco na barra de cards',
+     "root.append(button(tr('+ MENU')",
+     "root.append(button(tr('+ BLOCO')"),
+    ('volta a nomenclatura de bloco no botao de remover card',
+     "lixeira(tr('REMOVER MENU')",
+     "lixeira(tr('REMOVER BLOCO')"),
+    ('a linha do caminho volta a ser colada dentro do cabecalho do card',
+     "bloco.append(cabecalho);if(trilha)bloco.append(trilha);bloco.append(c);",
+     "if(trilha)cabecalho.append(trilha);bloco.append(cabecalho,c);"),
+    ('o grupo de respostas de dentro volta a se chamar "Regra N"',
+     "if(e.regras.length>1)topo.append(el('h3',tr('Grupo de respostas ')+(ri+1)));",
+     "topo.append(el('h3',tr('Regra ')+(ri+1)));"),
+]
+
+
+def guardar() -> int:
+    r = subprocess.run(['node', str(GUARDA)], capture_output=True, text=True, cwd=str(RAIZ.parent),
+                       timeout=400)
+    linhas = [l for l in r.stdout.splitlines() if l.startswith('OK    ')]
+    return len(linhas) if r.returncode == 0 else -1
+
+
+def main() -> int:
+    original = EDITOR.read_text(encoding='utf-8')
+    antes = guardar()
+    if antes < 9:
+        print('FALHA: a guarda nao esta' + ' verde antes de mexer (%d casos OK)' % max(antes, 0))
+        return 1
+    print('guarda limpa: %d casos OK' % antes)
+
+    escapas = []
+    for nome, de, para in MUTACOES:
+        assert original.count(de) == 1, 'ancora %r nao bate 1x no editor (%dx)' % (de[:40], original.count(de))
+        shutil.copy2(EDITOR, '/tmp/editor.bak.html')
+        try:
+            EDITOR.write_text(original.replace(de, para, 1), encoding='utf-8')
+            casos = guardar()
+        finally:
+            shutil.copy2('/tmp/editor.bak.html', EDITOR)
+        if casos < 0:
+            print('  pego   %s' % nome)
+        else:
+            print('  VIVEU  %s (%d casos passaram)' % (nome, casos))
+            escapas.append(nome)
+
+    assert EDITOR.read_text(encoding='utf-8') == original, 'o editor nao foi restaurado'
+    depois = guardar()
+    print('guarda restaurada: %d casos OK' % depois)
+    if escapas or depois != antes:
+        print('MUTACAO — %d escaparam' % len(escapas))
+        for e in escapas:
+            print('  ', e)
+        return 1
+    print('MUTACAO — %d/%d pegas' % (len(MUTACOES), len(MUTACOES)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

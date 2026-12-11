@@ -3,7 +3,7 @@ const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html'
 const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}}}}),w=d.window;
 // saída animada: fundo some e cartão reduz; remoção só no fim
 w.iniciar();w.voltarEditor();w.eval('atual.atendimento=true;render()');
-w.document.querySelector('[aria-label="REMOVER BLOCO"]').click();
+w.document.querySelector('[aria-label="REMOVER MENU"]').click();
 const overlay=w.document.querySelector('.remove-overlay');let anim,animCartao;
 overlay.animate=()=>anim={};
 w.document.querySelector('.remove-overlay .exit-dialog').animate=()=>animCartao={};
@@ -13,7 +13,7 @@ assert.equal(typeof anim.onfinish,'function');assert(animCartao);
 anim.onfinish();assert(!overlay.isConnected);assert.equal(w.eval('atual.etapas.length'),1);
 // movimento reduzido e chave do app: remoção imediata, sem animação
 w.eval('atual.atendimento=true;render()');
-w.document.querySelector('[aria-label="REMOVER BLOCO"]').click();
+w.document.querySelector('[aria-label="REMOVER MENU"]').click();
 w.wcaAnimacoes=false;w.document.querySelector('.remove-overlay button').click();
 assert(!w.document.querySelector('.remove-overlay'));w.wcaAnimacoes=true;
 // transição de telas: seletor de tarefas e seletor de contatos

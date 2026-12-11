@@ -129,9 +129,15 @@ PATCHES = [
     ),
     (
         "a aba nao tem atendimento com blocos",
-        "function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;const bloco=",
+        # ancora curta e estavel: o resto da assinatura pode mudar sem quebrar o gerador
+        "function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;",
         "function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;"
-        "const atendendo=window.abaAvulsa?false:usandoAtendimento;const bloco=",
+        "const atendendo=window.abaAvulsa?false:usandoAtendimento;",
+    ),
+    (
+        "a aba nao da nome a um card de menu",
+        "if(usandoAtendimento){const campoNome=",
+        "if(atendendo){const campoNome=",
     ),
     (
         "cabecalho do bloco usa a variavel local",
@@ -156,9 +162,9 @@ PATCHES = [
         "else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para'",
     ),
     (
-        "sem + BLOCO na aba",
-        " if(usandoAtendimento)root.append(button(tr('+ BLOCO'),",
-        " if(atendendo)root.append(button(tr('+ BLOCO'),",
+        "sem + MENU na aba",
+        " if(usandoAtendimento)root.append(button(tr('+ MENU'),",
+        " if(atendendo)root.append(button(tr('+ MENU'),",
     ),
     (
         "sem carregar perfis na aba",

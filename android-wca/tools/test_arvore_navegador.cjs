@@ -23,7 +23,7 @@ const raiz=path.resolve(__dirname,'../..');
  await p.getByRole('button',{name:/VER MAPA/i}).click();
  await p.waitForTimeout(400);
  if(!await p.evaluate(()=>!!document.querySelector('.map-overlay'))) throw new Error('VER MAPA nao abriu');
- if(!await p.evaluate(()=>/Bloco 1/.test(document.querySelector('.map-card').textContent))) throw new Error('mapa sem conteudo');
+ if(!await p.evaluate(()=>/Regra 1/.test(document.querySelector('.map-card').textContent))) throw new Error('mapa sem conteudo');
  console.log('VER MAPA abre e lista o fluxo: OK');
  await p.evaluate(()=>{const f=document.querySelector('.map-overlay');if(f)f.remove()});
 
