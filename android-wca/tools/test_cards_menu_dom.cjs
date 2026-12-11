@@ -488,4 +488,25 @@ const novoCard = (w) => {
   w.document.close();
   console.log('OK    sem card mudo: nenhum badge na lista e nenhum aviso depois de salvar');
 }
+// 18) o voltar do APARELHO sobe um degrau da rota por vez -- ele nao pode fechar o editor
+// (relato de 11/12, 13:16: "entro no submenu, clico no botao voltar e ele volta direto para
+// o inicio"). Antes o voltarEditor() so' conhecia o editor inteiro.
+{
+  const { w } = montar();
+  w.eval('fecharCatalogo()');          // o perfil novo abre com o catalog de gatilhos na frente
+  entrarNaRegra(w); novoCard(w); criarNaTela(w);
+  const rows = w.document.querySelectorAll('.submenu-panel > .rule-row');
+  rows[rows.length - 1].click();
+  assert(w.document.querySelector('.regra-topo'), 'o terceiro nivel nao abriu a tela da regra');
+  assert.equal(w.eval('rotaRegras.length'), 3, 'degraus na rota: ' + w.eval('rotaRegras.length'));
+  for (const esperado of [2, 1, 0]) {
+    assert.equal(w.eval('voltarEditor()'), true, 'o voltar do aparelho devolveu false no meio da rota');
+    assert.equal(w.eval('rotaRegras.length'), esperado, 'o voltar do aparelho nao subiu exatamente um degrau');
+  }
+  assert(!w.document.querySelector('.regra-topo'), 'a rota toda para cima deveria devolver a lista de regras');
+  assert(w.eval('atual ? true : false'), 'chegar na lista nao pode fechar o editor');
+  w.document.close();
+  console.log('OK    o voltar do aparelho sobe um degrau por vez (3 -> 2 -> 1 -> lista)');
+}
+
 console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

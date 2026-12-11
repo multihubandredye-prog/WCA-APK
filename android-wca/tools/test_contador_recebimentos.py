@@ -152,25 +152,35 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         self.assertIn('onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)', TELA)
         self.assertNotIn('JSONObject(json)', TELA, 'a ponte voltou a parsear o payload na main thread')
 
-    def test_o_numero_mora_no_titulo_e_nao_numa_linha_debaixo(self):
-        """10/12, 19:56: "deixar abaixo do nome, na verdade NA FRENTE do nome RECEBIMENTOS
-        WCA, la onde tem o titulo mesmo. Seria algo mais profissional". Entao o numero e'
-        escrito dentro do TextView do titulo -- nao existe segundo views na barra."""
+    def test_o_numero_fica_abaixo_do_titulo_dentro_do_cabecalho(self):
+        """10/12, 19:56 pedia o numero na frente do nome. 11/12, 13:16 mostra o que aquilo
+        causou no aparelho: colado no titulo, o "200 / 5.000" empurrava o nome para fora da
+        tela (no print o "WCA" desaparece atras da borda). O numero passou a ter a propria
+        linha, ABAIXO do titulo, mas dentro do mesmo cabecalho -- continua sem ser aquela
+        faixa solta abaixo da barra, que o usuario ja recusou."""
         abrir = corpo('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
         self.assertIn('fun pintaContador(guardados: Int, maximo: Int)', abrir)
         self.assertIn('"$guardados / $maximo"', abrir)
-        # colado depois do nome, no mesmo texto
-        self.assertIn('android.text.SpannableStringBuilder(nomeBarra).append("   ").append(numero)', abrir)
-        # e corpo menor + cinza, para nao competir com o nome
-        self.assertIn('RelativeSizeSpan(12f / 18f)', abrir)
-        self.assertIn('ForegroundColorSpan(0xff93afb3.toInt())', abrir)
+        # o titulo nao carrega mais nada depois do nome: ele inteiro na linha dele
+        self.assertNotIn('SpannableStringBuilder(nomeBarra)', abrir,
+                         'numero colado no titulo de novo -- e o nome sai da tela')
+        self.assertIn('maxLines = 1; text = nomeBarra', abrir)
+        # o numero e' um TextView proprio, em corpo menor e cinza
+        self.assertIn('val contadorBarra = TextView(this).apply {', abrir)
+        self.assertIn('textSize = 13f; setTextColor(0xff93afb3.toInt())', abrir)
+        # as duas linhas moram na MESMA coluna do cabecalho, titulo primeiro, contador depois
+        self.assertIn('cabeca.addView(tituloBarra', abrir)
+        self.assertIn('cabeca.addView(contadorBarra', abrir)
+        self.assertLess(abrir.index('cabeca.addView(tituloBarra'), abrir.index('cabeca.addView(contadorBarra'),
+                        'o contador tem de vir DEBAIXO do titulo')
+        # e a coluna entra na barra, antes dos botoes -- nao solta na pagina
+        self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
+        self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
+        self.assertNotIn('root.addView(contadorBarra', abrir, 'contador solto abaixo do cabecalho')
         # quem pinta e' a ponte da tela, no ciclo de 3 s: nenhuma leitura extra do historico
         self.assertIn('tela.onTotalo = { guardados, maximo -> pintaContador(guardados, maximo) }', abrir)
         self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onTotalo'):])
-        # o titulo continua na barra, antes dos botoes; nao ha linha solta abaixo do cabecalho
-        self.assertLess(abrir.index('bar.addView(tituloBarra'), abrir.index('"Limpar"'))
-        self.assertNotIn('contadorTitulo', abrir)
 
     def test_a_descricao_do_contador_esta_nos_cinco_catalogos(self):
         import json

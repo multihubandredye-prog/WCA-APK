@@ -23,6 +23,11 @@ EDITOR = RAIZ / 'app/src/main/assets/tarefas-editor.html'
 GUARDA = RAIZ / 'tools/test_cards_menu_dom.cjs'
 
 MUTACOES = [
+    # 11/12, 13:16: o voltar do aparelho passou a subir a rota (caso 18) e apagar um card
+    # parou de derrubar a rota toda (caso 19).
+    ('o voltar do aparelho volta a fechar o editor inteiro',
+     'if(rotaRegras.length){rotaRegras.pop();render();return true}',
+     'if(false){rotaRegras.pop();render();return true}'),
     ('o titulo do card para de citar o nome',
      "function rotuloCard(f,e){return tr('Regra ')+numeroDoCard(f,e)+(nomeDoCard(e)?' · '+nomeDoCard(e):'')}",
      "function rotuloCard(f,e){return tr('Regra ')+numeroDoCard(f,e)}"),
