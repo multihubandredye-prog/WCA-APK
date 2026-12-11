@@ -131,6 +131,39 @@ class ResponsividadeTest(unittest.TestCase):
                                    if bloco.strip().startswith(('.remove-overlay', '.exit-dialog', '.exit-actions')))
                 self.assertIn('.exit-dialog{', css, nome + ': sumiu o estilo da caixa')
                 self.assertNotRegex(css, r'font-size:\s*[0-9.]+px', nome + ': a caixa crava a letra em px')
+    def test_o_onJsConfirm_do_editor_tem_o_show_na_linha_de_baixo(self):
+        """12/12: a emenda que devolveu a AlertDialog colou `confirmacao=d; d.show(); return true`
+        no fim da linha do setOnDismissListener. O arquivo ficou ilegivel para o Kotlin ('Expecting
+        an element') e nenhum teste de texto percebeu -- só o compileReleaseKotlin do CI pegou. Esta
+        passa não depende de ferramenta: o show tem de começar linha própria."""
+        for relativo in ('tarefas/TelaTarefas.kt', 'tarefas/TelaEnvioAvulso.kt'):
+            texto = (BASE / relativo).read_text(encoding='utf-8')
+            trecho = texto[texto.index('override fun onJsConfirm'):texto.index('web.webViewClient=')]
+            linhas = [l.strip() for l in trecho.split(chr(10))]
+            with self.subTest(tela=relativo):
+                com_show = [l for l in linhas if 'confirmacao=d' in l]
+                self.assertEqual(len(com_show), 1, relativo + ': nao ha uma linha unica de show')
+                self.assertTrue(com_show[0].startswith('confirmacao=d; d.show()'),
+                                relativo + ': a linha do show comeca assim: ' + com_show[0][:40])
+                self.assertNotIn('setOnDismissListener', com_show[0],
+                                 relativo + ': o show foi colado na linha do dismiss')
+                for l in linhas:
+                    self.assertLessEqual(len(l), 170, relativo + ': linha de %d caracteres: %s' % (len(l), l[:60]))
+
+    def test_o_kotlin_do_editor_passa_no_parser(self):
+        """Mesma cicatriz, agora com o kotlinc de verdade: sem o android.jar no classpath sobra
+        'unresolved reference', que e' esperado -- o que nao pode aparecer e' erro de sintaxe."""
+        import os, shutil, subprocess
+        kotlinc = os.environ.get('WCA_KOTLINC') or shutil.which('kotlinc')
+        if not kotlinc or not pathlib.Path(kotlinc).exists():
+            self.skipTest('kotlinc ausente (exporte WCA_KOTLINC)')
+        alvos = [str(BASE / 'tarefas/TelaTarefas.kt'), str(BASE / 'tarefas/TelaEnvioAvulso.kt')]
+        p = subprocess.run([kotlinc] + alvos + ['-d', str(pathlib.Path('/tmp/kout-parser'))],
+                           capture_output=True, text=True, timeout=600)
+        bruto = (p.stdout or '') + (p.stderr or '')
+        maus = [l for l in bruto.split(chr(10)) if 'Expecting' in l or 'Unexpected' in l or 'unexpected token' in l]
+        self.assertEqual(maus, [], 'o parser do Kotlin reclamou:' + chr(10) + chr(10).join(maus[:6]))
+
     def test_raiz_acompanha_a_largura_com_limites(self):
         # Mesmo modelo do NOTAS-GL (1.7745vw com referência limitada a ~420dp):
         # a fonte segue a largura, mas tem piso e teto.

@@ -256,7 +256,8 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                     .setPositiveButton(IdiomaWca.t(activity,"CONFIRMAR")) { _, _ -> resultadoConfirmacao=null; result.confirm() }
                     .create()
                 d.setOnCancelListener { if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
-                d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }                confirmacao=d; d.show(); return true
+                d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
+                confirmacao=d; d.show(); return true
             }
         }
         web.webViewClient=object: WebViewClient() {
