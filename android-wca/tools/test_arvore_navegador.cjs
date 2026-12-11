@@ -49,7 +49,7 @@ const raiz=path.resolve(__dirname,'../..');
  const linha=await p.evaluate(()=>{const r=document.querySelector('.submenu-panel > .rule-row');
   return {tem:!!r,texto:r&&r.textContent.replace(/\s+/g,' ').trim().slice(0,80)}});
  if(!linha.tem) throw new Error('o + nao criou a linha curta do card de dentro');
- if(!/Regra 2 · IMÃ/.test(linha.texto)||!/Resp\|B/.test(linha.texto)) throw new Error('linha curta sem nome/receber: '+linha.texto);
+ if(!/Opção 1 · IMÃ/.test(linha.texto)||!/Resp\|B/.test(linha.texto)) throw new Error('linha curta sem nome/receber: '+linha.texto);
  console.log('Card de dentro e linha curta: '+linha.texto);
 
  // 4) a trilha da tela acompanha a digitacao, sem recarregar nada
@@ -93,7 +93,7 @@ const raiz=path.resolve(__dirname,'../..');
  // 6) voltar ate o fim devolve a lista, e o FAB volta a aparecer
  let voltas=0;
  while(await p.evaluate(()=>!!document.querySelector('.btn-voltar'))){await p.evaluate(()=>document.querySelector('.btn-voltar').click());await p.waitForTimeout(120);voltas++}
- if(voltas!==7) throw new Error('o voltar subiu '+voltas+' de 7 degraus (Regra 1, Regra 2 e mais 5)');
+ if(voltas!==7) throw new Error('o voltar subiu '+voltas+' de 7 degraus (Regra 1, Opção 1 e mais 5)');
  if(!await p.evaluate(()=>!!document.querySelector('[data-fab-regra]'))) throw new Error('voltando, o FAB nao reapareceu');
  if(await p.evaluate(()=>document.querySelectorAll('.stage-content').length)) throw new Error('a lista voltou com corpo de regra');
  console.log('Voltar 6 degraus devolve a tela de regras: OK');

@@ -9,7 +9,7 @@ sobravam 245px de largura (e 55px antes do conserto do recuo).
 Mede no chromium, com layout de verdade:
   - a tela do perfil mostra cards CURTOS (altura curta, nenhum campo de edicao) e o + flutuante;
   - tocar no card abre a tela da regra, com o cabecalho de voltar, o nome e o nivel escrito;
-  - nessa tela o "+ ADICIONAR REGRA" e a ultima linha da lista dos cards de dentro;
+  - nessa tela o botao de criar card de dentro e a ultima linha da lista dos cards de dentro;
   - descer 20 regras por telas mantem a mesma largura de escrita (nada e desenhado por cima);
   - voltar sobe um degrau por toque e o FAB so existe na tela de regras.
 
@@ -238,7 +238,7 @@ def main() -> int:
                 falhas.append('%dpx: o + aparece antes do card de dentro' % largura)
             if 'Regra 1' not in (m['titulo'] or ''):
                 falhas.append('%dpx: voltar nao devolveu a Regra 1: %r (%s degraus)' % (largura, m['titulo'], na_raiz))
-            if not m['linha_texto'] or 'Regra 2 · IMÃ' not in m['linha_texto']:
+            if not m['linha_texto'] or 'Opção 1 · IMÃ' not in m['linha_texto']:
                 falhas.append('%dpx: a linha curta nao cita a regra de dentro: %r' % (largura, m['linha_texto']))
             if m['fab']:
                 falhas.append('%dpx: a tela de uma regra mostra o + flutuante da lista' % largura)

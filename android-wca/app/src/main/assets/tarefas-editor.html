@@ -117,6 +117,7 @@ border-radius:1rem;padding:.7rem .8rem;margin:.5rem 0;background:rgba(18,40,28,.
 .rule-linha svg{width:1.5rem;height:1.5rem;flex:none;opacity:.75}
 .rule-acoes{display:flex;align-items:center;gap:.2rem;flex:none}
 .rule-aviso{margin-left:.4rem;font-size:.66rem;font-weight:700;color:#e6b800;border:.07rem solid #e6b800;border-radius:.5rem;padding:0 .3rem}
+.guia-aviso{margin:.5rem 0 0;font-size:.74rem;line-height:1.35;color:#e6b800;border-left:.2rem solid #e6b800;padding:.35rem .5rem;background:rgba(230,184,0,.08);border-radius:.3rem}
 .rule-seta{display:grid;place-items:center;color:#b5fb2a}
 .rule-seta svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
 .regra-topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8rem;margin:-.4rem 0 .8rem;
@@ -911,12 +912,16 @@ if(a.tipo==='LINK'&&!/^(?:https?:\/\/|www\.)\S{3,}$/i.test(a.conteudo.trim()))er
 function sincronizarEnquete(f,e,a){if(!f||!e||!a||a.tipo!=='ENQUETE')return;const vivas=a.opcoes.map(x=>x.trim()).filter(Boolean);const usadas=new Set(vivas.map(x=>x.toLocaleLowerCase()));e.opcoes=e.opcoes.filter(o=>usadas.has(o.resposta.trim().toLocaleLowerCase()));const destinoPadrao=f.etapas.filter(z=>z.id!==e.id&&!z.interno)[0]?.id||e.id;vivas.forEach(x=>{if(!e.opcoes.some(o=>o.resposta.toLocaleLowerCase()===x.toLocaleLowerCase()))e.opcoes.push({resposta:x,destino:destinoPadrao,tipoCaminho:'BLOCO'})})}
 // 10/12, 20:30: cada card do atendimento e' um menu e precisa se apresentar sozinho. O pedido
 // foi "deixar especificado o que cada card representa ... no titulo do card", e a palavra
-// "bloco" sai de cena: virou MENU DE ATENDIMENTO. O numero e' a posicao real na lista de
-// etapas (os cards de dentro contam junto, entao nunca ha dois "Regra 2") e o nome digitado
-// aparece no titulo, no mapa, na trilha e em todo seletor de destino.
-function numeroDoCard(f,e){const n=f.etapas.findIndex(x=>x===e);return n<0?1:n+1}
+// 12/12: o numero deixou de ser a posicao na lista plana de etapas. A pesquisa (catalogo da Meta:
+// Catalogo -> Colecao -> Item; cardapio: 5-7 itens contados DENTRO da secao; chatbot: teto de 3
+// niveis) diz que o rotulo tem de dizer ONDE a coisa esta. "Regra 15" criado dentro da "Regra 5" nao
+// dizia nada. Palavra do nivel: raiz = Regra, card de dentro = Opcao, do terceiro para dentro = Submenu.
+function paiDoCard(f,e){if(!e||!e.interno)return null;for(const x of f.etapas)if(x!==e&&x.opcoes&&x.opcoes.some(o=>o.destino===e.id))return x;return null}
+function numeroDoCard(f,e){const p=paiDoCard(f,e);if(!p)return Math.max(1,blocosVisiveis(f).findIndex(x=>x===e)+1);const filhos=(p.opcoes||[]).filter(o=>f.etapas.some(x=>x.id===o.destino&&x.interno));return Math.max(1,filhos.findIndex(o=>o.destino===e.id)+1)}
+function nivelDoCard(f,e){let n=1,atual=e,guarda=0;while(atual&&guarda++<100){const p=paiDoCard(f,atual);if(!p)break;atual=p;n++}return n}
+function palavraDoCard(f,e){const n=nivelDoCard(f,e);return n<=1?tr('Regra '):n===2?tr('Opção '):tr('Submenu ')}
 function nomeDoCard(e){return String((e&&e.nome)||'').trim()}
-function rotuloCard(f,e){return tr('Regra ')+numeroDoCard(f,e)+(nomeDoCard(e)?' · '+nomeDoCard(e):'')}
+function rotuloCard(f,e){return palavraDoCard(f,e)+numeroDoCard(f,e)+(nomeDoCard(e)?' · '+nomeDoCard(e):'')}
 function gruposDe(e){const mapa=new Map();for(const o of (e&&e.opcoes)||[])mapa.set(o.regra||'',(mapa.get(o.regra||'')||[]).concat([o]));return [...mapa.values()]}
 function blocosVisiveis(f){return f.etapas.filter(x=>!x.interno)}
 function filhosPrivados(f,e,resultado=new Set()){if(resultado.has(e.id))return resultado;resultado.add(e.id);for(const o of e.opcoes||[]){const filho=f.etapas.find(x=>x.id===o.destino&&x.interno);if(filho)filhosPrivados(f,filho,resultado)}return resultado}
@@ -1575,9 +1580,9 @@ function previaPerfil(f){const esq=[];
 function fecharPainel(painel){if(!painel||!painel.open)return;const box=painel.querySelector('.sub');animarPainel(painel,false,()=>{painel.open=false;if(box&&box.getAnimations)box.getAnimations().forEach(x=>{try{x.cancel()}catch(_){}});if(box){box.style.opacity='';box.style.transform=''}})}
 let trocaPendente=null;function trocarTela(modoOrigem,depois){const area=$('app');const limpar=()=>{if(area.getAnimations)area.getAnimations().forEach(a=>{try{a.cancel()}catch(_){}});area.style.opacity='';area.style.transform=''};if(window.wcaAnimacoes===false||typeof area.animate!=='function'||(area.dataset.modo||'lista')!==modoOrigem){limpar();area.classList.remove('view-enter');depois();return}let feito=false;const fim=()=>{if(feito)return;feito=true;limpar();depois()};limpar();window.scrollTo(0,0);const a=area.animate([{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(1.2rem) scale(.96)'}],{duration:200,easing:'ease-in',fill:'forwards'});a.onfinish=fim;a.oncancel=()=>{if(!feito){feito=true;depois()}};setTimeout(fim,260)}
 function trilhaCaminho(f,alvo){const partes=[];let atual=alvo,guarda=0;while(atual&&atual.interno&&guarda++<100){const origem=f.etapas.find(x=>x.opcoes&&x.opcoes.some(o=>o.destino===atual.id));const op=origem&&origem.opcoes.find(o=>o.destino===atual.id);partes.unshift(op&&op.resposta?op.resposta:tr('sem resposta'));atual=origem}const raiz=f.etapas.filter(x=>!x.interno).findIndex(x=>x.id===(atual&&atual.id));const nomeRaiz=raiz>=0?rotuloCard(f,atual):tr('Regra ')+'1';return partes.length?nomeRaiz+'  ›  '+partes.join('  ›  '):nomeRaiz}
-function nivelInterno(f,alvo){let n=1,atual=alvo,guarda=0;while(atual&&atual.interno&&guarda++<100){const pai=f.etapas.find(x=>x.opcoes&&x.opcoes.some(o=>o.destino===atual.id));if(!pai||!pai.interno)break;atual=pai;n++}
-// sem teto de exibicao: com 12 niveis o card dizia "Nivel 10" e a pessoa nao sabia onde estava
-return n}
+// 12/12: o badge "Nivel N" passou a ser a MESMA conta do rotulo. Antes o card filho de uma raiz
+// dizia "Nivel 1" -- igual a mae -- porque o laço so contava os degraus acima do pai.
+function nivelInterno(f,alvo){return nivelDoCard(f,alvo)}
 // Recalcula as trilhas sem redesenhar a tela: o texto acompanha o que se digita.
 function refrescarTrilhas(){if(!atual)return;document.querySelectorAll('.branch-path[data-etapa]').forEach(x=>{const e=atual.etapas.find(y=>y.id===x.dataset.etapa);if(!e)return;x.replaceChildren(el('b',tr('Nível ')+nivelInterno(atual,e)),el('span','· '+trilhaCaminho(atual,e)))})}
 function garantirRodape(){const f=$('editor-footer');if(!f)return;const editando=!!atual&&!seletor&&!seletorTarefa;if(editando){f.hidden=false;f.style.display=''}else if(!seletor&&!seletorTarefa){f.hidden=true}}
@@ -2167,14 +2172,18 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  // existe UM UNICO + na secao. Antes era um + por linha, mais o botao de grupo e o submenu desenhado
  // dentro da propria linha -- o "monte de +" que ficou impossivel de entender.
  const painel=el('div',undefined,'submenu-panel');
- const cab=el('div',undefined,'submenu-head');cab.append(el('h3',tr('Submenu')));
- const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção do Submenu vira um card dentro deste. Toque no card para abrir o submenu dele; é assim que um submenu nasce dentro do outro.'));cab.append(dica);
+ const cab=el('div',undefined,'submenu-head');cab.append(el('h3',e.interno?tr('Submenu'):tr('Opções')));
+ const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção vira um card dentro deste. Toque no card para abrir a tela dele; é assim que um menu nasce dentro do outro, com o número contando dentro do pai.'));cab.append(dica);
  // AutoResponder (prints de 11/12, 07:46): o adicionar fica no FIM da lista de respostas, dentro
  // do card -- nao e' um + de cabecalho de secao, e nao e' a barra solta embaixo dos cards.
- const mais=button(tr('+ ADICIONAR REGRA'),()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA')},'submenu-add');
+ const mais=button(e.interno?tr('+ ADICIONAR SUBMENU'):tr('+ ADICIONAR OPÇÃO'),()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA')},'submenu-add');
  mais.dataset.addRegra='1';
  painel.append(cab);vincular(e,'adicionarRegra',mais);
- if(!e.opcoes.length)painel.append(el('p',tr('Nenhum submenu ainda. Toque em + ADICIONAR REGRA, no fim da lista, para criar o card dentro deste.'),'muted'));
+  // 12/12: as duas notas vem da pesquisa (cardapio 5-7 por tela; entre o 3o e o 4o nivel caem
+  // 40-50% das pessoas). Sao informativas: nada aqui bloqueia salvar (regra de 11/12, 13:04).
+  if(e.opcoes.length>7)painel.append(el('p',tr('Mais de 7 opções nesta tela: o cliente começa a pular as do meio. Agrupe as que combinam num submenu.'),'guia-aviso'));
+  if(e.interno&&nivelDoCard(f,e)>=3)painel.append(el('p',tr('Este card está no 3º nível: um submenu aqui vira o 4º, onde metade das pessoas desiste. Se faltar opção, faça uma pergunta aberta em vez de outro menu.'),'guia-aviso'));
+ if(!e.opcoes.length)painel.append(el('p',e.interno?tr('Nenhum submenu ainda. Toque em + ADICIONAR SUBMENU, no fim da lista, para criar o card dentro deste.'):tr('Nenhuma opção ainda. Toque em + ADICIONAR OPÇÃO, no fim da lista, para criar o card dentro deste.'),'muted'));
  e.opcoes.forEach((o,n)=>{
   const filho=f.etapas.find(x=>x.id===o.destino&&x.interno);
   if(filho){
@@ -2192,7 +2201,9 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
   // 10/12, 22:40: o titulo do ITEM diz o que o cliente manda ("Opção 2 — 1"); o NOME do menu fica
   // no card de dentro. Com rotuloCard nos dois, a mesma "Regra 2 | IMÃ DE GELADEIRA" saia escrita
   // duas vezes empilhadas -- exatamente o "parecendo que criou por cima do outro" da reclamaao.
-  const rotuloItem=()=>{const r=String(o.resposta||'').trim();return tr('Opção')+' '+(n+1)+(r?' — '+r:'')};
+  // 12/12: o titulo do item acompanha o escopo do card: na raiz ele e' uma 'Opcao', de terceiro
+  // nivel para dentro e' um 'Submenu' -- mesma palavra do rotulo do card e do cabecalho da secao.
+  const rotuloItem=()=>{const r=String(o.resposta||'').trim();return (e.interno?tr('Submenu'):tr('Opção'))+' '+(n+1)+(r?' — '+r:'')};
   const tituloItem=el('div',rotuloItem(),'sc-title');topo.append(tituloItem);
   const mover=(dx)=>{const k=e.opcoes.indexOf(o),alvo=k+dx;if(alvo<0||alvo>=e.opcoes.length)return;e.opcoes.splice(alvo,0,e.opcoes.splice(k,1)[0]);render()};
   // as setas sao SVG como no resto das telas (tools/test_sem_emoji proibe pictograma literal na web)

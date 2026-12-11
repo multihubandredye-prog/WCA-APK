@@ -38,7 +38,7 @@ const campo = (w, rotulo) => {
 const digitar = (w, rotulo, valor) => { const c = campo(w, rotulo); assert(c, 'sem campo ' + rotulo); c.value = valor; c.dispatchEvent(new w.Event('input', { bubbles: true })); };
 const entrar = (w, n = 0) => { const r = w.document.querySelectorAll('.rule-row')[n]; assert(r, 'sem card curto ' + (n + 1)); r.click(); };
 const painel = (w) => w.document.querySelector('.submenu-panel');
-const mais = (w) => { const b = painel(w).querySelector(':scope > [data-add-regra]'); assert(b, 'a tela nao tem + ADICIONAR REGRA'); return b; };
+const mais = (w) => { const b = painel(w).querySelector(':scope > [data-add-regra]'); assert(b, 'a tela nao tem o + de criar card dentro'); return b; };
 const entrarUltima = (w) => {
   const rows = painel(w).querySelectorAll(':scope > .rule-row');
   const u = rows[rows.length - 1];
@@ -72,15 +72,15 @@ const voltar = (w) => w.document.querySelector('.btn-voltar').click();
   entrar(w);
   mais(w).click();
   const l0 = linhas(w, painel(w))[0];
-  assert.equal(l0.nome, 'Regra 2', 'linha sem nome: ' + l0.nome);
+  assert.equal(l0.nome, 'Opção 1', 'linha sem nome: ' + l0.nome);
   assert.equal(l0.recebe, 'sem texto', 'linha sem Receber: ' + l0.recebe);
   entrar(w, 0);
-  assert.equal(tituloTela(w), 'Regra 2', 'a linha nao abriu a regra certa: ' + tituloTela(w));
+  assert.equal(tituloTela(w), 'Opção 1', 'a linha nao abriu o card certo: ' + tituloTela(w));
   digitar(w, 'Receber', 'B');
   digitar(w, 'Nome do card', 'PERFURADO');
   voltar(w);
   const l1 = linhas(w, painel(w))[0];
-  assert.equal(l1.nome, 'Regra 2 · PERFURADO', 'a linha nao acompanhou o nome: ' + l1.nome);
+  assert.equal(l1.nome, 'Opção 1 · PERFURADO', 'a linha nao acompanhou o nome: ' + l1.nome);
   assert.equal(l1.recebe, 'B', 'a linha nao acompanhou o Receber: ' + l1.recebe);
   w.document.close();
   console.log('OK    a linha curta cita nome, Receber e resposta do card de dentro');
@@ -94,10 +94,12 @@ const voltar = (w) => w.document.querySelector('.btn-voltar').click();
   mais(w).click();
   assert.equal(painel(w).querySelectorAll(':scope > .rule-row').length, 2, 'dois toques deveriam dar duas linhas');
   assert.equal(w.eval('atual.etapas.length'), 3);
-  assert.deepEqual(linhas(w, painel(w)).map((x) => x.nome), ['Regra 2', 'Regra 3'], 'numeros dos cards de dentro');
+  // 12/12: o numero do card de dentro conta NO PAI -- dois toques no + dao 'Opcao 1' e 'Opcao 2',
+  // e nao 'Regra 2' e 'Regra 3' continuando a lista plana das etapas.
+  assert.deepEqual(linhas(w, painel(w)).map((x) => x.nome), ['Opção 1', 'Opção 2'], 'numeros dos cards de dentro');
   // entrar no primeiro e criar la dentro: a lista do pai nao muda
   w.document.querySelectorAll('.submenu-panel > .rule-row')[0].click();
-  assert.equal(tituloTela(w), 'Regra 2', 'abri o card errado: ' + tituloTela(w));
+  assert.equal(tituloTela(w), 'Opção 1', 'abri o card errado: ' + tituloTela(w));
   mais(w).click();
   assert.equal(w.eval('atual.etapas.length'), 4);
   voltar(w);
@@ -163,8 +165,9 @@ const voltar = (w) => w.document.querySelector('.btn-voltar').click();
   assert.equal(w.eval('atual.etapas.length'), 2, 'o card de dentro nao foi junto');
   assert.equal(painel(w).querySelectorAll(':scope > .rule-row').length, 1, 'sobrou linha na lista');
   assert.deepEqual(linhas(w, painel(w)).map((x) => x.id), [ids[1]], 'a linha removida nao foi a do card tocado');
-  // o numero acompanha a lista (numeroDoCard e' posicao): o que sobou passa a ser Regra 2
-  assert.deepEqual(linhas(w, painel(w)).map((x) => x.nome), ['Regra 2'], 'a linha que sobrou: ' + JSON.stringify(linhas(w, painel(w))));
+  // o numero acompanha a lista do PAI (numeroDoCard e' posicao entre os cards de dentro):
+  // o que sobou vira 'Opcao 1', sem buraco na contagem.
+  assert.deepEqual(linhas(w, painel(w)).map((x) => x.nome), ['Opção 1'], 'a linha que sobrou: ' + JSON.stringify(linhas(w, painel(w))));
   w.document.close();
   console.log('OK    remover a linha leva o card de junto');
 }
@@ -175,7 +178,8 @@ for (const sumido of ["tr('+ GRUPO DE RESPOSTAS')", "tr('Grupo de respostas ')",
   assert(!html.includes(sumido), 'a estrutura antiga voltou: ' + sumido);
 }
 assert(html.includes(".submenu-card{"), 'o card de opcao sem regra nao tem estilo proprio');
-assert(html.includes("tr('+ ADICIONAR REGRA')") && html.includes("tr('Regras')"));
+assert(html.includes("tr('+ ADICIONAR OPÇÃO')") && html.includes("tr('+ ADICIONAR SUBMENU')") && html.includes("tr('Regras')"),
+       'o botao de criar card de dentro nao mudou de nome por escopo');
 assert(html.includes("function desenharListaRegras(") && html.includes("function linhaRegra("),
   'sumiu a tela de lista de regras');
 assert(html.includes("rotaRegras.push(id)") && html.includes("function voltarRegra()"), 'sumiu a navegacao');

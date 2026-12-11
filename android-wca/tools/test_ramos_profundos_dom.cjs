@@ -18,14 +18,17 @@ w.iniciar();
 w.eval("atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='x';atual.atendimento=true;render()");
 
 const PROFUNDIDADE = 20;
+const titulos = [];
 w.document.querySelector('.rule-row').click();          // tela da Regra 1
+titulos.push(w.document.querySelector('.regra-titulo strong').textContent.trim());
 for (let n = 0; n < PROFUNDIDADE; n++) {
   const b = w.document.querySelector('.submenu-panel > [data-add-regra]');
-  assert(b, 'a tela do nivel ' + n + ' nao tem + ADICIONAR REGRA');
+  assert(b, 'a tela do nivel ' + n + ' nao tem o + de criar card dentro');
   b.click();
   const rows = w.document.querySelectorAll('.submenu-panel > .rule-row');
   assert.equal(rows.length, 1, 'a tela do nivel ' + n + ' criou mais de um card: ' + rows.length);
   rows[0].click();
+  titulos.push(w.document.querySelector('.regra-titulo strong').textContent.trim());
   const linha = [...w.document.querySelectorAll('.stage-content label')].find((x) => x.textContent.trim() === 'Receber');
   assert(linha, 'o nivel ' + (n + 1) + ' nao abriu o proprio campo Receber');
   linha.nextElementSibling.value = String(n + 1);
@@ -38,11 +41,15 @@ assert.equal(w.eval('rotaRegras.length'), PROFUNDIDADE + 1, 'a rota nao desceu o
 assert.equal(w.document.querySelectorAll('.stage-content').length, 1, 'mais de um corpo de regra na tela');
 assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1, 'mais de uma secao de submenu na tela');
 assert.equal(w.document.querySelectorAll('.submenu-card').length, 0, 'voltou card de opcao');
-// o ultimo card ainda se numera e diz onde esta
+// o ultimo card ainda se numera e diz onde esta -- mas o numero e' do PAI, nao da lista de etapas:
+// uma cadeia de 21 telas com um card em cada diz Regra 1 > Opcao 1 > Submenu 1 > Submenu 1...
 const titulo = w.document.querySelector('.regra-titulo strong').textContent.trim();
-assert(titulo.startsWith('Regra ' + (PROFUNDIDADE + 1)), 'o card mais fundo nao e numerado: ' + titulo);
+assert.equal(titulo, 'Submenu 1', 'o card mais fundo nao herdou o escopo do pai: ' + titulo);
+assert(!/^Regra 2[01]/.test(titulo), 'o numero voltou a continuar a contagem global: ' + titulo);
+assert.deepEqual(titulos.slice(0, 4), ['Regra 1', 'Opção 1', 'Submenu 1', 'Submenu 1'],
+  'a sequencia de titulos das primeiras telas: ' + JSON.stringify(titulos.slice(0, 4)));
 const sub = w.document.querySelector('.regra-titulo .branch-path').textContent;
-assert(sub.includes('Nível ' + PROFUNDIDADE), 'a tela nao diz o nivel: ' + sub);
+assert(sub.includes('Nível ' + (PROFUNDIDADE + 1)), 'a tela nao diz o nivel: ' + sub);
 assert(sub.includes('Regra 1') && sub.includes('›'), 'a trilha nao cita o caminho: ' + sub);
 // o fundo da arvore comeca vazio: um + e a dica, nenhuma linha curta
 assert(w.document.querySelector('.submenu-panel > [data-add-regra]'), 'o fundo nao tem + para continuar');

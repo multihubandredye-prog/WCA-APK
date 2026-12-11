@@ -127,7 +127,8 @@ def principal(v: str) -> int:
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
     confere('o fab redondo cria regra na tela', "fab.dataset.fabRegra='1'" in editor
             and "tr('Adicionar regra')" in editor and '.btn-fab-regra{position:fixed' in editor)
-    confere('o + de regra mora dentro do card no editor', "tr('+ ADICIONAR REGRA')" in editor
+    confere('o + de criar card de dentro mora dentro do card, com nome de escopo',
+            "tr('+ ADICIONAR OPÇÃO')" in editor and "tr('+ ADICIONAR SUBMENU')" in editor
             and "mais.dataset.addRegra='1'" in editor and "painel.append(mais);" in editor
             and "cab.append(mais)" not in editor)
     confere('o item de submenu e card com Receber/Enviar no editor',
