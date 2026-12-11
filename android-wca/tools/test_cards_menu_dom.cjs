@@ -367,4 +367,46 @@ const novoCard = (w) => {
   console.log('OK    a tela do card de dentro: cabecalho fechavel, caminho fora do titulo, setas na linha');
 }
 
+// 14) a escada para (print de 11/12, 09:24): o card de dentro pode ter SO uma tarefa de envio.
+//     Antes cada card novo nascia modoRamo='REGRA', nao tinha o botao de tarefa e a validacao
+//     exigia 'Adicione ao menos uma resposta neste caminho' -- e a resposta nova era outro card
+//     com a mesma exigencia. Para sempre.
+{
+  const { w, documento } = montar('Teste');
+  novoCard(w);
+  digitar(w, 'Receber', 'Resp');            // e' o que o cliente manda para abrir este card
+  assert(w.document.querySelector('.btn-tarefa'), 'a tela do card de dentro nao oferece tarefa de envio');
+  assert.equal(w.document.querySelectorAll('[data-add-regra]').length, 1, 'sumiu o + do submenu do card de dentro');
+  // vazio ele reclama UMA vez, e diz as duas saidas possiveis
+  w.salvar();
+  const e0 = [...w.document.querySelectorAll('.erro-campo')].map((x) => x.textContent.trim());
+  assert.equal(e0.length, 1, 'card vazio deveria dar um erro so: ' + JSON.stringify(e0));
+  assert(/ainda não faz nada/.test(e0[0]), 'a mensagem certa nao apareceu: ' + e0[0]);
+  assert(!/Adicione ao menos uma resposta/.test(e0[0]), 'voltou a exigencia de resposta infinita: ' + e0[0]);
+  // uma tarefa de envio basta: o perfil salva com o card de dentro folha
+  w.eval("const a=atual.etapas[atual.etapas.length-1];seletorTarefa=a;adicionarTarefa('TEXTO');a.acoes[0].conteudo='Oi, segue o catálogo';render()");
+  w.salvar();
+  assert.equal([...w.document.querySelectorAll('.erro-campo')].length, 0, 'card com tarefa ainda da erro');
+  const f = documento();
+  assert(f, 'com o card de dentro tendo so uma tarefa nada foi salvo');
+  assert.equal(f.fluxos[0].etapas.length, 2, 'etapas salvas: ' + f.fluxos[0].etapas.length);
+  assert.deepEqual(f.fluxos[0].etapas.map((e) => [e.opcoes.length, e.acoes.length]), [[1, 0], [0, 1]],
+    'a folha nao ficou com tarefa sem submenu: ' + JSON.stringify(f.fluxos[0].etapas.map((e) => [e.opcoes.length, e.acoes.length])));
+  assert.equal(f.fluxos[0].etapas[1].acoes[0].conteudo, 'Oi, segue o catálogo');
+  // a trilha diz o que o card tem
+  assert(w.document.querySelector('section .branch-path').textContent.includes('Tarefas deste caminho'),
+    'a trilha nao descreve a folha: ' + w.document.querySelector('section .branch-path').textContent.trim());
+  // o cabecalho nao pode escrever 'VOLTAR PARA AS REGRAS' duas vezes, e o formulario do perfil
+  // tem de sair da frente: a tela da regra e OUTRA tela.
+  const voltarBtn = w.document.querySelector('.btn-voltar');
+  assert.equal(voltarBtn.textContent.trim(), 'VOLTAR PARA AS REGRAS', 'rotulo do voltar repetido: ' + voltarBtn.textContent.trim());
+  assert(w.document.querySelector('#app > .card').hidden, 'o formulario do perfil continua na tela da regra');
+  let degraus = 0;
+  while (w.document.querySelector('.btn-voltar') && degraus < 5) { voltar(w); degraus++; }   // Regra 2 -> Regra 1 -> lista
+  assert.equal(degraus, 2, 'da folha ate a lista sao 2 degraus, foram ' + degraus);
+  assert(!w.document.querySelector('#app > .card').hidden, 'voltou e o perfil nao reapareceu');
+  assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'a lista nao voltou: ' + w.document.querySelectorAll('.rule-row').length);
+  w.document.close();
+  console.log('OK    o card de dentro pode ser folha: uma tarefa chega, a escada para, o perfil sai da tela');
+}
 console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

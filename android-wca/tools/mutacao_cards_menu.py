@@ -86,6 +86,21 @@ MUTACOES = [
     ('o card de dentro volta a nao ter cabecalho fechavel',
      "}else if(e.interno){const abrir=button(",
      "}else if(false&&e.interno){const abrir=button("),
+    ('o botao de tarefa volta a depender do modo do card (a escada infinita de 11/12, 09:24)',
+     "c.append(vincular(e,'adicionar',button(tr('+ ADICIONAR TAREFA DE ENVIO')",
+     "if(e.modoRamo==='TAREFAS')c.append(vincular(e,'adicionar',button(tr('+ ADICIONAR TAREFA DE ENVIO')"),
+    ('a validacao volta a exigir resposta em todo card de submenu',
+     "if(e.interno&&!e.acoes.length&&!e.opcoes.length)erroCampo(tr('Este card ainda não faz nada",
+     "if(e.interno&&!e.opcoes.length)erroCampo(tr('Este card ainda não faz nada"),
+    ('o formulario do perfil volta a ficar na tela da regra',
+     "if(base)base.hidden=!!(naLista&&rotaRegras.length);",
+     "if(base)base.hidden=false;"),
+    ('o cabecalho da tela volta a escrever o voltar duas vezes',
+     "const voltar=button('',()=>voltarRegra(),'btn-voltar');",
+     "const voltar=button(tr('VOLTAR PARA AS REGRAS'),()=>voltarRegra(),'btn-voltar');"),
+    ('a trilha para de descrever o que o card tem (volta a olhar o modo)',
+     "el('span','· '+tr(!e.opcoes.length?'Tarefas deste caminho':e.acoes.length?'Respostas e tarefas deste caminho':'Respostas deste caminho'))",
+     "el('span','· '+tr(e.modoRamo==='REGRA'?'Respostas deste caminho':'Tarefas deste caminho'))"),
 ]
 
 

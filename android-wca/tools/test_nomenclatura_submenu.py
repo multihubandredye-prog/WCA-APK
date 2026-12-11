@@ -66,7 +66,11 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         self.assertIn("tr('Enviar')", self.editor)
         self.assertIn("tr('+ ADICIONAR REGRA')", self.editor)
         self.assertIn("tr('Adicionar regra')", self.editor)
-        self.assertIn("?'Respostas deste caminho':", self.editor)
+        # a trilha descreve o que o card tem (11/12, 09:24: o card de dentro pode apenas
+        # responder, sem abrir outro submenu -- entao nao pode ser rotulado por modo fixo)
+        self.assertIn("'Respostas e tarefas deste caminho'", self.editor)
+        self.assertIn("'Tarefas deste caminho'", self.editor)
+        self.assertIn("el('span','· '+tr(!e.opcoes.length?'Tarefas deste caminho'", self.editor)
         self.assertIn("tr('Resposta')+': '+o.resposta", self.editor)
         self.assertIn("o.resposta=v", self.editor)
 
