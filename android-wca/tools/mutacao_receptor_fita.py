@@ -78,16 +78,18 @@ MUTACOES = [
      r'val fatia=HistoricoReceiver\.listarUltimos\(activity\.applicationContext,limite\)',
      'val fatia=HistoricoReceiver.listar(activity.applicationContext)',
      'test_a_tela_e_o_relogio_usam_a_fita'),
-    # 12/12 (print 16:24): a caixa de confirmacao era uma AlertDialog nativa -- ela segue a fonte
-    # do sistema (o aparelho do usuario sai de fabrica acima de 100%) e saia 1,5x maior que o
-    # formulario atras. As duas telas de editor tem de continuar confirmando pelo DialogoWca.
-    ('a confirmacao do editor de perfis volta para a AlertDialog nativa', TAREFAS,
-     r'DialogoWca\.Builder\(activity\)\n\s*\.setTitle\("Confirmação"\)',
-     'android.app.AlertDialog.Builder(activity)\n                    .setTitle(IdiomaWca.t(activity,"Confirmação"))',
+    # 11/12 (print 18:04): o 1.1.91 trocou a caixa nativa pelo DialogoWca e, no aparelho do
+    # usuario, a janela nao apareceu nenhuma vez -- o confirm() ficou sem resposta e o radio
+    # de 'incluir as proprias mensagens' voltou para zero. As confirmacoes do perfil agora sao
+    # uma camada da propria pagina (prova: tools/test_cards_menu_dom.cjs, casos 27 a 29); o
+    # onJsConfirm tem de continuar sendo a AlertDialog de sempre, a unica caixa vista aberta.
+    ('a confirmacao do editor de perfis volta para o DialogoWca, que no aparelho nao abre', TAREFAS,
+     r'android\.app\.AlertDialog\.Builder\(activity\)\n\s*\.setTitle\(IdiomaWca\.t\(activity,"Confirmação"\)\)',
+     'DialogoWca.Builder(activity)\n                    .setTitle("Confirmação")',
      'test_a_confirmacao_do_editor_usa_a_fonte_da_pagina'),
-    ('a confirmacao do envio avulso volta para a AlertDialog nativa', AVULSO,
-     r'DialogoWca\.Builder\(activity\)\n\s*\.setTitle\("Confirmação"\)',
-     'android.app.AlertDialog.Builder(activity)\n                    .setTitle(IdiomaWca.t(activity,"Confirmação"))',
+    ('a confirmacao do envio avulso volta para o DialogoWca, que no aparelho nao abre', AVULSO,
+     r'android\.app\.AlertDialog\.Builder\(activity\)\n\s*\.setTitle\(IdiomaWca\.t\(activity,"Confirmação"\)\)',
+     'DialogoWca.Builder(activity)\n                    .setTitle("Confirmação")',
      'test_a_confirmacao_do_editor_usa_a_fonte_da_pagina'),
     ('o relogio da tela inicial volta a varrer o arquivo para contar o dia', MAIN,
      r'com\.wca\.independente\.receiver\.HistoricoReceiver\.recebidasHoje\(applicationContext\)',

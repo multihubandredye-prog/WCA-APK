@@ -148,6 +148,30 @@ MUTACOES = [
     ('a trilha para de descrever o que o card tem (volta a olhar o modo)',
      "el('span','· '+tr(!e.opcoes.length?'Tarefas deste caminho':e.acoes.length?'Respostas e tarefas deste caminho':'Respostas deste caminho'))",
      "el('span','· '+tr(e.modoRamo==='REGRA'?'Respostas deste caminho':'Tarefas deste caminho'))"),
+    # 11/12, 18:05 (print): 'nao to' vendo o botao para ir para a tela de menu' -- a porta morava
+    # so dentro da tela do card. Ela agora esta' no card da lista, no cabecalho quando ha uma
+    # regra so', e continua sendo o painel de verdade (o mesmo, mudado de lugar).
+    ('o card da lista perde a porta da tela cheia',
+     "ampliar.setAttribute('aria-label',tr('Abrir o menu em uma tela separada'));ampliar.setAttribute('title',tr('Abrir o menu em uma tela separada'));acoes.append(ampliar);",
+     ''),
+    ('a porta do card so' + chr(39) + ' acende a luz: nao entra no card, entao nao ha painel',
+     'focoMenu=id;if(rotaRegras[rotaRegras.length-1]===id)render();else abrirRegra(id)',
+     'focoMenu=id;render()'),
+    ('o cabecalho Regras escolhe um card sozinho mesmo quando ha varios',
+     'if(visiveis.length===1){const abrir=button(tr(', 'if(visiveis.length){const abrir=button(tr('),
+    # 11/12, 18:04 (print): 'quando eu tento marcar a opcao de incluir mensagens enviadas por mim
+    # nao ta' aparecendo a tela de confirmacao'. A caixa e' do documento: se voltar a ser o
+    # confirm() do Android, ou se o botao deixar de marcar, os casos 27 a 29 tem de cair.
+    ('a confirmacao das mensagens proprias volta a ser pedida ao Android',
+     "cp.onchange=()=>{if(cp.checked){cp.checked=false;confirmarJanela(tr('Confirmação'),tr('Mensagens enviadas por você também poderão acionar este perfil. Verifique o gatilho e os destinatários antes de continuar.'),tr('CONTINUAR'),()=>{cp.checked=true;f.incluirProprias=true})}else f.incluirProprias=false}",
+     "cp.onchange=()=>{if(cp.checked&&!window.confirm(tr('Mensagens enviadas por você também poderão acionar este perfil. Verifique o gatilho e os destinatários antes de continuar.'))){cp.checked=false;return}f.incluirProprias=cp.checked}"),
+    ('o CONTINUAR da caixa fecha a janela mas nao marca nada',
+     '()=>{cp.checked=true;f.incluirProprias=true}', '()=>{cp.checked=true}'),
+    ('CANCELAR deixa o radio marcado na tela',
+     'if(cp.checked){cp.checked=false;confirmarJanela(', 'if(cp.checked){confirmarJanela('),
+    ('desligar o atendimento passa a desligar sem perguntar',
+     'if(!cat.checked&&usandoAtendimento&&(f.etapas.length>1||f.etapas.some(x=>x.opcoes.length>0))){cat.checked=true;confirmarJanela(',
+     'if(false){cat.checked=true;confirmarJanela('),
 ]
 
 

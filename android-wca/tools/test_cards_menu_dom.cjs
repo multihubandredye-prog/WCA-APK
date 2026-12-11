@@ -691,4 +691,149 @@ const novoCard = (w) => {
   console.log('OK    descer de card derruba a tela do menu anterior; id sumido nao abre nada');
 }
 
+
+// ---- a porta da tela cheia e a caixa da propria pagina (prints de 11/12, 18:04 e 18:05) ------
+const rota = (w) => w.eval('rotaRegras.length');
+const porta = (w, n = 0) => w.document.querySelectorAll('.rule-row')[n].querySelector('.regra-tela');
+const radio = (w, texto) => {
+  const l = [...w.document.querySelectorAll('label')].find((x) => x.textContent.includes(texto));
+  assert(l, 'sumiu o radio: ' + texto);
+  const c = l.querySelector('input[type=checkbox]');
+  assert(c, 'o radio nao e uma caixa de marcar: ' + texto);
+  return c;
+};
+const caixa = (w) => w.document.querySelector('.remove-overlay');
+const botoesDaCaixa = (w) => [...w.document.querySelectorAll('.remove-overlay .exit-actions button')];
+
+// 25) o botao de tela cheia mora no card da LISTA: um toque entra no card e ja' abre a janela toda
+{
+  const { w } = montar();
+  const antes = rota(w);
+  const alvo = w.document.querySelectorAll('.rule-row')[0].dataset.regra;
+  const abrir = porta(w);
+  assert(abrir, 'o card curto nao tem o botao de abrir em uma tela separada');
+  assert.equal(abrir.getAttribute('aria-label'), 'Abrir o menu em uma tela separada', 'aria-label: ' + abrir.getAttribute('aria-label'));
+  assert(!!abrir.querySelector('svg'), 'o botao do card nao tem icone');
+  assert(!caixa(w), 'a lista nao deveria abrir caixa nenhuma');
+  abrir.click();
+  assert(w.document.querySelector('.tela-menu'), 'tocar no botao do card nao abriu a tela do menu');
+  assert.equal(rota(w), antes + 1, 'o botao nao entrou no card');
+  assert.equal(w.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, alvo, 'a tela mostrou o painel de outro card');
+  assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1, 'o painel foi copiado em vez de mudado de lugar');
+  assert(!!w.document.querySelector('.tela-menu .tm-close'), 'a tela do menu nao tem o FECHAR');
+  w.document.close();
+  console.log('OK    a porta da tela cheia esta em cada card da lista');
+}
+
+// 26) com uma regra so' o cabecalho da secao tambem abre; com duas, so' o card decide
+{
+  const { w } = montar();
+  const noCab = (q) => [...q.document.querySelectorAll('.rules-head button')].find((x) => x.textContent.trim() === 'TELA DO MENU');
+  assert(noCab(w), 'com uma unica regra o cabecalho Regras nao ofrece a tela do menu');
+  const alvo = w.document.querySelectorAll('.rule-row')[0].dataset.regra;
+  noCab(w).click();
+  assert(w.document.querySelector('.tela-menu'), 'o botao do cabecalho nao abriu nada');
+  assert.equal(w.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, alvo, 'o cabecalho abriu o card errado');
+  const { w: v } = montar();
+  v.document.querySelector('[data-fab-regra]').click();
+  assert.equal(v.document.querySelectorAll('.rule-row').length, 2, 'o + do canto nao criou a segunda regra');
+  assert(!noCab(v), 'com duas regras o cabecalho escolhe um card sozinho -- nao pode');
+  assert.equal(v.document.querySelectorAll('.rule-row .regra-tela').length, 2, 'cada card precisa da propria porta');
+  const segundo = v.document.querySelectorAll('.rule-row')[1].dataset.regra;
+  porta(v, 1).click();
+  assert.equal(v.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, segundo, 'a porta do segundo card abriu o primeiro');
+  w.document.close(); v.document.close();
+  console.log('OK    cabecalho abre com uma regra; com duas quem decide e o card');
+}
+
+// 27) Incluir mensagens enviadas por mim: a caixa aparece NA PAGINA e so' marca depois do CONTINUAR
+{
+  const { w } = montar();
+  const cp = radio(w, 'Incluir mensagens enviadas por mim');
+  assert(!cp.checked, 'o radio comeca marcado');
+  assert(!w.eval('atual.incluirProprias'), 'o modelo comeca marcando');
+  cp.click();
+  assert(caixa(w), 'tocar no radio nao abriu nenhuma caixa de confirmacao');
+  assert.equal(w.document.querySelector('.remove-overlay h2').textContent.trim(), 'Confirmação', 'titulo: ' + w.document.querySelector('.remove-overlay h2').textContent);
+  assert(w.document.querySelector('.remove-overlay p').textContent.includes('Mensagens enviadas por você'), 'a caixa nao explica o que faz');
+  assert.deepEqual(botoesDaCaixa(w).map((b) => b.textContent.trim()), ['CANCELAR', 'CONTINUAR'], 'botoes: ' + botoesDaCaixa(w).map((b) => b.textContent.trim()).join(' / '));
+  assert(!w.eval('atual.incluirProprias'), 'marcou sem confirmar');
+  botoesDaCaixa(w)[0].click();
+  assert(!caixa(w), 'CANCELAR nao fechou a caixa');
+  assert(!cp.checked, 'CANCELAR deixou o radio marcado');
+  assert(!w.eval('atual.incluirProprias'), 'CANCELAR mexeu no modelo');
+  cp.click();
+  assert(caixa(w), 'na segunda tocada a caixa nao abriu');
+  botoesDaCaixa(w)[1].click();
+  assert(!caixa(w), 'CONTINUAR deixou a caixa na tela');
+  assert.equal(w.eval('atual.incluirProprias'), true, 'CONTINUAR nao marcou');
+  assert(cp.checked, 'o radio nao ficou marcado');
+  cp.click();
+  assert(!caixa(w), 'desmarcar pede confirmacao indevida');
+  assert.equal(w.eval('atual.incluirProprias'), false, 'desmarcar nao voltou atras');
+  w.document.close();
+  console.log('OK    a confirmacao das mensagens proprias e da pagina: so o CONTINUAR marca');
+}
+
+// 28) desligar o menu com cards dentro: confirma na pagina e limpa de verdade
+{
+  const { w } = montar('MENU A');
+  criarNaTela(w);
+  voltar(w);
+  assert(w.eval('atual.etapas.length') > 1, 'o card de dentro nao entrou no modelo');
+  const cat = radio(w, 'Usar menu de atendimento');
+  assert(cat.checked, 'o menu comeca desligado');
+  cat.click();
+  assert(caixa(w), 'desligar o menu com cards dentro nao pediu confirmacao');
+  assert(w.document.querySelector('.remove-overlay p').textContent.includes('Desativar atendimento'), 'a caixa nao explica: ' + w.document.querySelector('.remove-overlay p').textContent);
+  botoesDaCaixa(w)[0].click();
+  assert(w.eval('atual.atendimento'), 'CANCELAR desligou o menu');
+  assert(w.eval('atual.etapas.length') > 1, 'CANCELAR jogou os cards fora');
+  assert(cat.checked, 'CANCELAR deixou o radio desmarcado');
+  cat.click();
+  assert(caixa(w), 'a segunda tocada nao abriu a caixa');
+  botoesDaCaixa(w)[1].click();
+  assert.equal(w.eval('atual.atendimento'), false, 'CONTINUAR nao desligou o menu');
+  assert.equal(w.eval('atual.etapas.length'), 1, 'sobrou card de dentro');
+  assert.equal(w.eval('atual.etapas[0].opcoes.length'), 0, 'sobrou opcao');
+  w.document.close();
+  console.log('OK    desligar o atendimento confirma na pagina');
+}
+
+// 29) o voltar do aparelho fecha a caixa antes de fechar qualquer tela
+{
+  const { w } = montar();
+  const cp = radio(w, 'Incluir mensagens enviadas por mim');
+  cp.click();
+  assert(caixa(w), 'a caixa nao abriu');
+  assert.equal(w.eval('voltarEditor()'), true, 'o voltar nao assumiu a caixa');
+  assert(!caixa(w), 'o voltar deixou a caixa na tela');
+  assert(!w.eval('atual.incluirProprias'), 'o voltar confirmou no lugar do usuario');
+  // tocar fora da moldura tambem cancela
+  cp.click();
+  assert(caixa(w), 'a caixa nao abriu de novo');
+  caixa(w).dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  assert(!caixa(w), 'tocar fora nao fechou a caixa');
+  assert(!w.eval('atual.incluirProprias'), 'tocar fora confirmou');
+  w.document.close();
+  console.log('OK    voltar e tocar fora fecham a caixa sem confirmar');
+}
+
+// 30) a letra da caixa vem do rem da pagina: nenhuma regra de dialogo fixa px
+{
+  const { w } = montar();
+  const css = [...w.document.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+  for (const classe of ['.remove-overlay', '.exit-dialog', '.exit-actions button', '.option']) {
+    const blocos = css.split('}').filter((b) => b.trim().startsWith(classe + '{'));
+    assert(blocos.length, 'sumiu a regra de CSS de ' + classe);
+    assert(!/font-size:\s*[0-9.]+px/.test(blocos.join('')), classe + ' fixa a letra em px');
+  }
+  assert(/font-size:clamp\(/.test(css), 'a pagina nao ajusta o rem pela largura');
+  const fonte = fs.readFileSync(HTML, 'utf8');
+  assert(!/cp\.onchange=[^]*?window\.confirm/.test(fonte.split('const proprias=')[1].slice(0, 900)), 'o radio das mensagens proprias ainda pede confirmacao ao Android');
+  assert(!/window\.confirm/.test(fonte.split('const atendimento=')[1].slice(0, 900)), 'o radio do atendimento ainda pede confirmacao ao Android');
+  assert(!/window\.confirm/.test(fonte.split('function excluir(f)')[1].slice(0, 700)), 'excluir ainda pede confirmacao ao Android');
+  w.document.close();
+  console.log('OK    a caixa usa o rem da pagina, sem px');
+}
 console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

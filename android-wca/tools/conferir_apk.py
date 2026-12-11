@@ -166,6 +166,25 @@ def principal(v: str) -> int:
         for i in IDIOMAS:
             confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
     confere('dex com o aviso fresco do corte', tem(dex, 'avisoDoCiclo'))
+    # --- 1.1.92 (prints de 11/12, 18:04 e 18:05) ---
+    # A porta da tela cheia tem de estar no card da lista (nao só dentro da tela do card) e as
+    # confirmacoes do perfil tem de ser uma camada do documento: no aparelho do usuario a janela
+    # HTML do 1.1.91 nao abriu nenhuma vez, entao nada aqui pode depender de caixa nativa.
+    for nome, pagina in (('editor', editor), ('avulso', avulsas)):
+        confere('%s abre a caixa na propria pagina' % nome,
+                'function confirmarJanela(titulo,texto,rotulo,acao,perigo)' in pagina
+                and "box.append(el('h2',titulo),el('p',texto),botoes)" in pagina)
+        confere('%s tem a porta da tela cheia no card' % nome,
+                'function abrirTelaMenuDe(id)' in pagina and "ampliar.append(icone('tela'))" in pagina
+                and "tr('TELA DO MENU')" in pagina)
+        confere('%s nao pede mais confirmacao ao Android no perfil' % nome,
+                'cp.onchange=()=>{if(cp.checked){cp.checked=false;confirmarJanela(' in pagina
+                and 'function excluir(f){if(gravando)return;' in pagina)
+
+    for texto in ('CONFIRMAR',):
+        for i in IDIOMAS:
+            confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
+    confere('dex com o titulo da caixa de confirmacao', tem(dex, 'Confirmação'))
     # 12/12: o "5000 / 5000" parado. Os tres nomes abaixo so' existem no dex se o ciclo
     # fechar de verdade -- na escrita (recomecarComOUltimo) e na leitura (fecharCicloSeCheio).
     for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',

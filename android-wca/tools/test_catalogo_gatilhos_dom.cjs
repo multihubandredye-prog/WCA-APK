@@ -59,7 +59,16 @@ assert([...w.document.querySelectorAll('.notice')].some(x=>x.textContent.include
 w.eval("atual.nome='F';atual.conta='1';atual.dispositivo='d'");w.salvar();assert.match(w.document.querySelector('.erro-campo').textContent,/ative o A cada/);
 w.carregar(JSON.stringify({versao:1,fluxos:[{id:'h',nome:'Legado',conta:'c',dispositivo:'d',origem:'INDIVIDUAL',tipoGatilho:'HORARIO',comparacao:'IGUAL',gatilho:'',horaAgendada:'08:00',modoAgendamento:'SEMANAL',diasAgendamento:[],inicio:'e',ativo:false,etapas:[{id:'e',acoes:[{tipo:'TEXTO',conteudo:'x',opcoes:[]}],opcoes:[],mostrarMenu:false}]}]}));
 w.eval('solicitarEditor(documento.fluxos[0])');assert.match(w.document.body.textContent,/Horário marcado/);
-b('USAR GATILHOS DE MENSAGEM').click();assert.deepEqual([...w.eval('atual.gatilhos.map(g=>g.tipo)')],['QUALQUER']);
+// 11/12, 18:04: a confirmacao do perfil saiu do Android e virou uma camada do documento
+// (confirmarJanela): recusar e aceitar sao os dois botoes da caixa, na ordem.
+const recusarCaixa=(q)=>{const b=[...q.document.querySelectorAll('.remove-overlay .exit-actions button')];
+assert.equal(b.length,2,'a caixa de confirmacao nao abriu');b[0].click();
+assert(!q.document.querySelector('.remove-overlay'),'CANCELAR nao fechou a caixa')};
+
+const aceitarCaixa=(q)=>{const b=[...q.document.querySelectorAll('.remove-overlay .exit-actions button')];
+assert.equal(b.length,2,'a caixa de confirmacao nao abriu');b[1].click();
+assert(!q.document.querySelector('.remove-overlay'),'CONTINUAR nao fechou a caixa')};
+b('USAR GATILHOS DE MENSAGEM').click();assert.equal(w.eval('atual.tipoGatilho'),'HORARIO','trocou sem confirmar');aceitarCaixa(w);assert.deepEqual([...w.eval('atual.gatilhos.map(g=>g.tipo)')],['QUALQUER']);
 // legado desconhecido oferece substituição
 w.carregar(JSON.stringify({versao:1,fluxos:[{id:'l',nome:'Antigo',conta:'c',dispositivo:'d',origem:'INDIVIDUAL',tipoGatilho:'TIPO_REMOVIDO',comparacao:'IGUAL',gatilho:'A',inicio:'e',ativo:false,etapas:[{id:'e',acoes:[{tipo:'TEXTO',conteudo:'x',opcoes:[]}],opcoes:[]}]}]}));
 w.eval('solicitarEditor(documento.fluxos[0])');assert(!w.eval('perfilTexto(atual)'));
