@@ -109,7 +109,10 @@ class FitaRodandoNaJvm(unittest.TestCase):
         saida, treta = self._roda()
         if saida is None:
             self.skipTest(treta)
-        m = re.search(r'TOTAL de uma mensagem \(dedupe\+gravar\+recibo\): (\d+) ms', saida)
+        # 12/12: o padrao estava desatualizado desde a 1.1.86. Sem kotlinc no caminho este caso
+        # era 'ok' sem medir nada; com kotlinc ele so' reclamava do formato. A linha real vira
+        # 'TOTAL de uma mensagem chegada (dedupe + gravar + recibo): 10 ms'.
+        m = re.search(r'TOTAL de uma mensagem chegada \(dedupe \+ gravar \+ recibo\): (\d+) ms', saida)
         self.assertIsNotNone(m, 'o medidor mudou de formato:\n' + saida[-600:])
         custo = int(m.group(1))
         # na 1.1.85 a mesma medicao deu 4.258 ms
@@ -160,9 +163,35 @@ class GuardaDeTexto(unittest.TestCase):
         self.assertGreater(fechar, escrever,
                            'o ciclo voltou a fechar ANTES do aviso entrar: a tela fica em 5.000')
         carregar = corpo('private fun carregar(context: Context)')
-        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 2,
+        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 3,
+                         'um caminho de saida do carregar esqueceu de fechar o ciclo dos 5.000')
+        # 12/12: os dois buracos do "5000 / 5000 que nao reseta" -- os dois tem de continuar
+        # fechando o ciclo, e nenhuma leitura pode ficar de fora dele.
+        self.assertNotIn("getOrNull() ?: return", corpo('private fun carregar(context: Context)'),
+                         'o carregar voltou a sair sem contar a fita quando o indice nao le')
+        fechar_chamadas = [
+            corpo('fun listarUltimos(context: Context, quantos: Int)'),
+            corpo('fun totalGuardados(context: Context)')]
+        for chamada in fechar_chamadas:
+            self.assertIn('fecharCicloSeCheio(context)', chamada,
+                          'uma leitura voltou a poder mostrar o teto sem fecha-lo')
+        compactar = corpo('private fun compactar(context: Context)')
+        self.assertIn('lerUltimos(context, MAX_EVENTOS)', compactar,
+                      'o corte por bytes voltou a fechar o ciclo pelo caminho de leitura')
+        self.assertNotIn('listarUltimos(', compactar,
+                         'compactar reentrou no caminho que fecha o ciclo')
+        semente = corpo('private fun recomecarComOUltimo')
+        self.assertIn('total = 0; bytesFita = 0L', semente,
+                      'a gravada que falha voltou a deixar o contador no teto')
+        self.assertLess(semente.index('ajustadoEm = System.currentTimeMillis()'),
+                        semente.index('} else {'),
+                        'o aviso do corte saiu do ramo em que o corte aconteceu')
+        self.assertIn('fun avisoDoCiclo', HIST)
+        # os tres caminhos que contam o historico tem de fechar o ciclo: sem indice (a migracao
+        # da 1.1.85), com indice lido e com indice que nao abre
+        self.assertEqual(len([s for s in carregar.split(chr(10)) if 'fecharCicloSeCheio(context)' in s]), 3,
                          'o arquivo com os 5.000 gravados precisa fechar o ciclo tambem sem '
-                         'indice (1.1.85 -> 1.1.86) e com indice')
+                         'indice (1.1.85 -> 1.1.86), com indice e com indice ilegivel')
         self.assertIn('if (total < MAX_EVENTOS) return', corpo('private fun fecharCicloSeCheio'))
         self.assertIn('o histórico chegou a 5.000 avisos e recomeçou', HIST,
                       'o reinicio tem de ser dito na linha de ajuste')

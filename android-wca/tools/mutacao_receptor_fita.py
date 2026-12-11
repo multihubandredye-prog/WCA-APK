@@ -22,13 +22,17 @@ RAIZ = pathlib.Path(__file__).resolve().parents[2]
 HIST = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/receiver/HistoricoReceiver.kt'
 TELA = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/receiver/TelaReceiver.kt'
 MAIN = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/MainActivity.kt'
-ARAPUCA = ['tools.test_receptor_fita', 'tools.test_contador_recebimentos']
+TAREFAS = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/tarefas/TelaTarefas.kt'
+AVULSO = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/tarefas/TelaEnvioAvulso.kt'
+ARAPUCA = ['tools.test_receptor_fita', 'tools.test_contador_recebimentos', 'tools.test_responsividade']
 
 # (nome, arquivo, regex da ancora, substituicao, teste que precisa morrer)
 MUTACOES = [
+    # 12/12: desde a 1.1.88 ha' DUAS gravadas de linha na fita (a da chegada e a do recomeco),
+    # entao a ancora pedia o contexto inteiro -- sem ele a arapuca morria em "ancora 2x".
     ('a chegada volta a reescrever o array inteiro', HIST,
-     r'acrescentar\(context, fita\(context\), linha \+ "\\n"\)',
-     'escrever(context, listarUltimos(context, MAX_EVENTOS))',
+     r'val gravou = acrescentar\(context, fita\(context\), linha \+ "\\n"\)',
+     'escrever(context, lerUltimos(context, MAX_EVENTOS))\n        val gravou = true',
      'test_adicionar_acrescenta_uma_linha_e_nao_reescreve_o_arquivo'),
     ('a deduplicacao volta a reabrir os 32 MB', HIST,
      r'chaves\.contains\(chave\)',
@@ -38,10 +42,34 @@ MUTACOES = [
      r'acrescentar\(context, indice\(context\), "P\$id\$TAB\$codigo\\n"\)',
      'escrever(context, listarUltimos(context, MAX_EVENTOS))',
      'test_o_recibo_do_evento_nao_reescreve_nada'),
+    # 1.1.88: o reinicio no meio de uma mensagem passou a ser recomecarComOUltimo (o aviso que
+    # fecha o ciclo vira o registro numero 1). A arapuca pedia reiniciar(context) -- morta desde
+    # entao, e ela morria calada porque sem kotlinc no caminho nada disso rodava.
     ('o teto de 5.000 para de reiniciar', HIST,
-     r'if \(total >= MAX_EVENTOS\) reiniciar\(context\)',
-     'if (total >= MAX_EVENTOS + 1_000_000) reiniciar(context)',
+     r'if \(total >= MAX_EVENTOS\) recomecarComOUltimo\(context, linha, chave, originalId, event\)',
+     'if (total >= MAX_EVENTOS + 1_000_000) recomecarComOUltimo(context, linha, chave, originalId, event)',
      'test_o_teto_de_5000_agora_reinicia'),
+    # 12/12, os dois buracos do "5000 / 5000 que nao reseta" e o aviso que faltava na tela
+    ('a leitura volta a poder mostrar o teto parado', HIST,
+     r'fecharCicloSeCheio\(context\)\n        lerUltimos\(context, quantos\)',
+     'lerUltimos(context, quantos)',
+     'test_os_5000_nao_podem_ficar_parados_na_tela'),
+    ('o indice ilegivel volta a sair do carregar sem contar a fita', HIST,
+     r'\?: run \{ reconstruir\(context\); fecharCicloSeCheio\(context\); return \}',
+     '?: return',
+     'test_os_5000_nao_podem_ficar_parados_na_tela'),
+    ('a gravada que falha deixa o contador pendurado no teto', HIST,
+     r'total = 0; bytesFita = 0L\n        \}',
+     '}',
+     'test_os_5000_nao_podem_ficar_parados_na_tela'),
+    ('o corte por bytes volta a fechar o ciclo pelo caminho de leitura', HIST,
+     r'val arr = lerUltimos\(context, MAX_EVENTOS\)',
+     'val arr = listarUltimos(context, MAX_EVENTOS)',
+     'test_os_5000_nao_podem_ficar_parados_na_tela'),
+    ('a linha fixa do cabecalho volta a esconder o corte dos 5.000', MAIN,
+     r'val ajuste = com\.wca\.independente\.receiver\.HistoricoReceiver\.avisoDoCiclo\(\)',
+     'val ajuste = ""',
+     'test_a_linha_da_pagina_fica_fixa_abaixo_do_titulo'),
     ('a fita passa a ignorar o array legado (perde o historico no update)', HIST,
      r'migrar\(context, legado\)',
      'runCatching { legado.delete() }',
@@ -50,13 +78,24 @@ MUTACOES = [
      r'val fatia=HistoricoReceiver\.listarUltimos\(activity\.applicationContext,limite\)',
      'val fatia=HistoricoReceiver.listar(activity.applicationContext)',
      'test_a_tela_e_o_relogio_usam_a_fita'),
+    # 12/12 (print 16:24): a caixa de confirmacao era uma AlertDialog nativa -- ela segue a fonte
+    # do sistema (o aparelho do usuario sai de fabrica acima de 100%) e saia 1,5x maior que o
+    # formulario atras. As duas telas de editor tem de continuar confirmando pelo DialogoWca.
+    ('a confirmacao do editor de perfis volta para a AlertDialog nativa', TAREFAS,
+     r'DialogoWca\.Builder\(activity\)\n\s*\.setTitle\("Confirmação"\)',
+     'android.app.AlertDialog.Builder(activity)\n                    .setTitle(IdiomaWca.t(activity,"Confirmação"))',
+     'test_a_confirmacao_do_editor_usa_a_fonte_da_pagina'),
+    ('a confirmacao do envio avulso volta para a AlertDialog nativa', AVULSO,
+     r'DialogoWca\.Builder\(activity\)\n\s*\.setTitle\("Confirmação"\)',
+     'android.app.AlertDialog.Builder(activity)\n                    .setTitle(IdiomaWca.t(activity,"Confirmação"))',
+     'test_a_confirmacao_do_editor_usa_a_fonte_da_pagina'),
     ('o relogio da tela inicial volta a varrer o arquivo para contar o dia', MAIN,
      r'com\.wca\.independente\.receiver\.HistoricoReceiver\.recebidasHoje\(applicationContext\)',
      'com.wca.independente.receiver.HistoricoReceiver.listar(applicationContext).length()',
      'test_a_tela_e_o_relogio_usam_a_fita'),
 ]
 
-PRISTINAS = {arq: arq.read_text(encoding='utf-8') for arq in (HIST, TELA, MAIN)}
+PRISTINAS = {arq: arq.read_text(encoding='utf-8') for arq in (HIST, TELA, MAIN, TAREFAS, AVULSO)}
 
 
 def roda():

@@ -100,8 +100,19 @@ object HistoricoReceiver {
     @Volatile private var ultimoAjuste: String? = null
     /** Codigo tecnico do motivo (not-a-file, read-failed, json-corrupt). */
     @Volatile private var motivoAjuste: String = ""
+    /** Quando o ultimo corte dos 5.000 aconteceu (epoch ms). 0 = nunca, nesta execucao. */
+    @Volatile private var ajustadoEm = 0L
     /** O codigo tecnico junto, para o usuario conseguir relatar com precisao. */
     fun ajusteDetalhado(): String = if (motivoAjuste.isEmpty()) (ultimoAjuste ?: "") else (ultimoAjuste ?: "") + " (" + motivoAjuste + ")"
+
+    /**
+     * A linha do ultimo corte, enquanto ela ainda explica o numero que esta' na tela (12/12,
+     * print 16:45: "chegou a 5.000 e nao resetou"). O corte acontecia e ninguem via: a frase do
+     * ajuste so' aparecia na pagina quando a lista estava VAZIA. Fora da janela ela e' so'
+     * lixo no cabecalho -- o numero que a pessoa ve ja' nao e' mais o do ciclo cortado.
+     */
+    fun avisoDoCiclo(janelaMillis: Long = 10L * 60 * 1000): String =
+        if (ajustadoEm != 0L && System.currentTimeMillis() - ajustadoEm <= janelaMillis) (ultimoAjuste ?: "") else ""
 
     /**
      * Le o ARRAY legado (o formato ate' a 1.1.85) sem nunca lancar excecao.
@@ -235,7 +246,12 @@ object HistoricoReceiver {
             fecharCicloSeCheio(context)     // sem indice nao se passa pelo fim do carregar()
             return
         }
-        val texto = runCatching { ind.readText(Charsets.UTF_8) }.getOrNull() ?: return
+        val texto = runCatching { ind.readText(Charsets.UTF_8) }.getOrNull()
+            // 12/12, o buraco do "5000 / 5000": carregado=true foi marcado logo acima, entao
+            // carregar() nunca mais roda nesta execucao. Sair por aqui sem contar a fita deixava
+            // o cabecalho em 5.000 para sempre (ou em zero, com a fita cheia por baixo). Refazer
+            // o indice a partir da fita e' o unico caminho que sabe o tamanho real do ciclo.
+            ?: run { reconstruir(context); fecharCicloSeCheio(context); return }
         for (linha in texto.split('\n')) {
             if (linha.isEmpty()) continue
             val tipo = linha[0]
@@ -336,7 +352,9 @@ object HistoricoReceiver {
     }
 
     /** Quantos avisos estao' guardados agora (le o contador em memoria). */
-    fun totalGuardados(context: Context): Int = synchronized(lock) { carregar(context); total }
+    fun totalGuardados(context: Context): Int = synchronized(lock) {
+        carregar(context); fecharCicloSeCheio(context); total
+    }
     /** Quantos chegaram HOJE, no fuso do aparelho -- sem reabrir o historico (11/12, 10:54). */
     fun recebidasHoje(context: Context): Int = synchronized(lock) {
         carregar(context)
@@ -383,6 +401,16 @@ object HistoricoReceiver {
      */
     fun listarUltimos(context: Context, quantos: Int): JSONArray = synchronized(lock) {
         carregar(context)
+        // 12/12: o ciclo tambem fecha AQUI, e nao só quando o estado e' carregado pela primeira
+        // vez. `carregado` e' uma vez por execucao do processo -- sem esta linha, um dos
+        // caminhos de erro abaixo deixava a tela em "5000 / 5000" ate' alguem reiniciar o
+        // aplicativo. Comparar o contador e' O(1): quando nao esta' no teto, nada muda.
+        fecharCicloSeCheio(context)
+        lerUltimos(context, quantos)
+    }
+
+    /** A leitura pura do fim da fita: sem carregar, sem fechar ciclo -- uso interno. */
+    private fun lerUltimos(context: Context, quantos: Int): JSONArray = synchronized(lock) {
         val saida = JSONArray()
         if (quantos <= 0) return@synchronized saida
         val f = fita(context)
@@ -482,6 +510,7 @@ object HistoricoReceiver {
         MiniaturasReceiver.limpar(context, emptySet())
         limparOriginais(context, emptySet())
         esvaziarMemoria(reinicio = true)
+        ajustadoEm = System.currentTimeMillis()
         motivoAjuste = "reset-5000"
         ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
     }
@@ -524,9 +553,15 @@ object HistoricoReceiver {
             bytesFita = linha.toByteArray(StandardCharsets.UTF_8).size + 1L
             if (originalId != null) originaisVivos.add(originalId)
             if (diagnostico != null) idsVivos.add(diagnostico)
+            ajustadoEm = System.currentTimeMillis()
+            motivoAjuste = "reset-5000"
+            ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
+        } else {
+            // 12/12 (print 16:45): a fita ja' estava esvaziada e a linha nova nao entrou.
+            // Deixar o contador em 5.000 era exatamente o "5000 / 5000" que nunca resetava --
+            // a tela mostrando o tamanho de um historico que nao existe mais.
+            total = 0; bytesFita = 0L
         }
-        motivoAjuste = "reset-5000"
-        ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
     }
 
     private fun originais(context: Context) = File(context.filesDir, "receiver/originais")
@@ -616,7 +651,7 @@ object HistoricoReceiver {
      * cabem em MAX_BYTES e reescreve uma vez (raro -- nao e' por aviso).
      */
     private fun compactar(context: Context) {
-        val arr = listarUltimos(context, MAX_EVENTOS)
+        val arr = lerUltimos(context, MAX_EVENTOS)   // sem fechar ciclo: quem fecha e' adicionar()
         val retidos = cabiveis(arr)
         if (retidos.length() == arr.length()) { bytesFita = 0L; return }
         val sb = StringBuilder(); val idx = StringBuilder()

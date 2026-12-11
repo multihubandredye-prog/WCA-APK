@@ -33,6 +33,8 @@ function montar(nomeRaiz) {
 }
 
 // ---- leitura da tela --------------------------------------------------------------------------
+const botao = (w) => [...w.document.querySelectorAll('.submenu-head button')]
+  .find((x) => x.textContent.trim() === 'TELA DO MENU');
 const linhas = (w) => [...w.document.querySelectorAll('.rule-row')].map((r) => ({
   id: r.dataset.regra,
   // o badge "· Menu inicial" e um <small> a parte: o nome e' so' o texto do titulo
@@ -455,25 +457,30 @@ const novoCard = (w) => {
   console.log('OK    cardapio com submenu dentro de submenu dentro de submenu: a tela monta e o perfil salva');
 }
 
-// 16) card mudo nao trava nada: ganha badge na lista e nome no aviso depois de salvar
+// 16) card sem tarefa nao trava nada: nenhum badge na lista, nome no aviso depois de salvar
 //     (11/12, 13:04 -- montar o cardapio cria quatro cards mudos de uma vez).
 {
   const { w, documento } = montar('MENU DO RESTAURANTE');
   novoCard(w);
   digitar(w, 'Receber', '1'); digitar(w, 'Descrição', 'escolher o prato principal');   // a opcao do pai esta preenchida
   w.eval("document.querySelector('.btn-voltar').click()");     // sobe um degrau para ver a lista
-  const badges = [...w.document.querySelectorAll('.submenu-panel .rule-aviso')].map((x) => x.textContent.trim());
-  assert.deepEqual(badges, ['sem resposta'], 'o badge nao apareceu na linha do card mudo: ' + JSON.stringify(badges));
+  // 12/12 (prints 16:48 e 16:49): o badge "sem resposta" saida em card que RESPONDE -- ele manda
+  // a lista das opcoes como menu, e a propria linha do card ja diz "sem tarefa". Errado e
+  // duplicado: cai inteiro.
+  assert.equal(w.document.querySelectorAll('.rule-aviso').length, 0,
+               'voltou o badge de card mudo na lista: ' + JSON.stringify(
+                 [...w.document.querySelectorAll('.rule-aviso')].map((x) => x.textContent.trim())));
   w.salvar();
   assert.equal([...w.document.querySelectorAll('.erro-campo')].length, 0, 'card mudo fechou a gravacao');
   assert(documento(), 'nada foi salvo com um card ainda sem resposta');
   w.eval("salvo(true)");
   const aviso = w.document.getElementById('status').textContent.trim();
-  assert(aviso.startsWith('Perfil salvo. Ainda sem resposta:'), 'o status nao chamou os cards mudos: ' + aviso);
+  assert(aviso.startsWith('Perfil salvo. Ainda sem tarefa:'), 'o status nao chamou os cards sem tarefa: ' + aviso);
+  assert(!/sem resposta/.test(aviso), 'o aviso ainda usa a palavra que saiu da interface: ' + aviso);
   assert(/Opção 1/.test(aviso), 'o aviso nao nomeou o card mudo pelo escopo: ' + aviso);
   assert(!/MENU DO RESTAURANTE/.test(aviso), 'card que ja tem submenu foi chamado de mudo: ' + aviso);
   w.document.close();
-  console.log('OK    card mudo salva e e nomeado no aviso');
+  console.log('OK    card sem tarefa salva, sem badge, e e nomeado no aviso');
 }
 // 17) respondendo tudo, o badge sai da linha e o aviso nao aparece
 {
@@ -482,7 +489,7 @@ const novoCard = (w) => {
   w.eval("const b=atual.etapas[atual.etapas.length-1];seletorTarefa=b;adicionarTarefa('TEXTO');b.acoes[0].conteudo='Prato do dia';render()");
   w.eval("document.querySelector('.btn-voltar').click()");
   w.eval("const a=atual.etapas.find((e)=>e.id===atual.inicio);if(!a.acoes.length){seletorTarefa=a;adicionarTarefa('TEXTO');a.acoes[0].conteudo='Digite 1 para o menu';render()}");
-  assert.equal(w.document.querySelectorAll('.submenu-panel .rule-aviso').length, 0, 'badge sobrou em card que ja responde');
+  assert.equal(w.document.querySelectorAll('.rule-aviso').length, 0, 'sobrou badge na tela de quem ja responde');
   w.salvar();
   w.eval("salvo(true)");
   assert.equal(w.document.getElementById('status').textContent.trim(), '', 'o aviso apareceu sem card mudo: ' + w.document.getElementById('status').textContent.trim());
@@ -538,15 +545,15 @@ const novoCard = (w) => {
 {
   const { w, documento } = montar('CARDÁPIO');
   for (let i = 0; i < 7; i++) criarNaTela(w);
-  assert.equal(w.document.querySelectorAll('.submenu-panel .guia-aviso').length, 0,
-    'a tela avisou com 7 opcoes so, antes do limite');
+  assert.equal(w.document.querySelectorAll('.guia-aviso').length, 0, 'a tela voltou a dar palpite com 7 opcoes');
   criarNaTela(w);
   // cada opcao recebe um numero do proprio cliente: sem isso a conferencia barra as oito
   // respostas vazias repetidas, que e' outra regra (e ja' tem guarda propria no caso 16).
   w.eval("atual.etapas[0].opcoes.forEach((o,i)=>{o.resposta=String(i+1)});render()");
-  const notas = [...w.document.querySelectorAll('.submenu-panel .guia-aviso')].map((x) => x.textContent.trim());
-  assert.equal(notas.length, 1, 'a oitava opcao nao chamou a nota de 7: ' + JSON.stringify(notas));
-  assert(/Mais de 7/.test(notas[0]), 'a nota nao falou do limite: ' + notas[0]);
+  // 12/12 (print 16:44): "esses tipo de informacao aqui tambem nao sao necessarias". A nota de
+  // 7 sumiu; o que tem de continuar la e' o + no fim da lista e o salvar livre (11/12, 13:04).
+  assert.equal(w.document.querySelectorAll('.guia-aviso').length, 0, 'a oitava opcao voltou a ganhar nota amarela');
+  assert(!w.document.body.textContent.includes('Mais de 7'), 'a nota dos 7 continuou escrita na pagina');
   assert.equal(w.document.querySelectorAll('.submenu-panel > [data-add-regra]').length, 1,
     'o + sumiu depois da nota');
   w.salvar();
@@ -559,9 +566,8 @@ const novoCard = (w) => {
   novoCard(u); novoCard(u);
   const nivelUltimo = () => u.eval('(function(){const e=atual.etapas[atual.etapas.length-1];return nivelInterno(atual,e)})()');
   assert.equal(nivelUltimo(), 3, 'a escada de tres lancos nao deu nivel 3: ' + nivelUltimo());
-  const notas3 = [...u.document.querySelectorAll('.submenu-panel .guia-aviso')].map((x) => x.textContent.trim());
-  assert.equal(notas3.length, 1, 'o terceiro nivel nao avisou do quarto: ' + JSON.stringify(notas3));
-  assert(/4º/.test(notas3[0]), 'a nota nao disse onde o filho cai: ' + notas3[0]);
+  assert.equal(u.document.querySelectorAll('.guia-aviso').length, 0, 'o terceiro nivel voltou a dar a nota do quarto');
+  assert(!u.document.body.textContent.includes('3º nível'), 'a nota do nivel continuou escrita na pagina');
   assert.equal(u.document.querySelector('.regra-titulo strong').textContent.trim(), 'Submenu 1',
     'o terceiro lanco nao herdou o rotulo de submenu: ' + u.document.querySelector('.regra-titulo strong').textContent.trim());
   assert.equal(u.document.querySelectorAll('.submenu-panel > [data-add-regra]').length, 1,
@@ -574,7 +580,115 @@ const novoCard = (w) => {
   u.salvar();
   assert.equal([...u.document.querySelectorAll('.erro-campo')].length, 0, 'a nota de nivel bloqueou a gravacao');
   u.document.close();
-  console.log('OK    as duas notas aparecem, nomeiam o problema e nao fecham o salvar');
+  console.log('OK    as notas amarelas sairam de cena: numeracao, + e salvar seguem livres');
+}
+
+// 21) TELA DO MENU (print de 12/12, 16:44): "quando for acionado o sub menu tem um botao para
+//     abrir tudo em uma tela separada, uma tela que ocupe todo o espaco da tela, ate porque fica
+//     mais profissional". Entao o botao mora no cabecalho da secao e MOVE o painel do submenu --
+//     nao clona: copia viva seria um formulario morto.
+{
+  const { w } = montar('MENU DO RESTAURANTE');
+  criarNaTela(w);
+  const abrir = [...w.document.querySelectorAll('.submenu-head button')].find((x) => x.textContent.trim() === 'TELA DO MENU');
+  assert(abrir, 'o cabecalho da secao nao tem o botao da tela do menu: ' +
+    JSON.stringify([...w.document.querySelectorAll('.submenu-head button')].map((x) => x.textContent.trim())));
+  assert.equal(abrir.getAttribute('aria-label'), 'Abrir o menu em uma tela separada', 'sem legenda de acessibilidade');
+  abrir.click();
+  const tela = w.document.querySelector('.tela-menu');
+  assert(tela, 'tocar em TELA DO MENU nao abriu nada');
+  assert.equal(tela.parentElement, w.document.body, 'a tela do menu ainda esta dentro do conteudo do editor');
+  assert(w.document.querySelector('.tm-corpo .submenu-panel'), 'o painel do submenu nao foi para a tela');
+  assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1, 'o submenu foi duplicado: ha dois paineis na pagina');
+  assert.equal(w.document.getElementById('app').getAttribute('aria-hidden'), 'true', 'o editor atras de uma modal continua alcancavel');
+  assert(tela.querySelector('.tm-tit').textContent.includes('Regra 1 · MENU DO RESTAURANTE'),
+         'a tela nao diz de qual card e o menu: ' + tela.querySelector('.tm-tit').textContent.trim());
+  assert(/Nível 1/.test(tela.querySelector('.tm-sub').textContent), 'a tela nao diz o nivel: ' + tela.querySelector('.tm-sub').textContent.trim());
+  assert(tela.querySelector('.tm-sub').textContent.includes('MENU DO RESTAURANTE'),
+         'a tela nao repetiu o nome do card no caminho: ' + tela.querySelector('.tm-sub').textContent.trim());
+  // o caminho com › aparece quando o card nao e' raiz: aqui ele e' o proprio Regra 1
+  assert(!tela.querySelector('.tm-sub').textContent.includes('Nível 2'), 'a raiz disse o nivel errado: ' + tela.querySelector('.tm-sub').textContent.trim());
+  assert([...tela.querySelectorAll('button')].some((x) => x.textContent.trim() === 'FECHAR'), 'a tela do menu nao tem FECHAR');
+  w.document.close();
+  console.log('OK    TELA DO MENU: o botao abre, o painel muda de lugar e a tela diz quem e o card');
+}
+
+// 22) dentro da tela do menu tudo funciona: o + acrescenta, a linha nova e' do perfil (nada de
+//     copia morta) e o FECHAR devolve o painel para o lugar de origem.
+{
+  const { w, documento } = montar('MENU DO RESTAURANTE');
+  const maisNaTela = () => w.document.querySelector('.tm-corpo [data-add-regra]');
+  assert(!maisNaTela(), 'a tela do menu abriu sozinha, sem ninguem pedir');
+  botao(w).click();
+  assert(w.document.querySelector('.tela-menu'), 'a tela nao abriu');
+  assert(maisNaTela(), 'o + das opcoes nao veio junto para a tela do menu');
+  // o painel traz o proprio botao de abrir: na tela cheia ele nao tem o que fazer, e o CSS o
+  // esconde (medido: sem a regra ele ficava clicavel no topo do menu aberto).
+  const css = [...w.document.querySelectorAll('style')].map((s) => s.textContent).join('');
+  assert(/\.tela-menu \.submenu-head \.menu-focus\{display:none\}/.test(css),
+         'dentro da tela cheia o botao de abrir nao foi escondido no CSS');
+  maisNaTela().click();
+  assert(w.document.querySelector('.tela-menu'), 'adicionei uma opcao e a tela do menu fechou');
+  assert.equal(w.document.querySelectorAll('.tm-corpo .rule-row').length, 1,
+               'a opcao nova nao apareceu na tela: ' + w.document.querySelectorAll('.tm-corpo .rule-row').length);
+  assert.equal(w.eval("atual.etapas.find((e)=>e.id===focoMenu).opcoes.length"), 1,
+               'a tela do menu nao e o painel do perfil');
+  // a resposta digitada: sem ela a conferencia de respostas repetidas barra o salvar (caso 20)
+  w.eval("const c=atual.etapas.find((e)=>e.id===focoMenu);c.opcoes[0].resposta='1';render()");
+  assert(w.document.querySelector('.tela-menu'), 'escrever na opcao fechou a tela do menu');
+  const fechar = [...w.document.querySelectorAll('.tela-menu button')].find((x) => x.textContent.trim() === 'FECHAR');
+  fechar.click();
+  assert(!w.document.querySelector('.tela-menu'), 'o FECHAR nao fechou a tela do menu');
+  assert(!w.document.getElementById('app').hasAttribute('aria-hidden'), 'o editor ficou escondido depois de fechar');
+  assert(w.document.getElementById('app').querySelector('.submenu-panel'), 'o painel nao voltou para dentro do editor');
+  assert.equal(w.eval('focoMenu'), null, 'fechar a tela esqueceu de limpar o card focado');
+  w.salvar();
+  assert.equal([...w.document.querySelectorAll('.erro-campo')].length, 0, 'o que foi feito na tela do menu nao salvou');
+  const raiz = documento().fluxos[0].etapas.find((e) => e.nome === 'MENU DO RESTAURANTE');
+  assert.equal(raiz.opcoes.length, 1, 'o que foi feito na tela do menu nao foi salvo: ' + JSON.stringify(documento().fluxos[0].etapas.map((e) => e.opcoes.length)));
+  w.document.close();
+  console.log('OK    a tela do menu e o painel de verdade: + salva junto, FECHAR devolve o lugar');
+}
+
+// 23) voltar nunca joga para o comeco (regra de 11/12, 13:16): com a tela do menu aberta, o
+//     primeiro degrau do voltar e' FECHAR A TELA -- a rota de cards fica exatamente onde estava.
+{
+  const { w } = montar();
+  w.eval('fecharCatalogo()');
+  entrarNaRegra(w); criarNaTela(w);
+  const rota = () => w.eval('rotaRegras.length');
+  const antes = rota();
+  botao(w).click();
+  assert(w.document.querySelector('.tela-menu'), 'a tela do menu nao abriu');
+  assert.equal(w.eval('rotaRegras.length'), antes, 'abrir a tela do menu mexeu na rota de cards');
+  assert.equal(w.eval('voltarEditor()'), true, 'o voltar devolveu false com a tela do menu aberta');
+  assert(!w.document.querySelector('.tela-menu'), 'o voltar nao fechou a tela do menu');
+  assert.equal(w.eval('rotaRegras.length'), antes, 'o voltar pulou degraus da rota: ' + w.eval('rotaRegras.length') + ' contra ' + antes);
+  assert(w.document.querySelector('.submenu-panel'), 'fechou a tela e o painel nao voltou para o card');
+  w.document.close();
+  console.log('OK    voltar: primeiro fecha a tela do menu, depois sobe um degrau -- nunca ao comeco');
+}
+
+// 24) a tela do menu pertence a UM card: descer para outro card derruba a tela aberta, e um id que
+//     nao existe mais (card removido) nao pode abrir nada. Sem essa guarda o painel do card novo
+//     era sequestrado pela tela do pai.
+{
+  const { w } = montar('MENU DO RESTAURANTE');
+  criarNaTela(w);
+  botao(w).click();
+  assert(w.document.querySelector('.tela-menu'), 'a tela do menu nao abriu');
+  const rotaAntes = w.eval('rotaRegras.length');
+  w.document.querySelector('.tm-corpo .rule-row').click();
+  assert.equal(w.eval('rotaRegras.length'), rotaAntes + 1, 'tocar na linha de dentro nao desceu um degrau');
+  assert(!w.document.querySelector('.tela-menu'), 'a tela do menu do pai sequestrou o card novo');
+  assert.equal(w.eval('focoMenu'), null, 'a tela do pai ficou marcada como aberta');
+  assert(w.document.getElementById('app').querySelector('.submenu-panel'), 'o painel do card novo nao ficou dentro do editor');
+  assert(!w.document.getElementById('app').hasAttribute('aria-hidden'), 'o editor continuou escondido depois de descer');
+  w.eval("focoMenu='sumiu';render()");
+  assert(!w.document.querySelector('.tela-menu'), 'um id de card inexistente abriu a tela do menu');
+  assert.equal(w.eval('focoMenu'), null, 'o id sumido nao foi limpo');
+  w.document.close();
+  console.log('OK    descer de card derruba a tela do menu anterior; id sumido nao abre nada');
 }
 
 console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

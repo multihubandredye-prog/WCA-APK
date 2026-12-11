@@ -16,6 +16,7 @@ import android.webkit.WebViewClient
 import com.wca.independente.ApiLocal
 import com.wca.independente.AvatarCache
 import com.wca.independente.RegistroDispositivos
+import com.wca.independente.DialogoWca
 import com.wca.independente.IdiomaWca
 import org.json.JSONArray
 import org.json.JSONObject
@@ -442,14 +443,21 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             override fun onJsConfirm(view: WebView?, url: String?, message: String?, result: JsResult): Boolean {
                 if (encerrada || confirmacao != null || activity.isFinishing || activity.isDestroyed) { result.cancel(); return true }
                 resultadoConfirmacao=result
-                val d=android.app.AlertDialog.Builder(activity)
-                    .setTitle(IdiomaWca.t(activity,"Confirmação"))
+                // 12/12 (print 16:24): a caixa era uma AlertDialog nativa -- ela segue a fonte do
+                // sistema, e o aparelho do usuario esta' com a fonte grande. Medido no print: o
+                // texto do dialog saia 1,5x maior que o do formulario atras dele (15,3 px x
+                // 10,1 px por caractere). O DialogoWca do proprio aplicativo usa o MESMO rem da
+                // pagina (clamp 5,2-6,6 px), entao os dois ficam do mesmo tamanho.
+                val d=DialogoWca.Builder(activity)
+                    .setTitle("Confirmação")
                     .setMessage(message.orEmpty())
-                    .setNegativeButton(IdiomaWca.t(activity,"CANCELAR")) { _, _ -> resultadoConfirmacao=null; result.cancel() }
-                    .setPositiveButton(IdiomaWca.t(activity,"CONFIRMAR")) { _, _ -> resultadoConfirmacao=null; result.confirm() }
+                    .setNegativeButton("CANCELAR") { _, _ -> resultadoConfirmacao=null; result.cancel() }
+                    .setPositiveButton("CONFIRMAR") { _, _ -> resultadoConfirmacao=null; result.confirm() }
                     .create()
                 d.setOnCancelListener { if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
-                d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
+                // o DialogoWca fecha o dialog ANTES de chamar o botao: cancelar no dismiss
+                // cortaria o result.confirm() que vem logo depois. O dismiss so' limpa a referencia.
+                d.setOnDismissListener { confirmacao=null }
                 confirmacao=d; d.show(); return true
             }
         }

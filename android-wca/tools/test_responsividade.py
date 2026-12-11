@@ -96,6 +96,28 @@ class ResponsividadeTest(unittest.TestCase):
             with self.subTest(dialogo=relativo):
                 self.assertIn('WebViewEscala.dialogo(', texto)
 
+    def test_a_confirmacao_do_editor_usa_a_fonte_da_pagina(self):
+        """12/12, print 16:24: a caixa "Confirmação" estava 1,5x maior que o formulário atrás
+        dela. Medido no print (1080x2400): o corpo do dialog saía 15,3 px por caractere, contra
+        10,1 px dos rótulos do editor; o título, 19,6 px. A culpa não era do CSS da página — a
+        caixa era uma `AlertDialog` nativa, que obedece à "fonte grande" do aparelho, enquanto o
+        WebView é fixado em `textZoom = 100`. As duas telas de editor passam a confirmar pelo
+        DialogoWca, que mede no MESMO rem da página (html clamp 5,2-6,6 px)."""
+        for relativo in ('tarefas/TelaTarefas.kt', 'tarefas/TelaEnvioAvulso.kt'):
+            texto = (BASE / relativo).read_text(encoding='utf-8')
+            with self.subTest(tela=relativo):
+                self.assertNotIn('android.app.AlertDialog.Builder', texto,
+                                 'a confirmação voltou para a caixa nativa (fonte do sistema)')
+                trecho = texto[texto.index('override fun onJsConfirm'):texto.index('web.webViewClient=')]
+                self.assertIn('DialogoWca.Builder(activity)', trecho)
+                self.assertIn('.setTitle("Confirmação")', trecho)
+                self.assertIn('.setMessage(message.orEmpty())', trecho)
+                # O DialogoWca fecha o dialog ANTES de chamar o botão: cancelar no dismiss
+                # derrubaria o result.confirm() que vem logo em seguida.
+                depois = trecho.split('setOnDismissListener')[1]
+                self.assertNotIn('result.cancel()', depois, relativo + ': o dismiss cancela o botão')
+                self.assertIn('confirmacao=null', depois)
+
     def test_raiz_acompanha_a_largura_com_limites(self):
         # Mesmo modelo do NOTAS-GL (1.7745vw com referência limitada a ~420dp):
         # a fonte segue a largura, mas tem piso e teto.

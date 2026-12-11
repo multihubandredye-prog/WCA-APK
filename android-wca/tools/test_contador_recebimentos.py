@@ -133,7 +133,7 @@ class TetoQueCongelavaOContador(unittest.TestCase):
         5.000 gravados -- migrado da 1.1.85 ou parado no meio do dia -- tem de ver o ciclo
         fechado na primeira leitura, com e sem índice."""
         carregar = corpo('private fun carregar(context: Context)', HIST)
-        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 2,
+        self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 3,
                          'o ciclo precisa fechar nos dois caminhos de quem nao tem indice '
                          '(a fita migrada da 1.1.85) e de quem tem')
         fechar = corpo('private fun fecharCicloSeCheio', HIST)
@@ -203,6 +203,11 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
         self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
         self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")', abrir)
+        # 12/12 (print 16:45): o corte dos 5.000 precisa aparecer na linha fixa -- antes a frase
+        # do ajuste so' era desenhada quando a lista estava vazia, entao ninguem via o reset.
+        self.assertIn('HistoricoReceiver.avisoDoCiclo()', abrir)
+        self.assertIn('if (ajuste.isEmpty()) frase else frase', abrir)
+        self.assertIn('linhaFixa.text = escrito', abrir)
         self.assertIn('.replace("{a}", mostrados.toString()).replace("{b}", total.toString())', abrir)
         # as duas linhas moram na MESMA coluna do cabecalho: nome primeiro, pagina depois
         self.assertIn('cabeca.addView(tituloBarra', abrir)

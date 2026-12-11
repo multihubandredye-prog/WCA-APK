@@ -145,6 +145,27 @@ def principal(v: str) -> int:
         confere('%s com o rotulo Nome do card' % i, 'Nome do card' in chaves)
         confere('%s com + GRUPO DE RESPOSTAS' % i, '+ GRUPO DE RESPOSTAS' in chaves)
         confere('%s com a nota da 1.1.78' % i, nota_topo in chaves)
+    # --- 1.1.91 (prints de 12/12, 16:24-16:49) ---
+    confere('o editor tem o botao da tela do menu', "tr('TELA DO MENU')" in editor
+            and ".tela-menu{position:fixed;inset:0" in editor and 'function fecharTelaMenu()' in editor)
+    confere('a avulsa tem a tela do menu junto', "tr('TELA DO MENU')" in avulsas
+            and '.tela-menu{position:fixed;inset:0' in avulsas and 'function fecharTelaMenu()' in avulsas)
+    confere('o painel da secao diz de qual card e', "painel.dataset.painelDe=e.id;" in editor
+            and 'painel.dataset.painelDe=e.id;' in avulsas)
+    confere('as notas amarelas sairam das duas telas',
+            'guia-aviso' not in editor and 'guia-aviso' not in avulsas)
+    confere('o selo de card sem resposta nao volta para a lista',
+            ",'rule-aviso'" not in editor and ",'rule-aviso'" not in avulsas)
+    confere('o aviso depois de salvar cita o que falta (tarefa, nao resposta)',
+            "tr('Perfil salvo. Ainda sem tarefa:')" in editor
+            and "tr('Perfil salvo. Ainda sem resposta:')" not in editor)
+    confere('os toggles do perfil tem tamanho proprio', '.option{font-size:1.8rem' in editor
+            and '.option{font-size:1.8rem' in avulsas)
+    for texto in ('TELA DO MENU', 'Abrir o menu em uma tela separada', 'Tela do menu',
+                  'Perfil salvo. Ainda sem tarefa:'):
+        for i in IDIOMAS:
+            confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
+    confere('dex com o aviso fresco do corte', tem(dex, 'avisoDoCiclo'))
     # 12/12: o "5000 / 5000" parado. Os tres nomes abaixo so' existem no dex se o ciclo
     # fechar de verdade -- na escrita (recomecarComOUltimo) e na leitura (fecharCicloSeCheio).
     for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',

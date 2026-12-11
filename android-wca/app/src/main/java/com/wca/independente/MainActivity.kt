@@ -1852,7 +1852,7 @@ class MainActivity : Activity() {
         }
         // A faixa fixa do cabecalho: o que a pagina mostra sobre o que o historico guarda.
         val linhaFixa = TextView(this).apply {
-            textSize = 13f; setTextColor(0xff93afb3.toInt()); maxLines = 1; visibility = View.GONE
+            textSize = 13f; setTextColor(0xff93afb3.toInt()); maxLines = 2; visibility = View.GONE
         }
         fun pintaLinhaFixa(mostrados: Int, total: Int) {
             if (total <= 0) {
@@ -1861,8 +1861,12 @@ class MainActivity : Activity() {
             }
             val frase = IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")
                 .replace("{a}", mostrados.toString()).replace("{b}", total.toString())
-            linhaFixa.text = frase
-            linhaFixa.contentDescription = frase
+            // 12/12 (print 16:45): o corte dos 5.000 acontecia sem ninguem ver. A frase de
+            // aviso vem colada no numero fixo do cabecalho enquanto o corte e' recente.
+            val ajuste = com.wca.independente.receiver.HistoricoReceiver.avisoDoCiclo()
+            val escrito = if (ajuste.isEmpty()) frase else frase + "  ·  " + ajuste
+            linhaFixa.text = escrito
+            linhaFixa.contentDescription = escrito
             linhaFixa.visibility = View.VISIBLE
         }
         val cabeca = LinearLayout(this).apply {

@@ -37,6 +37,16 @@ public final class CronoHistorico {
         return nanos / 1000000;
     }
 
+    /** 12/12: poe o processo no estado que o usuario tinha -- carregado, contador no teto. */
+    static void forcarTotal(int n) throws Exception {
+        Field t = HistoricoReceiver.class.getDeclaredField("total");
+        t.setAccessible(true);
+        t.setInt(HistoricoReceiver.INSTANCE, n);
+        Field c = HistoricoReceiver.class.getDeclaredField("carregado");
+        c.setAccessible(true);
+        c.setBoolean(HistoricoReceiver.INSTANCE, true);
+    }
+
     /** Fora do "carregado": a proxima chamada reabre do disco, como uma execucao nova. */
     static void reabrir() throws Exception {
         Field f = HistoricoReceiver.class.getDeclaredField("carregado");
@@ -220,6 +230,63 @@ public final class CronoHistorico {
         reabrir();
         HistoricoReceiver.INSTANCE.adicionar(c4, evento(6_000_000), null);
         confere("e o historico volta a receber do um", HistoricoReceiver.INSTANCE.totalGuardados(c4) == 1);
+
+        // ============ 4b) 12/12: os dois caminhos que deixavam "5000 / 5000" parado ============
+        // (a) INDICE ILEGIVEL com a fita no teto. carregar() marca carregado=true antes de ler o
+        // indice: se a leitura falha e a funcao sai sem contar a fita, o teto fica pendurado no
+        // cabecalho ate' reiniciar o aplicativo -- e' o relato do usuario, e carregado nunca mais
+        // deixa o carregar() cair ali de novo.
+        File dir5 = dirHistorico("historico.json", 0);
+        java.io.PrintWriter pw5 = new java.io.PrintWriter(new File(dir5, "receiver/historico.jsonl"), "UTF-8");
+        for (int z = 0; z < limite; z++) pw5.println(evento(7_000_000 + z).toString());
+        pw5.close();
+        File ind5 = new File(dir5, "receiver/historico.indice");
+        java.io.PrintWriter pwi5 = new java.io.PrintWriter(ind5, "UTF-8");
+        for (int z = 0; z < limite; z++) pwi5.println("E\t\t\t2026-12-11");
+        pwi5.close();
+        boolean ilegivel = ind5.setReadable(false) && !ind5.canRead();
+        Context c5 = new Context(dir5);
+        reabrir();
+        if (ilegivel) {
+            int comIndiceRuim = HistoricoReceiver.INSTANCE.totalGuardados(c5);
+            confere("indice ilegivel com a fita no teto nao deixa a tela em 5.000 (leu " + comIndiceRuim + ")",
+                    comIndiceRuim < limite);
+            confere("e a fita no teto vira uma fita nova",
+                    new File(dir5, "receiver/historico.jsonl").length() == 0L);
+            ind5.setReadable(true);
+            HistoricoReceiver.INSTANCE.adicionar(c5, evento(8_000_000), null);
+            confere("depois disso o historico volta a receber",
+                    HistoricoReceiver.INSTANCE.totalGuardados(c5) == 1);
+        } else {
+            System.out.println("  (este sistema nao deixa simular indice ilegivel -- pulando)");
+        }
+
+        // (b) O TETO VISTO POR UMA TELA JA' CARREGADA. O corte mora em carregar(), que roda uma
+        // vez por execucao; com o processo vivo (a API recebendo, o usuario abrindo a aba) o
+        // contador pode estar no teto sem que ninguem conte de novo. Toda leitura fecha o ciclo.
+        File dir6 = dirHistorico("historico.json", 0);
+        java.io.PrintWriter pw6 = new java.io.PrintWriter(new File(dir6, "receiver/historico.jsonl"), "UTF-8");
+        for (int z = 0; z < limite; z++) pw6.println(evento(9_000_000 + z).toString());
+        pw6.close();
+        Context c6 = new Context(dir6);
+        reabrir();
+        HistoricoReceiver.INSTANCE.totalGuardados(c6);        // aquece o estado (o ciclo fecha)
+        forcarTotal(HistoricoReceiver.MAX_EVENTOS);           // de novo no teto, processo vivo
+        int lidoNoTeto = HistoricoReceiver.INSTANCE.listarUltimos(c6, 200).length();
+        confere("abrir a tela com o contador no teto fecha o ciclo na hora (leu " + lidoNoTeto + ")",
+                lidoNoTeto < limite);
+        confere("e o numero do titulo desce do teto", HistoricoReceiver.INSTANCE.totalGuardados(c6) == 0);
+
+        // (c) A LINHA DE AVISO CHEGA NA TELA. Antes a frase do corte so' aparecia quando a lista
+        // estava VAZIA (mostrarNota), entao quem tinha 4.000 avisos nunca via o reset acontecer.
+        forcarTotal(HistoricoReceiver.MAX_EVENTOS);
+        HistoricoReceiver.INSTANCE.listarUltimos(c6, 200);
+        String frase = HistoricoReceiver.INSTANCE.avisoDoCiclo(10L * 60 * 1000);
+        confere("o corte dos 5.000 e' explicado na linha fixa do cabecalho", frase.contains("5.000"));
+        // janela de -1 ms = "so' vale o que aconteceu no futuro", ou seja: qualquer corte
+        // passado e' velho. Prova que a linha obedece a janela sem depender de dormir 10 min.
+        confere("e a explicacao sai quando o corte ja' nao explica o numero",
+                HistoricoReceiver.INSTANCE.avisoDoCiclo(-1L).isEmpty());
 
         // ============ 5) limpar ============
         HistoricoReceiver.INSTANCE.limpar(c);
