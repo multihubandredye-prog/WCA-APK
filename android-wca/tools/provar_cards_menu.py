@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""Prova de pixel (chromium): o que a pessoa ve' ao abrir um menu de 3 niveis.
+"""Prova de pixel (chromium): a pilha de cards do submenu, como no AutoResponder.
 
-Pedido de 10/12, 20:30: "o icone demais para ir adicionando, ele vai criando por cima do
-outro e ta' ficando muito confuso". No editor antigo o submenu era desenhado DENTRO da
-linha da opcao, com os campos de todos os niveis abertos ao mesmo tempo. Agora cada nivel
-e' um card com nome proprio e comeca fechado -- a tela mostra o titulo de cada card, e os
-campos so' aparecem quando a pessoa toca no card.
+Pedido de 10/12, 21:55: "quero que a logica de adicionar os menus seja a do AutoResponder ...
+e feito em cards, nao com icone demais para ir adicionando ... um abaixo do outro, ta muito
+esquisito, muito confuso". Antes disso cada nivel era desenhado DENTRO da linha da opcao com
+3,6rem de recuo e havia um + por linha, um botao de grupo e o formulario do filho empilhado na
+frente do pai -- no fundo da arvore sobrava meia tela.
 
-Isto aqui mede o efeito real no chromium (layout de verdade): quantos controles ficam
-visiveis na tela com os cards fechados, o recuo do titulo de cada card e o que acontece
-depois do toque.
+Isto aqui mede no chromium, com layout de verdade: nada desenhado por cima de nada, um + por
+card, o card de dentro fechado nao expoe campo nenhum, o recuo cresce pouco e a largura nao
+desaba. tools/test_ramos_profundos_dom.cjs e tools/test_arvore_regras_dom.cjs conferem a
+estrutura no jsdom; aqui e' o pixel.
 
     python3 tools/provar_cards_menu.py
     python3 tools/provar_cards_menu.py --png /home/user/previas-menu
@@ -30,26 +31,65 @@ window.confirm = () => true;
 window.scrollTo = () => {};
 """
 
-# Monta MENU DE SERVICO -> IMÃ DE GELADEIRA -> CAMISA, cada um com uma resposta, e depois
-# fecha tudo: e' o estado de quem abre o perfil guardado (blocosAbertos nasce vazio).
+# MENU DE SERVICO -> IMÃ DE GELADEIRA -> CAMISA, criado com os proprios botoes do editor
 MONTAR = """() => {
+  // a pagina abre no catalogo de gatilhos: sem fechar e sem marcar o editor como aberto, tudo
+  // fica atras de um [hidden] e o getBoundingClientRect sai zero (a medida virava mentira)
+  try { fecharCatalogo() } catch (e) {}
+  editorAberto = true;
   atual.conta = '5511999999999'; atual.dispositivo = 'd';
   atual.gatilhos[0].texto = 'pp'; atual.atendimento = true;
-  atual.etapas[0].nome = 'MENU DE SERVIÇOS';
-  let pai = atual.etapas[0];
-  const nomes = ['IMÃ DE GELADEIRA', 'CAMISA'];
-  for (const nome of nomes) {
-    prepararRegras(pai);
-    const o = { resposta: String(pai.opcoes.length + 1), descricao: '', destino: '', regra: pai.regras[0].id };
-    pai.opcoes.push(o);
-    caminhoResposta(atual, o, 'REGRA');
-    pai = atual.etapas.find(x => x.id === o.destino);
-    pai.nome = nome;
-  }
-  // fecha tudo: os cards de dentro nascem fechados para quem reabre o perfil
-  [...atual.etapas].forEach(x => blocosAbertos.delete(x));
+  // o card da raiz comeca fechado (e' assim que quem reabre o perfil ve): abrir para medir
+  blocosAbertos.add(atual.etapas[0]);
   render();
-  return atual.etapas.length;
+  atual.etapas[0].nome = 'MENU DE SERVIÇOS';
+  const mais = () => {
+    const b = [...document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+    b[b.length - 1].click();
+  };
+  mais();                                    // item 1 + card IMÃ (aberto por quem criou)
+  atual.etapas[0].opcoes[0].resposta = '1';
+  atual.etapas[1].nome = 'IMÃ DE GELADEIRA';
+  mais();                                    // item dentro do IMÃ + card CAMISA
+  atual.etapas[1].opcoes[0].resposta = '1';
+  atual.etapas[2].nome = 'CAMISA';
+  render();
+  return { etapas: atual.etapas.length,
+           botoes: document.querySelectorAll('[aria-label="Adicionar submenu"]').length };
+}"""
+
+# "menu com submenu dentro do submedao com outro sub menor": desce 20 niveis tocando sempre o
+# ultimo + (que e' o do card mais fundo) e mede a pilha la embaixo.
+FUNDO = """() => {
+  const N = 20;
+  for (let i = 0; i < N; i++) {
+    const b = [...document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+    b[b.length - 1].click();
+  }
+  // abrir todo o caminho: e' assim que a pessoa ve a arvore inteira de uma vez
+  for (let k = 0; k < 40; k++) {
+    const fechados = [...document.querySelectorAll('.branch-node .stage-toggle')]
+      .filter((x) => x.getAttribute('aria-expanded') === 'false');
+    if (!fechados.length) break;
+    fechados.forEach((x) => x.click());
+  }
+  const pilha = [...document.querySelectorAll('.submenu-card')].map((x) => {
+    const r = x.getBoundingClientRect();
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width) };
+  });
+  const visiveis = [...document.querySelectorAll('input,select,button')].filter((n) => {
+    const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 }).length;
+  const painelMaisFundo = [...document.querySelectorAll('.submenu-panel')].pop();
+  const r = painelMaisFundo.getBoundingClientRect();
+  return { niveis: N, cards: pilha.length, profundidade: pilha,
+           painel: { x: Math.round(r.x), w: Math.round(r.width) },
+           larguras: pilha.map((c) => c.w), xs: pilha.map((c) => c.x), ys: pilha.map((c) => c.y),
+           classes: [...document.querySelectorAll('.submenu-card')].map((c) => c.className.replace('submenu-card', '').trim() || 'cheio'),
+           cadeia: (() => { const c = [...document.querySelectorAll('.submenu-card')].pop(); const s = [];
+             for (let a = c; a && s.length < 12; a = a.parentElement) { const g = getComputedStyle(a);
+               s.push((a.className || a.tagName).split(' ')[0] + ' pad ' + g.paddingLeft + '/' + g.paddingRight + ' mar ' + g.marginLeft + '/' + g.marginRight + ' bord ' + g.borderLeftWidth); }
+             return s; })(),
+           campos_visiveis: visiveis };
 }"""
 
 MEDIR = """() => {
@@ -59,39 +99,36 @@ MEDIR = """() => {
       const s = getComputedStyle(a);
       if (s.display === 'none' || s.visibility === 'hidden') return false;
     } return true; }).length;
-  const cards = [...document.querySelectorAll('section.card, section.branch-node')].map(s => {
-    const titulo = s.querySelector('.stage-toggle h2, .stage-toggle h3');
-    const corpo = s.querySelector('.stage-content');
-    const aberto = !!corpo && !corpo.hidden;
-    const r = titulo ? titulo.getBoundingClientRect() : null;
-    return {
-      titulo: titulo ? titulo.textContent : '',
-      fechado: !aberto,
-      // s6 o corpo: o cabecalho do card tem sempre o botao de abrir e a lixeira
-      campos_visiveis: corpo ? visiveis(corpo) : 0,
-      na_tela: r ? r.width > 0 : false,
-      x_do_titulo: r ? Math.round(r.x) : -1,
-      y_do_titulo: r ? Math.round(r.y) : -1,
-      // a linha do caminho nao pode ser desenhada por cima do titulo do card
-      sobrepoe_trilha: (() => {
-        const b = s.querySelector(':scope > .branch-path');  // a trilha deste card, nao de um mais fundo
-        if (!r || !b) return false;
-        const q = b.getBoundingClientRect();
-        return q.width > 0 && r.x < q.right && q.x < r.right && r.y < q.bottom && q.y < r.bottom;
-      })(),
-      // cabecalho do grupo de respostas: .rule-card > .stage-header > h3 (o titulo do card
-      // mora em .stage-toggle, e os cards de dentro tem h3 proprio -- nao contar esses)
-      rotulos_regra: [...s.querySelectorAll('.rule-card > .stage-header > h3')].map(x => x.textContent.trim()).filter(Boolean),
-    };
-  });
-  return { cards, alturas: document.documentElement.scrollHeight };
+  const ret = (x) => { const r = x.getBoundingClientRect(); return {x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width)}; };
+  const painel = document.querySelector('section.card .submenu-panel');
+  // a pilha: cada filho direto do painel, na ordem em que aparecem
+  const pilha = [...painel.children].map((x) => Object.assign(ret(x), {
+    classe: x.className.split(' ')[0], texto: (x.textContent || '').trim().slice(0, 34) }));
+  const cards = [...document.querySelectorAll('.submenu-card')].map(ret);
+  const secoes = [...document.querySelectorAll('.submenu-panel')].map(x => ({
+    ret: ret(x), mais: x.querySelectorAll(':scope > .submenu-head button[aria-label]').length,
+    itens: x.querySelectorAll(':scope > .submenu-card').length }));
+  const filho = document.querySelector('section.branch-node');
+  const corpo = filho.querySelector('.stage-content');
+  return {
+    pilha, cards, secoes,
+    filho_aberto: !corpo.hidden,
+    // o cabecalho do card tem sempre o botao de abrir: contar so' o corpo do card
+    campos_no_filho: visiveis(corpo),
+    titulo_filho: (filho.querySelector('.stage-toggle h3') || {}).textContent,
+    campo_receber: !![...document.querySelectorAll('.submenu-card label')].find(x => x.textContent.trim() === 'Receber'),
+    campo_enviar: !![...document.querySelectorAll('.submenu-card label')].find(x => x.textContent.trim() === 'Enviar'),
+  };
 }"""
 
-CLICAR = """(titulo) => {
-  const b = [...document.querySelectorAll('.stage-toggle')].find(x => x.textContent.trim().startsWith(titulo));
-  if (!b) return false;
-  b.click();
-  return true;
+FECHAR_FILHO = """() => {
+  const filho = document.querySelector('section.branch-node');
+  filho.querySelector('.stage-toggle').click();
+  const corpo = filho.querySelector('.stage-content');
+  const visiveis = (x) => [...x.querySelectorAll('input,button,select,textarea')].filter(n => {
+    for (let a = n; a; a = a.parentElement) { if (a.hidden) return false;
+      const s = getComputedStyle(a); if (s.display === 'none' || s.visibility === 'hidden') return false } return true }).length;
+  return { fechado: corpo.hidden, campos: visiveis(corpo) };
 }"""
 
 
@@ -104,110 +141,87 @@ def main() -> int:
     falhas = []
     with sync_playwright() as p:
         navegador = p.chromium.launch()
-        contexto = navegador.new_context(viewport={'width': 390, 'height': 900})
-        pagina = contexto.new_page()
-        pagina.add_init_script(PONTE)
-        pagina.goto('file://' + str(PAGINA))
-        pagina.wait_for_timeout(500)
-        pagina.evaluate("() => iniciar()")
-        pagina.wait_for_timeout(300)
-        # iniciar() abre o catalogo de gatilhos por cima: quem monta menu ja' passou por la
-        pagina.evaluate("() => voltarEditor()")
-        pagina.wait_for_timeout(300)
-        quantidade = pagina.evaluate(MONTAR)
-        pagina.wait_for_timeout(300)
-        fechado = pagina.evaluate(MEDIR)
-        print('cards montados:', quantidade)
-        for c in fechado['cards']:
-            print('  %-34s fechado=%s campos_visiveis=%2d x=%3d'
-                  % (c['titulo'][:34], c['fechado'], c['campos_visiveis'], c['x_do_titulo']))
-        print('  altura da tela fechada:', fechado['alturas'], 'px')
+        for largura in (360, 411, 701):
+            contexto = navegador.new_context(viewport={'width': largura, 'height': 900})
+            pagina = contexto.new_page()
+            pagina.add_init_script(PONTE)
+            pagina.goto('file://' + str(PAGINA))
+            pagina.wait_for_timeout(500)
+            pagina.evaluate("() => iniciar()")
+            pagina.wait_for_timeout(300)
+            montado = pagina.evaluate(MONTAR)
+            pagina.wait_for_timeout(300)
+            m = pagina.evaluate(MEDIR)
+            print('--- %dpx ---' % largura)
+            print('  etapas: %d | botoes de +: %d' % (montado['etapas'], montado['botoes']))
+            print('  pilha do card raiz:', ' > '.join('%s y=%d x=%d' % (c['classe'], c['y'], c['x']) for c in m['pilha']))
+            print('  secoes:', ' | '.join('x=%d, %d botoes, %d itens' % (s['ret']['x'], s['mais'], s['itens']) for s in m['secoes']))
+            fechado = pagina.evaluate(FECHAR_FILHO)
+            print('  card de dentro: %r criado aberto=%s campos=%d -> tocando no titulo: fechado=%s campos=%d'
+                  % (m['titulo_filho'], m['filho_aberto'], m['campos_no_filho'],
+                     fechado['fechado'], fechado['campos']))
+            if largura == 411:
+                f = pagina.evaluate(FUNDO)
+                pagina.wait_for_timeout(400)
+                print('  20 niveis: %d cards | larguras %s | xs %s'
+                      % (f['cards'], f['larguras'][:3] + ['...'] + f['larguras'][-2:], f['xs'][:3] + ['...'] + f['xs'][-2:]))
+                print('  classes por nivel:', ','.join(f['classes']))
+                print('  cadeia do mais fundo:');
+                [print('    ', x) for x in f['cadeia']]
+                print('  painel mais fundo: x=%d largura=%d | campos visiveis na tela: %d'
+                      % (f['painel']['x'], f['painel']['w'], f['campos_visiveis']))
+                if min(f['larguras']) < 180:
+                    falhas.append('fundo: card estreito demais: %s' % f['larguras'])
+                if any(f['ys'][i] <= f['ys'][i - 1] for i in range(1, len(f['ys']))):
+                    falhas.append('fundo: cards na mesma altura (empilhados por cima)')
+                if len(set(f['ys'])) != len(f['ys']):
+                    falhas.append('fundo: dois cards no mesmo y')
+                if f['painel']['x'] > 260:
+                    falhas.append('fundo: recuo comeu a tela: x=%d' % f['painel']['x'])
+            if args.png:
+                pathlib.Path(args.png).mkdir(parents=True, exist_ok=True)
+                pagina.screenshot(path='%s/submenu-%d.png' % (args.png, largura), full_page=True)
 
-        if args.png:
-            pathlib.Path(args.png).mkdir(parents=True, exist_ok=True)
-            pagina.screenshot(path='%s/cards-fechados.png' % args.png, full_page=True)
-
-        if quantidade != 3:
-            falhas.append('deveriam existir 3 cards, vieram %s' % quantidade)
-        titulos = [c['titulo'] for c in fechado['cards']]
-        for esperado in ('Regra 1 · MENU DE SERVIÇOS', 'Regra 2 · IMÃ DE GELADEIRA', 'Regra 3 · CAMISA'):
-            if esperado not in titulos:
-                falhas.append('card sem titulo identificado: falta %r em %s' % (esperado, titulos))
-        # o ponto do pedido: quem reabre o perfil ve' titulos, nao uma parede de campos
-        if sum(c['campos_visiveis'] for c in fechado['cards']) > 0:
-            falhas.append('com os cards fechados ha %d campos na tela'
-                          % sum(c['campos_visiveis'] for c in fechado['cards']))
-        for c in fechado['cards']:
-            if not c['fechado']:
-                falhas.append('%r deveria comecar fechado' % c['titulo'][:28])
-
-        # abre o primeiro: os cards de dentro continuam fechados (uma linha cada)
-        assert pagina.evaluate(CLICAR, 'Regra 1 · MENU'), 'o toque em Regra 1 nao funcionou'
-        pagina.wait_for_timeout(300)
-        raiz_aberta = pagina.evaluate(MEDIR)
-        por_titulo = {c['titulo']: c for c in raiz_aberta['cards']}
-        dentro = [c for t, c in por_titulo.items() if t.startswith(('Regra 2', 'Regra 3'))]
-        print('  Regra 1 aberta: campos=%d | cards de dentro: %s'
-              % (por_titulo['Regra 1 · MENU DE SERVIÇOS']['campos_visiveis'],
-                 [(c['titulo'][:24], c['fechado'], c['campos_visiveis'], c['x_do_titulo']) for c in dentro]))
-        if args.png:
-            pagina.screenshot(path='%s/cards-regra1.png' % args.png, full_page=True)
-        if por_titulo['Regra 1 · MENU DE SERVIÇOS']['campos_visiveis'] < 3:
-            falhas.append('aberta, a Regra 1 mostra poucos campos (%d)'
-                          % por_titulo['Regra 1 · MENU DE SERVIÇOS']['campos_visiveis'])
-        for c in dentro:
-            if not c['fechado'] or c['campos_visiveis'] > 0:
-                falhas.append('%r vazou campos com o card fechado (%d visiveis)'
-                              % (c['titulo'][:24], c['campos_visiveis']))
-        # o card de dentro aparece como UMA LINHA; o seguinte, um nivel mais fundo, so'
-        # aparece quando o pai dele abre -- e' isso que acaba com o empilhamento
-        filho = [c for c in dentro if c['titulo'].startswith('Regra 2')][0]
-        neto = [c for c in dentro if c['titulo'].startswith('Regra 3')][0]
-        if not filho['na_tela']:
-            falhas.append('Regra 2 deveria aparecer (fechada) dentro de Regra 1')
-        if neto['na_tela']:
-            falhas.append('Regra 3 apareceu antes de o pai dela abrir')
-        print('  uma linha por card: Regra 2 visivel=%s | Regra 3 visivel=%s (esperado so'
-              % (filho['na_tela'], neto['na_tela']) + ' a primeira)')
-
-        # abre o do meio: so' ele abre; o de dentro continua uma linha
-        assert pagina.evaluate(CLICAR, 'Regra 2 · IMÃ'), 'o toque em Regra 2 nao funcionou'
-        pagina.wait_for_timeout(300)
-        meio_aberto = {c['titulo']: c for c in pagina.evaluate(MEDIR)['cards']}
-        meio = meio_aberto['Regra 2 · IMÃ DE GELADEIRA']
-        fim = meio_aberto['Regra 3 · CAMISA']
-        print('  Regra 2 aberta: campos=%d | Regra 3: fechado=%s campos=%d recuo x=%d'
-              % (meio['campos_visiveis'], fim['fechado'], fim['campos_visiveis'], fim['x_do_titulo']))
-        if args.png:
-            pagina.screenshot(path='%s/cards-regra2.png' % args.png, full_page=True)
-        if meio['campos_visiveis'] < 3:
-            falhas.append('aberta, a Regra 2 mostra poucos campos (%d)' % meio['campos_visiveis'])
-        if not fim['fechado'] or fim['campos_visiveis'] > 0:
-            falhas.append('abrir a Regra 2 abriu a Regra 3 junto')
-        print('  altura da pagina com tudo fechado:', fechado['alturas'], 'px')
-
-        # 3) nome nao duplicado: "Regra N" so' existe como titulo de card, e a trilha nao
-        #    e' desenhada em cima do titulo
-        etapas_por_titulo = [(nome, ({x['titulo']: x for x in d['cards']} if isinstance(d, dict) and 'cards' in d else d))
-                             for nome, d in [('fechado', fechado), ('regra1', raiz_aberta), ('regra2', meio_aberto)]]
-        for _, etapa in etapas_por_titulo:
-            for titulo, c in etapa.items():
-                for rotulo in c.get('rotulos_regra', []):
-                    if rotulo.startswith('Regra'):
-                        falhas.append('grupo dentro do card %r se chama %r (confunde com o card)'
-                                      % (titulo[:26], rotulo[:26]))
-                if c['sobrepoe_trilha']:
-                    falhas.append('a trilha do card %r esta' % titulo[:26] + ' por cima do titulo')
-        print('  cabecalhos de grupo na tela:',
-              [c['rotulos_regra'] for c in meio_aberto.values() if c['rotulos_regra']])
-
+            if montado['etapas'] != 3:
+                falhas.append('%dpx: deveriam existir 3 cards, ha %s' % (largura, montado['etapas']))
+            if montado['botoes'] != 3:
+                falhas.append('%dpx: um + por card, apareceram %d' % (largura, montado['botoes']))
+            if not m['campo_receber'] or not m['campo_enviar']:
+                falhas.append('%dpx: o item nao tem as linhas Receber/Enviar' % largura)
+            # nada desenhado por cima de nada: a pilha desce
+            ys = [c['y'] for c in m['pilha']]
+            if any(ys[i] <= ys[i - 1] for i in range(1, len(ys))):
+                falhas.append('%dpx: cards na mesma altura (empilhados): %s' % (largura, ys))
+            if any(c['classe'] == 'submenu-card' and c['y'] == 0 for c in m['pilha']):
+                falhas.append('%dpx: card de submenu sem tamanho' % largura)
+            # criado aberto (a pessoa vai digitar nele), e FECHADO ao toque no titulo:
+            # e' a pilha que nao pode virar parede de campos
+            if not m['filho_aberto']:
+                falhas.append('%dpx: o card criado deveria abrir para editar' % largura)
+            if m['campos_no_filho'] < 3:
+                falhas.append('%dpx: aberto, o card de dentro mostra %d campos' % (largura, m['campos_no_filho']))
+            if not fechado['fechado']:
+                falhas.append('%dpx: tocar no titulo do card de dentro nao fechou' % largura)
+            elif fechado['campos'] > 0:
+                falhas.append('%dpx: fechado, o card de dentro ainda mostra %d campos'
+                              % (largura, fechado['campos']))
+            # recuo pequeno e largura viva: era 3,6rem por nivel que estrangulava a tela
+            xs = [s['ret']['x'] for s in m['secoes']]
+            if any(xs[i] - xs[i - 1] > 40 for i in range(1, len(xs))):
+                falhas.append('%dpx: recuo por nivel grande demais: %s' % (largura, xs))
+            if min(c['w'] for c in m['cards']) < 180:
+                falhas.append('%dpx: card de submenu estreito: %s' % (largura, [c['w'] for c in m['cards']]))
+            # um + por secao, um botao de remover por item
+            if any(s['mais'] != 1 for s in m['secoes']):
+                falhas.append('%dpx: secao sem exatamente um botao +: %s'
+                              % (largura, [s['mais'] for s in m['secoes']]))
         navegador.close()
 
     if args.png:
         print('  previas em', args.png)
     for f in falhas:
         print('FALHA:', f)
-    print('CARDS DO MENU — %s' % ('OK' if not falhas else '%d FALHAS' % len(falhas)))
+    print('SUBMENU EM PILHA — %s' % ('OK' if not falhas else '%d FALHAS' % len(falhas)))
     return 1 if falhas else 0
 
 

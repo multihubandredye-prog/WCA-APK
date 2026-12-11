@@ -71,7 +71,7 @@ function montar(nomeRaiz) {
 // 4) o card de dentro e' um card fechavel: fechado, nao mostra nenhum campo de edicao
 {
   const { w } = montar(Titulo('REGRA 1'));
-  w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   assert.equal(w.eval('atual.etapas.length'), 2, 'o submenu nao virou card');
   // aberto por quem acabou de criar (e' ai que a pessoa vai digitar as opcoes)
@@ -82,6 +82,8 @@ function montar(nomeRaiz) {
     .filter(x => { for (let a = x; a; a = a.parentElement) if (a.hidden) return false; return true }).length;
   const comCampos = dentro();
   assert(comCampos > 0, 'o card aberto nao tem campos');
+  assert(w.document.querySelector('section.branch-node .submenu-panel p.muted'),
+    'o submenu novo deveria comecar vazio, com a dica de tocar no +');
   // fecha: os campos somem da tela (era o empilhamento que a pessoa reclamou)
   const alternar = w.document.querySelector('section.branch-node .stage-toggle');
   assert(alternar, 'o card de dentro nao e fechavel');
@@ -129,7 +131,7 @@ function montar(nomeRaiz) {
 // 7) a palavra "bloco" nao aparece em lugar nenhum da tela de atendimento
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   // textContent de <body> inclui o miolo de <script>: so' o que esta' na tela conta.
   // rotulo de botao de icone mora em aria-label/title, entao ele entra na varredura.
@@ -146,27 +148,55 @@ function montar(nomeRaiz) {
   console.log('OK    sumiu a nomenclatura de bloco da tela');
 }
 
-// 8) "Regra N" e' o card, e so' o card. O grupo de respostas de dentro nao rouba o nome,
-//    e o cabecalho do grupo so' aparece quando ha mais de um (era ai que a tela empolicava).
+// 8) um + por card (print de 10/12, 21:55: "fica esse monte de + ... ta muito confuso").
+//    Cada card tem UM botao de adicionar, na secao Submenu. Nao existe mais botao de linha nem
+//    de grupo: os cards vao um abaixo do outro, como no AutoResponder.
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  const cabecalhos = () => [...w.document.querySelectorAll('.rule-card > .stage-header > h3')].map(x => x.textContent.trim());
-  assert.deepEqual(cabecalhos(), [], 'um grupo soh nao deveria ter cabecalho: ' + JSON.stringify(cabecalhos()));
-  const grupos = w.eval('atual.etapas[0].regras.length');
-  assert.equal(grupos, 1);
-  [...w.document.querySelectorAll('button')].find(x => x.textContent === '+ GRUPO DE RESPOSTAS').click();
-  assert.equal(w.eval('atual.etapas[0].regras.length'), 2);
-  assert.deepEqual(cabecalhos(), ['Grupo de respostas 1', 'Grupo de respostas 2'], JSON.stringify(cabecalhos()));
-  assert(cabecalhos().every(x => !/^Regra/.test(x)), 'o grupo voltou a se chamar Regra');
+  // cada painel de submenu do card (deste e dos de dentro) tem de ter UM + e um botao por item
+  const somaPorPainel = () => [...w.document.querySelectorAll('.submenu-panel')]
+    .map(x => x.querySelectorAll(':scope > .submenu-head button[aria-label]').length);
+  const lixoPorItem = () => [...w.document.querySelectorAll('.submenu-card')]
+    .map(x => x.querySelectorAll(':scope > .sc-head .icon-trash').length);
+  assert.deepEqual(somaPorPainel(), [1], 'o card deveria ter um unico + de submenu: ' + JSON.stringify(somaPorPainel()));
+  assert(!!w.document.querySelector('.submenu-head h3') &&
+         w.document.querySelector('.submenu-head h3').textContent === 'Submenu', 'a secao nao se chama Submenu');
+  assert(!w.document.body.textContent.includes('GRUPO DE RESPOSTAS'), 'o botao de grupo voltou');
+  assert(!w.document.querySelector('.submenu-card'), 'havia card de submenu sem ninguem ter criado');
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  assert.deepEqual(somaPorPainel(), [1, 1], 'criar um item mudou a conta de +: ' + JSON.stringify(somaPorPainel()));
+  assert.deepEqual(lixoPorItem(), [1], 'cada item precisa de um so botao de remover: ' + JSON.stringify(lixoPorItem()));
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  assert.deepEqual(somaPorPainel(), [1, 1, 1], 'o + se acumulou: ' + JSON.stringify(somaPorPainel()));
+  // o + do card de dentro soma no card de dentro, nunca na lista do pai
+  const painelRaiz = () => w.document.querySelector('section.card .submenu-panel');
+  const itens = (x) => x.querySelectorAll(':scope > .submenu-card').length;
+  assert.equal(itens(painelRaiz()), 2, 'itens do card pai: ' + itens(painelRaiz()));
+  w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[1].click();
+  assert.equal(itens(painelRaiz()), 2, 'o + do filho mexeu na lista do pai');
+  assert.equal(w.document.querySelectorAll('section.branch-node .submenu-panel > .submenu-card').length, 1,
+    'o card de dentro nao ganhou o proprio item');
+  assert(w.document.body.textContent.includes('Receber') && w.document.body.textContent.includes('Enviar'),
+    'as linhas do item nao usam Receber/Enviar');
+  // "o icone demais para ir adicionando" (10/12, 21:55): dentro do item so' os controles do
+  // cabecalho (subir, descer, lixeira). Nenhum + novo pode nascer no corpo do card.
+  for (const c of [...w.document.querySelectorAll('.submenu-card')]) {
+    // os unicos botoes fora do cabecalho do item sao os seletores (Enviar / Ir para)
+    const fora = [...c.querySelectorAll('button')].filter(b => !b.closest('.sc-head') && !b.classList.contains('select-trigger'));
+    assert.deepEqual(fora.map(b => b.getAttribute('aria-label') || b.textContent.trim()), [],
+      'botao solto dentro do item de submenu');
+    assert.equal([...c.querySelectorAll('button')].filter(b => b.classList.contains('add-response')).length, 0,
+      'voltou o + por linha');
+  }
   w.document.close();
-  console.log('OK    o nome "Regra" ficou só para o card');
+  console.log('OK    um + so por card, itens um abaixo do outro');
 }
 
 // 9) a linha do caminho nao mora no cabecalho do card (era ela que era desenhada por cima
 //    do titulo); e' filha direta do card, entao nao briga por espaco
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
   const cards = [...w.document.querySelectorAll('section.branch-node')];
   assert(cards.length >= 1, 'nenhum card de dentro desenhado');
@@ -176,6 +206,87 @@ function montar(nomeRaiz) {
   }
   w.document.close();
   console.log('OK    a trilha do caminho e uma linha propria do card');
+}
+
+// 10) cada item do submenu e um card, e o card de dentro e desenhado como proximo da lista,
+//     um abaixo do outro -- nao dentro da linha do item (era assim que virava "card sobre card").
+{
+  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
+  w.document.querySelector('[aria-label="Adicionar submenu"]').click();
+  w.eval("atual.etapas[0].opcoes[0].resposta='1';render()");
+  const painel = () => w.document.querySelector('.submenu-panel');
+  const linha = () => painel().querySelector('.submenu-card');
+  assert(linha(), 'o item nao virou card de submenu');
+  assert(!linha().querySelector('section.branch-node'), 'o card de dentro voltou a morar dentro da linha');
+  const irmao = painel().querySelector('section.branch-node');
+  assert(irmao, 'o card de dentro nao aparece abaixo do item');
+  assert.equal([...painel().children].indexOf(irmao), [...painel().children].indexOf(linha()) + 1,
+    'o card de dentro nao e o proximo item da lista');
+  assert(linha().textContent.includes('Receber') && linha().textContent.includes('Enviar'),
+    'o card do item nao mostra Receber/Enviar: ' + linha().textContent.slice(0, 80));
+  assert(w.document.querySelectorAll('.submenu-head').length === 2,
+    'cada card de submenu tem a propria secao: ' + w.document.querySelectorAll('.submenu-head').length);
+  w.document.close();
+  console.log('OK    item do submenu e um card; o de dentro vem logo abaixo');
+}
+
+// 11) perfil LEGADO (salvo antes desta rodada) pode ter opcoes em duas regras: o card manda
+//     dois menus, e a ordem de envio tem de dizer isso em vez de uma linha generica.
+{
+  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
+  w.eval(`atual.etapas[0].opcoes=[
+    {resposta:'1',descricao:'',destino:atual.inicio,regra:'a'},
+    {resposta:'2',descricao:'',destino:atual.inicio,regra:'b'}];render()`);
+  assert(w.document.querySelector('.order-panel'), 'o painel de ordem sumiu do card da raiz');
+  assert(w.document.querySelector('.order-panel').textContent.includes('Menu de opções · 2 menus'),
+    'a ordem nao conta os dois menus do perfil legado: ' + w.document.querySelector('.order-panel').textContent.slice(0, 160));
+  w.document.close();
+  console.log('OK    perfil com duas regras anuncia os dois menus enviados');
+}
+
+
+// 12) "menu com submenu dentro do submedao com outro sub menor" (10/12, 21:55): o fundo da
+//     arvore nao pode virar parede de campo nem sumir da tela. Aqui o + e' clicado em sequencia,
+//     entao cada card novo fica mais fundo que o anterior.
+{
+  const { w } = montar(Titulo('MENU FUNDO'));
+  const profundidade = 8;
+  for (let i = 0; i < profundidade; i++) {
+    const b = [...w.document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+    assert(b.length >= i + 1, 'nao ha + no nivel ' + (i + 1) + ' (apenas ' + b.length + ')');
+    b[b.length - 1].click();
+  }
+  assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada toque deveria abrir um card mais fundo');
+  const cards = [...w.document.querySelectorAll('.submenu-card')];
+  assert(cards.length >= profundidade, 'sumiram cards de submenu na descida');
+  // cada card de dentro e' irmao do item na mesma secao (empilhado), nao filho da linha:
+  // era isso que fazia o formulario do neto aparecer na frente do avo
+  const secoesDoCard = [...w.document.querySelectorAll('section.card .submenu-panel')];
+  assert(secoesDoCard.length >= 1, 'a secao de submenu do card da raiz sumiu');
+  assert(w.document.body.textContent.includes('Regra 9'), 'o card mais fundo nao e' + ' numerado: ' +
+    [...w.document.querySelectorAll('.sc-head')].map(x => x.textContent.trim().slice(0, 14)).join(' | '));
+  // e continua havendo exatamente um + por secao, em cada um dos 9 cards
+  // do 3o nivel em diante o card e a moldura perdem o recuo proprio (classe raso/fundo):
+  // sem isso cada nivel custava ~14px e, com 20 abertos, sobravam 69px para escrever
+  const cheios = cards.filter((c) => !c.classList.contains('raso'));
+  assert.equal(cheios.length, 3, 'so os 3 primeiros cards devem ter recuo proprio: ' +
+    cards.map((c) => (c.classList.contains('raso') ? 'r' : 'C')).join(''));
+  // a moldura de dentro so' fica rasa junto do card que ela contem (nunca antes, nunca depois)
+  for (const c of cards) {
+    const mae = c.closest('section.branch-node');
+    if (!mae) continue;
+    assert.equal(mae.classList.contains('fundo'), c.classList.contains('raso'),
+      'card ' + c.querySelector('.sc-title').textContent.trim() + ' e sua moldura discordam sobre o recuo');
+  }
+  assert(cards[cards.length - 1].closest('section.branch-node').classList.contains('fundo'),
+    'a moldura do fundo da arvore nao esta rasa');
+  const secoes = [...w.document.querySelectorAll('.submenu-panel')];
+  assert.equal(secoes.length, profundidade + 1, 'cada card deveria ter sua secao de submenu');
+  for (const s of secoes)
+    assert.equal(s.querySelectorAll(':scope > .submenu-head button[aria-label]').length, 1,
+      'secao com mais de um botao de +');
+  w.document.close();
+  console.log('OK    descer 8 niveis de submenu continua legivel, um + por card');
 }
 
 console.log('\nCARDS DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

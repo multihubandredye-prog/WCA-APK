@@ -182,8 +182,10 @@ object LeitorFluxos {
                             copia.optInt("chamadaDuracao",0),copia.optString("chamadaAudioUrl","")))
                     }
                 }
-                val opcoes=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("destino"),o.optString("descricao","")) }
-                MotorFluxo.Etapa(e.getString("id"),acoes,opcoes,e.optBoolean("mostrarMenu",false),posicaoExpandida)
+                // `regra` e o grupo de respostas do card; sem ele o MotorFluxo ajuntava todas as
+                // regras numa lista so' (pedido 10/12, 20:30). Perfil antigo nao tem a chave.
+                val opcoes=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("destino"),o.optString("descricao",""),o.optString("regra","")) }
+                MotorFluxo.Etapa(e.getString("id"),acoes,opcoes,e.optBoolean("mostrarMenu",false),posicaoExpandida,e.optString("nome",""))
             }
             val listaGatilhos=f.optJSONArray("gatilhos")
             val fluxo=if (listaGatilhos!=null) {

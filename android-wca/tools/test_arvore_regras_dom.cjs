@@ -1,24 +1,128 @@
-const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');let sent;const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){},salvar(s){sent=JSON.parse(s)}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
-w.iniciar();w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();w.eval("atual.etapas[0].opcoes[0].resposta='B';caminhoResposta(atual,atual.etapas[0].opcoes[0],'REGRA')");assert.equal(w.eval('atual.etapas.length'),2);assert.equal(w.document.querySelectorAll('section .stage-toggle').length,2,'o card de dentro e'+' um card fechavel (10/12, 20:30)');let buttons=w.document.querySelectorAll('[aria-label="Adicionar resposta 1"]');assert.equal(buttons.length,2);// Ao escolher "Mostrar mais respostas" a primeira regra ja nasce pronta e aberta.
-assert.equal(w.eval('atual.etapas[1].regras.length'),1);
-assert.equal(w.eval('atual.etapas[1].opcoes.length'),1);
-w.eval("atual.etapas[1].opcoes[0].resposta='3';caminhoResposta(atual,atual.etapas[1].opcoes[0],'TAREFAS');seletorTarefa=atual.etapas[2];adicionarTarefa('TEXTO');atual.etapas[2].acoes[0].conteudo='Oi';render();salvar()");
-assert.equal(sent.fluxos[0].etapas.length,3);assert.equal(sent.fluxos[0].etapas[0].opcoes[0].destino,sent.fluxos[0].etapas[1].id);assert.equal(sent.fluxos[0].etapas[1].opcoes[0].destino,sent.fluxos[0].etapas[2].id);assert.equal(sent.fluxos[0].etapas[2].acoes[0].conteudo,'Oi');assert(w.document.querySelector('.branch-wrap.n1'),'primeiro caminho = nivel 1');assert(!w.document.querySelector('.branch-wrap.n0'),'n0 nao e usado em caminho interno');for(const cor of ['n0{--guia:#80d3d8','n1{--guia:#b5fb2a','n5{--guia:#ff8a65','n9{--guia:#ef5350'])assert(html.includes('.branch-wrap.'+cor),cor);// Guia unica: sem arco nas pontas e com o mesmo recuo em qualquer nivel.
-for(const guia of ['.branch-wrap::before','border-left:.3rem solid var(--guia)','.branch-wrap .branch-wrap{margin:.4rem 0;padding:0 0 .3rem 3.6rem'])assert(html.includes(guia),guia)
-// Nivel nunca depende so da cor: o cabecalho escreve 'Nível N'.
-assert(html.includes("tr('Nível ')")||html.includes('Nível '))
-assert.equal(w.document.querySelectorAll('.branch-wrap.n1').length,1,'primeiro nivel usa a cor n1')
-assert(!html.includes('.branch-wrap::after'),'sem arco no fim do caminho')
-assert(html.includes('.branch-path'),'etiqueta do caminho');
-w.salvo(false,'falha');w.eval("caminhoResposta(atual,atual.etapas[0].opcoes[0],'BLOCO')");assert.equal(w.eval('atual.etapas.length'),1);assert.equal(w.eval('atual.etapas[0].opcoes[0].destino'),w.eval('atual.etapas[0].id'));[...w.document.querySelectorAll('button')].find(x=>x.textContent==='+ GRUPO DE RESPOSTAS').click();assert.equal(w.eval('atual.etapas[0].regras.length'),2);assert.equal(w.eval('atual.etapas[0].opcoes.length'),2);assert.equal(w.eval('atual.etapas[0].opcoes[1].regra'),w.eval('atual.etapas[0].regras[1].id'));w.eval("atual.etapas[0].opcoes[1].resposta='C'");w.document.querySelector('[aria-label="Adicionar resposta 1"]').click();w.eval("atual.etapas[0].opcoes[1].resposta='A'");assert.deepEqual([...w.eval('atual.etapas[0].opcoes.map(o=>o.resposta)')],['B','A','C']);const del=w.document.querySelectorAll('[aria-label="Remover grupo de respostas"]')[1];del.click();assert(w.document.querySelector('.remove-overlay').textContent.includes('grupo de respostas 2'));assert.equal(w.eval('atual.etapas[0].regras.length'),2);w.document.querySelector('.remove-overlay button.danger').click();assert.equal(w.eval('atual.etapas[0].regras.length'),1);assert.equal(w.eval('atual.etapas[0].opcoes.length'),2);d.window.close();const d2=require('jsdom'),fs2=require('fs');
-const h2=fs2.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
-const j=new d2.JSDOM(h2,{runScripts:'dangerously',beforeParse(x){x.FluxosBridge={carregar(){},salvar(){}};x.confirm=()=>true}}),v=j.window;
-v.iniciar();v.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
-v.document.querySelector('[aria-label="Adicionar resposta 1"]').click();
-v.eval("atual.etapas[0].opcoes[0].resposta='B';caminhoResposta(atual,atual.etapas[0].opcoes[0],'REGRA')");
-// primeira regra pronta, com uma resposta, sem precisar clicar em +
-if(v.eval('atual.etapas[1].regras.length')!==1||v.eval('atual.etapas[1].opcoes.length')!==1)throw new Error('a regra deveria nascer pronta');
-// e a cor do trilho segue a profundidade
-if(v.document.querySelector('.branch-wrap.n1')===null)throw new Error('primeiro caminho deveria usar n1');
-j.window.close();
-console.log('Árvore: regra, submenu, tarefa e limpeza do caminho OK');
+/*
+ * A arvore do menu de atendimento no jeito do AutoResponder (print de 10/12, 21:55).
+ *
+ * O pedido: "quero que a logica de adicionar os menus seja igual a do AutoResponder ... e feito
+ * em cards, nao com icone demais, um abaixo do outro". Antes disso o submenu era desenhado DENTRO
+ * da linha da opcao (.branch-wrap com trilho e recuo de 3,6rem por nivel) e cada card vinha com
+ * uma regra ja' criada dentro -- "card em cima de card". Agora: um + por card, cada item e um card
+ * de submenu, e o card de dentro e IRMAO do item (logo abaixo), nao filho dele.
+ *
+ * As guardas velhas de .branch-wrap foram embora junto com o .branch-wrap: o que importa agora e
+ * a arvore de dados (destino -> card filho) continuar intacta e o desenho ficar em uma pilha.
+ */
+const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('jsdom');
+const html = fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html', 'utf8');
+
+function abrir() {
+  let sent;
+  const d = new JSDOM(html, {
+    runScripts: 'dangerously',
+    beforeParse(w) { w.FluxosBridge = { carregar() {}, salvar(s) { sent = JSON.parse(s) } }; w.confirm = () => true; w.scrollTo = () => {} }
+  });
+  const w = d.window;
+  w.iniciar();
+  w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
+  return { w, salvo: () => sent };
+}
+const mais = (w, n) => w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[n];
+const itens = (x) => x.querySelectorAll(':scope > .submenu-card').length;
+const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel');
+
+// 1) o + cria UM item de submenu e o card dele, comecando vazio (nada de regra pronta dentro)
+{
+  const { w } = abrir();
+  assert(mais(w, 0), 'o card nao tem botao de adicionar submenu');
+  mais(w, 0).click();
+  assert.equal(w.eval('atual.etapas.length'), 2, 'o item nao criou o card de dentro');
+  assert.equal(w.eval('atual.etapas[0].opcoes.length'), 1);
+  assert.equal(w.eval('atual.etapas[1].opcoes.length'), 0, 'o card novo nasceu com item dentro');
+  assert.equal(w.eval('atual.etapas[1].interno'), true, 'o card de dentro nao esta marcado como interno');
+  assert.equal(w.eval('atual.etapas[0].opcoes[0].destino'), w.eval('atual.etapas[1].id'));
+  assert.equal(w.eval('atual.etapas[0].opcoes[0].tipoCaminho'), 'REGRA');
+  w.document.close();
+  console.log('OK    o + cria o item de submenu e o card vazio dele');
+}
+
+// 2) o card de dentro e IRMAO do item na pilha, nunca desenhado dentro da linha do item
+{
+  const { w } = abrir();
+  mais(w, 0).click();
+  const p = painelRaiz(w);
+  const card = p.querySelector(':scope > .submenu-card');
+  const filho = p.querySelector(':scope > section.branch-node');
+  assert(card && filho, 'faltou item ou faltou o card de dentro');
+  assert(!card.querySelector('section.branch-node'), 'o card de dentro voltou para dentro da linha');
+  assert.equal([...p.children].indexOf(filho), [...p.children].indexOf(card) + 1, 'o card de dentro nao veio logo abaixo do item');
+  // e ele tem a propria secao Submenu com o proprio +
+  assert(filho.querySelector('.submenu-head'), 'o card de dentro nao tem secao Submenu');
+  assert.equal(filho.querySelectorAll('.submenu-panel > .submenu-head button[aria-label]').length, 1,
+    'o card de dentro deveria ter exatamente um +');
+  w.document.close();
+  console.log('OK    o card de dentro e o proximo da pilha, com o proprio +');
+}
+
+// 3) dois itens = dois cards empilhados; adicionar dentro do segundo nao mexe no primeiro
+{
+  const { w } = abrir();
+  mais(w, 0).click();
+  mais(w, 0).click();
+  assert.equal(itens(painelRaiz(w)), 2, 'dois toques deveriam dar dois cards de submenu');
+  assert.equal(w.eval('atual.etapas.length'), 3);
+  // o + do card de dentro (indice 1 da lista de botoes)
+  mais(w, 1).click();
+  assert.equal(itens(painelRaiz(w)), 2, 'o + do filho mexeu na lista do pai');
+  assert.equal(w.document.querySelectorAll('section.branch-node .submenu-panel > .submenu-card').length, 1);
+  assert.equal(w.eval('atual.etapas.length'), 4);
+  // a pilha nao e' induzida por recuo: cada nivel e' um painel, e nenhum item carrega outro item
+  assert.equal(w.document.querySelectorAll('.submenu-card .submenu-card').length, 0, 'item dentro de item');
+  w.document.close();
+  console.log('OK    itens empilhados um abaixo do outro, sem invadir o card de dentro');
+}
+
+// 4) a cadeia sobrevive ao salvar: e' isso que LeitorFluxos/MotorFluxo vao ler
+{
+  const { w, salvo } = abrir();
+  mais(w, 0).click();
+  w.eval("atual.etapas[0].opcoes[0].resposta='B';atual.etapas[1].nome='PERFURADO';render()");
+  mais(w, 1).click();
+  w.eval("atual.etapas[1].opcoes[0].resposta='3';caminhoResposta(atual,atual.etapas[1].opcoes[0],'TAREFAS');seletorTarefa=atual.etapas[2];adicionarTarefa('TEXTO');atual.etapas[2].acoes[0].conteudo='Oi';render();salvar()");
+  const f = salvo().fluxos[0];
+  assert.equal(f.etapas.length, 3);
+  assert.equal(f.etapas[0].opcoes[0].destino, f.etapas[1].id);
+  assert.equal(f.etapas[1].opcoes[0].destino, f.etapas[2].id);
+  assert.equal(f.etapas[1].nome, 'PERFURADO');
+  assert.equal(f.etapas[2].acoes[0].conteudo, 'Oi');
+  const campo = (rotulo) => {
+    const l = [...w.document.querySelectorAll('.submenu-card label')].find(x => x.textContent.trim() === rotulo);
+    return l && l.nextElementSibling;
+  };
+  assert(campo('Receber'), 'o item nao tem campo Receber');
+  assert.equal(campo('Receber').value, 'B', 'Receber nao mostra a resposta do item');
+  assert(campo('Enviar') || [...w.document.querySelectorAll('.submenu-card select,.submenu-card .select-trigger')].length, 'o item nao tem Enviar');
+  assert(w.document.body.textContent.includes('Receber') && w.document.body.textContent.includes('Enviar'));
+  w.document.close();
+  console.log('OK    Receber/Enviar vao para o perfil salvo na ordem certa');
+}
+
+// 5) trocar o Enviar para "Ir para um menu" (AutoResponder: Go to rule) apaga o filho privado
+{
+  const { w } = abrir();
+  mais(w, 0).click();
+  assert.equal(w.eval('atual.etapas.length'), 2);
+  w.eval("caminhoResposta(atual,atual.etapas[0].opcoes[0],'BLOCO')");
+  assert.equal(w.eval('atual.etapas.length'), 1, 'o caminho privado ficou orphan');
+  assert.equal(w.eval('atual.etapas[0].opcoes[0].destino'), w.eval('atual.etapas[0].id'));
+  w.document.close();
+  console.log('OK    apontar para um menu existente limpa o card de dentro');
+}
+
+// 6) o vocabulario antigo (grupo de respostas / regra dentro do card) nao volta
+for (const sumido of ["tr('+ GRUPO DE RESPOSTAS')", "tr('Grupo de respostas ')", "tr('Adicionar resposta')",
+                      "tr('Ao receber esta resposta')", "'branch-wrap'"]) {
+  assert(!html.includes(sumido), 'a estrutura antiga voltou: ' + sumido);
+}
+assert(html.includes(".submenu-card{"), 'o card de submenu nao tem estilo proprio');
+assert(html.includes("tr('Adicionar submenu')") && html.includes("tr('Submenu')"));
+console.log('OK    a nomenclatura de grupo/regra sumiu do editor');
+
+console.log('\nÁrvore do submenu: cards empilhados, + unico e cadeia salva OK');

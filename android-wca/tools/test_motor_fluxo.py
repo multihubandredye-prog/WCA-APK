@@ -19,7 +19,10 @@ class MotorFluxoTest(unittest.TestCase):
    source=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java"
    test=ROOT/"android-wca/tools/tarefas-tests/TesteMotorFluxo.java"
    subprocess.run(["javac","-encoding","UTF-8","-d",out,str(source),str(source.parent/"TarefaTexto.java"),str(source.parent/"FiltroOrigens.java"),str(test)],check=True,capture_output=True)
-   subprocess.run(["java","-cp",out,"TesteMotorFluxo"],check=True,capture_output=True)
+   r=subprocess.run(["java","-cp",out,"TesteMotorFluxo"],check=True,capture_output=True,text=True)
+   # o bloco dos cards do menu (10/12, 20:30) tem de rodar de verdade: apagar o case inteiro
+   # nao pode deixar o teste verde, como acontecia com a contagem solta de stdout.
+   self.assertIn("cards do menu de atendimento (uma regra, um menu) OK",r.stdout)
 
  @unittest.skipUnless(shutil.which("javac") and shutil.which("java") and JAR.exists(), "JDK e org.json necessários")
  def test_webhook_enquete(self):

@@ -167,13 +167,17 @@ object GerenciadorFluxos {
                 if (next.mostrarMenu && next.opcoes.isNotEmpty() && enquete.isEmpty()) {
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                 check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
-                val menu=next.opcoes.joinToString("\n") { o -> if (o.descricao.isBlank()) o.resposta else o.resposta + " — " + o.descricao }
+                // Um menu por grupo de resposta do card, com o nome do card na frente -- o texto
+                // vem do MotorFluxo (e' o que a guarda JVM mede), para a tela e o envio dizerem a
+                // mesma coisa. Cada menu e' um envio separado, com a espera e o registro de sempre.
+                for (menu in next.textosMenu()) {
                 val espera=esperaDe(e.conversa,intervaloMs);if(espera>0) Thread.sleep(espera)
                 dbh.reservarEnvio(db,e.conta,e.conversa)
                 fase="ENVIO"
                 val idMenu=transporte.enviar(c,config,e.conversa,MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO,menu,emptyList()),conferirConta=false);marcado(e.conversa)
                 dbh.confirmarEnvio(db,e.conta,e.conversa,idMenu)
                 dbh.guardarEnvioPerfil(db,e.conta,e.conversa,config.fluxo.id,idMenu)
+                }
             }
             }
             // Diagnostico do fim do caminho: um perfil so' de Flash nao "confirma envio".

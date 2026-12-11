@@ -1,13 +1,64 @@
-const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
-const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
-for(const regra of ['.branch-wrap .branch-wrap{margin:.4rem 0','.branch-wrap .branch-wrap .branch-node{','.branch-wrap .branch-wrap .rule-card{','.branch-wrap .branch-wrap .choice{'])assert(html.includes(regra),regra);
-const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){},salvar(){}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
+/*
+ * Vinte niveis de submenu continuam sendo uma pilha de cards (print de 10/12, 21:55).
+ *
+ * O defeito que a pessoa mostrou: "o icone demais para ir adicionando vai criando por cima do
+ * outro e ta muito confuso". No desenho antigo cada nivel era desenhado DENTRO da linha da
+ * opcao com 3,6rem de recuo -- no fundo da arvore sobrava meia tela para os campos. No desenho
+ * novo (jeito do AutoResponder) cada nivel e' um painel e cada card e' um item da pilha, com
+ * um + so por card. Isto aqui monta 20 niveis e confere a pilha de verdade, executando a pagina.
+ */
+const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('jsdom');
+const html = fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html', 'utf8');
+const d = new JSDOM(html, {
+  runScripts: 'dangerously',
+  beforeParse(w) { w.FluxosBridge = { carregar() {}, salvar() {} }; w.confirm = () => true; w.scrollTo = () => {} }
+}), w = d.window;
 w.iniciar();
 w.eval("atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='x';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
-w.eval("(()=>{let pai=atual.etapas[0];for(let n=0;n<20;n++){prepararRegras(pai);const o={resposta:'R'+n,descricao:'',destino:'',regra:pai.regras[0].id};pai.opcoes.push(o);caminhoResposta(atual,o,'REGRA');pai=atual.etapas.find(x=>x.id===o.destino)}render()})()");
-assert.equal(w.document.querySelectorAll('.branch-wrap').length,20);
-assert.equal(w.eval('atual.etapas.length'),21);
-assert(w.document.querySelector('.branch-path'),'caminho identificado no no profundo');
-const fundo=[...w.document.querySelectorAll('.choice input')].find(x=>x.value==='R19');
-assert(fundo);assert(fundo.closest('.branch-wrap .branch-wrap'));
-d.window.close();console.log('Ramos: 20 níveis aninhados com trilhos finos OK');
+
+// sempre o + mais fundo: cada card novo abre com o proprio submenu no fim do documento
+const PROFUNDIDADE = 20;
+for (let n = 0; n < PROFUNDIDADE; n++) {
+  const botoes = [...w.document.querySelectorAll('[aria-label="Adicionar submenu"]')];
+  assert.equal(botoes.length, n + 1, 'na nivel ' + n + ' havia(m) ' + botoes.length + ' botoes de +');
+  botoes[botoes.length - 1].click();
+}
+w.eval("render()");
+
+assert.equal(w.eval('atual.etapas.length'), PROFUNDIDADE + 1, 'etapas: ' + w.eval('atual.etapas.length'));
+assert.equal(w.document.querySelectorAll('.submenu-panel').length, PROFUNDIDADE + 1,
+  'um painel de submenu por card, inclusive o da raiz');
+assert.equal(w.document.querySelectorAll('section.branch-node').length, PROFUNDIDADE);
+assert.equal(w.document.querySelectorAll('.submenu-card').length, PROFUNDIDADE,
+  'cada item deveria ser um card da pilha');
+
+// a profundidade real da pilha: o ultimo card tem PROFUNDIDADE paineis acima dele
+const fundos = [...w.document.querySelectorAll('.submenu-card')];
+const maisFundo = fundos[fundos.length - 1];
+let dor = 0, x = maisFundo.parentElement;
+while (x) { if (x.classList && x.classList.contains('submenu-panel')) dor++; x = x.parentElement; }
+assert.equal(dor, PROFUNDIDADE, 'a pilha so' + ' desceu ' + dor + ' paineis');
+
+// nenhum item carrega outro item dentro de si (era assim que virava "card sobre card")
+assert.equal(w.document.querySelectorAll('.submenu-card .submenu-card').length, 0);
+assert.equal(w.document.querySelectorAll('.submenu-card section.branch-node').length, 0,
+  'o card de dentro voltou a morar dentro da linha do item');
+
+// cada nivel continua dizendo onde esta: a linha do caminho e' do card, nao do cabecalho
+assert(w.document.querySelectorAll('.branch-path').length >= PROFUNDIDADE,
+  'trilhas: ' + w.document.querySelectorAll('.branch-path').length);
+const niveis = [...w.document.querySelectorAll('.branch-path b')].map(x => x.textContent);
+assert(niveis.includes('Nível ' + PROFUNDIDADE), 'faltou o nivel mais fundo: ' + niveis.slice(-3).join(' | '));
+
+// numeracao sem colisao em 21 cards
+const titulos = [...w.document.querySelectorAll('.stage-toggle h2, .stage-toggle h3')].map(x => x.textContent.trim());
+assert.equal(titulos.length, PROFUNDIDADE + 1);
+assert.equal(new Set(titulos).size, titulos.length, 'numeros repetidos: ' + titulos.join(' | '));
+
+// um + por card, em nenhum lugar dois botoes de adicionar na mesma linha
+const duplicados = [...w.document.querySelectorAll('.submenu-panel')]
+  .filter(p => p.querySelectorAll(':scope > .submenu-head button[aria-label]').length !== 1).length;
+assert.equal(duplicados, 0, 'painéis sem exatamente um +: ' + duplicados);
+
+d.window.close();
+console.log('Submenu: ' + PROFUNDIDADE + ' niveis em pilha, um + por card, sem card dentro de linha OK');

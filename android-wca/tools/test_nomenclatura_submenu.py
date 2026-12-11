@@ -34,8 +34,8 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         cls.avulso = (ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8')
 
     def test_seletor_tem_as_tres_opcoes_certas(self):
-        m = re.search(r"select\(right,tr\('Ao receber esta resposta'\),tipo,\[(.*?)\],v=>", self.editor)
-        self.assertIsNotNone(m, 'seletor de destino nao encontrado no editor')
+        m = re.search(r"select\(card,tr\('Enviar'\),tipo,\[(.*?)\],v=>", self.editor)
+        self.assertIsNotNone(m, 'seletor de destino nao encontrado no editor (card de submenu)')
         trio = m.group(1)
         for esperado in ["['BLOCO',tr('Ir para um menu')]",
                          "['TAREFAS',tr('Executar tarefas')]",
@@ -57,10 +57,15 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         self.assertIn("tr('Resposta que aciona (opcional)')", self.editor)
 
     def test_o_que_e_resposta_continua_resposta(self):
-        # o "+" da regra e a linha editada nao mudam de nome (sao o que o cliente envia)
-        self.assertIn("tr('Adicionar resposta')", self.editor)
+        """10/12 (21:55): a linha passou a se chamar Receber/Enviar, como no AutoResponder,
+        mas o que o cliente manda continua sendo uma RESPOSTA -- no dados (o.resposta), no
+        aviso de remover e na trilha. Trocar a palavra no modelo seria mentir no JSON."""
+        self.assertIn("tr('Receber')", self.editor)
+        self.assertIn("tr('Enviar')", self.editor)
+        self.assertIn("tr('Adicionar submenu')", self.editor)
         self.assertIn("?'Respostas deste caminho':", self.editor)
-        self.assertIn("tr('Ao receber esta resposta')", self.editor)
+        self.assertIn("tr('Resposta')+': '+o.resposta", self.editor)
+        self.assertIn("o.resposta=v", self.editor)
 
     def test_catalogos_nos_cinco_idiomas(self):
         # "Submenu" em ingles e igual a chave de proposito; por isso a tabela abaixo

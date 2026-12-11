@@ -218,6 +218,54 @@ public class TesteMotorFluxo {
   ok("Novo nome".equals(new Acao(TipoAcao.PERFIL_NOME,"Novo nome",List.of()).conteudo));
   rejeitado=false;try {new Acao(TipoAcao.PERFIL_NOME,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Acao(TipoAcao.MARCAR_LIDA,"",List.of(),null,"",null,0,null,null,List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  // ===== Cards do menu de atendimento: cada regra do card vira um menu (10/12, 20:30) =====
+  // O pedido: "os blocos não estão funcionando" + "cada regra um menu próprio". O motor lia a
+  // lista de opcoes do card sem olhar a regra, entao dois grupos de respostas viravam UMA lista
+  // misturada; e como o card inteiro nao podia repetir resposta, dois menus comecando em "1"
+  // nem podiam existir.
+  Opcao g1a=new Opcao("1","ramo-a","Autocopiativo","grupo-1"), g1b=new Opcao("2","ramo-b","","grupo-1");
+  Opcao g2a=new Opcao("1","ramo-c","","grupo-2"), g2b=new Opcao("3","ramo-d","Camisa","grupo-2");
+  Etapa doisGrupos=new Etapa("card",List.of(),List.of(g1a,g1b,g2a,g2b),true,0,"MENU DE SERVIÇOS");
+  ok(doisGrupos.grupos().size()==2);
+  ok(doisGrupos.grupos().get(0).size()==2 && doisGrupos.grupos().get(1).size()==2);
+  List<String> menus=doisGrupos.textosMenu();
+  if(menus.size()!=2) throw new AssertionError("o card de duas regras mandou "+menus.size()+" menu(s)");
+  if(!menus.get(0).equals("*MENU DE SERVIÇOS · 1*\n1 — Autocopiativo\n2")) throw new AssertionError("menu 1: "+menus.get(0));
+  if(!menus.get(1).equals("*MENU DE SERVIÇOS · 2*\n1\n3 — Camisa")) throw new AssertionError("menu 2: "+menus.get(1));
+  // um grupo so': titulo sem numeracao
+  Etapa grupoUnico=new Etapa("unico",List.of(),List.of(new Opcao("1","a","","g1"),new Opcao("2","b","","g1")),true,0,"IMÃ DE GELADEIRA");
+  if(!grupoUnico.textosMenu().get(0).equals("*IMÃ DE GELADEIRA*\n1\n2")) throw new AssertionError("grupo unico: "+grupoUnico.textosMenu().get(0));
+  // perfil antigo (sem nome, sem regra) tem de sair exatamente como sempre saiu
+  Etapa antigo=new Etapa("antigo",List.of(),List.of(new Opcao("1","a","Primeiro"),new Opcao("2","b")),true,0);
+  ok(antigo.grupos().size()==1 && antigo.textosMenu().size()==1);
+  if(!antigo.textosMenu().get(0).equals("1 — Primeiro\n2")) throw new AssertionError("perfil antigo mudou: "+antigo.textosMenu().get(0));
+  // repetida DENTRO do mesmo menu continua barrada
+  boolean duplicadaNoMenu=false;
+  try { new Etapa("d",List.of(),List.of(new Opcao("1","a","","g1"),new Opcao("1","b","","g1")),true,0,"D"); }
+  catch(IllegalArgumentException ex){ duplicadaNoMenu=true; }
+  ok(duplicadaNoMenu);
+  // a ordem dos grupos e' a de aparição, mesmo com as opcoes misturadas no array plano
+  Etapa misto=new Etapa("misto",List.of(),List.of(new Opcao("1","a","","gb"),new Opcao("2","b","","ga"),new Opcao("3","c","","gb")),true,0,"");
+  ok(misto.grupos().size()==2 && misto.grupos().get(0).get(0).resposta.equals("1") && misto.grupos().get(1).get(0).resposta.equals("2"));
+  // runtime: a resposta unica acha o ramo do grupo dela; a ambigua (mesma resposta em dois
+  // menus) nao escolhe ramo por conta propria
+  Acao fala=new Acao(TipoAcao.TEXTO,"OI",List.of());
+  Fluxo cardDoisMenus=new Fluxo("card","conta",true,Origem.INDIVIDUAL,TipoEvento.TEXTO,Comparacao.IGUAL,"pp","card",
+    List.of(doisGrupos,new Etapa("ramo-a",List.of(fala),List.of()),new Etapa("ramo-b",List.of(fala),List.of()),
+            new Etapa("ramo-c",List.of(fala),List.of()),new Etapa("ramo-d",List.of(fala),List.of())));
+  MotorFluxo.Decisao entrada=MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"pp"),null,null).get();
+  ok("MENU DE SERVIÇOS".equals(entrada.nome));
+  ok(entrada.textosMenu().size()==2);
+  // "2" so' existe no menu 1 -> ramo do menu 1; "3" so' existe no menu 2 -> ramo do menu 2
+  ok("ramo-b".equals(MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"2"),"card",null).get().etapa));
+  ok("ramo-d".equals(MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"3"),"card",null).get().etapa));
+  ok(MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"1"),"card",null).isEmpty());
+  // mesma resposta nos dois menus, mesmo destino: nao e' ambiguidade, segue
+  Etapa mesmoDestino=new Etapa("mesmo",List.of(),List.of(new Opcao("1","ramo-a","","g1"),new Opcao("1","ramo-a","","g2")),true,0,"M");
+  Fluxo fMesmo=new Fluxo("mesmo","conta",true,Origem.INDIVIDUAL,TipoEvento.TEXTO,Comparacao.IGUAL,"pp","mesmo",
+    List.of(mesmoDestino,new Etapa("ramo-a",List.of(fala),List.of())));
+  ok("ramo-a".equals(MotorFluxo.avaliar(fMesmo,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"1"),"mesmo",null).get().etapa));
+  System.out.println("Motor: cards do menu de atendimento (uma regra, um menu) OK");
   System.out.println("Motor: gatilho, escopo, múltiplas mídias, níveis e enquete OK");
  }
 }

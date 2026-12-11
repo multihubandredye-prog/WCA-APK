@@ -133,10 +133,18 @@ class SegurancaTarefasTest(unittest.TestCase):
    self.assertIn(v,editor)
   pt=json.loads((ROOT/"assets/idiomas/pt.json").read_text())
   self.assertIn('Escolha ao menos um destinatário para esta tarefa.',pt)
- def test_ramos_profundos_com_trilhos_finos(self):
+ def test_ramos_profundos_sem_recuo_que_engole_a_tela(self):
+  # 10/12, 21:55: "vai ficando um abaixo do outro ... ta muito esquisito, muito confuso". O ramo
+  # antigo empilhava 3,6rem de recuo por nivel (.branch-wrap) e foi apagado junto com a tela; o
+  # fundo do submenu agora e' RASO (card e moldura sem padding lateral), porque cada nivel custava
+  # ~14px de largura - com 20 niveis abertos sobravam 69px para escrever. Medido em
+  # tools/provar_cards_menu.py: o painel mais fundo passa a x=86 / largura=240 em 411px.
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in (".branch-wrap .branch-wrap{margin:",".branch-wrap .branch-wrap .branch-node{",".branch-wrap .branch-wrap .rule-card{",".branch-wrap .branch-wrap .choice{margin:"):
+  for v in ("section.branch-node.fundo{padding:.3rem .25rem","submenu-card'+(nivel>=3?' raso':'')",
+            "e.interno?(nivel>=3?'branch-node fundo':'branch-node')"):
    self.assertIn(v,editor)
+  for morto in (".branch-wrap","padding:0 0 .4rem 3.6rem","recuo-por-nivel"):
+   self.assertNotIn(morto,editor)
  def test_resumo_faixa_em_linha_propria_e_novo_ativo(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
   for v in ("span.resumo-faixa{flex:1 1 100%;order:3}",".stage-chevron{margin-left:auto}","inicio:etapa.id,ativo:true"):

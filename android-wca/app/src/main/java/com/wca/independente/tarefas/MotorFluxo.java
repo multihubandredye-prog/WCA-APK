@@ -615,10 +615,19 @@ public final class MotorFluxo {
     }
     public static final class Opcao {
         public final String resposta, destino, descricao;
-        public Opcao(String resposta, String destino) { this(resposta, destino, ""); }
-        public Opcao(String resposta, String destino, String descricao) {
+        /**
+         * Grupo de respostas (a "regra" do card) a que esta opcao pertence. Vazio = opcao sem
+         * grupo, o caso de todo perfil salvo antes de 10/12 e de quem usa uma lista so'.
+         * Cada grupo vira um menu separado na hora de responder: era ai' que o card com mais de
+         * uma regra virava uma lista unica misturada (pedido 10/12, 20:30).
+         */
+        public final String regra;
+        public Opcao(String resposta, String destino) { this(resposta, destino, "", ""); }
+        public Opcao(String resposta, String destino, String descricao) { this(resposta, destino, descricao, ""); }
+        public Opcao(String resposta, String destino, String descricao, String regra) {
             this.resposta = Objects.requireNonNull(resposta).trim();
             this.destino = Objects.requireNonNull(destino); this.descricao = Objects.requireNonNull(descricao).trim();
+            this.regra = Objects.requireNonNull(regra).trim();
             if (this.resposta.isEmpty() || destino.isEmpty()) throw new IllegalArgumentException("Opção inválida");
         }
     }
@@ -770,21 +779,64 @@ public final class MotorFluxo {
     }
     public static final class Etapa {
         public final String id;
+        /** Nome que a pessoa da' ao card ("MENU DE SERVICO"); e' o titulo do menu enviado. */
+        public final String nome;
         public final List<Acao> acoes;
         public final List<Opcao> opcoes;
         public final boolean mostrarMenu;
         public final int posicaoMenu;
         public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes) { this(id, acoes, opcoes, false); }
-        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu) { this(id,acoes,opcoes,mostrarMenu,acoes.size()); }
+        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu) { this(id,acoes,opcoes,mostrarMenu,acoes.size(),""); }
         public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu, int posicaoMenu) {
+            this(id, acoes, opcoes, mostrarMenu, posicaoMenu, "");
+        }
+        /** Ordem do menu: 0 = antes das tarefas, acoes.size() = depois delas. */
+        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu, int posicaoMenu, String nome) {
             if (posicaoMenu<0 || posicaoMenu>acoes.size()) throw new IllegalArgumentException("Ordem de menu inválida");
             this.posicaoMenu=posicaoMenu;
             this.id = Objects.requireNonNull(id); this.mostrarMenu=mostrarMenu;
             if (id.trim().isEmpty()) throw new IllegalArgumentException("Etapa sem ID");
             this.acoes = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(acoes)));
             this.opcoes = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(opcoes)));
+            this.nome = Objects.requireNonNull(nome).trim();
+            // A resposta unica e' DENTRO do grupo: cada grupo e' um menu, entao "1" no menu 1 e
+            // "1" no menu 2 sao coisas diferentes. No card inteiro era isso que impedia duas
+            // regras de terem a mesma opcao -- e empurrava tudo para uma lista so'.
             Set<String> vistos = new HashSet<>();
-            for (Opcao o : this.opcoes) if (!vistos.add(normalizar(o.resposta))) throw new IllegalArgumentException("Opções duplicadas");
+            for (Opcao o : this.opcoes) if (!vistos.add(o.regra + "\u0000" + normalizar(o.resposta))) throw new IllegalArgumentException("Opções duplicadas em um mesmo menu");
+        }
+        /** Os grupos de resposta do card, na ordem em que aparecem pela primeira vez. */
+        public List<List<Opcao>> grupos() {
+            Map<String, List<Opcao>> porRegra = new LinkedHashMap<>();
+            for (Opcao o : opcoes) porRegra.computeIfAbsent(o.regra, k -> new ArrayList<>()).add(o);
+            List<List<Opcao>> saida = new ArrayList<>();
+            for (List<Opcao> g : porRegra.values()) saida.add(Collections.unmodifiableList(g));
+            return Collections.unmodifiableList(saida);
+        }
+        /** As mensagens de menu que este card manda: uma por grupo, com o nome na frente. */
+        public List<String> textosMenu() { return textosMenu(nome, grupos()); }
+        /**
+         * O texto de cada menu. Sem nome de card e com um grupo so' sai exatamente a lista de
+         * sempre (cada linha "resposta — descricao"), para nenhum perfil antigo
+         * mudar de resposta.
+         */
+        public static List<String> textosMenu(String nome, List<List<Opcao>> grupos) {
+            List<String> saida = new ArrayList<>();
+            boolean varios = grupos.size() > 1;
+            for (int i = 0; i < grupos.size(); i++) {
+                StringBuilder b = new StringBuilder();
+                String titulo = nome.trim();
+                if (!titulo.isEmpty()) b.append('*').append(titulo).append(varios ? " · " + (i + 1) + "*" : "*").append('\n');
+                List<Opcao> g = grupos.get(i);
+                for (int k = 0; k < g.size(); k++) {
+                    Opcao o = g.get(k);
+                    if (k > 0) b.append('\n');
+                    b.append(o.resposta);
+                    if (!o.descricao.isEmpty()) b.append(" — ").append(o.descricao);
+                }
+                saida.add(b.toString());
+            }
+            return Collections.unmodifiableList(saida);
         }
         /** Localizacao ocupa o menu: nao ha resposta textual que escolha um ramo. */
         public boolean temLocalizacao() { for (Acao a : acoes) if (a.tipo == TipoAcao.LOCALIZACAO) return true; return false; }
@@ -945,7 +997,11 @@ public final class MotorFluxo {
         public final List<Opcao> opcoes;
         public final boolean encerrado, mostrarMenu;
         public final int posicaoMenu;
-        private Decisao(Etapa e) { etapa=e.id; acoes=e.acoes; opcoes=e.opcoes; encerrado=e.opcoes.isEmpty(); mostrarMenu=e.mostrarMenu; posicaoMenu=e.posicaoMenu; }
+        public final String nome;
+        private final List<List<Opcao>> grupos;
+        private Decisao(Etapa e) { etapa=e.id; acoes=e.acoes; opcoes=e.opcoes; encerrado=e.opcoes.isEmpty(); mostrarMenu=e.mostrarMenu; posicaoMenu=e.posicaoMenu; nome=e.nome; grupos=e.grupos(); }
+        /** Uma mensagem por grupo de resposta do card (10/12, 20:30). */
+        public List<String> textosMenu() { return Etapa.textosMenu(nome, grupos); }
     }
     private static String normalizar(String s) { return s.trim().toLowerCase(Locale.ROOT); }
     private static boolean compara(String entrada, String alvo, Comparacao modo) {

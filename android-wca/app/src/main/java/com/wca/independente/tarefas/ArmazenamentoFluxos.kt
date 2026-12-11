@@ -589,7 +589,9 @@ object ArmazenamentoFluxos {
                     }
                 }
                 for (k in 0 until opcoesJson.length()) {
-                    val o=opcoesJson.getJSONObject(k); opcoes.add(MotorFluxo.Opcao(texto(o,"resposta",200), texto(o,"destino",80), if (o.has("descricao")) texto(o,"descricao",200,false) else ""))
+                    // `regra` tem de chegar aqui tambem: sem ela a validacao do salvamento veria
+                    // todas as opcoes num grupo so' e barraria "1" em dois menus diferentes.
+                    val o=opcoesJson.getJSONObject(k); opcoes.add(MotorFluxo.Opcao(texto(o,"resposta",200), texto(o,"destino",80), if (o.has("descricao")) texto(o,"descricao",200,false) else "", o.optString("regra","")))
                 }
                 require(acoes.count { it.tipo == MotorFluxo.TipoAcao.ENQUETE } <= 1) { "Cada etapa aceita no máximo uma enquete." }
                 // Um status sobe para o proprio numero: publicar dois na mesma etapa
@@ -601,7 +603,7 @@ object ArmazenamentoFluxos {
                 val enquete=acoes.firstOrNull { it.tipo == MotorFluxo.TipoAcao.ENQUETE }
                 if (enquete != null && opcoes.isNotEmpty()) require(opcoes.all { o -> enquete.opcoes.any { it.trim().equals(o.resposta.trim(),true) } }) { "As respostas da etapa devem corresponder às opções da enquete." }
                 require(!e.has("mostrarMenu") || e.opt("mostrarMenu") is Boolean) { "Opção de menu inválida." }
-                etapas.add(MotorFluxo.Etapa(texto(e,"id",80),acoes,opcoes,e.optBoolean("mostrarMenu",false)))
+                etapas.add(MotorFluxo.Etapa(texto(e,"id",80),acoes,opcoes,e.optBoolean("mostrarMenu",false),acoes.size,if (e.has("nome")) texto(e,"nome",40,false) else ""))
             }
             require(!f.has("atendimento") || f.opt("atendimento") is Boolean) { "O atendimento precisa ser sim ou não." }
             if(f.has("atendimento") && !f.getBoolean("atendimento")) require(etapas.size==1 && etapas[0].opcoes.isEmpty()) { "Atendimento desativado não pode conter opções ou etapas adicionais." }

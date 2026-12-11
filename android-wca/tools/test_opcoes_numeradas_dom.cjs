@@ -1,5 +1,22 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
-const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}}}}),w=d.window;
+const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
 w.iniciar();w.eval("atual.atendimento=true;atual.etapas[0].opcoes.push({resposta:'A',descricao:'Teste',destino:atual.inicio},{resposta:'B',descricao:'Outra',destino:atual.inicio});render()");
-let options=w.document.querySelectorAll('.choice');assert.equal(options.length,2);assert.equal(options[0].querySelector('label').textContent,'Resposta 1');assert.equal(options[1].querySelector('label').textContent,'Resposta 2');assert.equal(options[0].querySelectorAll('label')[1].textContent,'Descrição da resposta 1');assert.equal(options[1].querySelectorAll('label')[1].textContent,'Descrição da resposta 2');assert.equal(options[0].querySelectorAll('input')[1].placeholder,'Opcional');assert.equal(options[1].querySelectorAll('input')[1].placeholder,'Opcional');assert.equal(options[0].querySelector('input').value,'A');assert.equal(options[1].querySelector('input').value,'B');assert(w.document.querySelector('style').textContent.includes('.choice{margin:1.2rem 0;padding:1.1rem;border:'));
-options[0].querySelector('[aria-label="Remover opção"]').click();assert(w.document.querySelector('.remove-overlay').textContent.includes('Resposta: A'));w.document.querySelector('.remove-overlay button.danger').click();options=w.document.querySelectorAll('.choice');assert.equal(options.length,1);assert.equal(options[0].querySelector('label').textContent,'Resposta 1');assert.equal(options[0].querySelectorAll('label')[1].textContent,'Descrição da resposta 1');assert.equal(options[0].querySelectorAll('input')[1].placeholder,'Opcional');assert.equal(options[0].querySelector('input').value,'B');assert.equal(w.eval('atual.etapas[0].opcoes[0].resposta'),'B');d.window.close();console.log('Opções separadas e numeradas sem alterar respostas OK');
+// Cada item do submenu e' um card (10/12, 21:55). A numeracao que a pessoa precisa ver fica no
+// titulo do card -- "Opcao 1", "Opcao 2" -- e os campos passam a se chamar Receber/Descricao,
+// igual ao AutoResponder. Remover o primeiro renumera o que sobra, sem tocar na resposta.
+let options=w.document.querySelectorAll('.submenu-card');assert.equal(options.length,2,'cards de submenu: '+options.length);
+const titulo=(x)=>x.querySelector('.sc-title').textContent;
+const rotulos=(x)=>[...x.querySelectorAll('label')].map(l=>l.textContent.trim());
+assert.equal(titulo(options[0]),'Opção 1');assert.equal(titulo(options[1]),'Opção 2');
+assert.deepEqual(rotulos(options[0]),['Receber','Descrição','Enviar','Ir para'],JSON.stringify(rotulos(options[0])));
+assert.deepEqual(rotulos(options[1]),['Receber','Descrição','Enviar','Ir para'],JSON.stringify(rotulos(options[1])));
+assert.equal(options[0].querySelectorAll('input')[1].placeholder,'Opcional');
+assert.equal(options[1].querySelectorAll('input')[1].placeholder,'Opcional');
+assert.equal(options[0].querySelector('input').value,'A');assert.equal(options[1].querySelector('input').value,'B');
+assert(w.document.querySelector('style').textContent.includes('.submenu-card{border:.14rem solid #2f7d3f'),'o card de submenu nao tem borda propria');
+options[0].querySelector('[aria-label="Remover opção"]').click();assert(w.document.querySelector('.remove-overlay').textContent.includes('Resposta: A'));
+w.document.querySelector('.remove-overlay button.danger').click();
+options=w.document.querySelectorAll('.submenu-card');assert.equal(options.length,1);
+assert.equal(titulo(options[0]),'Opção 1','o que sobrou deveria ser renumerado: '+titulo(options[0]));
+assert.equal(options[0].querySelector('input').value,'B');assert.equal(w.eval('atual.etapas[0].opcoes[0].resposta'),'B');
+d.window.close();console.log('Cards de submenu numerados, sem alterar as respostas OK');
