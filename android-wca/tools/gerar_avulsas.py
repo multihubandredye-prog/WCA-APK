@@ -130,8 +130,8 @@ PATCHES = [
     (
         "a aba nao tem atendimento com blocos",
         # ancora curta e estavel: o resto da assinatura pode mudar sem quebrar o gerador
-        "function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;",
-        "function desenharEtapa(e,i,pai,nivel){if(nivel>100)return;"
+        "function desenharEtapa(e,i,pai,nivel,vinculo){if(nivel>100)return;",
+        "function desenharEtapa(e,i,pai,nivel,vinculo){if(nivel>100)return;"
         "const atendendo=window.abaAvulsa?false:usandoAtendimento;",
     ),
     (
@@ -150,6 +150,14 @@ PATCHES = [
         " if(atendendo&&e.modoRamo!=='TAREFAS'){",
     ),
     (
+        # 10/12, 23:05: o card de dentro e' criado pelo vinculo da opcao do pai. Na aba avulsa nao
+        # ha atendimento, entao a mesma linha tem de ler `atendendo` -- senao o const global cai em
+        # TDZ e a aba inteira morre antes de desenhar qualquer card.
+        "o vinculo do card de dentro le a variavel local",
+        "if(usandoAtendimento&&vinculo){",
+        "if(atendendo&&vinculo){",
+    ),
+    (
         "destino da localizacao na aba",
         "else vincular(a,'destino',select(box,tr('Enviar localização para')",
         "else if(window.abaAvulsa){box.append(el('p',tr('A localização vai para os destinatários da lista \"Quem vai receber\", no topo da tela.'),'muted'))}"
@@ -163,8 +171,8 @@ PATCHES = [
     ),
     (
         "sem + MENU na aba",
-        " if(usandoAtendimento)root.append(button(tr('+ MENU'),",
-        " if(atendendo)root.append(button(tr('+ MENU'),",
+        " if(usandoAtendimento)root.append(button(tr('+ ADICIONAR REGRA'),",
+        " if(atendendo)root.append(button(tr('+ ADICIONAR REGRA'),",
     ),
     (
         "sem carregar perfis na aba",

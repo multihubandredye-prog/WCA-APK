@@ -34,9 +34,11 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         cls.avulso = (ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8')
 
     def test_seletor_tem_as_tres_opcoes_certas(self):
-        m = re.search(r"select\(card,tr\('Enviar'\),tipo,\[(.*?)\],v=>", self.editor)
+        m = re.search(r"select\(card,tr\('Enviar'\),tipo,\[(.*?)\],v=>|select\(blocoOp,tr\('Enviar'\),tipoV,\[(.*?)\],v=>", self.editor)
         self.assertIsNotNone(m, 'seletor de destino nao encontrado no editor (card de submenu)')
-        trio = m.group(1)
+        # o mesmo trio aparece no card de dentro (op-vinculo) e no card compacto
+        # de opcao sem regra propria: vale o que o editor casar primeiro
+        trio = m.group(1) or m.group(2)
         for esperado in ["['BLOCO',tr('Ir para um menu')]",
                          "['TAREFAS',tr('Executar tarefas')]",
                          "['REGRA',tr('Abrir um submenu')]"]:

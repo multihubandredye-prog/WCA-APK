@@ -29,20 +29,21 @@ assert.equal(w.eval('atual.etapas.length'), PROFUNDIDADE + 1, 'etapas: ' + w.eva
 assert.equal(w.document.querySelectorAll('.submenu-panel').length, PROFUNDIDADE + 1,
   'um painel de submenu por card, inclusive o da raiz');
 assert.equal(w.document.querySelectorAll('section.branch-node').length, PROFUNDIDADE);
-assert.equal(w.document.querySelectorAll('.submenu-card').length, PROFUNDIDADE,
-  'cada item deveria ser um card da pilha');
+// 10/12, 23:05: nao existe card de opcao separado: o card da regra ja e' o item do submenu
+assert.equal(w.document.querySelectorAll('.submenu-card').length, 0,
+  'voltou o card de opcao duplicando o card da regra');
 
-// a profundidade real da pilha: o ultimo card tem PROFUNDIDADE paineis acima dele
-const fundos = [...w.document.querySelectorAll('.submenu-card')];
+// a profundidade real da arvore: o ultimo card tem PROFUNDIDADE paineis acima dele
+const fundos = [...w.document.querySelectorAll('section.branch-node')];
 const maisFundo = fundos[fundos.length - 1];
 let dor = 0, x = maisFundo.parentElement;
 while (x) { if (x.classList && x.classList.contains('submenu-panel')) dor++; x = x.parentElement; }
 assert.equal(dor, PROFUNDIDADE, 'a pilha so' + ' desceu ' + dor + ' paineis');
 
-// nenhum item carrega outro item dentro de si (era assim que virava "card sobre card")
-assert.equal(w.document.querySelectorAll('.submenu-card .submenu-card').length, 0);
-assert.equal(w.document.querySelectorAll('.submenu-card section.branch-node').length, 0,
-  'o card de dentro voltou a morar dentro da linha do item');
+// aninhamento de verdade, nivel a nivel: cada card mora no painel do card anterior
+for (let n = 1; n < fundos.length; n++)
+  assert.equal(fundos[n].parentElement, fundos[n - 1].querySelector(':scope > .stage-content > .submenu-panel'),
+    'o nivel ' + (n + 1) + ' nao esta dentro do nivel ' + n);
 
 // cada nivel continua dizendo onde esta: a linha do caminho e' do card, nao do cabecalho
 assert(w.document.querySelectorAll('.branch-path').length >= PROFUNDIDADE,

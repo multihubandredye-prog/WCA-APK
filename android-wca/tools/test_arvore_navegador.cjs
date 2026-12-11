@@ -49,11 +49,21 @@ const raiz=path.resolve(__dirname,'../..');
  // o card da raiz nao tem trilha (ela so' faz sentido dentro de um caminho): 3 cards = Nível 1 e 2
  if(!niveis.includes('Nível 2')) throw new Error('falta o card mais fundo: '+niveis.join(' | '));
  if(!await p.evaluate(()=>/IMÃ|PERFURADO/.test(document.body.textContent))) throw new Error('os nomes dos cards de dentro nao aparecem');
- const pilha=await p.evaluate(()=>[...document.querySelectorAll('.submenu-panel > .submenu-card, .submenu-panel > section.branch-node')]
-   .map(x=>{const r=x.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width)}}));
- console.log('Pilha (x,y,largura):',pilha.map(c=>c.x+'/'+c.y+'/'+c.w).join(' > '));
- if(pilha.length<3) throw new Error('a pilha tem poucos cards: '+pilha.length);
+ // 23:05: nao existe mais card de opcao -- o card da regra mora DENTRO do card de fora. A pilha
+ // medida e' a cadeia aninhada: filho no painel do pai, neto no painel do filho.
+ const pilha=await p.evaluate(()=>{
+   const cadeia=[];let x=document.querySelector('section.card .submenu-panel > section.branch-node');
+   while(x){const r=x.getBoundingClientRect();cadeia.push({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),
+     receber:!!x.querySelector(':scope > .stage-content > .op-vinculo input'),
+     mais:x.querySelectorAll(':scope > .stage-content > .submenu-panel > .submenu-head button[aria-label]').length});
+     x=x.querySelector(':scope > .stage-content > .submenu-panel > section.branch-node')}
+   return cadeia});
+ console.log('Cadeia aninhada (x,y,largura,receber,+):',pilha.map(c=>c.x+'/'+c.y+'/'+c.w+'/'+(c.receber?'R':'-')+'/'+c.mais).join(' > '));
+ if(pilha.length<2) throw new Error('a cadeia aninhada tem poucos cards: '+pilha.length);
+ if(pilha.some(c=>!c.receber)) throw new Error('card de dentro sem campo Receber');
+ if(pilha.some(c=>c.mais!==1)) throw new Error('card de dentro sem exatamente um +: '+JSON.stringify(pilha.map(c=>c.mais)));
  if(pilha.some((c,i)=>i&&c.y<pilha[i-1].y)) throw new Error('card desenhado em cima do anterior');
+ if(await p.evaluate(()=>document.querySelectorAll('.submenu-card').length)) throw new Error('voltou o card de opcao duplicado');
 
  // 4) a largura nao pode desabar a cada nivel (era o estrangulamento do recuo de 3,6rem)
  const larg=await p.evaluate(()=>[...document.querySelectorAll('.branch-node,.submenu-card')].map(n=>Math.round(n.getBoundingClientRect().width)));

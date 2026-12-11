@@ -141,7 +141,7 @@ function montar(nomeRaiz) {
     .map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '')).join(' ');
   assert(!/Bloco|bloco/.test(texto), 'ainda cita bloco: ' + (texto.match(/.{0,40}bloco.{0,40}/i) || ['?'])[0]);
   // nao basta "nao ter bloco": o vocabulario novo tem de estar na tela de fato
-  for (const rotulo of ['+ MENU', 'REMOVER MENU', 'Menu inicial', 'Ir para um menu', 'Nome do card']) {
+  for (const rotulo of ['+ ADICIONAR REGRA', 'REMOVER MENU', 'Menu inicial', 'Ir para um menu', 'Nome do card']) {
     assert(texto.includes(rotulo), 'falta na tela o rotulo ' + rotulo);
   }
   w.document.close();
@@ -149,15 +149,12 @@ function montar(nomeRaiz) {
 }
 
 // 8) um + por card (print de 10/12, 21:55: "fica esse monte de + ... ta muito confuso").
-//    Cada card tem UM botao de adicionar, na secao Submenu. Nao existe mais botao de linha nem
-//    de grupo: os cards vao um abaixo do outro, como no AutoResponder.
+//    Cada card de regra tem UM botao de adicionar, na secao Submenu dele. 23:05: o item do submenu
+//    NAO e' um segundo card -- o card de dentro e' o card da regra, aninhado no de fora.
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  // cada painel de submenu do card (deste e dos de dentro) tem de ter UM + e um botao por item
   const somaPorPainel = () => [...w.document.querySelectorAll('.submenu-panel')]
     .map(x => x.querySelectorAll(':scope > .submenu-head button[aria-label]').length);
-  const lixoPorItem = () => [...w.document.querySelectorAll('.submenu-card')]
-    .map(x => x.querySelectorAll(':scope > .sc-head .icon-trash').length);
   assert.deepEqual(somaPorPainel(), [1], 'o card deveria ter um unico + de submenu: ' + JSON.stringify(somaPorPainel()));
   assert(!!w.document.querySelector('.submenu-head h3') &&
          w.document.querySelector('.submenu-head h3').textContent === 'Submenu', 'a secao nao se chama Submenu');
@@ -165,31 +162,42 @@ function montar(nomeRaiz) {
   assert(!w.document.querySelector('.submenu-card'), 'havia card de submenu sem ninguem ter criado');
   w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   assert.deepEqual(somaPorPainel(), [1, 1], 'criar um item mudou a conta de +: ' + JSON.stringify(somaPorPainel()));
-  assert.deepEqual(lixoPorItem(), [1], 'cada item precisa de um so botao de remover: ' + JSON.stringify(lixoPorItem()));
+  const lixoPorCard = () => [...w.document.querySelectorAll('section.branch-node')]
+    .map(x => [...x.children].filter(f => f.classList.contains('stage-header'))
+      .reduce((s, h) => s + h.querySelectorAll('.icon-trash').length, 0));
+  assert.deepEqual(lixoPorCard(), [1], 'cada card de dentro precisa de um so botao de remover: ' + JSON.stringify(lixoPorCard()));
   w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   assert.deepEqual(somaPorPainel(), [1, 1, 1], 'o + se acumulou: ' + JSON.stringify(somaPorPainel()));
   // o + do card de dentro soma no card de dentro, nunca na lista do pai
   const painelRaiz = () => w.document.querySelector('section.card .submenu-panel');
-  const itens = (x) => x.querySelectorAll(':scope > .submenu-card').length;
-  assert.equal(itens(painelRaiz()), 2, 'itens do card pai: ' + itens(painelRaiz()));
+  const cardsDoPainel = (x) => x.querySelectorAll(':scope > section.branch-node').length;
+  assert.equal(cardsDoPainel(painelRaiz()), 2, 'cards dentro do card pai: ' + cardsDoPainel(painelRaiz()));
   w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[1].click();
-  assert.equal(itens(painelRaiz()), 2, 'o + do filho mexeu na lista do pai');
-  assert.equal(w.document.querySelectorAll('section.branch-node .submenu-panel > .submenu-card').length, 1,
-    'o card de dentro nao ganhou o proprio item');
-  assert(w.document.body.textContent.includes('Receber') && w.document.body.textContent.includes('Enviar'),
-    'as linhas do item nao usam Receber/Enviar');
-  // "o icone demais para ir adicionando" (10/12, 21:55): dentro do item so' os controles do
-  // cabecalho (subir, descer, lixeira). Nenhum + novo pode nascer no corpo do card.
-  for (const c of [...w.document.querySelectorAll('.submenu-card')]) {
-    // os unicos botoes fora do cabecalho do item sao os seletores (Enviar / Ir para)
-    const fora = [...c.querySelectorAll('button')].filter(b => !b.closest('.sc-head') && !b.classList.contains('select-trigger'));
-    assert.deepEqual(fora.map(b => b.getAttribute('aria-label') || b.textContent.trim()), [],
-      'botao solto dentro do item de submenu');
-    assert.equal([...c.querySelectorAll('button')].filter(b => b.classList.contains('add-response')).length, 0,
+  assert.equal(cardsDoPainel(painelRaiz()), 2, 'o + do filho mexeu na lista do pai');
+  assert(w.document.querySelectorAll('section.branch-node .submenu-panel > section.branch-node').length >= 1,
+    'o card de dentro nao ganhou o proprio card');
+  // 23:05: nao existe mais "card da opcao" separado do "card da regra" -- um card so'
+  assert.equal(w.document.querySelectorAll('.submenu-card').length, 0,
+    'voltou o card de opcao duplicando o card da regra');
+  const vinculos = [...w.document.querySelectorAll('section.branch-node .op-vinculo')];
+  assert.equal(vinculos.length, 3, 'cada card de dentro deveria ter o proprio Receber/Enviar: ' + vinculos.length);
+  for (const v of vinculos) {
+    const rotulos = [...v.querySelectorAll('label')].map(l => l.textContent.trim());
+    assert.deepEqual(rotulos, ['Receber', 'Descrição', 'Enviar'], 'campos do card de dentro: ' + JSON.stringify(rotulos));
+  }
+  // "o icone demais para ir adicionando": nenhum + nasce fora da secao Submenu do card
+  for (const s of [...w.document.querySelectorAll('section.branch-node')]) {
+    assert.equal([...s.querySelectorAll('button')].filter(b => b.classList.contains('add-response')).length, 0,
       'voltou o + por linha');
+    const soltos = [...s.querySelectorAll('.stage-content button')].filter(b =>
+      !b.closest('.submenu-head') && !b.closest('.stage-header') && !b.classList.contains('select-trigger') &&
+      !b.closest('.task-panel') && !b.closest('.op-vinculo') && !b.classList.contains('btn-mais-submenu') &&
+      !b.classList.contains('help'));
+    assert.deepEqual(soltos.map(b => b.getAttribute('aria-label') || b.textContent.trim()), [],
+      'botao solto dentro do card de dentro: ' + soltos.map(b => b.textContent.trim()).join(','));
   }
   w.document.close();
-  console.log('OK    um + so por card, itens um abaixo do outro');
+  console.log('OK    um + por card, card da regra aninhado no card de fora');
 }
 
 // 9) a linha do caminho nao mora no cabecalho do card (era ela que era desenhada por cima
@@ -208,36 +216,40 @@ function montar(nomeRaiz) {
   console.log('OK    a trilha do caminho e uma linha propria do card');
 }
 
-// 10) cada item do submenu e um card, e o card de dentro e desenhado como proximo da lista,
-//     um abaixo do outro -- nao dentro da linha do item (era assim que virava "card sobre card").
+// 10) 23:05: a opcao do submenu E o card da regra, desenhado dentro do card de fora. Nao existe
+//     mais o par "card da opcao" + "card da regra" (era a frase repetida duas vezes na pilha).
 {
   const { w } = montar(Titulo('MENU DE SERVIÇOS'));
   w.document.querySelector('[aria-label="Adicionar submenu"]').click();
   w.eval("atual.etapas[0].opcoes[0].resposta='1';render()");
-  const painel = () => w.document.querySelector('.submenu-panel');
-  const linha = () => painel().querySelector('.submenu-card');
-  assert(linha(), 'o item nao virou card de submenu');
-  assert(!linha().querySelector('section.branch-node'), 'o card de dentro voltou a morar dentro da linha');
-  const irmao = painel().querySelector('section.branch-node');
-  assert(irmao, 'o card de dentro nao aparece abaixo do item');
-  assert.equal([...painel().children].indexOf(irmao), [...painel().children].indexOf(linha()) + 1,
-    'o card de dentro nao e o proximo item da lista');
-  assert(linha().textContent.includes('Receber') && linha().textContent.includes('Enviar'),
-    'o card do item nao mostra Receber/Enviar: ' + linha().textContent.slice(0, 80));
+  const painel = () => w.document.querySelector('section.card .submenu-panel');
+  const filho = painel().querySelector(':scope > section.branch-node');
+  assert(filho, 'o + nao criou o card da regra dentro do card de fora');
+  assert(!painel().querySelector(':scope > .submenu-card'),
+    'voltou o card de opcao antes do card da regra');
+  assert(filho.closest('section.card'), 'o card de dentro nao esta dentro do card de fora');
+  assert.equal(filho.querySelectorAll(':scope > .stage-header .stage-toggle').length, 1,
+    'o card de dentro nao e clicavel para abrir/fechar');
+  const campoReceber = filho.querySelector('.op-vinculo input');
+  assert(campoReceber && campoReceber.value === '1', 'o Receber do card de dentro nao e' + ' a resposta da opcao');
+  const titulo = filho.querySelector('.stage-toggle h3').textContent.trim();
+  assert(titulo.startsWith('Regra 2'), 'o card de dentro nao se apresenta como regra: ' + titulo);
+  assert.equal([...w.document.querySelectorAll('h3,h2')].filter(x => x.textContent.trim() === titulo).length, 1,
+    'o mesmo titulo aparece mais de uma vez na pilha: ' + titulo);
   assert(w.document.querySelectorAll('.submenu-head').length === 2,
-    'cada card de submenu tem a propria secao: ' + w.document.querySelectorAll('.submenu-head').length);
-  // 22:40 (print): com o nome do card de dentro escrito TAMBEM no item, a pilha mostra a mesma
-  // frase duas vezes seguidas e parece que um card foi criado por cima do outro. O item conta o
-  // que o cliente manda; o nome do menu fica so' no card de dentro.
+    'cada card de regra tem a propria secao Submenu: ' + w.document.querySelectorAll('.submenu-head').length);
   w.eval("atual.etapas[1].nome='IMÃ DE GELADEIRA';render()");
-  const titItem = w.document.querySelector('.submenu-card .sc-title').textContent.trim();
-  const titDentro = w.document.querySelector('section.branch-node h3').textContent.trim();
-  assert(titDentro.includes('IMÃ DE GELADEIRA'), 'o card de dentro nao assume o nome do menu: ' + titDentro);
-  assert(titItem !== titDentro, 'item e card de dentro dizem a mesma coisa na pilha: ' + titItem);
-  assert(titItem.startsWith('Opção 1'), 'o item deveria comecar com a numeracao: ' + titItem);
+  const deNovo = w.document.querySelector('section.card .submenu-panel > section.branch-node');
+  assert(deNovo.querySelector('.stage-toggle h3').textContent.includes('IMÃ DE GELADEIRA'),
+    'o nome digitado nao foi para o titulo do card');
+  // digitar no Receber do card de dentro escreve na opcao do pai (e' a resposta do cliente)
+  const inp = deNovo.querySelector('.op-vinculo input');
+  inp.value = '2'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
+  assert.equal(w.eval('atual.etapas[0].opcoes[0].resposta'), '2', 'o Receber do card nao escreve na opcao do pai');
   w.document.close();
-  console.log('OK    item do submenu e um card; o de dentro vem logo abaixo e nao repete o nome');
+  console.log('OK    opcao do submenu e o proprio card da regra, dentro do card de fora');
 }
+
 
 // 11) perfil LEGADO (salvo antes desta rodada) pode ter opcoes em duas regras: o card manda
 //     dois menus, e a ordem de envio tem de dizer isso em vez de uma linha generica.
@@ -254,9 +266,10 @@ function montar(nomeRaiz) {
 }
 
 
-// 12) "menu com submenu dentro do submedao com outro sub menor" (10/12, 21:55): o fundo da
-//     arvore nao pode virar parede de campo nem sumir da tela. Aqui o + e' clicado em sequencia,
-//     entao cada card novo fica mais fundo que o anterior.
+// 12) "menu com submenu dentro do submedao com outro sub menor" (10/12, 23:05). Descer 8 niveis
+//     tocando sempre o ultimo +: cada card novo nasce DENTRO do anterior, e continua tendo um
+//     unico + e um Receber proprio. O recuo e a moldura somem do 3o nivel em diante para o fundo
+//     da arvore continuar tendo tela para escrever (tools/provar_cards_menu.py mede em pixel).
 {
   const { w } = montar(Titulo('MENU FUNDO'));
   const profundidade = 8;
@@ -265,37 +278,36 @@ function montar(nomeRaiz) {
     assert(b.length >= i + 1, 'nao ha + no nivel ' + (i + 1) + ' (apenas ' + b.length + ')');
     b[b.length - 1].click();
   }
-  assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada toque deveria abrir um card mais fundo');
-  const cards = [...w.document.querySelectorAll('.submenu-card')];
-  assert(cards.length >= profundidade, 'sumiram cards de submenu na descida');
-  // cada card de dentro e' irmao do item na mesma secao (empilhado), nao filho da linha:
-  // era isso que fazia o formulario do neto aparecer na frente do avo
-  const secoesDoCard = [...w.document.querySelectorAll('section.card .submenu-panel')];
-  assert(secoesDoCard.length >= 1, 'a secao de submenu do card da raiz sumiu');
-  assert(w.document.body.textContent.includes('Regra 9'), 'o card mais fundo nao e' + ' numerado: ' +
-    [...w.document.querySelectorAll('.sc-head')].map(x => x.textContent.trim().slice(0, 14)).join(' | '));
-  // e continua havendo exatamente um + por secao, em cada um dos 9 cards
-  // do 3o nivel em diante o card e a moldura perdem o recuo proprio (classe raso/fundo):
-  // sem isso cada nivel custava ~14px e, com 20 abertos, sobravam 69px para escrever
-  const cheios = cards.filter((c) => !c.classList.contains('raso'));
-  assert.equal(cheios.length, 3, 'so os 3 primeiros cards devem ter recuo proprio: ' +
-    cards.map((c) => (c.classList.contains('raso') ? 'r' : 'C')).join(''));
-  // a moldura de dentro so' fica rasa junto do card que ela contem (nunca antes, nunca depois)
-  for (const c of cards) {
-    const mae = c.closest('section.branch-node');
-    if (!mae) continue;
-    assert.equal(mae.classList.contains('fundo'), c.classList.contains('raso'),
-      'card ' + c.querySelector('.sc-title').textContent.trim() + ' e sua moldura discordam sobre o recuo');
+  assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada toque deveria abrir um card dentro do anterior');
+  // a cadeia aninhada: filho dentro do pai, neto dentro do filho...
+  let atual = w.document.querySelector('section.card .submenu-panel > section.branch-node');
+  let degraus = 0;
+  const titulos = [];
+  while (atual) {
+    titulos.push(atual.querySelector('.stage-toggle h3').textContent.trim());
+    degraus++;
+    assert(atual.querySelector('.op-vinculo input'), 'card do nivel ' + degraus + ' sem campo Receber');
+    const panelAqui = atual.querySelector(':scope > .stage-content > .submenu-panel');
+    assert(panelAqui, 'nivel ' + degraus + ' sem secao de submenu');
+    assert.equal(panelAqui.querySelectorAll(':scope > .submenu-head button[aria-label]').length, 1,
+      'nivel ' + degraus + ' sem exatamente um +');
+    atual = atual.querySelector('.submenu-panel > section.branch-node');
   }
-  assert(cards[cards.length - 1].closest('section.branch-node').classList.contains('fundo'),
-    'a moldura do fundo da arvore nao esta rasa');
+  assert.equal(degraus, profundidade, 'a cadeia aninhada parou em ' + degraus + ' niveis: ' + titulos.join(' > '));
+  assert.equal(new Set(titulos).size, titulos.length, 'titulos repetidos na pilha: ' + titulos.join(' | '));
+  assert(titulos[titulos.length - 1].startsWith('Regra 9'), 'o card mais fundo nao e numerado: ' + titulos.join(' | '));
+  // do 3o nivel em diante o card e a moldura perdem o recuo proprio
+  const nodes = [...w.document.querySelectorAll('section.branch-node')];
+  assert.equal(nodes.filter(x => !x.classList.contains('fundo')).length, 2,
+    'so os dois primeiros cards devem ter moldura funda: ' + nodes.map(x => (x.classList.contains('fundo') ? 'F' : 'C')).join(''));
   const secoes = [...w.document.querySelectorAll('.submenu-panel')];
   assert.equal(secoes.length, profundidade + 1, 'cada card deveria ter sua secao de submenu');
   for (const s of secoes)
     assert.equal(s.querySelectorAll(':scope > .submenu-head button[aria-label]').length, 1,
       'secao com mais de um botao de +');
+  assert.equal(w.document.querySelectorAll('.submenu-card').length, 0, 'voltou card de opcao na descida');
   w.document.close();
-  console.log('OK    descer 8 niveis de submenu continua legivel, um + por card');
+  console.log('OK    descer 8 niveis aninhados: um + e um Receber por card, sem titulo repetido');
 }
 
 console.log('\nCARDS DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

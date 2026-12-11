@@ -25,7 +25,7 @@ function abrir() {
   return { w, salvo: () => sent };
 }
 const mais = (w, n) => w.document.querySelectorAll('[aria-label="Adicionar submenu"]')[n];
-const itens = (x) => x.querySelectorAll(':scope > .submenu-card').length;
+const itens = (x) => x.querySelectorAll(':scope > section.branch-node').length;
 const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel');
 
 // 1) o + cria UM item de submenu e o card dele, comecando vazio (nada de regra pronta dentro)
@@ -43,16 +43,18 @@ const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel'
   console.log('OK    o + cria o item de submenu e o card vazio dele');
 }
 
-// 2) o card de dentro e IRMAO do item na pilha, nunca desenhado dentro da linha do item
+// 2) 10/12, 23:05: o card de dentro E o card da opcao -- um card so', aninhado dentro do card de
+//    fora. Nao existe mais o par "card da opcao" + "card da regra" (era a mesma frase escrita duas
+//    vezes na pilha, o "parecendo que criou por cima do outro").
 {
   const { w } = abrir();
   mais(w, 0).click();
   const p = painelRaiz(w);
-  const card = p.querySelector(':scope > .submenu-card');
   const filho = p.querySelector(':scope > section.branch-node');
-  assert(card && filho, 'faltou item ou faltou o card de dentro');
-  assert(!card.querySelector('section.branch-node'), 'o card de dentro voltou para dentro da linha');
-  assert.equal([...p.children].indexOf(filho), [...p.children].indexOf(card) + 1, 'o card de dentro nao veio logo abaixo do item');
+  assert(filho, 'faltou o card de dentro');
+  assert(!p.querySelector(':scope > .submenu-card'), 'voltou o card de opcao separado do card da regra');
+  assert(filho.closest('section.card'), 'o card de dentro nao esta dentro do card de fora');
+  assert(filho.querySelector('.op-vinculo input'), 'o card de dentro nao carrega o Receber da opcao');
   // e ele tem a propria secao Submenu com o proprio +
   assert(filho.querySelector('.submenu-head'), 'o card de dentro nao tem secao Submenu');
   assert.equal(filho.querySelectorAll('.submenu-panel > .submenu-head button[aria-label]').length, 1,
@@ -71,12 +73,14 @@ const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel'
   // o + do card de dentro (indice 1 da lista de botoes)
   mais(w, 1).click();
   assert.equal(itens(painelRaiz(w)), 2, 'o + do filho mexeu na lista do pai');
-  assert.equal(w.document.querySelectorAll('section.branch-node .submenu-panel > .submenu-card').length, 1);
+  assert.equal(w.document.querySelectorAll('section.branch-node .submenu-panel > section.branch-node').length, 1);
   assert.equal(w.eval('atual.etapas.length'), 4);
-  // a pilha nao e' induzida por recuo: cada nivel e' um painel, e nenhum item carrega outro item
-  assert.equal(w.document.querySelectorAll('.submenu-card .submenu-card').length, 0, 'item dentro de item');
+  // aninhamento de verdade: o neto mora dentro do filho, que mora dentro do card de fora
+  assert(w.document.querySelector('section.card .submenu-panel > section.branch-node .submenu-panel > section.branch-node'),
+    'o neto nao nasceu dentro do filho');
+  assert.equal(w.document.querySelectorAll('.submenu-card').length, 0, 'voltou card de opcao');
   w.document.close();
-  console.log('OK    itens empilhados um abaixo do outro, sem invadir o card de dentro');
+  console.log('OK    submenu dentro de submenu, cada + no seu card');
 }
 
 // 4) a cadeia sobrevive ao salvar: e' isso que LeitorFluxos/MotorFluxo vao ler
@@ -93,12 +97,12 @@ const painelRaiz = (w) => w.document.querySelector('section.card .submenu-panel'
   assert.equal(f.etapas[1].nome, 'PERFURADO');
   assert.equal(f.etapas[2].acoes[0].conteudo, 'Oi');
   const campo = (rotulo) => {
-    const l = [...w.document.querySelectorAll('.submenu-card label')].find(x => x.textContent.trim() === rotulo);
+    const l = [...w.document.querySelectorAll('.op-vinculo label')].find(x => x.textContent.trim() === rotulo);
     return l && l.nextElementSibling;
   };
   assert(campo('Receber'), 'o item nao tem campo Receber');
   assert.equal(campo('Receber').value, 'B', 'Receber nao mostra a resposta do item');
-  assert(campo('Enviar') || [...w.document.querySelectorAll('.submenu-card select,.submenu-card .select-trigger')].length, 'o item nao tem Enviar');
+  assert(campo('Enviar') || w.document.querySelectorAll('.op-vinculo .select-trigger').length, 'o card de dentro nao tem Enviar');
   assert(w.document.body.textContent.includes('Receber') && w.document.body.textContent.includes('Enviar'));
   w.document.close();
   console.log('OK    Receber/Enviar vao para o perfil salvo na ordem certa');
@@ -125,4 +129,4 @@ assert(html.includes(".submenu-card{"), 'o card de submenu nao tem estilo propri
 assert(html.includes("tr('Adicionar submenu')") && html.includes("tr('Submenu')"));
 console.log('OK    a nomenclatura de grupo/regra sumiu do editor');
 
-console.log('\nÁrvore do submenu: cards empilhados, + unico e cadeia salva OK');
+console.log('\nSubmenu aninhado: um + por card, card da regra dentro do card de fora, cadeia salva OK');
