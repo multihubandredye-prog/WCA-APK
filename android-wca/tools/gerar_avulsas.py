@@ -169,13 +169,8 @@ PATCHES = [
         "}else if(window.abaAvulsa){box.append(el('p',tr('Os destinatários são os da lista \"Quem vai receber\", no topo da tela.'),'muted'))}"
         "else vincular(a,'destino',select(box,tr(a.tipo==='IMAGEM'?'Enviar imagem para'",
     ),
-    (
-        "sem + MENU na aba",
-        # 11/12: o adicionar da tela virou FAB; a ancora e' so' o comeco da linha, para nao
-        # quebrar quando o miolo do handler mudar.
-        " if(usandoAtendimento&&!rotaRegras.length){const fab=button('+',",
-        " if(atendendo&&!rotaRegras.length){const fab=button('+',",
-    ),
+    # 1.1.93: nao ha mais + flutuante na tela de regras (a porta do perfil leva a uma tela
+    # onde criar e' a ultima linha da lista), entao este patch saiu da lista.
     (
         "sem carregar perfis na aba",
         "render();if(window.FluxosBridge){if(window.FluxosBridge.carregarTudo)window.FluxosBridge.carregarTudo();else window.FluxosBridge.carregar();if(window.FluxosBridge.contarAtendimentos)window.FluxosBridge.contarAtendimentos()}",

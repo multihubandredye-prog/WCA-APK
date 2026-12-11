@@ -13,12 +13,12 @@ assert(!conteudo.hidden,'a tela da regra abriu com o corpo escondido');
 alternar.click();assert.equal(alternar.getAttribute('aria-expanded'),'false');assert(conteudo.hidden,'tocar no titulo nao fechou a regra');
 w.eval('render()');assert(w.document.querySelector('section .stage-content').hidden,'o fechamento nao sobreviveu ao render');
 w.document.querySelector('section .stage-toggle').click();assert(!w.document.querySelector('section .stage-content').hidden,'nao reabriu');
-// voltar para a lista e criar pelo FAB: a lista ganha o card curto, e nada de corpo de regra na raiz
+// voltar para a lista e criar pela porta: a lista ganha o card curto, e nada de corpo de regra na raiz
 w.document.querySelector('.btn-voltar').click();
 assert(!w.document.querySelector('.regra-topo'),'voltar nao devolveu a tela de regras');
 assert.equal(w.document.querySelectorAll('section .stage-content').length,0,'a lista desenhou o corpo de uma regra');
-w.document.querySelector('[data-fab-regra]').click();
-assert.equal(w.document.querySelectorAll('.rule-row').length,2,'o FAB nao criou o segundo card da lista');
+w.document.querySelector('.rules-gate').click();w.document.querySelector('.tela-menu .criar-regras').click();w.document.querySelector('.tm-close').click();
+assert.equal(w.document.querySelectorAll('.rule-row').length,2,'a porta nao criou o segundo card da lista');
 assert.equal(w.eval('atual.etapas.length'),2);
 w.document.querySelectorAll('.rule-row')[1].click();
 assert(w.document.querySelector('.regra-topo'),'o card criado nao abriu');

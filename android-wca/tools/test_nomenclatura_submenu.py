@@ -69,7 +69,12 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         # so para a raiz (o FAB da lista). A palavra do rotulo vem do nivel do card.
         self.assertIn("tr('+ ADICIONAR OPÇÃO')", self.editor)
         self.assertIn("tr('+ ADICIONAR SUBMENU')", self.editor)
-        self.assertIn("tr('Adicionar regra')", self.editor)
+        self.assertIn("tr('ADICIONAR REGRAS')", self.editor)
+        self.assertIn("tr('EDITAR REGRAS')", self.editor)
+        self.assertIn("tr('+ ADICIONAR REGRAS')", self.editor)
+        self.assertNotIn("tr('Adicionar regra')", self.editor)
+        self.assertNotIn("tr('TELA DO MENU')", self.editor)
+        self.assertNotIn("btn-fab-regra", self.editor)
         self.assertNotIn("tr('+ ADICIONAR REGRA')", self.editor)
         self.assertIn("cab.append(el('h3',e.interno?tr('Submenu'):tr('Opções')))", self.editor)
         # a trilha descreve o que o card tem (11/12, 09:24: o card de dentro pode apenas

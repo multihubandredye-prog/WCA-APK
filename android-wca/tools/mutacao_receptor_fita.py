@@ -83,8 +83,14 @@ MUTACOES = [
     # de 'incluir as proprias mensagens' voltou para zero. As confirmacoes do perfil agora sao
     # uma camada da propria pagina (prova: tools/test_cards_menu_dom.cjs, casos 27 a 29); o
     # onJsConfirm tem de continuar sendo a AlertDialog de sempre, a unica caixa vista aberta.
+    # o padrao e' regex: parenteses e chaves vao escapados (sem escapar, '()' e' grupo vazio
+    # e a ancora nunca casa -- descoberto na primeira execucao desta entrada, 13/12).
     ('a emenda do onJsConfirm cola o show na linha do dismiss (o CI não compila)', TAREFAS,
-     'result.cancel() } }' + chr(10) + '                confirmacao=d',
+     r'result\.cancel\(\) \} \}\n                confirmacao=d',
+     'result.cancel() } }                confirmacao=d',
+     'test_o_onJsConfirm_do_editor_tem_o_show_na_linha_de_baixo'),
+    ('a emenda do onJsConfirm do envio avulso cola o show na linha de cima', AVULSO,
+     r'result\.cancel\(\) \} \}\n                confirmacao=d',
      'result.cancel() } }                confirmacao=d',
      'test_o_onJsConfirm_do_editor_tem_o_show_na_linha_de_baixo'),
     ('a confirmacao do editor de perfis volta para o DialogoWca, que no aparelho nao abre', TAREFAS,

@@ -125,8 +125,10 @@ border-radius:1rem;padding:.7rem .8rem;margin:.5rem 0;background:rgba(18,40,28,.
 .tm-sub{font-size:1.35rem;line-height:1.3;color:#8fa9b3;overflow-wrap:anywhere}
 .tm-close{flex:none;margin:0;padding:.62rem 1.5rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem;letter-spacing:.03em;line-height:1.15}
 .tm-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:.9rem}
-.tela-menu .submenu-head .menu-focus{display:none}
-.regra-tela svg{width:1.75rem;height:1.75rem}.regra-tela{color:#80d3d8}
+.tm-acoes{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;flex:none;flex-wrap:wrap}
+.tm-voltar,.tm-open{flex:none;margin:0;padding:.62rem 1.05rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.25rem;line-height:1.15}
+.rules-gate{flex:none;margin:0;padding:.62rem 1.5rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#b5fb2a;font-weight:700;font-size:1.4rem;line-height:1.15}
+.rules-corpo[hidden]{display:none}.rules-corpo.na-tela{padding-top:.2rem}
 .rule-seta{display:grid;place-items:center;color:#b5fb2a}
 .rule-seta svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
 .regra-topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8rem;margin:-.4rem 0 .8rem;
@@ -138,12 +140,8 @@ padding:.7rem .2rem;background:#091922;border-bottom:.14rem solid #285464}
 /* O adicionar do card: linha larga no fim da lista, como o "+ Adicionar resposta" do AutoResponder. */
 .submenu-add{display:block;width:100%;margin:.8rem 0 .2rem;padding:.8rem 1rem;border:.14rem dashed #4f9a52;
 border-radius:.9rem;background:rgba(20,45,25,.4);color:#b5fb2a;font-size:1.55rem;font-weight:600;text-align:left}
-/* O adicionar da tela de regras: FAB redondo no canto, acima do rodape de SALVAR. */
-.btn-fab-regra{position:fixed;right:1.8rem;bottom:calc(9.4rem + env(safe-area-inset-bottom));z-index:25;
-width:7.4rem;height:7.4rem;min-height:7.4rem;padding:0;border-radius:50%;border:.16rem solid #d9ff8f;
-background:linear-gradient(140deg,#b5fb2a,#57c05a);color:#0c2412;font-size:4.2rem;font-weight:700;line-height:1;
-box-shadow:0 .5rem 1.4rem #00000099}
-body.wca-digitando .btn-fab-regra{visibility:hidden;pointer-events:none}
+/* 1.1.93: o FAB do canto saiu junto com a porta de dentro dos cards -- criar regra
+e' a ultima linha da lista, dentro da tela das regras.
 .submenu-card{border:.14rem solid #2f7d3f;border-radius:.9rem;padding:.7rem .8rem;margin:.7rem 0;background:rgba(20,45,25,.22)}
 .submenu-card.raso{border:.07rem solid transparent;border-left:.3rem solid #2f7d3f;border-radius:.3rem .9rem .9rem .3rem;padding:.5rem .15rem;margin:.45rem 0}
 /* a faixa verde marca o Receber da opcao logo no topo do card da regra (10/12, 23:05) */
@@ -713,7 +711,7 @@ function renderListaCatalogo(preservar){if(!seletor)return;const s=seletor,lista
 function mostrarBloqueados(n){bloqueados=n;render()}function atendimentosLimpos(ok){$('status').textContent=ok?tr('Atendimentos reiniciados. Nenhuma mensagem foi apagada.'):tr('Não foi possível reiniciar os atendimentos.');if(ok)bloqueados=0;render()}
 function erroEditor(s){$('status').textContent=s}function erroContas(){contasEstado='erro';$('status').textContent=tr('Não foi possível carregar as contas. Confira se a API está online.');render();repetirContas()}
 function carregarContas(json){try{const c=JSON.parse(json);if(!Array.isArray(c))throw Error();contas=c;contasEstado='pronto';ultimasContas=json;if(c.length&&!c.some(x=>x.estado==='CONECTANDO'))tentativasContas=0;render();repetirContas()}catch(e){erroContas()}}function repetirContas(){if(tentativasContas>=20||!window.FluxosBridge||!window.FluxosBridge.atualizarContas)return;if(contasEstado==='pronto'&&contas.length&&!contas.some(x=>x.estado==='CONECTANDO'))return;tentativasContas++;setTimeout(()=>{if(window.FluxosBridge&&window.FluxosBridge.atualizarContas)window.FluxosBridge.atualizarContas()},3000)}
-function solicitarEditor(f){rotaRegras=[];focoMenu=null;if(window.FluxosBridge&&window.FluxosBridge.abrirPerfil){window.FluxosBridge.abrirPerfil(f?f.id:'');return}if(f){galeria=null;const gOl2=document.querySelector('.galeria-overlay');if(gOl2)gOl2.remove();trocarTela('lista',()=>{atual=JSON.parse(JSON.stringify(f));migrarGatilhos(atual);render();originalEditor=JSON.stringify(atual)})}else iniciar()}
+function solicitarEditor(f){rotaRegras=[];focoMenu=null;telaMenu=false;rotaMenuAntes=0;if(window.FluxosBridge&&window.FluxosBridge.abrirPerfil){window.FluxosBridge.abrirPerfil(f?f.id:'');return}if(f){galeria=null;const gOl2=document.querySelector('.galeria-overlay');if(gOl2)gOl2.remove();trocarTela('lista',()=>{atual=JSON.parse(JSON.stringify(f));migrarGatilhos(atual);render();originalEditor=JSON.stringify(atual)})}else iniciar()}
 // Acoes sem texto de envio: contam como executaveis (o Android tem ramo proprio
 // para elas). Sem isto a lista antiga marcava "perfil antigo" e o perfil recem
 // criado nao podia ser reaberto no editor.
@@ -1187,27 +1185,69 @@ let tarefasAbertas=new WeakSet();const blocosAbertos=new WeakSet(),gatilhosExpan
 // A TELA daquela regra; e' nela que entram as respostas e os submenus, e cada submenu e' outro card
 // curto que abre a tela da regra de dentro. Nada de desenhar todos os niveis na tela principal.
 let rotaRegras=[];
-// ---- TELA DO MENU (12/12, 16:44) -------------------------------------------------------------
-// focoMenu guarda o id do card cujo submenu esta' ocupando a janela inteira. Um so' por vez:
-// tocar em outro card troca a tela, fechar devolve o painel para o lugar de origem.
-let focoMenu=null;
-function telaMenuAberta(){return !!focoMenu}
-function fecharTelaMenu(){if(!focoMenu)return false;focoMenu=null;render();return true}
-function aplicarFocoMenu(){const velha=document.querySelector('.tela-menu');if(velha)velha.remove();
- if(!focoMenu||!atual)return;const alvo=atual.etapas.find(x=>x.id===focoMenu);
- if(!alvo){focoMenu=null;return}const painel=document.querySelector('.submenu-panel');
- // sem painel desenhado (card sem secao de submenu) nao ha' o que abrir em tela cheia
- if(!painel){focoMenu=null;return}
- // o painel e' sempre do card da tela atual: se a rota mudou para outro card, a tela do menu
- // daquele card acabou -- ela nao pode sequestrar o submenu de quem chegou depois.
- if(painel.dataset.painelDe!==focoMenu){focoMenu=null;return}
- const ol=el('div',undefined,'tela-menu');ol.dataset.telaMenu='1';ol.setAttribute('role','dialog');
- ol.setAttribute('aria-modal','true');ol.setAttribute('aria-label',tr('Tela do menu')+' '+rotuloCard(atual,alvo));
- const cab=el('div',undefined,'tm-head'), titulos=el('div',undefined,'tm-titulos');
- titulos.append(el('strong',rotuloCard(atual,alvo),'tm-tit'),el('span',tr('Nível ')+nivelInterno(atual,alvo)+'  ·  '+trilhaCaminho(atual,alvo),'tm-sub'));
+// ---- A TELA DAS REGRAS (12/12, 16:44; refeita em 11/12, 18:56 e 13/12, porta unica) ------
+// O print de agora: 'tem em dois locais o botao de tela de regras, so' e para ter um na tela do
+// perfil' e 'esse + nao faz sentido nessa tela, as regras vao ser criadas em outra tela'. Entao
+// ficou assim: UM botao na tela do perfil (ADICIONAR REGRAS quando nao ha nenhuma, EDITAR REGRAS
+// quando ja ha -- as duas palavras no plural, pedidas por ele), a lista de regras inteira vive na
+// tela do menu, e tocar numa regra mostra SO a arvore de opcoes dela. Nada aqui e' copia: o
+// render() de cada tecada re-monta a camada e o nodo movido e' sempre o mesmo painel/lista que
+// existe na pagina, entao o que voce edita dentro da tela e' o perfil de verdade.
+//   telaMenu      -- a camada esta' aberta
+//   focoMenu      -- id do card cujo painel esta' na camada; null = a lista de regras
+//   rotaMenuAntes -- tamanho da rota quando a camada abriu, para o FECHAR devolver ao perfil
+let focoMenu=null,telaMenu=false,rotaMenuAntes=0;
+function telaMenuAberta(){return telaMenu}
+function abrirTelaMenu(){if(telaMenu)return;telaMenu=true;focoMenu=null;rotaMenuAntes=rotaRegras.length;render()}
+// FECHAR nao e' o voltar: ele devolve a tela ao degrau em que a porta foi aberta --
+// quem abriu a porta dentro de um card sai para a ficha dele, nunca para o comeco.
+function fecharTelaMenu(){if(!telaMenu)return false;const degrau=rotaMenuAntes;telaMenu=false;focoMenu=null;rotaMenuAntes=0;
+ while(rotaRegras.length>degrau)rotaRegras.pop();
+ if(rotaRegras.length)focoMenu=rotaRegras[rotaRegras.length-1];render();return true}
+// subir dentro da tela: um degrau por vez, nunca ao comeco (regra da rodadas anteriores)
+// subir dentro da tela: um degrau por vez, nunca ao comeco (regra das rodadas anteriores).
+// No ultimo degrau antes da porta, subir e' sair -- a camada fecha e a ficha fica.
+function subirNoMenu(){if(!telaMenu)return false;
+ if(rotaRegras.length>rotaMenuAntes){rotaRegras.pop();focoMenu=rotaRegras.length?rotaRegras[rotaRegras.length-1]:null;render();return true}
+ if(rotaMenuAntes)return sairParaFicha();
+ return fecharTelaMenu()}
+// a ficha do card (nome, Receber, tarefas) nao vive na tela do menu: este botao sai da camada
+// deixando a rota onde esta', entao quem abriu a ficha volta para o mesmo card ao fechar.
+function sairParaFicha(){if(!telaMenu||!focoMenu)return false;telaMenu=false;focoMenu=null;rotaMenuAntes=0;render();return true}
+function aplicarTelaMenu(){const velha=document.querySelector('.tela-menu');if(velha)velha.remove();
+ if(!telaMenu||!atual)return;
+ let fonte=null,tit='',sub='',desc=false;
+ if(focoMenu){const alvo=atual.etapas.find(x=>x.id===focoMenu);
+  if(!alvo){focoMenu=null;telaMenu=false;return}
+  const painel=document.querySelector('.submenu-panel');
+  // o painel desenhado e' sempre o do card da tela atual; se a rota mudou para outro, a tela
+  // daquele card acabou -- ela nao pode sequestrar o submenu de quem chegou depois.
+  if(!painel||painel.dataset.painelDe!==focoMenu){telaMenu=false;focoMenu=null;return}
+  fonte=painel;tit=rotuloCard(atual,alvo);sub=tr('Nível ')+nivelInterno(atual,alvo)+'  ·  '+trilhaCaminho(atual,alvo);desc=true;
+ }else{
+  if(rotaRegras.length){focoMenu=rotaRegras[rotaRegras.length-1];return aplicarTelaMenu()}
+  const corpo=document.querySelector('.rules-corpo');
+  // sem lista desenhada (menu desligado, card em modo tarefas) nao ha' o que abrir em tela cheia
+  if(!corpo){telaMenu=false;return}
+  fonte=corpo;tit=tr('Regras');sub=tr('Toque em uma regra para ver as opções de dentro.');
+ }
+ const camada=el('div',undefined,'tela-menu');camada.dataset.telaMenu='1';camada.setAttribute('role','dialog');
+ camada.setAttribute('aria-modal','true');camada.setAttribute('aria-label',tr('Tela do menu')+' '+tit);
+ const cab=el('div',undefined,'tm-head'),titulos=el('div',undefined,'tm-titulos');
+ titulos.append(el('strong',tit,'tm-tit'),el('span',sub,'tm-sub'));
+ const acoes=el('div',undefined,'tm-acoes');
+ if(desc){
+  const up=button(tr('VOLTAR PARA AS REGRAS'),()=>subirNoMenu(),'tm-voltar');
+  up.setAttribute('aria-label',tr('VOLTAR PARA AS REGRAS'));acoes.append(up);
+  const ficha=button(tr('ABRIR A TELA DESTA REGRA'),()=>sairParaFicha(),'tm-open');
+  ficha.dataset.telaFicha='1';ficha.setAttribute('aria-label',tr('Abrir a tela desta regra'));acoes.append(ficha);
+ }
  const fechar=button(tr('FECHAR'),()=>fecharTelaMenu(),'tm-close');fechar.setAttribute('aria-label',tr('Fechar a tela do menu'));
- cab.append(titulos,fechar);const corpo=el('div',undefined,'tm-corpo');corpo.append(painel);
- ol.append(cab,corpo);document.body.append(ol);
+ acoes.append(fechar);
+ cab.append(titulos,acoes);const corpo=el('div',undefined,'tm-corpo');
+ // o nodo muda de pai: os mesmos campos, os mesmos listeners, nenhuma copia morta na mao
+ fonte.hidden=false;fonte.classList.add('na-tela');corpo.append(fonte);
+ camada.append(cab,corpo);document.body.append(camada);
  // o corpo do editor atras nao pode continuar recebendo toque: a tela do menu e' modal de verdade
  const app=document.getElementById('app');if(app)app.setAttribute('aria-hidden','true');}
 function soltarFocoMenu(){const app=document.getElementById('app');if(app&&!document.querySelector('.tela-menu'))app.removeAttribute('aria-hidden')}
@@ -1250,7 +1290,7 @@ function ajuda(parent,texto){const d=el('details',undefined,'help');const sum=el
 document.addEventListener('click',e=>document.querySelectorAll('.help[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.help[open]').forEach(d=>d.open=false)});
 window.addEventListener('scroll',()=>document.querySelectorAll('.help[open]').forEach(posicionarAjuda),{passive:true});window.addEventListener('resize',()=>document.querySelectorAll('.help[open]').forEach(posicionarAjuda));
 function ajudaAo(parent,rotulo,texto){const row=el('div',undefined,'option-line');row.append(parent.lastChild);ajuda(row,texto);parent.append(row)}
-function descartarEditor(){const fechar=()=>{rotaRegras=[];focoMenu=null;atual=null;$('status').textContent='';if(typeof window.editorInicial==='string'){if(window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(false);else render()}else render()};trocarTela('editor',fechar)}
+function descartarEditor(){const fechar=()=>{rotaRegras=[];focoMenu=null;telaMenu=false;rotaMenuAntes=0;atual=null;$('status').textContent='';if(typeof window.editorInicial==='string'){if(window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(false);else render()}else render()};trocarTela('editor',fechar)}
 function escolhaSaida(){if(document.querySelector('.exit-overlay'))return;const overlay=el('div',undefined,'exit-overlay'),box=el('div',undefined,'exit-dialog');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('Alterações no perfil'));box.append(el('h2',tr('Alterações no perfil')),el('p',tr('Deseja salvar antes de sair?')));const actions=el('div',undefined,'exit-actions');actions.append(button(tr('DESCARTAR'),()=>{fecharJanela(overlay);descartarEditor()},'danger'),button(tr('CANCELAR'),()=>fecharJanela(overlay)),button(tr('SALVAR E SAIR'),()=>{fecharJanela(overlay);salvar()},'primary'));box.append(actions);overlay.append(box);document.body.append(overlay);animarEntrada(overlay,'janela');actions.querySelector('button').focus()}
 /**
  * Abre uma imagem vinda de URL (consulta de avatar) no MESMO visualizador da midia.
@@ -1296,7 +1336,7 @@ function fecharOverlayMaisAlto(){
   const x=topo.querySelector('.var-fechar');if(x&&x.onclick)x.onclick();else fecharJanela(topo);return true}
  fecharJanela(topo);return true
 }
-function voltarEditor(){if(telaMenuAberta()){fecharTelaMenu();return true}if(fecharOverlayMaisAlto())return true;const gal=document.querySelector('.galeria-overlay');if(gal){fecharGaleria();return true}const cat=document.querySelector('.catalog-overlay');if(cat){fecharCatalogo();return true}const remocao=document.querySelector('.remove-overlay');if(remocao){fecharJanela(remocao);return true}const previa=document.querySelector('.image-view-overlay');if(previa){fecharJanela(previa);return true}const mapa=document.querySelector('.map-overlay');if(mapa){fecharJanela(mapa);return true}const seletorAberto=document.querySelector('.select-overlay');if(seletorAberto){seletorAberto.click();return true}const modal=document.querySelector('.exit-overlay');if(modal){fecharJanela(modal);return true}const picker=document.querySelector('.task-picker-overlay');if(picker){fecharSeletorTarefa();return true}if(seletorConta){seletorConta=false;render();return true}if(seletor){fecharSeletor(false);return true}/* 11/12, 13:16: 'quando eu entro no submenu e clico no botao voltar, nao volta para a tela anterior, volta direto para o inicio'. O voltar do aparelho so' conhecia o editor inteiro: de dentro de um card ele devolvia false e a janela fechava na cara do usuario. Agora sobe um degrau da rota por vez (nivel 4 -> 3 -> 2 -> 1 -> lista) e so' devolve false na lista. *//* abrirRegra/voltarRegra sao locais do render(): aqui so' o pop+render, que sao globais */if(rotaRegras.length){rotaRegras.pop();render();return true}if(!atual)return false;if(gravando)return true;if(originalEditor!==null&&JSON.stringify(atual)===originalEditor){descartarEditor();return true}escolhaSaida();return true}
+function voltarEditor(){if(telaMenuAberta()){if(focoMenu)subirNoMenu();else fecharTelaMenu();return true}if(fecharOverlayMaisAlto())return true;const gal=document.querySelector('.galeria-overlay');if(gal){fecharGaleria();return true}const cat=document.querySelector('.catalog-overlay');if(cat){fecharCatalogo();return true}const remocao=document.querySelector('.remove-overlay');if(remocao){fecharJanela(remocao);return true}const previa=document.querySelector('.image-view-overlay');if(previa){fecharJanela(previa);return true}const mapa=document.querySelector('.map-overlay');if(mapa){fecharJanela(mapa);return true}const seletorAberto=document.querySelector('.select-overlay');if(seletorAberto){seletorAberto.click();return true}const modal=document.querySelector('.exit-overlay');if(modal){fecharJanela(modal);return true}const picker=document.querySelector('.task-picker-overlay');if(picker){fecharSeletorTarefa();return true}if(seletorConta){seletorConta=false;render();return true}if(seletor){fecharSeletor(false);return true}/* 11/12, 13:16: 'quando eu entro no submenu e clico no botao voltar, nao volta para a tela anterior, volta direto para o inicio'. O voltar do aparelho so' conhecia o editor inteiro: de dentro de um card ele devolvia false e a janela fechava na cara do usuario. Agora sobe um degrau da rota por vez (nivel 4 -> 3 -> 2 -> 1 -> lista) e so' devolve false na lista. *//* abrirRegra/voltarRegra sao locais do render(): aqui so' o pop+render, que sao globais */if(rotaRegras.length){rotaRegras.pop();render();return true}if(!atual)return false;if(gravando)return true;if(originalEditor!==null&&JSON.stringify(atual)===originalEditor){descartarEditor();return true}escolhaSaida();return true}
 const cacheMiniaturas={};
 function miniaturaRecebida(token,base64){if(!/^[a-f0-9]{32}$/.test(token)||!/^[A-Za-z0-9+/=]+$/.test(base64))return;cacheMiniaturas[token]='data:image/jpeg;base64,'+base64;document.querySelectorAll('img[data-token]').forEach(img=>{if(img.dataset.token===token)img.src=cacheMiniaturas[token]})}
 // Previa em tela cheia: o aplicativo devolve a imagem grande (ate 1080px) e ela
@@ -1643,10 +1683,9 @@ function regraDaRota(){const id=rotaRegras[rotaRegras.length-1];return id?(atual
 function abrirRegra(id){if(!id||rotaRegras[rotaRegras.length-1]===id)return;const alvo=atual&&atual.etapas.find(x=>x.id===id);if(!alvo)return;// a tela da regra se abre SEMPRE aberta: quem tocou no card quer editar, nao descobrir
 // um card fechado (e' assim no AutoResponder do GIF de 11/12, 08:34).
 blocosAbertos.add(alvo);rotaRegras.push(id);render();try{window.scrollTo(0,0)}catch(erro){}}
-// 11/12, 18:05: a porta da tela cheia agora esta' no card da lista, entao ela precisa entrar no
-// card e abrir o submenu dele num toque so'. Fica aqui dentro porque abrirRegra/linhaRegra nao
-// sao globais: declarada la em cima a funcao chamava um nome que nao existia naquele escopo.
-function abrirTelaMenuDe(id){const alvo=atual&&atual.etapas.find(x=>x.id===id);if(!alvo)return;focoMenu=id;if(rotaRegras[rotaRegras.length-1]===id)render();else abrirRegra(id)}  // jsdom nao implementa scrollTo; no app e' so' subir a tela nova
+// Fica aqui dentro porque abrirRegra/linhaRegra nao sao globais: declarada la em cima, a funcao
+// chamava um nome que nao existia naquele escopo (pego pelo jsdom em 11/12, 19:05).
+function descerNoMenu(id){const alvo=atual&&atual.etapas.find(x=>x.id===id);if(!alvo)return;focoMenu=id;if(rotaRegras[rotaRegras.length-1]===id)render();else abrirRegra(id)}  // jsdom nao implementa scrollTo; no app e' so' subir a tela nova
 function voltarRegra(){rotaRegras.pop();render()}
 function resumoReceber(f,e){const v=vinculoDeRegra(f,e);if(v)return String(v.opcao.resposta||'').trim()||tr('sem texto');const g=(f.gatilhos||[]).map(x=>String(x.texto||'').trim()||tr(NOMES_GATILHO[x.tipo]||x.tipo)).filter(Boolean);return g.join(' · ')||tr('sem gatilho')}
 function resumoEnviar(f,e){const os=e.opcoes||[];if(os.length){const p=String(os[0].resposta||'').trim()||tr('sem texto');return p+(os.length>1?' +'+(os.length-1):'')}const a=(e.acoes||[])[0];if(!a)return tr('sem tarefa');if(a.tipo==='TEXTO'&&String(a.conteudo||'').trim())return String(a.conteudo).trim();return String((e.acoes||[]).length)+' '+tr('Tarefas')}
@@ -1669,36 +1708,48 @@ function linhaRegra(pai,f,e,controles){
   acoes.append(cima,baixo);
  }
  if(controles&&controles.remover)acoes.append(lixeira(controles.rotuloRemover||tr('REMOVER MENU'),controles.remover,'danger icon-trash'));
- // 11/12, 18:05: o botao morava so dentro da tela do card, entao quem estava na lista de
-// Regras nao via nenhuma porta para a tela cheia (reclamacao do print). Agora cada card da
-// lista tem o proprio: tocar entra no card JA' com o submenu dele ocupando a janela toda.
-const ampliar=button('',()=>abrirTelaMenuDe(e.id),'order-handle regra-tela');ampliar.append(icone('tela'));
-ampliar.setAttribute('aria-label',tr('Abrir o menu em uma tela separada'));ampliar.setAttribute('title',tr('Abrir o menu em uma tela separada'));acoes.append(ampliar);
- const seta=el('span',undefined,'rule-seta');seta.append(icone('chevron-baixo'));acoes.append(seta);
+  const seta=el('span',undefined,'rule-seta');seta.append(icone('chevron-baixo'));acoes.append(seta);
  row.append(acoes);
  // as setas e a lixeira sao DO CARD: sem parar a propagacao elas abririam a tela da regra no
  // lugar de reordenar/remover (pego pelo teste em 11/12, 09:20).
  acoes.addEventListener('click',ev=>ev.stopPropagation());
- const entrar=()=>abrirRegra(e.id);
+ // dentro da tela do menu o toque sobe a arvore (mostra so' as opcoes de dentro); fora dela
+ // o toque faz o que sempre fez: abre a tela do card.
+ const entrar=()=>{if(telaMenu)descerNoMenu(e.id);else abrirRegra(e.id)};
  row.onclick=entrar;
  row.onkeydown=ev=>{if(ev.target!==row)return;if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();entrar()}};
  pai.append(row);return row;
 }
 function confirmarRemoverRegra(f,e,depois){confirmarRemocao(tr('Remover menu')+' — '+rotuloCard(f,e),tr('As opções que apontam para este card também serão removidas.'),()=>{const ids=filhosPrivados(f,e);f.etapas=f.etapas.filter(x=>!ids.has(x.id));f.etapas.forEach(x=>x.opcoes=x.opcoes.filter(o=>!ids.has(o.destino)));if(ids.has(f.inicio))f.inicio=blocosVisiveis(f)[0]?.id||'';if(depois)depois();render()})}
+// 11/12, 18:56: 'nao faz sentido ter essa regra nessa tela, as regras vao ser criadas em outra
+// tela'. A lista continua sendo desenhada (mesma funcao, mesmos cards), mas o corpo dela fica
+// guardado FORA da vista e so' aparece dentro da tela do menu; na tela do perfil sobe um botao.
+function novaRegra(f){const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,nome:''};blocosAbertos.add(nova);
+ if(f.etapas.length>=200){$('status').textContent=tr('Limite de caminhos atingido.');return null}
+ f.etapas.push(nova);if(!f.inicio)f.inicio=nova.id;return nova}
 function desenharListaRegras(root,f,visiveis){
  const caixa=el('div',undefined,'rules-list');
  const cab=el('div',undefined,'rules-head');cab.append(el('h3',tr('Regras')));
- const dica=el('span',undefined,'help');ajuda(dica,tr('Toque em uma regra para abrir a tela dela. É nessa tela que entram as respostas e os submenus, e cada submenu abre a tela da regra de dentro.'));
+ const dica=el('span',undefined,'help');ajuda(dica,tr('As regras ficam em uma tela separada: o botao ao lado abre todas, tocar numa regra mostra as opções de dentro, e "abrir a tela desta regra" leva ao nome, ao Receber e às tarefas.'));
  cab.append(dica);
- if(visiveis.length===1){const abrir=button(tr('TELA DO MENU'),()=>abrirTelaMenuDe(visiveis[0].id),'menu-focus');abrir.setAttribute('aria-label',tr('Abrir o menu em uma tela separada'));cab.append(abrir)}
+ // o unico caminho para o menu. O nome muda com o que ja' existe, sempre no plural.
+ const porta=button(visiveis.length?tr('EDITAR REGRAS'):tr('ADICIONAR REGRAS'),()=>abrirTelaMenu(),'rules-gate');
+ porta.dataset.portaRegras='1';porta.setAttribute('aria-label',tr('Abrir as regras em uma tela separada'));cab.append(porta)
 caixa.append(cab);
- if(!visiveis.length)caixa.append(el('p',tr('Nenhuma regra ainda. Toque no + do canto para criar a primeira.'),'muted'));
+ const corpo=el('div',undefined,'rules-corpo');corpo.dataset.menuLista='1';
+ // fechado = invisivel na tela do perfil; dentro da tela do menu (e sem card aberto) ele aparece
+ if(!telaMenu||focoMenu)corpo.hidden=true;
+ if(!visiveis.length)corpo.append(el('p',tr('Nenhuma regra ainda. Toque em + ADICIONAR REGRAS para criar a primeira.'),'muted'));
  visiveis.forEach((e,i)=>{
   const mover=(dx)=>{const alvo=i+dx;if(alvo<0||alvo>=visiveis.length)return;const a=f.etapas.indexOf(e),b=f.etapas.indexOf(visiveis[alvo]);f.etapas.splice(b,0,f.etapas.splice(a,1)[0]);render()};
   // 11/12, 13:16: apagar um card atirava a rota toda para o inicio. So' o degrau que sumiu (e os de baixo dele) saem da rota -- quem esta' na tela continua na tela.
-  linhaRegra(caixa,f,e,{mover,remover:()=>confirmarRemoverRegra(f,e,()=>{rotaRegras=rotaRegras.filter(id=>atual&&atual.etapas.some(x=>x.id===id))})});
+  linhaRegra(corpo,f,e,{mover,remover:()=>confirmarRemoverRegra(f,e,()=>{rotaRegras=rotaRegras.filter(id=>atual&&atual.etapas.some(x=>x.id===id))})});
  });
- root.append(caixa);
+ // o criar regra e' a ultima linha da lista (dela mesma, dentro da tela do menu) -- nao e' mais
+ // o + solto no canto da tela do perfil.
+ const criar=button(tr('+ ADICIONAR REGRAS'),()=>{const nova=novaRegra(f);if(nova)descerNoMenu(nova.id)},'submenu-add criar-regras');
+ criar.dataset.criarRegras='1';corpo.append(criar);
+ caixa.append(corpo);root.append(caixa);
 }
 function topoRegra(f,e){
  const topo=el('div',undefined,'regra-topo');
@@ -2223,12 +2274,9 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  // dentro da propria linha -- o "monte de +" que ficou impossivel de entender.
  const painel=el('div',undefined,'submenu-panel');painel.dataset.painelDe=e.id;
  const cab=el('div',undefined,'submenu-head');cab.append(el('h3',e.interno?tr('Submenu'):tr('Opções')));
- // 12/12 (print 16:44): "seria bom ter quando for acionado o submenu um botao para abrir tudo em
- // uma tela separada, que ocupe todo o espaco da tela". O botao nao clona nada: ele MUDA o painel
- // real de lugar (mesmos campos, mesmos listeners), e o render() de cada tecada devolve o painel
- // para dentro da tela -- entao a tela do menu nunca fica com uma copia morta na mao.
- cab.append(button(tr('TELA DO MENU'),()=>{focoMenu=e.id;render();},'menu-focus'));
- cab.lastChild.setAttribute('aria-label',tr('Abrir o menu em uma tela separada'));
+ // 11/12, 18:56: a porta do painel saiu de cena. Ela era a segunda porta da mesma tela (a outra
+ // estava no cabecalho Regras do perfil), e o pedido foi claro: 'so' e para ter um na tela do
+ // perfil'. Quem esta' dentro do card ja' esta' dentro do menu -- nao precisa de porta aqui.
  const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção vira um card dentro deste. Toque no card para abrir a tela dele; é assim que um menu nasce dentro do outro, com o número contando dentro do pai.'));cab.append(dica);
  // AutoResponder (prints de 11/12, 07:46): o adicionar fica no FIM da lista de respostas, dentro
  // do card -- nao e' um + de cabecalho de secao, e nao e' a barra solta embaixo dos cards.
@@ -2284,6 +2332,6 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  // mostrava 'Buscando contas...' acima do voltar).
  const cabTela=root.querySelector('.regra-topo');
  if(cabTela)for(let x=cabTela.previousElementSibling;x;x=x.previousElementSibling)x.hidden=true;
- if(usandoAtendimento&&!rotaRegras.length){const fab=button('+',()=>{const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,nome:''};blocosAbertos.add(nova);if(f.etapas.length>=200){$('status').textContent=tr('Limite de caminhos atingido.');return}f.etapas.push(nova);if(!f.inicio)f.inicio=nova.id;render()},'btn-fab-regra');fab.dataset.fabRegra='1';fab.setAttribute('aria-label',tr('Adicionar regra'));root.append(fab)}aplicarFocoMenu();soltarFocoMenu();if(galeria)renderGaleria();}
+ aplicarTelaMenu();soltarFocoMenu();if(galeria)renderGaleria();}
 render();if(window.FluxosBridge){if(window.FluxosBridge.carregarTudo)window.FluxosBridge.carregarTudo();else window.FluxosBridge.carregar();if(window.FluxosBridge.contarAtendimentos)window.FluxosBridge.contarAtendimentos()}
 </script></body></html>

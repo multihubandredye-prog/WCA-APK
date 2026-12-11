@@ -125,8 +125,15 @@ def principal(v: str) -> int:
     confere('o card de menu tem campo de nome no editor', "tr('Nome do card')" in editor)
     confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
-    confere('o fab redondo cria regra na tela', "fab.dataset.fabRegra='1'" in editor
-            and "tr('Adicionar regra')" in editor and '.btn-fab-regra{position:fixed' in editor)
+    confere('a porta unica das regras esta no perfil', "porta.dataset.portaRegras='1'" in editor
+            and 'class="rules-gate"' in editor and 'function abrirTelaMenu()' in editor)
+    confere('o botao flutuante de criar regra nao volta nunca', "fab.dataset.fabRegra" not in editor
+            and '.btn-fab-regra{position:fixed' not in editor)
+    confere('criar regra e a ultima linha da lista, sempre plural',
+            "criar.dataset.criarRegras='1'" in editor and "tr('+ ADICIONAR REGRAS')" in editor
+            and "tr('Adicionar regra')" not in editor)
+    confere('nenhuma outra porta sobra no editor', "tr('TELA DO MENU')" not in editor
+            and 'class="regra-tela"' not in editor and "regra.dataset.regraTela" not in editor)
     confere('o + de criar card de dentro mora dentro do card, com nome de escopo',
             "tr('+ ADICIONAR OPÇÃO')" in editor and "tr('+ ADICIONAR SUBMENU')" in editor
             and "mais.dataset.addRegra='1'" in editor and "painel.append(mais);" in editor
@@ -146,10 +153,11 @@ def principal(v: str) -> int:
         confere('%s com + GRUPO DE RESPOSTAS' % i, '+ GRUPO DE RESPOSTAS' in chaves)
         confere('%s com a nota da 1.1.78' % i, nota_topo in chaves)
     # --- 1.1.91 (prints de 12/12, 16:24-16:49) ---
-    confere('o editor tem o botao da tela do menu', "tr('TELA DO MENU')" in editor
-            and ".tela-menu{position:fixed;inset:0" in editor and 'function fecharTelaMenu()' in editor)
-    confere('a avulsa tem a tela do menu junto', "tr('TELA DO MENU')" in avulsas
-            and '.tela-menu{position:fixed;inset:0' in avulsas and 'function fecharTelaMenu()' in avulsas)
+    confere('o editor tem a tela cheia das regras', ".tela-menu{position:fixed;inset:0" in editor
+            and 'function abrirTelaMenu()' in editor and 'function fecharTelaMenu()' in editor)
+    confere('a avulsa tem a tela cheia junto', '.tela-menu{position:fixed;inset:0' in avulsas
+            and 'function abrirTelaMenu()' in avulsas and 'function fecharTelaMenu()' in avulsas
+            and "tr('TELA DO MENU')" not in avulsas and "fab.dataset.fabRegra" not in avulsas)
     confere('o painel da secao diz de qual card e', "painel.dataset.painelDe=e.id;" in editor
             and 'painel.dataset.painelDe=e.id;' in avulsas)
     confere('as notas amarelas sairam das duas telas',
@@ -161,7 +169,9 @@ def principal(v: str) -> int:
             and "tr('Perfil salvo. Ainda sem resposta:')" not in editor)
     confere('os toggles do perfil tem tamanho proprio', '.option{font-size:1.8rem' in editor
             and '.option{font-size:1.8rem' in avulsas)
-    for texto in ('TELA DO MENU', 'Abrir o menu em uma tela separada', 'Tela do menu',
+    for texto in ('ADICIONAR REGRAS', 'EDITAR REGRAS', '+ ADICIONAR REGRAS',
+                  'Abrir as regras em uma tela separada', 'Abrir a tela desta regra',
+                  'Toque em uma regra para ver as opções de dentro.', 'Tela do menu',
                   'Perfil salvo. Ainda sem tarefa:'):
         for i in IDIOMAS:
             confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
@@ -174,9 +184,13 @@ def principal(v: str) -> int:
         confere('%s abre a caixa na propria pagina' % nome,
                 'function confirmarJanela(titulo,texto,rotulo,acao,perigo)' in pagina
                 and "box.append(el('h2',titulo),el('p',texto),botoes)" in pagina)
-        confere('%s tem a porta da tela cheia no card' % nome,
-                'function abrirTelaMenuDe(id)' in pagina and "ampliar.append(icone('tela'))" in pagina
-                and "tr('TELA DO MENU')" in pagina)
+        confere('%s nao tem porta nenhuma dentro dos cards' % nome,
+                "tr('TELA DO MENU')" not in pagina and 'class="regra-tela"' not in pagina
+                and 'regraTela' not in pagina and 'btn-fab-regra' not in pagina)
+    confere('a porta unica das regras existe no editor e a avulsa acompanha a tela',
+            "porta.dataset.portaRegras='1'" in editor and "tr('EDITAR REGRAS')" in editor
+            and 'function abrirTelaMenu()' in editor and 'function abrirTelaMenu()' in avulsas
+            and "porta.dataset.portaRegras" not in avulsas)
         confere('%s nao pede mais confirmacao ao Android no perfil' % nome,
                 'cp.onchange=()=>{if(cp.checked){cp.checked=false;confirmarJanela(' in pagina
                 and 'function excluir(f){if(gravando)return;' in pagina)

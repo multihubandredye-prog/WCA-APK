@@ -22,10 +22,10 @@ const raiz=path.resolve(__dirname,'../..');
  // 1) a tela do perfil e' a lista: um card curto, sem corpo de regra, com o + flutuante
  const lista=await p.evaluate(()=>{const r=document.querySelector('.rule-row');const rta=r&&r.getBoundingClientRect();
   return {rows:document.querySelectorAll('.rule-row').length,corpos:document.querySelectorAll('.stage-content').length,
-   fab:!!document.querySelector('[data-fab-regra]'),nome:r&&r.querySelector('.rule-nome').firstChild.textContent.trim(),
+   porta:!!document.querySelector('.rules-gate'),nome:r&&r.querySelector('.rule-nome').firstChild.textContent.trim(),
    w:rta&&Math.round(rta.width),x:rta&&Math.round(rta.x),h:rta&&Math.round(rta.height)}});
  if(lista.rows!==1||lista.corpos!==0) throw new Error('a lista nao e cards curtos: '+JSON.stringify(lista));
- if(!lista.fab) throw new Error('a lista nao tem o + flutuante de regra');
+ if(!lista.porta) throw new Error('a tela do perfil nao tem a porta das regras');
  if(lista.nome!=='Regra 1 · MENU DE SERVIÇOS') throw new Error('o card curto nao cita o nome: '+lista.nome);
  if(lista.h<40||lista.h>160) throw new Error('o card curto nao e curto: '+lista.h+'px de altura');
  console.log('Lista: 1 card curto de '+lista.h+'px ('+lista.w+'px de largura), corpo nenhum, FAB presente: OK');
@@ -94,7 +94,7 @@ const raiz=path.resolve(__dirname,'../..');
  let voltas=0;
  while(await p.evaluate(()=>!!document.querySelector('.btn-voltar'))){await p.evaluate(()=>document.querySelector('.btn-voltar').click());await p.waitForTimeout(120);voltas++}
  if(voltas!==7) throw new Error('o voltar subiu '+voltas+' de 7 degraus (Regra 1, Opção 1 e mais 5)');
- if(!await p.evaluate(()=>!!document.querySelector('[data-fab-regra]'))) throw new Error('voltando, o FAB nao reapareceu');
+ if(!await p.evaluate(()=>!!document.querySelector('.rules-gate'))) throw new Error('voltando, sumiu a porta das regras');
  if(await p.evaluate(()=>document.querySelectorAll('.stage-content').length)) throw new Error('a lista voltou com corpo de regra');
  console.log('Voltar 6 degraus devolve a tela de regras: OK');
 
