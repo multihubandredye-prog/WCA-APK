@@ -1859,7 +1859,7 @@ class MainActivity : Activity() {
                 linhaFixa.text = ""; linhaFixa.contentDescription = null
                 linhaFixa.visibility = View.GONE; return
             }
-            val frase = IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b} avisos")
+            val frase = IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")
                 .replace("{a}", mostrados.toString()).replace("{b}", total.toString())
             linhaFixa.text = frase
             linhaFixa.contentDescription = frase

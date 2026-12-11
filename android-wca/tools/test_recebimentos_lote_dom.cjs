@@ -79,7 +79,7 @@ await checa('a primeira pagina pinta os cartoes e o contador', () => {
   const {w} = abrir();
   entregar(w, lote(50));
   assert.equal(cartoes(w), 50);
-  assert.equal(status(w), 'Mostrando 50 de 2262 avisos');
+  assert.equal(status(w), '', 'dentro do aplicativo a lista nao repete a frase: ' + status(w));
   assert.ok(mais(w), 'sem botao de carregar mais');
   assert.equal(w.eval('lote.total'), TOTAL, 'lote.total nao foi preenchido');
   assert.equal(w.eval('lote.linhas'), 50, 'lote.linhas nao foi preenchido');
@@ -95,7 +95,8 @@ await checa('rolar chama a ponte, e nao so uma vez', () => {
   pagina(w);                              // a partir daqui a lista e' maior que a tela
   entregar(w, lote(150));
   assert.equal(chamadas.length, 1, 'com a lista rolav el, o aplicar nao pode pedir lote: ' + chamadas.length);
-  assert.equal(status(w), 'Mostrando 150 de 2262 avisos', 'contador errado: ' + status(w));
+  assert.equal(status(w), '', 'contador errado: ' + status(w));
+  assert.equal(w.eval('lote.linhas'), 150, 'a linha fixa nao recebeu 150 de 2262');
   assert.equal(cartoes(w), 150);
   assert.equal(mais(w).textContent, 'Carregar mais', 'botao errado apos o lote: ' + mais(w).textContent);
   rolar(w);
@@ -105,7 +106,8 @@ await checa('rolar chama a ponte, e nao so uma vez', () => {
   assert.equal(w.eval('lote.pedindo'), false, 'o pedindo nao se soltou quando o lote chegou');
   rolar(w);
   assert.equal(chamadas.length, 3, 'depois do primeiro lote a ponte morreu: ' + chamadas.length);
-  assert.equal(status(w), 'Mostrando 250 de 2262 avisos');
+  assert.equal(status(w), '', 'contador errado: ' + status(w));
+  assert.equal(w.eval('lote.linhas'), 250, 'a linha fixa nao recebeu 250 de 2262');
 });
 
 await checa('tocar no botao depois de um lote carregado pede de novo', () => {
@@ -120,7 +122,8 @@ await checa('tocar no botao depois de um lote carregado pede de novo', () => {
   mais(w).click();
   assert.equal(chamadas.length, 3, 'o segundo toque no botao nao chamou a ponte: ' + chamadas.length);
   entregar(w, lote(350));
-  assert.equal(status(w), 'Mostrando 350 de 2262 avisos');
+  assert.equal(status(w), '', 'contador errado: ' + status(w));
+  assert.equal(w.eval('lote.linhas'), 350, 'a linha fixa nao recebeu 350 de 2262');
 });
 
 await checa('o botao sai de Carregando quando o lote chega', () => {
@@ -159,10 +162,11 @@ await checa('a ponte muda, mas o relogio de seguranca solta o botao', () => {
   });
 });
 
-await checa('no fim do historico o contador mostra so o total e para de pedir', () => {
+await checa('no fim do historico a lista fica muda e para de pedir', () => {
   const {w, chamadas} = abrir();
   entregar(w, lote(TOTAL));
-  assert.equal(status(w), String(TOTAL), 'contador errado no fim: ' + status(w));
+  assert.equal(status(w), '', 'no fim a lista repetiu algo no lugar da linha fixa: ' + status(w));
+  assert.equal(w.eval('lote.linhas'), TOTAL, 'a linha fixa nao recebeu 2262 de 2262');
   assert.equal(mais(w), null, 'o botao nao deveria existir quando nao falta nada');
   rolar(w);
   assert.equal(chamadas.length, 0, 'pediu lote com o historico todo na tela');

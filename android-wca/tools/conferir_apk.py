@@ -103,7 +103,7 @@ def principal(v: str) -> int:
     confere('a pagina nao mostra mais o lote como se fosse total',
             "rows.length+' / '+total" not in pagina)
     confere('a pagina diz "Mostrando 200 de 2261 avisos"',
-            "tr('Mostrando {a} de {b} avisos')" in pagina)
+            "tr('Mostrando {a} de {b}')" in pagina)
     confere('a linha do contador continua fixa no topo', 'position:sticky' in pagina)
     confere('dentro do aplicativo a frase do lote sobe para o cabecalho',
             'const noApp=!!window.ReceiverBridge' in pagina)
@@ -111,7 +111,7 @@ def principal(v: str) -> int:
         chaves = catalogo[i]
         confere('%s com a descricao do contador' % i,
                 any(k.startswith('Avisos guardados no hist') for k in chaves))
-        confere('%s com o rotulo da contagem parcial' % i, 'Mostrando {a} de {b} avisos' in chaves)
+        confere('%s com o rotulo da contagem parcial' % i, 'Mostrando {a} de {b}' in chaves)
     confere('a nota do topo do changelog esta no catalogo pt do apk', nota_topo in catalogo['pt'])
 
     # --- cards do menu de atendimento (10/12, 20:30) ---

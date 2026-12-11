@@ -10,7 +10,7 @@ Aqui o que se verifica e' de verdade, nao de fonte lida:
   1. O Kotlin (TelaReceiver.kt) entrega o objeto {eventos,total,limite} com a
      ULTIMA fatia do array (os mais novos) e so' anota miniatura nessa fatia.
   2. A pagina (receiver-eventos.html) e' executada no node com um DOM minimo:
-     recebe 50 de 987, mostra "Mostrando 50 de 987 avisos", desenha 50 cartoes + 1 botao "Carregar
+     recebe 50 de 987, mostra "Mostrando 50 de 987" na linha fixa do cabecalho, desenha 50 cartoes + 1 botao "Carregar
      mais"; o toque chama ReceiverBridge.carregarMais(); entao 100 de 987; e o
      payload repetido nao redesenha nada.
   3. Rolar ate perto do fim (09/12, 15:58: "quando eu rolo e chega no final das
@@ -154,7 +154,7 @@ diz(cartoes() === 0, 'lista vazia nao pode ter cartoes');
 // frase volta para dentro da lista, exatamente como era antes da 1.1.88.
 delete global.window.ReceiverBridge;
 mostrar(todos.slice(987 - 60, 987), 987, 60);
-diz(ids.status.textContent === 'Mostrando 60 de 987 avisos', 'sem o aplicativo a lista tem de mostrar a contagem: ' + JSON.stringify(ids.status.textContent));
+diz(ids.status.textContent === 'Mostrando 60 de 987', 'sem o aplicativo a lista tem de mostrar a contagem: ' + JSON.stringify(ids.status.textContent));
 mostrar(todos.slice().reverse(), 987, 987);
 diz(ids.status.textContent === '987', 'tudo carregado, sem o aplicativo: ' + JSON.stringify(ids.status.textContent));
 global.window.ReceiverBridge = { carregarMais() { pedidos++; }, miniatura() { return ''; } };
@@ -261,7 +261,7 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
 
     def test_a_pagina_usa_o_payload_novo(self):
         self.assertIn('dados.eventos', HTML)
-        self.assertIn("rows.length<total?tr('Mostrando {a} de {b} avisos').replace('{a}',rows.length).replace('{b}',total):String(total)", HTML)
+        self.assertIn("rows.length<total?tr('Mostrando {a} de {b}').replace('{a}',rows.length).replace('{b}',total):String(total)", HTML)
         self.assertIn("tr('Carregar mais')", HTML)
         self.assertIn('window.ReceiverBridge.carregarMais()', HTML)
 

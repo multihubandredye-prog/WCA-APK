@@ -90,7 +90,7 @@ MUTACOES = [
      'test_o_contador_do_historico_mora_dentro_do_titulo'),
     # 8) a pagina volta a mostrar o lote solto, que era lido como total travado
     ('o "200 / 2261" da pagina de volta', PAGINA,
-     r"rows\.length<total\?tr\('Mostrando \{a\} de \{b\} avisos'\)\.replace\('\{a\}',rows\.length\)\.replace\('\{b\}',total\)",
+     r"rows\.length<total\?tr\('Mostrando \{a\} de \{b\}'\)\.replace\('\{a\}',rows\.length\)\.replace\('\{b\}',total\)",
      "rows.length<total?rows.length+' / '+total",
      'test_a_contagem_da_pagina_para_de_mostrar_o_lote_como_se_fosse_o_total'),
 ]

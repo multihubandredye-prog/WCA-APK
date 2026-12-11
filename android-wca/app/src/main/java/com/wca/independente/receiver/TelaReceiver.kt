@@ -39,7 +39,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
     var onTotalo: ((guardados: Int, maximo: Int) -> Unit)? = null
     /**
      * 12/12: "quando eu queria que a informacao ficasse abaixo do titulo fixa era essa:
-     * 'Mostrando 200 de 3820 avisos'". A frase sai da lista (que rola) e passa a ser desenhada
+     * 'Mostrando 200 de 3820' (12/12: cai a palavra avisos). A frase sai da lista (que rola) e passa a ser desenhada
      * no cabecalho da janela, sempre a vista. Vem do mesmo ciclo de 3 s do onTotalo.
      */
     var onStatus: ((mostrados: Int, total: Int) -> Unit)? = null

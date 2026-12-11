@@ -202,7 +202,7 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         abrir = corpo('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
         self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
-        self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b} avisos")', abrir)
+        self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")', abrir)
         self.assertIn('.replace("{a}", mostrados.toString()).replace("{b}", total.toString())', abrir)
         # as duas linhas moram na MESMA coluna do cabecalho: nome primeiro, pagina depois
         self.assertIn('cabeca.addView(tituloBarra', abrir)
@@ -224,7 +224,7 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         # dentro do aplicativo a frase nao se repete na lista; no navegador ela continua
         pagina = PAGINA.read_text(encoding='utf-8')
         self.assertIn('const noApp=!!window.ReceiverBridge', pagina)
-        self.assertIn("(noApp?'':rows.length<total?tr('Mostrando {a} de {b} avisos')", pagina)
+        self.assertIn("(noApp?'':rows.length<total?tr('Mostrando {a} de {b}')", pagina)
         self.assertIn("if(cab&&cab.style)cab.style.display=noApp&&rows.length?'none':''", pagina)
 
     def test_a_descricao_do_contador_esta_nos_cinco_catalogos(self):
@@ -242,12 +242,12 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         # o numero solto "linhas / total" nao pode voltar: era ele que parecia travado
         self.assertNotIn("rows.length+' / '+total", pagina,
                          'a pagina voltou a mostrar o lote como se fosse um total')
-        self.assertIn("tr('Mostrando {a} de {b} avisos')", pagina,
+        self.assertIn("tr('Mostrando {a} de {b}')", pagina,
                       'a contagem parcial da pagina perdeu o rotulo que a explica')
         import json
         for idioma in IDIOMAS:
             d = json.loads((RAIZ / ('app/src/main/assets/idiomas/%s.json' % idioma)).read_text(encoding='utf-8'))
-            self.assertIn('Mostrando {a} de {b} avisos', d, '%s sem o rotulo da contagem' % idioma)
+            self.assertIn('Mostrando {a} de {b}', d, '%s sem o rotulo da contagem' % idioma)
 
 
 if __name__ == '__main__':
