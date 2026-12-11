@@ -126,7 +126,8 @@ def principal(v: str) -> int:
     confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
     confere('a porta unica das regras esta no perfil', "porta.dataset.portaRegras='1'" in editor
-            and 'class="rules-gate"' in editor and 'function abrirTelaMenu()' in editor)
+            and "'rules-gate'" in editor and 'function abrirTelaMenu()' in editor
+            and "tr('ADICIONAR REGRAS')" in editor and "tr('EDITAR REGRAS')" in editor)
     confere('o botao flutuante de criar regra nao volta nunca', "fab.dataset.fabRegra" not in editor
             and '.btn-fab-regra{position:fixed' not in editor)
     confere('criar regra e a ultima linha da lista, sempre plural',
@@ -187,13 +188,13 @@ def principal(v: str) -> int:
         confere('%s nao tem porta nenhuma dentro dos cards' % nome,
                 "tr('TELA DO MENU')" not in pagina and 'class="regra-tela"' not in pagina
                 and 'regraTela' not in pagina and 'btn-fab-regra' not in pagina)
-    confere('a porta unica das regras existe no editor e a avulsa acompanha a tela',
-            "porta.dataset.portaRegras='1'" in editor and "tr('EDITAR REGRAS')" in editor
-            and 'function abrirTelaMenu()' in editor and 'function abrirTelaMenu()' in avulsas
-            and "porta.dataset.portaRegras" not in avulsas)
         confere('%s nao pede mais confirmacao ao Android no perfil' % nome,
                 'cp.onchange=()=>{if(cp.checked){cp.checked=false;confirmarJanela(' in pagina
                 and 'function excluir(f){if(gravando)return;' in pagina)
+    confere('a avulsa carrega a tela das regras mas nunca a desenha',
+            'function abrirTelaMenu()' in avulsas and "porta.dataset.portaRegras='1'" in avulsas
+            and 'const naLista=usandoAtendimento&&!window.abaAvulsa;' in avulsas
+            and 'const naLista=usandoAtendimento&&!window.abaAvulsa;' in editor)
 
     for texto in ('CONFIRMAR',):
         for i in IDIOMAS:
