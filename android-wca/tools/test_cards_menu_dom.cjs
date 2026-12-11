@@ -377,12 +377,15 @@ const novoCard = (w) => {
   digitar(w, 'Receber', 'Resp');            // e' o que o cliente manda para abrir este card
   assert(w.document.querySelector('.btn-tarefa'), 'a tela do card de dentro nao oferece tarefa de envio');
   assert.equal(w.document.querySelectorAll('[data-add-regra]').length, 1, 'sumiu o + do submenu do card de dentro');
-  // vazio ele reclama UMA vez, e diz as duas saidas possiveis
+  // vazio ele NAO bloqueia (11/12, 13:04 -- 'a vezes ele pede mais um'): montar um cardapio com
+  // submenu dentro de submenu cria varios cards de uma vez, e fechar a gravacao por causa de um
+  // card ainda sem resposta jogaria todo o trabalho fora. O aviso e em outro lugar: o badge na
+  // linha da lista e a mensagem depois de salvar.
   w.salvar();
   const e0 = [...w.document.querySelectorAll('.erro-campo')].map((x) => x.textContent.trim());
-  assert.equal(e0.length, 1, 'card vazio deveria dar um erro so: ' + JSON.stringify(e0));
-  assert(/ainda não faz nada/.test(e0[0]), 'a mensagem certa nao apareceu: ' + e0[0]);
-  assert(!/Adicione ao menos uma resposta/.test(e0[0]), 'voltou a exigencia de resposta infinita: ' + e0[0]);
+  assert.equal(e0.length, 0, 'card de dentro vazio ainda bloqueia a tela: ' + JSON.stringify(e0));
+  assert(!/Adicione ao menos uma resposta/.test(e0.join(' ')), 'voltou a exigencia de resposta infinita');
+  w.eval("gravando=null");            // a ponte respondeu; o editor destrava
   // uma tarefa de envio basta: o perfil salva com o card de dentro folha
   w.eval("const a=atual.etapas[atual.etapas.length-1];seletorTarefa=a;adicionarTarefa('TEXTO');a.acoes[0].conteudo='Oi, segue o catálogo';render()");
   w.salvar();
@@ -410,5 +413,79 @@ const novoCard = (w) => {
   assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'a lista nao voltou: ' + w.document.querySelectorAll('.rule-row').length);
   w.document.close();
   console.log('OK    o card de dentro pode ser folha: uma tarefa chega, a escada para, o perfil sai da tela');
+}
+
+// 15) o cardapio do restaurante (11/12, 13:04): submenu dentro de submenu dentro de submenu.
+//     'opcao 3 -> 1 feijao com arroz / 2 feijao com vinagrete' e 'dentro dessa opcao outra submenu'.
+//     A tela precisa aguentar a árvore toda e o perfil tem de salvar.
+{
+  const { w, documento } = montar('MENU DO RESTAURANTE');
+  const cardDeDentro = (num, desc) => { novoCard(w); digitar(w, 'Receber', num); digitar(w, 'Descrição', desc); voltar(w); };
+  const entrarNo = (i) => {
+    const rows = [...w.document.querySelectorAll('.submenu-panel > .rule-row')];
+    assert(rows.length > i, 'esta tela nao tem o card de dentro numero ' + (i + 1));
+    rows[i].click();
+  };
+  cardDeDentro('1', 'escolher o prato principal');
+  cardDeDentro('2', 'macarrão'); cardDeDentro('3', 'feijão');
+  // terceiro nivel: dentro do 'feijao'
+  entrarNo(2);
+  assert(/›\s*3$/.test(subtituloTela(w)), 'a trilha nao mostra que caiu na opcao 3: ' + subtituloTela(w));
+  cardDeDentro('1', 'feijão com arroz');
+  cardDeDentro('2', 'feijão com vinagrete');
+  // quarto nivel: dentro do 'feijao com arroz' (o primeiro card de dentro)
+  entrarNo(0);
+  cardDeDentro('1', 'com pimenta');
+  w.salvar();
+  assert.equal([...w.document.querySelectorAll('.erro-campo')].length, 0,
+    'a árvore do cardápio não salvou: ' + JSON.stringify([...w.document.querySelectorAll('.erro-campo')].map((x) => x.textContent.trim())));
+  const f = documento().fluxos[0];
+  const idx = (id) => f.etapas.findIndex((e) => e.id === id);
+  const raiz = f.etapas[idx(f.inicio)];
+  assert.deepEqual(raiz.opcoes.map((o) => o.resposta), ['1', '2', '3'], 'o menu do card 1 nao ficou 1/2/3');
+  const feijao = f.etapas[idx(raiz.opcoes[2].destino)];
+  assert.deepEqual(feijao.opcoes.map((o) => [o.resposta, o.descricao]),
+    [['1', 'feijão com arroz'], ['2', 'feijão com vinagrete']], 'o submenu do feijao nao aninhou: ' + JSON.stringify(feijao.opcoes));
+  const arroz = f.etapas[idx(feijao.opcoes[0].destino)];
+  assert.deepEqual(arroz.opcoes.map((o) => [o.resposta, o.descricao]), [['1', 'com pimenta']],
+    'o terceiro nivel de submenu nao aninhou: ' + JSON.stringify(arroz.opcoes));
+  assert.equal(f.etapas.length, 7, 'etapas do cardapio: ' + f.etapas.length + ' ' + JSON.stringify(f.etapas.map((e) => e.opcoes.length)));
+  w.document.close();
+  console.log('OK    cardapio com submenu dentro de submenu dentro de submenu: a tela monta e o perfil salva');
+}
+
+// 16) card mudo nao trava nada: ganha badge na lista e nome no aviso depois de salvar
+//     (11/12, 13:04 -- montar o cardapio cria quatro cards mudos de uma vez).
+{
+  const { w, documento } = montar('MENU DO RESTAURANTE');
+  novoCard(w);
+  digitar(w, 'Receber', '1'); digitar(w, 'Descrição', 'escolher o prato principal');   // a opcao do pai esta preenchida
+  w.eval("document.querySelector('.btn-voltar').click()");     // sobe um degrau para ver a lista
+  const badges = [...w.document.querySelectorAll('.submenu-panel .rule-aviso')].map((x) => x.textContent.trim());
+  assert.deepEqual(badges, ['sem resposta'], 'o badge nao apareceu na linha do card mudo: ' + JSON.stringify(badges));
+  w.salvar();
+  assert.equal([...w.document.querySelectorAll('.erro-campo')].length, 0, 'card mudo fechou a gravacao');
+  assert(documento(), 'nada foi salvo com um card ainda sem resposta');
+  w.eval("salvo(true)");
+  const aviso = w.document.getElementById('status').textContent.trim();
+  assert(aviso.startsWith('Perfil salvo. Ainda sem resposta:'), 'o status nao chamou os cards mudos: ' + aviso);
+  assert(/Regra 2/.test(aviso), 'o aviso nao nomeou o card mudo: ' + aviso);
+  assert(!/MENU DO RESTAURANTE/.test(aviso), 'card que ja tem submenu foi chamado de mudo: ' + aviso);
+  w.document.close();
+  console.log('OK    card mudo salva e e nomeado no aviso');
+}
+// 17) respondendo tudo, o badge sai da linha e o aviso nao aparece
+{
+  const { w } = montar('MENU DO RESTAURANTE');
+  novoCard(w);
+  w.eval("const b=atual.etapas[atual.etapas.length-1];seletorTarefa=b;adicionarTarefa('TEXTO');b.acoes[0].conteudo='Prato do dia';render()");
+  w.eval("document.querySelector('.btn-voltar').click()");
+  w.eval("const a=atual.etapas.find((e)=>e.id===atual.inicio);if(!a.acoes.length){seletorTarefa=a;adicionarTarefa('TEXTO');a.acoes[0].conteudo='Digite 1 para o menu';render()}");
+  assert.equal(w.document.querySelectorAll('.submenu-panel .rule-aviso').length, 0, 'badge sobrou em card que ja responde');
+  w.salvar();
+  w.eval("salvo(true)");
+  assert.equal(w.document.getElementById('status').textContent.trim(), '', 'o aviso apareceu sem card mudo: ' + w.document.getElementById('status').textContent.trim());
+  w.document.close();
+  console.log('OK    sem card mudo: nenhum badge na lista e nenhum aviso depois de salvar');
 }
 console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');

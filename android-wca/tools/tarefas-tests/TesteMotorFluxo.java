@@ -265,6 +265,38 @@ public class TesteMotorFluxo {
   Fluxo fMesmo=new Fluxo("mesmo","conta",true,Origem.INDIVIDUAL,TipoEvento.TEXTO,Comparacao.IGUAL,"pp","mesmo",
     List.of(mesmoDestino,new Etapa("ramo-a",List.of(fala),List.of())));
   ok("ramo-a".equals(MotorFluxo.avaliar(fMesmo,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"1"),"mesmo",null).get().etapa));
+  // ===== O fluxo pedido em 11/12, 13:04: menu -> opcao 3 -> submenu -> opcao -> mais fundo =====
+  // "digite 1 para receber o menu ... opcao 2 macarrao, 3 feijao ... escolhida a opcao 3, dentro
+  // dela mais opcoes: 1 feijao com arroz, 2 feijao com vinagrete ... e dentro dessa opcao mais
+  // opcoes ainda." Cada card e' um menu; a opcao escolhida leva ao card dela.
+  Etapa restMenu=new Etapa("menu",List.of(),List.of(new Opcao("1","prato","escolher o prato principal","g1"),
+    new Opcao("2","macarrao","macarrão","g1"), new Opcao("3","feijao","feijão","g1")),true,0,"MENU DO RESTAURANTE");
+  Etapa restFeijao=new Etapa("feijao",List.of(),List.of(new Opcao("1","com-arroz","feijão com arroz","f1"),
+    new Opcao("2","com-vinagrete","feijão com vinagrete","f1")),true,0,"FEIJÃO");
+  Etapa restVinagrete=new Etapa("com-vinagrete",List.of(new Acao(TipoAcao.TEXTO,"escolheu vinagrete",List.of())),
+    List.of(new Opcao("1","pimenta","com pimenta","v1"), new Opcao("2","sem","sem pimenta","v1")),true,0,"FEIJÃO COM VINAGRETE");
+  Fluxo restaurante=new Fluxo("rest","conta",true,Origem.INDIVIDUAL,TipoEvento.TEXTO,Comparacao.IGUAL,"cardapio","menu",
+    List.of(restMenu,restFeijao,restVinagrete,new Etapa("prato",List.of(fala),List.of()),
+            new Etapa("macarrao",List.of(fala),List.of()),new Etapa("com-arroz",List.of(fala),List.of()),
+            new Etapa("pimenta",List.of(fala),List.of()),new Etapa("sem",List.of(fala),List.of())));
+  MotorFluxo.Decisao abrindo=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"cardapio"),null,null).get();
+  if(abrindo.textosMenu().size()!=1) throw new AssertionError("o card inicial deveria mandar UM menu com as 3 opcoes, mandou "+abrindo.textosMenu().size());
+  if(!abrindo.textosMenu().get(0).equals("*MENU DO RESTAURANTE*\n1 — escolher o prato principal\n2 — macarrão\n3 — feijão"))
+    throw new AssertionError("menu inicial: "+abrindo.textosMenu().get(0));
+  MotorFluxo.Decisao noFeijao=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"3"),"menu",null).get();
+  ok("feijao".equals(noFeijao.etapa));
+  ok("FEIJÃO".equals(noFeijao.nome));
+  if(!noFeijao.textosMenu().get(0).equals("*FEIJÃO*\n1 — feijão com arroz\n2 — feijão com vinagrete"))
+    throw new AssertionError("submenu dentro da opcao 3: "+noFeijao.textosMenu().get(0));
+  MotorFluxo.Decisao noVinagrete=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"2"),"feijao",null).get();
+  ok("com-vinagrete".equals(noVinagrete.etapa));
+  if(!noVinagrete.textosMenu().get(0).equals("*FEIJÃO COM VINAGRETE*\n1 — com pimenta\n2 — sem pimenta"))
+    throw new AssertionError("submenu do submenu: "+noVinagrete.textosMenu().get(0));
+  // do terceiro nivel ainda da para descer
+  MotorFluxo.Decisao naPimenta=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"1"),"com-vinagrete",null).get();
+  ok("pimenta".equals(naPimenta.etapa));
+  ok(naPimenta.textosMenu().isEmpty());
+  System.out.println("Motor: menu do restaurante com submenu dentro de submenu OK");
   System.out.println("Motor: cards do menu de atendimento (uma regra, um menu) OK");
   System.out.println("Motor: gatilho, escopo, múltiplas mídias, níveis e enquete OK");
  }
