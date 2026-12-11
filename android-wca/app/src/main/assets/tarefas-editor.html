@@ -2206,10 +2206,17 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  painel.append(mais);
  c.append(painel)}} while(rotaRegras.length&&!atual.etapas.some(x=>x.id===rotaRegras[rotaRegras.length-1]))rotaRegras.pop();
  const naLista=usandoAtendimento&&!window.abaAvulsa;
- if(base)base.hidden=!!(naLista&&rotaRegras.length);
+ // as contas moram FORA do #app (e' o 'Buscando contas...' do print): mesma regra,
+ // dentro da tela de uma regra elas saem da frente.
+ const topoContas=document.getElementById('area-contas');if(topoContas)topoContas.hidden=!!(naLista&&rotaRegras.length);
  if(naLista&&!rotaRegras.length)desenharListaRegras(root,f,visiveis);
  else if(naLista){const alvo=regraDaRota();root.append(topoRegra(f,alvo));desenharEtapa(alvo,visiveis.indexOf(alvo),root,0,vinculoDeRegra(f,alvo))}
  else visiveis.forEach((e,i)=>desenharEtapa(e,i,root,0));
+ // a tela de uma regra comeca no topo: tudo o que vem antes dela na pagina -- o seletor de
+ // contas, os avisos e o formulario do perfil -- sai da frente (print de 11/12, 09:24 ainda
+ // mostrava 'Buscando contas...' acima do voltar).
+ const cabTela=root.querySelector('.regra-topo');
+ if(cabTela)for(let x=cabTela.previousElementSibling;x;x=x.previousElementSibling)x.hidden=true;
  if(usandoAtendimento&&!rotaRegras.length){const fab=button('+',()=>{const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,nome:''};blocosAbertos.add(nova);if(f.etapas.length>=200){$('status').textContent=tr('Limite de caminhos atingido.');return}f.etapas.push(nova);if(!f.inicio)f.inicio=nova.id;render()},'btn-fab-regra');fab.dataset.fabRegra='1';fab.setAttribute('aria-label',tr('Adicionar regra'));root.append(fab)}if(galeria)renderGaleria();}
 render();if(window.FluxosBridge){if(window.FluxosBridge.carregarTudo)window.FluxosBridge.carregarTudo();else window.FluxosBridge.carregar();if(window.FluxosBridge.contarAtendimentos)window.FluxosBridge.contarAtendimentos()}
 </script></body></html>

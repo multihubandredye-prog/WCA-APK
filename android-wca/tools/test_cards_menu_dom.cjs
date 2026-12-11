@@ -401,10 +401,12 @@ const novoCard = (w) => {
   const voltarBtn = w.document.querySelector('.btn-voltar');
   assert.equal(voltarBtn.textContent.trim(), 'VOLTAR PARA AS REGRAS', 'rotulo do voltar repetido: ' + voltarBtn.textContent.trim());
   assert(w.document.querySelector('#app > .card').hidden, 'o formulario do perfil continua na tela da regra');
+  assert(w.document.getElementById('area-contas').hidden, 'a faixa de contas continua acima da tela da regra');
   let degraus = 0;
   while (w.document.querySelector('.btn-voltar') && degraus < 5) { voltar(w); degraus++; }   // Regra 2 -> Regra 1 -> lista
   assert.equal(degraus, 2, 'da folha ate a lista sao 2 degraus, foram ' + degraus);
   assert(!w.document.querySelector('#app > .card').hidden, 'voltou e o perfil nao reapareceu');
+  assert(!w.document.getElementById('area-contas').hidden, 'voltou e a faixa de contas nao reapareceu');
   assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'a lista nao voltou: ' + w.document.querySelectorAll('.rule-row').length);
   w.document.close();
   console.log('OK    o card de dentro pode ser folha: uma tarefa chega, a escada para, o perfil sai da tela');
