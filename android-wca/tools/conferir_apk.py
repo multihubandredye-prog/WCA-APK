@@ -124,7 +124,12 @@ def principal(v: str) -> int:
     confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
     confere('a barra diz + MENU no editor', "root.append(button(tr('+ MENU')" in editor)
-    confere('o grupo de respostas nao rouba o nome Regra', "tr('Grupo de respostas ')" in editor)
+    confere('o submenu tem um + por card no editor', "tr('Adicionar submenu')" in editor
+            and "aria-label',tr('Adicionar submenu')" in editor)
+    confere('o item de submenu e card com Receber/Enviar no editor',
+            "tr('Receber')" in editor and "tr('Enviar')" in editor and '.submenu-card{' in editor)
+    confere('a nomenclatura de grupo de respostas saiu do editor',
+            "tr('Grupo de responses ')" not in editor and "tr('Grupo de respostas ')" not in editor)
     confere('a avulsa continua sem cards de atendimento',
             'window.abaAvulsa?false:usandoAtendimento' in avulsas)
     for texto in ("tr('Bloco ", "'+ BLOCO'", 'REMOVER BLOCO', 'Bloco inicial'):
