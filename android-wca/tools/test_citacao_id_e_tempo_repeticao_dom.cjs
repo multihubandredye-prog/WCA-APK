@@ -17,7 +17,8 @@ function abrir(){
   w.iniciar();
   w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.nome='Citação';atual.atendimento=true;"
         +"atual.gatilhos[0].tipo='TEXTO';atual.gatilhos[0].texto='oi';"
-        +"seletorTarefa=atual.etapas[0];adicionarTarefa('CITACAO');atual.etapas[0].acoes[0].conteudo='Olá';render()");
+        +"seletorTarefa=atual.etapas[0];adicionarTarefa('CITACAO');atual.etapas[0].acoes[0].conteudo='Olá';"
+        +"render();document.querySelector('.rule-row').click()");
   return {w,doc:w.document,dado:()=>enviado,fechar:()=>w.close(),
           // no celular quem libera o travamento e o Kotlin (salvo(ok)); na previa o
           // bridge e' mudo, entao o teste libera a fila antes de cada nova tentativa.

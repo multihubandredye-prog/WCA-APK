@@ -1,6 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}};w.confirm=()=>true;w.scrollTo=()=>{}}}),w=d.window;
 w.iniciar();w.eval("atual.atendimento=true;atual.etapas[0].opcoes.push({resposta:'A',descricao:'Teste',destino:atual.inicio},{resposta:'B',descricao:'Outra',destino:atual.inicio});render()");
+// 11/12, 08:34 (GIF): a tela principal e' a LISTA das regras; os campos da regra vivem na tela
+// dela, aberta ao tocar no card curto. O teste entra nela antes de medir.
+w.document.querySelector('.rule-row').click();assert(w.document.querySelector('.regra-topo'),'tocar no card nao abriu a tela da regra');
 // Cada item do submenu e' um card (10/12, 21:55). A numeracao que a pessoa precisa ver fica no
 // titulo do card -- "Opcao 1 -- A" -- junto com a resposta digitada (22:40: sem a resposta no
 // titulo, o item e a regra de dentro tinham o mesmo nome escrito duas vezes na pilha), e os

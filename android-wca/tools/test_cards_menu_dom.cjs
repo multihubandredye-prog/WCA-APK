@@ -1,25 +1,23 @@
 /*
- * Os cards do menu de atendimento (print de 10/12, 20:30).
+ * As telas de regra do menu de atendimento (prints de 10/12 e o GIF de 11/12, 08:34).
  *
- * O pedido: "acabar com essa nomenclatura de bloco... criar um menu de atendimento... dentro
- * da regra numero um ou da numero dois teria como adicionar mais regras e assim por diante, só
- * que tudo isso sendo feito no card, e deixar especificado o que cada card representa, por
- * exemplo no titulo do card". O que estava errado: o submenu era desenhado DENTRO da linha da
- * opcao (branch-wrap com recuo de 3,6rem por nivel) e os cards nao tinham nome -- dois "Bloco 2"
- * de lugares diferentes, com os campos de todos os niveis empilhados na frente.
+ * O pedido, na ordem em que ele foi ficando claro:
+ *  - "criar um menu de atendimento... dentro da regra numero um ou da numero dois teria como
+ *    adicionar mais regras e assim por diante, só que tudo isso sendo feito no card";
+ *  - "não é para ser tudo na tela principal... meio que vai abrir um novo card, uma nova tela...
+ *    quando clicar no card, o card dele é para você clicar".
+ *
+ * Então: a tela do perfil mostra uma LISTA de cards curtos (nome, o que o cliente manda, o que o
+ * card devolve). Tocar num card ABRE A TELA daquela regra. É nessa tela que ficam os campos, as
+ * tarefas e os cards de dentro -- que são curtos de novo e abrem a tela da regra seguinte. Nada de
+ * desenhar a árvore inteira na tela principal.
  *
  * A pagina real roda no jsdom; nada aqui e' simulado com texto copiado do fonte.
  */
 const assert = require('node:assert/strict'), fs = require('fs'), { JSDOM } = require('jsdom');
 const HTML = 'android-wca/app/src/main/assets/tarefas-editor.html';
 const ABRIR_MENU = (w) => w.eval(
-  "atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;blocosAbertos.add(atual.etapas[0]);render()");
-const rotulos = (w) => [...w.document.querySelectorAll('section .stage-toggle h2, section .stage-toggle h3')].map(x => x.textContent);
-const campoNome = (w) => {
-  const l = [...w.document.querySelectorAll('.stage-content label')].find(x => x.textContent === 'Nome do card');
-  return l && l.nextElementSibling;
-};
-const Titulo = (nome) => nome;
+  "atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='pp';atual.atendimento=true;render()");
 
 function montar(nomeRaiz) {
   let sent;
@@ -30,96 +28,175 @@ function montar(nomeRaiz) {
   const w = d.window;
   w.iniciar();
   ABRIR_MENU(w);
-  if (nomeRaiz) { const c = campoNome(w); c.value = nomeRaiz; c.oninput(); }
+  if (nomeRaiz !== undefined) { entrarNaRegra(w); nomear(w, nomeRaiz); }
   return { w, documento: () => sent };
 }
 
-// 1) o titulo do card assume o nome digitado, sem re-render e sem perder o numero
+// ---- leitura da tela --------------------------------------------------------------------------
+const linhas = (w) => [...w.document.querySelectorAll('.rule-row')].map((r) => ({
+  id: r.dataset.regra,
+  // o badge "· Menu inicial" e um <small> a parte: o nome e' so' o texto do titulo
+  nome: r.querySelector('.rule-nome').firstChild.textContent.trim(),
+  recebe: r.querySelectorAll('.rule-linha span')[0].textContent.trim(),
+  envia: r.querySelectorAll('.rule-linha span')[1].textContent.trim(),
+}));
+const tituloTela = (w) => (w.document.querySelector('.regra-titulo strong') || {}).textContent?.trim() || '';
+const subtituloTela = (w) => (w.document.querySelector('.regra-titulo small') || {}).textContent?.trim() || '';
+const campo = (w, rotulo) => {
+  const l = [...w.document.querySelectorAll('.stage-content label')].find((x) => x.textContent.trim() === rotulo);
+  return l && l.nextElementSibling;
+};
+const digitar = (w, rotulo, valor) => {
+  const c = campo(w, rotulo);
+  assert(c, 'a tela nao tem o campo ' + rotulo);
+  c.value = valor; c.dispatchEvent(new w.Event('input', { bubbles: true }));
+  return c;
+};
+const entrarNaRegra = (w, n = 0) => {
+  const r = w.document.querySelectorAll('.rule-row')[n];
+  assert(r, 'a lista nao tem o card curto ' + (n + 1));
+  r.click();
+  assert(w.document.querySelector('.regra-topo'), 'tocar no card nao abriu a tela da regra');
+};
+const voltar = (w) => {
+  const b = w.document.querySelector('.btn-voltar');
+  assert(b, 'a tela da regra nao tem o botao de voltar');
+  b.click();
+};
+const criarNaTela = (w) => {
+  const b = w.document.querySelector('.submenu-panel > [data-add-regra]');
+  assert(b, 'a tela da regra nao tem o + ADICIONAR REGRA no fim da lista');
+  b.click();
+};
+const nomear = (w, nome) => { if (nome !== '') digitar(w, 'Nome do card', nome); };
+// o + do fim da lista cria o card de dentro (linha curta) e a gente entra nele tocando na linha --
+// e' exatamente o fluxo do GIF: adicionou, aparece, toca, abre a tela.
+const novoCard = (w) => {
+  criarNaTela(w);
+  const rows = w.document.querySelectorAll('.submenu-panel > .rule-row');
+  const ultimo = rows[rows.length - 1];
+  assert(ultimo, 'o + nao criou a linha curta do card de dentro');
+  ultimo.click();
+  assert(w.document.querySelector('.regra-topo'), 'a linha curta nao abriu a tela da regra');
+};
+
+// 1) a tela principal e' a LISTA: um card curto por regra, e nenhum campo de regra desenhado nela
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  assert.equal(rotulos(w)[0], 'Regra 1 · MENU DE SERVIÇOS', 'titulo: ' + rotulos(w)[0]);
-  const c = campoNome(w); c.value = 'B AUTOCOPIATIVO'; c.oninput();
-  assert.equal(rotulos(w)[0], 'Regra 1 · B AUTOCOPIATIVO', 'o titulo nao acompanha a digitacao');
+  const { w } = montar();
+  assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'cards curtos na lista: ' + w.document.querySelectorAll('.rule-row').length);
+  assert.equal(w.document.querySelectorAll('section .stage-content').length, 0,
+    'a lista desenhou o corpo de uma regra na tela principal');
+  assert(!w.document.querySelector('.regra-topo'), 'a lista nasceu como tela de regra');
+  assert(!w.document.querySelector('[data-add-regra]'), 'a lista nao deveria ter o + dentro de card nenhum');
+  assert(!!w.document.querySelector('[data-fab-regra]'), 'sumiu o botao flutuante de criar regra');
+  const l = linhas(w)[0];
+  assert.equal(l.nome, 'Regra 1', 'card sem nome nao se numera: ' + l.nome);
+  assert(l.recebe.includes('pp'), 'o card curto nao mostra o gatilho: ' + l.recebe);
   w.document.close();
-  console.log('OK    o titulo do card mostra o nome que esta' + ' sendo digitado');
+  console.log('OK    a tela principal e a lista de cards curtos, sem corpo de regra');
 }
 
-// 2) sem nome, o card ainda se identifica pelo numero (nunca fica em branco)
+// 2) tocar no card abre a TELA da regra, com o titulo, o subtitulo de nivel e os campos dela
 {
-  const { w } = montar('');
-  assert.equal(rotulos(w)[0], 'Regra 1', 'card sem nome: ' + rotulos(w)[0]);
+  const { w } = montar();
+  entrarNaRegra(w);
+  assert.equal(tituloTela(w), 'Regra 1', 'titulo da tela: ' + tituloTela(w));
+  assert(subtituloTela(w).includes('Regra 1'), 'a tela nao diz onde estou: ' + subtituloTela(w));
+  assert(w.document.querySelector('.regra-titulo small b'), 'a tela nao escreve o nivel em destaque');
+  assert(subtituloTela(w).includes('Nível 1'), 'a tela nao diz o nivel: ' + subtituloTela(w));
+  for (const rotulo of ['Nome do card']) assert(campo(w, rotulo), 'a tela da regra nao tem ' + rotulo);
+  assert(!w.document.querySelector('.rule-row'), 'a tela da regra mostra a lista de novo');
   w.document.close();
-  console.log('OK    card sem nome continua numerado');
+  console.log('OK    o card e clicavel: abre a tela da regra');
 }
 
-// 3) os seletores de destino citam o card pelo nome dele -- nao existe mais "Bloco N" solto
+// 3) o titulo acompanha o nome digitado, na tela e na lista, e o card sem nome continua numerado
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
+  const { w } = montar('MENU DE SERVIÇOS');
+  assert.equal(tituloTela(w), 'Regra 1 · MENU DE SERVIÇOS', 'titulo: ' + tituloTela(w));
+  digitar(w, 'Nome do card', 'B AUTOCOPIATIVO');
+  assert.equal(tituloTela(w), 'Regra 1 · B AUTOCOPIATIVO', 'o titulo nao acompanha a digitacao');
+  voltar(w);
+  assert.equal(linhas(w)[0].nome, 'Regra 1 · B AUTOCOPIATIVO', 'a lista nao atualizou: ' + linhas(w)[0].nome);
+  assert(linhas(w)[0].nome.includes('Regra 1'), 'sumiu o numero do card: ' + linhas(w)[0].nome);
+  w.document.close();
+  console.log('OK    o nome digitado aparece na tela, na lista e com numero');
+}
+
+// 4) os seletores de destino citam o card pelo nome -- nao existe mais "Bloco N" solto
+{
+  const { w } = montar('MENU DE SERVIÇOS');
+  voltar(w);
   w.eval("atual.etapas.push({id:'outro',acoes:[],opcoes:[],mostrarMenu:true,nome:'IMÃ DE GELADEIRA'});render()");
-  const gatilho = [...w.document.querySelectorAll('.select-trigger')].find(x => x.getAttribute('aria-label') === 'Menu inicial');
+  const gatilho = [...w.document.querySelectorAll('.select-trigger')].find((x) => x.getAttribute('aria-label') === 'Menu inicial');
   assert(gatilho, 'seletor do card inicial sumiu');
   gatilho.click();
   const modal = w.document.querySelector('.select-overlay');
   assert(modal, 'o seletor nao abriu');
-  const itens = [...modal.querySelectorAll('.select-item')].map(x => x.textContent);
-  assert(itens.some(t => /Regra 2 · IMÃ DE GELADEIRA/.test(t)), 'destino sem nome: ' + JSON.stringify(itens));
-  assert(!itens.some(t => /Bloco/.test(t)), 'a palavra "Bloco" voltou: ' + JSON.stringify(itens));
+  const itens = [...modal.querySelectorAll('.select-item')].map((x) => x.textContent);
+  assert(itens.some((t) => /Regra 2 · IMÃ DE GELADEIRA/.test(t)), 'destino sem nome: ' + JSON.stringify(itens));
+  assert(!itens.some((t) => /Bloco/.test(t)), 'a palavra "Bloco" voltou: ' + JSON.stringify(itens));
   w.document.close();
   console.log('OK    os destinos citam o card pelo nome');
 }
 
-// 4) o card de dentro e' um card fechavel: fechado, nao mostra nenhum campo de edicao
+// 5) os cards de dentro sao linhas curtas NA TELA DO PAI, e cada uma abre a tela da sua regra
 {
-  const { w } = montar(Titulo('REGRA 1'));
-  w.document.querySelector('[data-add-regra]').click();
-  w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
-  assert.equal(w.eval('atual.etapas.length'), 2, 'o submenu nao virou card');
-  // aberto por quem acabou de criar (e' ai que a pessoa vai digitar as opcoes)
-  const filho = () => w.document.querySelectorAll('section.branch-node .stage-content')[0];
-  assert(filho() && !filho().hidden, 'o card criado deveria estar aberto');
-  // visivel de verdade: ignora o que esta' atras de um [hidden] em qualquer ancestral
-  const dentro = () => [...filho().querySelectorAll('input,button,select')]
-    .filter(x => { for (let a = x; a; a = a.parentElement) if (a.hidden) return false; return true }).length;
-  const comCampos = dentro();
-  assert(comCampos > 0, 'o card aberto nao tem campos');
-  assert(w.document.querySelector('section.branch-node .submenu-panel p.muted'),
-    'o submenu novo deveria comecar vazio, com a dica de tocar no +');
-  // fecha: os campos somem da tela (era o empilhamento que a pessoa reclamou)
-  const alternar = w.document.querySelector('section.branch-node .stage-toggle');
-  assert(alternar, 'o card de dentro nao e fechavel');
-  alternar.click();
-  assert(filho().hidden, 'o card de dentro nao fechou');
-  assert.equal(dentro(), 0, 'fechado, ainda ha ' + dentro() + ' campos visiveis (aberto: ' + comCampos + ')');
-  const titulos = [...w.document.querySelectorAll('section.branch-node .stage-toggle h3')].map(x => x.textContent);
-  assert.deepEqual(titulos, ['Regra 2'], 'titulo do card de dentro: ' + JSON.stringify(titulos));
+  const { w } = montar('MENU DE SERVIÇOS');
+  novoCard(w);
+  digitar(w, 'Receber', '1');
+  nomear(w, 'IMÃ DE GELADEIRA');
+  assert.equal(tituloTela(w), 'Regra 2 · IMÃ DE GELADEIRA', 'a tela da regra de dentro: ' + tituloTela(w));
+  assert.equal(campo(w, 'Receber').value, '1', 'o Receber do card de dentro nao e a resposta da opcao');
+  assert(subtituloTela(w).includes('Nível 1'), 'a tela nao diz o nivel: ' + subtituloTela(w));
+  assert(subtituloTela(w).includes('MENU DE SERVIÇOS'), 'a tela nao diz de onde vim: ' + subtituloTela(w));
+  voltar(w);
+  assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1,
+    'a tela de uma regra tem uma secao de submenu so');
+  assert(!w.document.querySelector('.op-vinculo'),
+    'a tela do pai desenhou os campos do card de dentro');
+  assert.equal(linhas(w).filter((x) => x.nome.startsWith('Regra 2')).length, 1,
+    'mais de um card de dentro: ' + JSON.stringify(linhas(w).map((x) => x.nome)));
+  const l2 = linhas(w).find((x) => x.nome.startsWith('Regra 2'));
+  assert.equal(l2.nome, 'Regra 2 · IMÃ DE GELADEIRA', 'a linha curta nao cita o nome: ' + l2.nome);
+  assert.equal(l2.recebe, '1', 'a linha curta nao mostra o que o cliente manda: ' + l2.recebe);
+  assert(tituloTela(w) === 'Regra 1 · MENU DE SERVIÇOS', 'a linha curta mexeu no titulo: ' + tituloTela(w));
+  // e a linha curta leva de volta para a mesma tela
+  w.document.querySelector('.submenu-panel > .rule-row').click();
+  assert.equal(tituloTela(w), 'Regra 2 · IMÃ DE GELADEIRA', 'a linha curta nao reabriu a regra');
   w.document.close();
-  console.log('OK    o card de dentro fecha e some da tela');
+  console.log('OK    card de dentro e linha curta que abre a propria tela');
 }
 
-// 5) numeracao unica na lista inteira: nunca dois cards com o mesmo numero
+// 6) a cadeia: Regra 1 > 2 > 3 > 4, cada uma na sua tela, e o voltar sobe um degrau
 {
-  const { w } = montar('');
-  w.eval(`(() => {
-    let pai = atual.etapas[0];
-    for (let n = 0; n < 4; n++) {
-      prepararRegras(pai);
-      const o = { resposta: 'R' + n, descricao: '', destino: '', regra: pai.regras[0].id };
-      pai.opcoes.push(o); caminhoResposta(atual, o, 'REGRA');
-      pai = atual.etapas.find(x => x.id === o.destino);
-    }
-    render();
-  })()`);
-  const todos = [...w.document.querySelectorAll('section .stage-toggle h2, section .stage-toggle h3')].map(x => x.textContent);
-  assert.equal(w.eval('atual.etapas.length'), 5);
-  assert.equal(todos.length, 5, 'cards desenhados: ' + todos.length);
-  assert.deepEqual(todos, ['Regra 1', 'Regra 2', 'Regra 3', 'Regra 4', 'Regra 5'], JSON.stringify(todos));
+  const { w } = montar('MENU FUNDO');
+  const nomes = ['IMÃ DE GELADEIRA', 'CATÁLOGO', 'CONTATO'];
+  for (let n = 0; n < 3; n++) { novoCard(w); digitar(w, 'Receber', String(n + 1)); nomear(w, nomes[n]); }
+  assert.equal(w.eval('atual.etapas.length'), 4, 'cards criados: ' + w.eval('atual.etapas.length'));
+  assert.equal(w.eval('rotaRegras.length'), 4, 'a rota nao desceu ate o ultimo: ' + w.eval('rotaRegras.length'));
+  assert.equal(tituloTela(w), 'Regra 4 · CONTATO', 'fim da cadeia: ' + tituloTela(w));
+  assert(subtituloTela(w).includes('Nível 3'), 'nivel do ultimo: ' + subtituloTela(w));
+  // cada tela mostra so' o card de dentro dela, nunca a pilha toda
+  const titulos = [];
+  for (let degrau = 0; degrau < 4; degrau++) {
+    titulos.push(tituloTela(w));
+    assert.equal(w.document.querySelectorAll('.stage-content').length, 1,
+      'a tela desenhou mais de um corpo de regra: ' + w.document.querySelectorAll('.stage-content').length);
+    voltar(w);   // do ultimo card ate a lista: 4 degraus de voltar
+  }
+  assert.deepEqual(titulos, ['Regra 4 · CONTATO', 'Regra 3 · CATÁLOGO', 'Regra 2 · IMÃ DE GELADEIRA', 'Regra 1 · MENU FUNDO'],
+    'a escada de titulos: ' + JSON.stringify(titulos));
+  assert(!w.document.querySelector('.regra-topo'), 'depois de voltar tudo nao sobrou na lista');
+  assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'a lista deveria ter um card de raiz so');
+  assert.equal(new Set(titulos).size, titulos.length, 'titulo repetido na pilha: ' + titulos.join(' | '));
   w.document.close();
-  console.log('OK    cada card da lista tem numero proprio, dentro e fora');
+  console.log('OK    cada regra e uma tela; voltar sobe um degrau e numeracao nao repete');
 }
 
-// 6) o nome atravessa o salvar: volta no JSON que o MotorFluxo vai ler
+// 7) o nome atravessa o salvar: volta no JSON que o MotorFluxo vai ler
 {
-  const { w, documento } = montar(Titulo('CAMISA'));
+  const { w, documento } = montar('CAMISA');
   w.eval("salvar()");
   const f = documento() && documento().fluxos && documento().fluxos[0];
   assert(f, 'nada foi salvo');
@@ -128,202 +205,166 @@ function montar(nomeRaiz) {
   console.log('OK    o nome do card e salvo junto do perfil');
 }
 
-// 7) a palavra "bloco" nao aparece em lugar nenhum da tela de atendimento
+// 8) a palavra "bloco" nao aparece em lugar nenhum: nem na lista, nem na tela da regra
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[data-add-regra]').click();
-  w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
-  // textContent de <body> inclui o miolo de <script>: so' o que esta' na tela conta.
-  // rotulo de botao de icone mora em aria-label/title, entao ele entra na varredura.
-  const espelho = w.document.body.cloneNode(true);
-  espelho.querySelectorAll('script,style').forEach(n => n.remove());
-  const texto = espelho.textContent + ' ' + [...espelho.querySelectorAll('[aria-label],[title]')]
-    .map(x => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '')).join(' ');
+  const { w } = montar('MENU DE SERVIÇOS');
+  criarNaTela(w);
+  const espelhoDe = (rotulo) => {
+    const espelho = w.document.body.cloneNode(true);
+    espelho.querySelectorAll('script,style').forEach((n) => n.remove());
+    return espelho.textContent + ' ' + [...espelho.querySelectorAll('[aria-label],[title]')]
+      .map((x) => (x.getAttribute('aria-label') || '') + ' ' + (x.getAttribute('title') || '')).join(' ');
+  };
+  let texto = espelhoDe();
   assert(!/Bloco|bloco/.test(texto), 'ainda cita bloco: ' + (texto.match(/.{0,40}bloco.{0,40}/i) || ['?'])[0]);
-  // nao basta "nao ter bloco": o vocabulario novo tem de estar na tela de fato
-  for (const rotulo of ['+ ADICIONAR REGRA', 'REMOVER MENU', 'Menu inicial', 'Ir para um menu', 'Nome do card']) {
-    assert(texto.includes(rotulo), 'falta na tela o rotulo ' + rotulo);
+  for (const rotulo of ['+ ADICIONAR REGRA', 'REMOVER MENU', 'Nome do card', 'VOLTAR PARA AS REGRAS']) {
+    assert(texto.includes(rotulo), 'falta na tela da regra o rotulo ' + rotulo);
   }
+  voltar(w);
+  texto = espelhoDe();
+  assert(!/Bloco|bloco/.test(texto), 'a lista cita bloco: ' + (texto.match(/.{0,40}bloco.{0,40}/i) || ['?'])[0]);
+  assert(texto.includes('Adicionar regra'), 'a lista nao nomeia o botao flutuante');
+  for (const rotulo of ['Regras', 'Menu inicial']) assert(texto.includes(rotulo), 'falta na lista o rotulo ' + rotulo);
+  assert(!texto.includes('+ ADICIONAR REGRA'), 'a lista desenhou o adicionar de dentro de um card');
   w.document.close();
-  console.log('OK    sumiu a nomenclatura de bloco da tela');
+  console.log('OK    sumiu a nomenclatura de bloco da lista e da tela da regra');
 }
 
-// 8) um + por card (print de 10/12, 21:55: "fica esse monte de + ... ta muito confuso").
-//    Cada card de regra tem UM botao de adicionar, na secao Submenu dele. 23:05: o item do submenu
-//    NAO e' um segundo card -- o card de dentro e' o card da regra, aninhado no de fora.
+// 9) um unico adicionar por tela, no FIM da lista de cards de dentro; o da lista e' o FAB
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
+  const { w } = montar('MENU DE SERVIÇOS');
   const somaPorPainel = () => [...w.document.querySelectorAll('.submenu-panel')]
-    .map(x => x.querySelectorAll(':scope > [data-add-regra]').length);
-  assert.deepEqual(somaPorPainel(), [1], 'o card deveria ter um unico + de submenu: ' + JSON.stringify(somaPorPainel()));
-  assert(!!w.document.querySelector('.submenu-head h3') &&
-         w.document.querySelector('.submenu-head h3').textContent === 'Submenu', 'a secao nao se chama Submenu');
-  assert(!w.document.body.textContent.includes('GRUPO DE RESPOSTAS'), 'o botao de grupo voltou');
-  assert(!w.document.querySelector('.submenu-card'), 'havia card de submenu sem ninguem ter criado');
-  // 11/12: o + mora no FIM da lista do card, entao "o primeiro da pagina" e' o do card mais
-  // fundo. Todo clique aqui escolhe o + do painel que o teste quer mexer.
-  const painelRaiz = () => w.document.querySelector('section.card .submenu-panel');
-  const addDo = (painel) => painel.querySelector(':scope > [data-add-regra]');
-  const cardsDoPainel = (x) => x.querySelectorAll(':scope > section.branch-node').length;
-  addDo(painelRaiz()).click();
-  assert.deepEqual(somaPorPainel(), [1, 1], 'criar um item mudou a conta de +: ' + JSON.stringify(somaPorPainel()));
-  const lixoPorCard = () => [...w.document.querySelectorAll('section.branch-node')]
-    .map(x => [...x.children].filter(f => f.classList.contains('stage-header'))
-      .reduce((s, h) => s + h.querySelectorAll('.icon-trash').length, 0));
-  assert.deepEqual(lixoPorCard(), [1], 'cada card de dentro precisa de um so botao de remover: ' + JSON.stringify(lixoPorCard()));
-  addDo(painelRaiz()).click();
-  assert.deepEqual(somaPorPainel(), [1, 1, 1], 'o + se acumulou: ' + JSON.stringify(somaPorPainel()));
-  // o + do card de dentro soma no card de dentro, nunca na lista do pai
-  assert.equal(cardsDoPainel(painelRaiz()), 2, 'cards dentro do card pai: ' + cardsDoPainel(painelRaiz()));
-  const primeiroFilho = painelRaiz().querySelector(':scope > section.branch-node');
-  addDo(primeiroFilho.querySelector(':scope > .stage-content > .submenu-panel')).click();
-  assert.equal(cardsDoPainel(painelRaiz()), 2, 'o + do filho mexeu na lista do pai');
-  assert(w.document.querySelectorAll('section.branch-node .submenu-panel > section.branch-node').length >= 1,
-    'o card de dentro nao ganhou o proprio card');
-  // 23:05: nao existe mais "card da opcao" separado do "card da regra" -- um card so'
-  // 11/12, 07:46 (prints do AutoResponder): o + de regra e a ULTIMA linha da lista dentro do
-  // card -- nao cabecalho de secao -- e o unico botao de criar regra solto na tela e' o FAB
-  // redondo do canto, como na tela de regras do aplicativo.
-  for (const s of [...w.document.querySelectorAll('.submenu-panel')])
-    assert.equal(s.lastElementChild.dataset.addRegra, '1', 'o + nao e a ultima linha do card');
-  assert.equal([...w.document.querySelectorAll('[data-add-regra]')].length,
-    w.document.querySelectorAll('.submenu-panel').length, 'nem todo card tem o proprio +');
-  const fabs = w.document.querySelectorAll('[data-fab-regra]');
-  assert.equal(fabs.length, 1, 'a tela deveria ter um unico + flutuante: ' + fabs.length);
-  assert.equal(fabs[0].textContent, '+', 'o FAB nao e' + ' um +');
-  assert.equal(fabs[0].getAttribute('aria-label'), 'Adicionar regra', 'o FAB perdeu o nome acessivel');
-  assert(!w.document.querySelector('section [data-fab-regra]'), 'o FAB foi desenhado dentro de um card');
-  assert.equal(w.document.querySelectorAll('.submenu-card').length, 0,
-    'voltou o card de opcao duplicando o card da regra');
-  const vinculos = [...w.document.querySelectorAll('section.branch-node .op-vinculo')];
-  assert.equal(vinculos.length, 3, 'cada card de dentro deveria ter o proprio Receber/Enviar: ' + vinculos.length);
-  for (const v of vinculos) {
-    const rotulos = [...v.querySelectorAll('label')].map(l => l.textContent.trim());
-    assert.deepEqual(rotulos, ['Receber', 'Descrição', 'Enviar'], 'campos do card de dentro: ' + JSON.stringify(rotulos));
-  }
-  // "o icone demais para ir adicionando": nenhum + nasce fora da secao Submenu do card
-  for (const s of [...w.document.querySelectorAll('section.branch-node')]) {
-    assert.equal([...s.querySelectorAll('button')].filter(b => b.classList.contains('add-response')).length, 0,
-      'voltou o + por linha');
-    const soltos = [...s.querySelectorAll('.stage-content button')].filter(b =>
-      !b.closest('.submenu-head') && !b.closest('.stage-header') && !b.classList.contains('select-trigger') &&
-      !b.closest('.task-panel') && !b.closest('.op-vinculo') && !b.classList.contains('submenu-add') &&
-      !b.classList.contains('help'));
-    assert.deepEqual(soltos.map(b => b.getAttribute('aria-label') || b.textContent.trim()), [],
-      'botao solto dentro do card de dentro: ' + soltos.map(b => b.textContent.trim()).join(','));
-  }
+    .map((x) => x.querySelectorAll(':scope > [data-add-regra]').length);
+  criarNaTela(w);
+  assert.deepEqual(somaPorPainel(), [1], 'a tela deveria ter um unico +: ' + JSON.stringify(somaPorPainel()));
+  const painel = w.document.querySelector('.submenu-panel');
+  assert.equal(painel.lastElementChild.dataset.addRegra, '1', 'o + nao e a ultima linha da lista');
+  assert.equal(painel.querySelectorAll(':scope > .rule-row').length, 1, 'o + criou dois cards: ' + painel.querySelectorAll(':scope > .rule-row').length);
+  // criar DENTRO do card de dentro nao mexe na lista do pai
+  w.document.querySelector('.submenu-panel > .rule-row').click();
+  criarNaTela(w);
+  assert.equal(w.document.querySelectorAll('.submenu-panel > .rule-row').length, 1,
+    'a tela nova criou card em outro lugar');
+  voltar(w);
+  assert.equal(w.document.querySelectorAll('.submenu-panel > .rule-row').length, 1,
+    'o + do filho mexeu na lista do pai: ' + w.document.querySelectorAll('.submenu-panel > .rule-row').length);
+  assert.equal(w.document.querySelectorAll('[data-fab-regra]').length, 0,
+    'a tela de uma regra nao deveria mostrar o + flutuante da lista');
+  voltar(w);
+  assert.equal(w.document.querySelectorAll('[data-fab-regra]').length, 1, 'voltando, o FAB nao voltou');
   w.document.close();
-  console.log('OK    um + por card, card da regra aninhado no card de fora');
+  console.log('OK    um adicionar por tela, no fim da lista; o da tela principal e o FAB');
 }
 
-// 9) a linha do caminho nao mora no cabecalho do card (era ela que era desenhada por cima
-//    do titulo); e' filha direta do card, entao nao briga por espaco
+// 10) o card de dentro nao e' desenhado por cima de nada: fechar a regra esconde os campos, e o
+//     corpo de uma regra nunca aparece duas vezes na mesma tela
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[data-add-regra]').click();
-  w.eval("const o=atual.etapas[0].opcoes[0];o.resposta='1';caminhoResposta(atual,o,'REGRA');render()");
-  const cards = [...w.document.querySelectorAll('section.branch-node')];
-  assert(cards.length >= 1, 'nenhum card de dentro desenhado');
-  for (const s of cards) {
-    assert(!s.querySelector('.stage-header .branch-path'), 'a trilha voltou para dentro do cabecalho');
-    assert(s.querySelector(':scope > .branch-path'), 'o card de dentro nao tem linha de caminho');
-  }
+  const { w } = montar('REGRA 1');
+  voltar(w);
+  assert.equal(w.document.querySelectorAll('.stage-content').length, 0, 'a lista tem corpo de regra');
+  entrarNaRegra(w);
+  novoCard(w);
+  voltar(w);
+  const filho = w.document.querySelector('.submenu-panel > .rule-row');
+  assert(filho, 'o card de dentro nao e uma linha curta na tela do pai');
+  assert.equal(w.document.querySelectorAll('.stage-content').length, 1, 'a tela tem dois corpos de regra');
+  const conteudo = w.document.querySelector('section .stage-content');
+  assert(!conteudo.hidden, 'a tela abriu fechada');
+  const visiveis = (x) => [...x.querySelectorAll('input,button,select,textarea')].filter((n) => {
+    for (let a = n; a; a = a.parentElement) if (a.hidden) return false; return true }).length;
+  const comCampos = visiveis(conteudo);
+  assert(comCampos > 0, 'a tela aberta nao tem campos');
+  w.document.querySelector('section .stage-toggle').click();
+  assert(w.document.querySelector('section .stage-content').hidden, 'tocar no titulo nao fechou');
+  assert.equal(visiveis(conteudo), 0, 'fechado, ainda ha campos na tela');
+  // (a lista ja' foi conferida no caso 1: la nao ha corpo de regra nenhum)
   w.document.close();
-  console.log('OK    a trilha do caminho e uma linha propria do card');
+  console.log('OK    a tela mostra um corpo de regra so, e ele fecha pelo titulo');
 }
-
-// 10) 23:05: a opcao do submenu E o card da regra, desenhado dentro do card de fora. Nao existe
-//     mais o par "card da opcao" + "card da regra" (era a frase repetida duas vezes na pilha).
-{
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
-  w.document.querySelector('[data-add-regra]').click();
-  w.eval("atual.etapas[0].opcoes[0].resposta='1';render()");
-  const painel = () => w.document.querySelector('section.card .submenu-panel');
-  const filho = painel().querySelector(':scope > section.branch-node');
-  assert(filho, 'o + nao criou o card da regra dentro do card de fora');
-  assert(!painel().querySelector(':scope > .submenu-card'),
-    'voltou o card de opcao antes do card da regra');
-  assert(filho.closest('section.card'), 'o card de dentro nao esta dentro do card de fora');
-  assert.equal(filho.querySelectorAll(':scope > .stage-header .stage-toggle').length, 1,
-    'o card de dentro nao e clicavel para abrir/fechar');
-  const campoReceber = filho.querySelector('.op-vinculo input');
-  assert(campoReceber && campoReceber.value === '1', 'o Receber do card de dentro nao e' + ' a resposta da opcao');
-  const titulo = filho.querySelector('.stage-toggle h3').textContent.trim();
-  assert(titulo.startsWith('Regra 2'), 'o card de dentro nao se apresenta como regra: ' + titulo);
-  assert.equal([...w.document.querySelectorAll('h3,h2')].filter(x => x.textContent.trim() === titulo).length, 1,
-    'o mesmo titulo aparece mais de uma vez na pilha: ' + titulo);
-  assert(w.document.querySelectorAll('.submenu-head').length === 2,
-    'cada card de regra tem a propria secao Submenu: ' + w.document.querySelectorAll('.submenu-head').length);
-  w.eval("atual.etapas[1].nome='IMÃ DE GELADEIRA';render()");
-  const deNovo = w.document.querySelector('section.card .submenu-panel > section.branch-node');
-  assert(deNovo.querySelector('.stage-toggle h3').textContent.includes('IMÃ DE GELADEIRA'),
-    'o nome digitado nao foi para o titulo do card');
-  // digitar no Receber do card de dentro escreve na opcao do pai (e' a resposta do cliente)
-  const inp = deNovo.querySelector('.op-vinculo input');
-  inp.value = '2'; inp.dispatchEvent(new w.Event('input', { bubbles: true }));
-  assert.equal(w.eval('atual.etapas[0].opcoes[0].resposta'), '2', 'o Receber do card nao escreve na opcao do pai');
-  w.document.close();
-  console.log('OK    opcao do submenu e o proprio card da regra, dentro do card de fora');
-}
-
 
 // 11) perfil LEGADO (salvo antes desta rodada) pode ter opcoes em duas regras: o card manda
 //     dois menus, e a ordem de envio tem de dizer isso em vez de uma linha generica.
 {
-  const { w } = montar(Titulo('MENU DE SERVIÇOS'));
+  const { w } = montar('MENU DE SERVIÇOS');
   w.eval(`atual.etapas[0].opcoes=[
     {resposta:'1',descricao:'',destino:atual.inicio,regra:'a'},
     {resposta:'2',descricao:'',destino:atual.inicio,regra:'b'}];render()`);
-  assert(w.document.querySelector('.order-panel'), 'o painel de ordem sumiu do card da raiz');
+  assert(w.document.querySelector('.order-panel'), 'o painel de ordem sumiu da tela da regra');
   assert(w.document.querySelector('.order-panel').textContent.includes('Menu de opções · 2 menus'),
     'a ordem nao conta os dois menus do perfil legado: ' + w.document.querySelector('.order-panel').textContent.slice(0, 160));
   w.document.close();
   console.log('OK    perfil com duas regras anuncia os dois menus enviados');
 }
 
-
-// 12) "menu com submenu dentro do submedao com outro sub menor" (10/12, 23:05). Descer 8 niveis
-//     tocando sempre o ultimo +: cada card novo nasce DENTRO do anterior, e continua tendo um
-//     unico + e um Receber proprio. O recuo e a moldura somem do 3o nivel em diante para o fundo
-//     da arvore continuar tendo tela para escrever (tools/provar_cards_menu.py mede em pixel).
+// 12) 8 niveis: descer tocando nos cards e subir pelo voltar, sem jamais desenhar a pilha toda
 {
-  const { w } = montar(Titulo('MENU FUNDO'));
+  const { w } = montar('MENU FUNDO');
   const profundidade = 8;
   for (let i = 0; i < profundidade; i++) {
-    const b = [...w.document.querySelectorAll('[data-add-regra]')];
-    assert(b.length >= i + 1, 'nao ha + no nivel ' + (i + 1) + ' (apenas ' + b.length + ')');
-    b[0].click();  // o primeiro e' sempre o do card mais fundo: o + do pai vem depois dos filhos
+    novoCard(w);
+    digitar(w, 'Receber', String(i + 1));
   }
-  assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada toque deveria abrir um card dentro do anterior');
-  // a cadeia aninhada: filho dentro do pai, neto dentro do filho...
-  let atual = w.document.querySelector('section.card .submenu-panel > section.branch-node');
-  let degraus = 0;
-  const titulos = [];
-  while (atual) {
-    titulos.push(atual.querySelector('.stage-toggle h3').textContent.trim());
-    degraus++;
-    assert(atual.querySelector('.op-vinculo input'), 'card do nivel ' + degraus + ' sem campo Receber');
-    const panelAqui = atual.querySelector(':scope > .stage-content > .submenu-panel');
-    assert(panelAqui, 'nivel ' + degraus + ' sem secao de submenu');
-    assert.equal(panelAqui.querySelectorAll(':scope > [data-add-regra]').length, 1,
-      'nivel ' + degraus + ' sem exatamente um +');
-    atual = atual.querySelector('.submenu-panel > section.branch-node');
-  }
-  assert.equal(degraus, profundidade, 'a cadeia aninhada parou em ' + degraus + ' niveis: ' + titulos.join(' > '));
-  assert.equal(new Set(titulos).size, titulos.length, 'titulos repetidos na pilha: ' + titulos.join(' | '));
-  assert(titulos[titulos.length - 1].startsWith('Regra 9'), 'o card mais fundo nao e numerado: ' + titulos.join(' | '));
-  // do 3o nivel em diante o card e a moldura perdem o recuo proprio
-  const nodes = [...w.document.querySelectorAll('section.branch-node')];
-  assert.equal(nodes.filter(x => !x.classList.contains('fundo')).length, 2,
-    'so os dois primeiros cards devem ter moldura funda: ' + nodes.map(x => (x.classList.contains('fundo') ? 'F' : 'C')).join(''));
-  const secoes = [...w.document.querySelectorAll('.submenu-panel')];
-  assert.equal(secoes.length, profundidade + 1, 'cada card deveria ter sua secao de submenu');
-  for (const s of secoes)
-    assert.equal(s.querySelectorAll(':scope > [data-add-regra]').length, 1,
-      'secao com mais de um botao de +');
-  assert.equal(w.document.querySelectorAll('.submenu-card').length, 0, 'voltou card de opcao na descida');
+  assert.equal(w.eval('atual.etapas.length'), profundidade + 1, 'cada + deveria abrir uma regra dentro da anterior');
+  assert.equal(w.eval('rotaRegras.length'), profundidade + 1, 'a rota nao desceu tudo: ' + w.eval('rotaRegras.length'));
+  assert.equal(w.document.querySelectorAll('.stage-content').length, 1, 'a tela desenhou a pilha inteira');
+  assert.equal(tituloTela(w), 'Regra ' + (profundidade + 1), 'o card mais fundo nao e numerado: ' + tituloTela(w));
+  assert(subtituloTela(w).includes('Nível ' + profundidade), 'nivel errado: ' + subtituloTela(w));
+  let degraus = 0;  // cada voltar sobe um degrau; o ultimo devolve a tela de regras
+  while (w.document.querySelector('.btn-voltar')) { voltar(w); degraus++; }
+  assert.equal(degraus, profundidade + 1, 'o voltar subiu ' + degraus + ' degraus de ' + (profundidade + 1));
+  assert(!w.document.querySelector('.regra-topo'), 'acabou o voltar e continua em tela de regra');
+  assert.equal(w.document.querySelectorAll('.rule-row').length, 1, 'a lista nao e mais um card de raiz');
   w.document.close();
-  console.log('OK    descer 8 niveis aninhados: um + e um Receber por card, sem titulo repetido');
+  console.log('OK    descer 8 niveis por telas, cada uma com um corpo e um adicionar');
 }
 
-console.log('\nCARDS DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');
+// 13) a tela do card de dentro e' uma tela de verdade: cabecalho fechavel, linha do caminho
+//     DEBAIXO do cabecalho, setas que reordenam sem abrir nada e nivel que sobrevive a digitacao.
+//     (11/12, 09:20: sem stopPropagation na .rule-acoes, o ↑↓ e a lixeira abriam a tela do filho
+//     no lugar de mexer na lista; sem o else if(e.interno) o card de dentro perdia o ^ fechavel.)
+{
+  const { w } = montar('MENU DE SERVIÇOS');
+  novoCard(w);
+  const secao = w.document.querySelector('section');
+  assert(subtituloTela(w).includes('Nível 1'), 'a tela do filho nao diz o nivel: ' + subtituloTela(w));
+  assert(secao.classList.contains('branch-node'), 'a tela do card de dentro nao e um no: ' + secao.className);
+  // a tela e sempre RASA: o nivel nao pode recuar a largura (e' o que quebrava o fundo do submenu)
+  assert(!secao.classList.contains('fundo'), 'a tela de uma regra foi desenhada recuada: ' + secao.className);
+  const cab = secao.querySelector(':scope > .stage-header');
+  assert(cab, 'o card de dentro nao tem cabecalho na propria tela');
+  const alternar = cab.querySelector('.stage-toggle');
+  assert(alternar && alternar.getAttribute('aria-expanded') === 'true', 'o cabecalho do card de dentro nao e fechavel');
+  assert(alternar.textContent.includes('Regra 2'), 'o cabecalho nao cita a regra: ' + alternar.textContent.trim());
+  const caminho = secao.querySelector(':scope > .branch-path');
+  assert(caminho, 'sumiu a linha do caminho do corpo da regra');
+  assert(!caminho.closest('.stage-header'), 'a linha do caminho voltou a ser colada dentro do cabecalho');
+  assert(caminho.getAttribute('aria-label'), 'a linha do caminho sem rotulo acessivel');
+  digitar(w, 'Nome do card', 'CATÁLOGO');
+  assert(subtituloTela(w).includes('Nível 1'), 'digitar o nome apagou o nivel: ' + subtituloTela(w));
+  assert(subtituloTela(w).includes('MENU DE SERVIÇOS'), 'digitar o nome apagou a trilha: ' + subtituloTela(w));
+  alternar.click();
+  assert(secao.querySelector('.stage-content').hidden, 'tocar no cabecalho do card de dentro nao fechou');
+  alternar.click();
+  assert(!secao.querySelector('.stage-content').hidden, 'reabrir o cabecalho nao devolveu os campos');
+  // dois cards de dentro: a SETA da linha reordena a lista sem mudar de tela
+  criarNaTela(w); criarNaTela(w);
+  const fila = () => [...w.document.querySelectorAll('.submenu-panel > .rule-row')].map((r) => r.dataset.regra);
+  const rota = () => w.eval('rotaRegras.slice().join(\"|\")');
+  const antes = fila(), naRota = rota();
+  assert.equal(antes.length, 2, 'o + da tela nao criou duas linhas: ' + JSON.stringify(antes));
+  w.document.querySelector('.submenu-panel > .rule-row [aria-label=\"Mover regra para baixo\"]').click();
+  assert.deepEqual(fila(), [antes[1], antes[0]], 'a seta da linha nao reordenou a lista de dentro');
+  assert.equal(rota(), naRota, 'a seta da linha abriu a tela do filho');
+  assert.equal(tituloTela(w), 'Regra 2 · CATÁLOGO', 'a seta da linha mudou de tela: ' + tituloTela(w));
+  // a lixeira da linha pede confirmacao na mesma tela
+  w.document.querySelector('.submenu-panel > .rule-row [aria-label=\"Remover opção\"]').click();
+  assert(w.document.querySelector('.remove-overlay'), 'a lixeira da linha nao pediu confirmacao');
+  assert.equal(rota(), naRota, 'a lixeira da linha abriu a tela em vez de remover');
+  w.document.querySelector('.remove-overlay button.danger').click();
+  assert.equal(fila().length, 1, 'remover a linha nao tirou o card de dentro');
+  assert.equal(rota(), naRota, 'remover a linha mudou de tela');
+  w.document.close();
+  console.log('OK    a tela do card de dentro: cabecalho fechavel, caminho fora do titulo, setas na linha');
+}
+
+console.log('\nTELAS DE REGRA DO MENU DE ATENDIMENTO — TODOS OS CASOS PASSARAM');
