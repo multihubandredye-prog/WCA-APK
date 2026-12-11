@@ -226,8 +226,17 @@ function montar(nomeRaiz) {
     'o card do item nao mostra Receber/Enviar: ' + linha().textContent.slice(0, 80));
   assert(w.document.querySelectorAll('.submenu-head').length === 2,
     'cada card de submenu tem a propria secao: ' + w.document.querySelectorAll('.submenu-head').length);
+  // 22:40 (print): com o nome do card de dentro escrito TAMBEM no item, a pilha mostra a mesma
+  // frase duas vezes seguidas e parece que um card foi criado por cima do outro. O item conta o
+  // que o cliente manda; o nome do menu fica so' no card de dentro.
+  w.eval("atual.etapas[1].nome='IMÃ DE GELADEIRA';render()");
+  const titItem = w.document.querySelector('.submenu-card .sc-title').textContent.trim();
+  const titDentro = w.document.querySelector('section.branch-node h3').textContent.trim();
+  assert(titDentro.includes('IMÃ DE GELADEIRA'), 'o card de dentro nao assume o nome do menu: ' + titDentro);
+  assert(titItem !== titDentro, 'item e card de dentro dizem a mesma coisa na pilha: ' + titItem);
+  assert(titItem.startsWith('Opção 1'), 'o item deveria comecar com a numeracao: ' + titItem);
   w.document.close();
-  console.log('OK    item do submenu e um card; o de dentro vem logo abaixo');
+  console.log('OK    item do submenu e um card; o de dentro vem logo abaixo e nao repete o nome');
 }
 
 // 11) perfil LEGADO (salvo antes desta rodada) pode ter opcoes em duas regras: o card manda

@@ -2058,14 +2058,18 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
   // o fundo do submenu virava uma faixa ilegivel (tools/provar_cards_menu.py mede isso).
   const card=el('div',undefined,'submenu-card'+(nivel>=3?' raso':''));card.dataset.opcao=String(n);
   const topo=el('div',undefined,'sc-head');
-  topo.append(el('div',filho?rotuloCard(f,filho):tr('Opção')+' '+(n+1),'sc-title'));
+  // 10/12, 22:40: o titulo do ITEM diz o que o cliente manda ("Opção 2 — 1"); o NOME do menu fica
+  // no card de dentro. Com rotuloCard nos dois, a mesma "Regra 2 | IMÃ DE GELADEIRA" saia escrita
+  // duas vezes empilhadas -- exatamente o "parecendo que criou por cima do outro" da reclamaao.
+  const rotuloItem=()=>{const r=String(o.resposta||'').trim();return tr('Opção')+' '+(n+1)+(r?' — '+r:'')};
+  const tituloItem=el('div',rotuloItem(),'sc-title');topo.append(tituloItem);
   const mover=(dx)=>{const k=e.opcoes.indexOf(o),alvo=k+dx;if(alvo<0||alvo>=e.opcoes.length)return;e.opcoes.splice(alvo,0,e.opcoes.splice(k,1)[0]);render()};
   // as setas sao SVG como no resto das telas (tools/test_sem_emoji proibe pictograma literal na web)
   const cima=button('',()=>mover(-1),'order-handle');cima.append(icone('chevron-cima'));cima.setAttribute('aria-label',tr('Mover submenu para cima'));
   const baixo=button('',()=>mover(1),'order-handle');baixo.append(icone('chevron-baixo'));baixo.setAttribute('aria-label',tr('Mover submenu para baixo'));
   topo.append(cima,baixo,lixeira(tr('Remover opção'),()=>confirmarRemocao(tr('Remover resposta')+' '+(n+1)+'?',o.resposta?tr('Resposta')+': '+o.resposta:tr('Esta resposta será removida.'),()=>{apagarRamo(f,o);e.opcoes=e.opcoes.filter(x=>x!==o);render()}),'danger icon-trash'));
   card.append(topo);
-  vincular(o,'resposta',input(card,tr('Receber'),o.resposta,v=>{o.resposta=v;refrescarTrilhas()},false));
+  vincular(o,'resposta',input(card,tr('Receber'),o.resposta,v=>{o.resposta=v;tituloItem.textContent=rotuloItem();refrescarTrilhas()},false));
   input(card,tr('Descrição'),o.descricao||'',v=>o.descricao=v).placeholder=tr('Opcional');
   const tipo=o.tipoCaminho||'BLOCO';
   select(card,tr('Enviar'),tipo,[['REGRA',tr('Abrir um submenu')],['BLOCO',tr('Ir para um menu')],['TAREFAS',tr('Executar tarefas')]],v=>caminhoResposta(f,o,v));
