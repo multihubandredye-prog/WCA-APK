@@ -65,8 +65,16 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
         self.assertNotIn('Histórico excede o limite; registro não salvo.', HIST,
                          'adicionar() voltou a recusar o evento por tamanho')
         adicionar = corpo_funcao(HIST, 'fun adicionar(context: Context, event: JSONObject')
-        self.assertIn('val retidos = cabiveis(next)', adicionar,
-                      'adicionar() nao poda mais o historico para caber a novidade')
+        # 11/12, 10:54: com a fita, o aviso novo e' sempre ACRESCENTADO -- ele nao pode ser
+        # recusado nem por tamanho nem por "nao cabe". A poda continua existindo, mas sai
+        # do caminho de cada POST: so' roda quando a fita passa do teto de bytes.
+        self.assertIn('acrescentar(context, fita(context), linha + "\\n")', adicionar,
+                      'adicionar() voltou a nao aceitar o aviso chegada')
+        self.assertIn('if (bytesFita > SLACK_BYTES) compactar(context)', adicionar,
+                      'sumiu o corte por bytes (o que garantia lugar para a novidade)')
+        self.assertNotIn('require(', adicionar, 'adicionar() voltou a lancar: o receptor emudece')
+        compactar = corpo_funcao(HIST, 'private fun compactar(context: Context)')
+        self.assertIn('cabiveis(arr)', compactar, 'a poda nao usa mais o criterio de caber')
 
     def test_o_evento_mais_novo_nunca_e_abandonado(self):
         cabiveis = corpo_funcao(HIST, 'private fun cabiveis(arr: JSONArray): JSONArray')
@@ -98,7 +106,10 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
         self.assertNotIn('require(bytes.size<=MAX_BYTES)', HIST,
                          'diagnostico() voltou a recusar o recibo por tamanho')
         diag = corpo_funcao(HIST, 'fun diagnostico(context: Context,id: String,codigo: String)')
-        self.assertIn('val retidos=cabiveis(lista)', diag)
+        # O recibo agora e' UMA linha no indice, aplicada na leitura: reescrever o
+        # historico inteiro para trocar uma palavra custava 1.537 ms por aviso (medido).
+        self.assertIn('"P$id$TAB$codigo\\n"', diag, 'o recibo voltou a reescrever o arquivo')
+        self.assertNotIn('listar(', diag, 'o recibo voltou a reabrir o historico todo')
 
     def test_o_ajuste_fica_visivel_para_a_tela(self):
         self.assertIn('fun ajusteDetalhado(): String', HIST)

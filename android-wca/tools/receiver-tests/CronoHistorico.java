@@ -1,0 +1,226 @@
+import android.content.Context;
+import com.wca.independente.receiver.HistoricoReceiver;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Roda o HistoricoReceiver REAL (o kotlin do app) na JVM.
+ *
+ * Dois pedidos do usuario, medidos aqui e nao deduzidos do fonte (11/12, 10:54):
+ *  - "ta demorando uma eternidade para identificar a mensagem recebida": na 1.1.85,
+ *    com o historico cheio, cada aviso custava 4.258 ms (jaExiste 1117 + adicionar
+ *    1604 + diagnostico 1537), porque o arquivo de 32 MB era reaberto, re-serializado
+ *    e reescrito TRES vezes por mensagem;
+ *  - "chegou a 5.000 nao ta resetando, e para resetar": o adicionar() cortava pela
+ *    cabeca (janela rolante). Agora o teto fecha o ciclo.
+ *
+ * A medicao usa o historico cheio (4.500 avisos = 28 MB); as conferencias de
+ * comportamento rodam em historico pequeno, porque listar() completo de 28 MB e'
+ * justamente o que nao cabe na memoria do teste -- e o app nao chama mais isso.
+ *
+ *   javac -encoding UTF-8 -cp json.jar -d out CronoHistorico.java
+ *   java -Xmx1400m -cp out:json.jar:kotlin-stdlib.jar CronoHistorico
+ */
+public final class CronoHistorico {
+    static int falhas = 0;
+
+    static void confere(String o, boolean ok) {
+        System.out.printf("  %-6s %s%n", ok ? "ok" : "FALHA", o);
+        if (!ok) falhas++;
+    }
+
+    static long ms(long nanos) {
+        return nanos / 1000000;
+    }
+
+    /** Fora do "carregado": a proxima chamada reabre do disco, como uma execucao nova. */
+    static void reabrir() throws Exception {
+        Field f = HistoricoReceiver.class.getDeclaredField("carregado");
+        f.setAccessible(true);
+        f.setBoolean(HistoricoReceiver.INSTANCE, false);
+    }
+
+    static JSONObject evento(int i) throws Exception {
+        JSONObject payload = new JSONObject()
+                .put("ID", "3A6B" + i + "WA").put("From", "558198765" + (i % 1000) + "@s.whatsapp.net")
+                .put("FromName", "Contato Que Envia Mensagens De Teste " + i)
+                .put("Timestamp", 1765378800 + i).put("Type", "image").put("IsGroup", false)
+                .put("Message", "🔥 *Caixa Térmica 18 Litros Azul Marinho* Acesse o link e garanta https://example.com/produto/abc123?ref=wa&utm=1")
+                .put("Image", new JSONObject().put("Url", "https://mmg.whatsapp.net/x/abcdef.jpeg").put("Mimetype", "image/jpeg").put("FileLength", 88123));
+        JSONObject body = new JSONObject().put("Event", "message").put("Type", "image_message").put("Payload", payload)
+                .put("Account", "5581000000000").put("Device", "1").put("Session", "sess-abc");
+        JSONObject dados = new JSONObject().put("body", body)
+                .put("headers", new JSONObject().put("X-Signature", "sha256=deadbeef"));
+        JSONObject vars = new JSONObject();
+        for (int k = 0; k < 90; k++) vars.put("chave_" + k, "valor do campo " + k + " com um texto de tamanho medio " + i);
+        return new JSONObject().put("recebido_no_apk", System.currentTimeMillis())
+                .put("recebido_local", new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()))
+                .put("dados", dados).put("variaveis", vars).put("diagnostico", "PENDENTE")
+                .put("diagnostico_id", String.format("%032x", i));
+    }
+
+    /** O harness escreve fitas de 30 MB: tudo que ele cria sai quando a JVM termina. */
+    static final java.util.List<File> criados = new java.util.ArrayList<>();
+    static boolean gancho = false;
+
+    static File dirHistorico(String sementeLegado, int n) throws Exception {
+        File dir = Files.createTempDirectory("wca-fita").toFile();
+        criados.add(dir);
+        if (!gancho) {
+            gancho = true;
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> { for (File x : criados) apaga(x); }));
+        }
+        File sub = new File(dir, "receiver");
+        sub.mkdirs();
+        if (n > 0) {
+            JSONArray base = new JSONArray();
+            for (int i = 0; i < n; i++) base.put(evento(i));
+            Files.write(new File(sub, sementeLegado).toPath(), base.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        return dir;
+    }
+
+    public static void main(String[] args) throws Exception {
+        int n = args.length > 0 ? Integer.parseInt(args[0]) : 4500;
+
+        // ============ 1) o peso, com o historico cheio (array legado -> fita) ============
+        File dir = dirHistorico("historico.json", n);
+        Context c = new Context(dir);
+        System.out.printf("historico legado: %d avisos, %.2f MB%n", n,
+                new File(dir, "receiver/historico.json").length() / 1048576.0);
+
+        long m0 = System.nanoTime();
+        HistoricoReceiver.INSTANCE.jaExiste(c, evento(800_000));   // paga a migracao, uma vez so
+        long m1 = System.nanoTime();
+        System.out.printf("  migracao do array legado (uma vez por instalacao): %d ms%n", ms(m1 - m0));
+        confere("a fita nasceu do array legado", new File(dir, "receiver/historico.jsonl").isFile());
+        confere("o array legado nao fica sobrando", !new File(dir, "receiver/historico.json").exists());
+
+        long t0 = System.nanoTime();
+        boolean eraNovo = !HistoricoReceiver.INSTANCE.jaExiste(c, evento(900_000));
+        long t1 = System.nanoTime();
+        HistoricoReceiver.INSTANCE.adicionar(c, evento(900_000), "{\"oi\":1}".getBytes(StandardCharsets.UTF_8));
+        long t2 = System.nanoTime();
+        HistoricoReceiver.INSTANCE.diagnostico(c, String.format("%032x", 3), "SEM_PERFIL");
+        long t3 = System.nanoTime();
+        JSONArray fatia = HistoricoReceiver.INSTANCE.listarUltimos(c, 200);
+        long t4 = System.nanoTime();
+        int hoje = HistoricoReceiver.INSTANCE.recebidasHoje(c);
+        long t5 = System.nanoTime();
+
+        long custo = ms(t1 - t0) + ms(t2 - t1) + ms(t3 - t2);
+        System.out.printf("  jaExiste %d ms | adicionar %d ms | diagnostico %d ms | fatia de 200 %d ms | recebidasHoje %d ms%n",
+                ms(t1 - t0), ms(t2 - t1), ms(t3 - t2), ms(t4 - t3), ms(t5 - t4));
+        System.out.printf("  TOTAL de uma mensagem chegada (dedupe + gravar + recibo): %d ms%n", custo);
+        confere("uma mensagem custa menos de 400 ms (medido: " + custo + " ms; na 1.1.85 eram 4.258)", custo < 400);
+        confere("o numero da tela inicial nao reabre o historico (" + ms(t5 - t4) + " ms)", ms(t5 - t4) < 50);
+        System.out.printf("     fatia: %d itens | primeiro=%s ultimo=%s%n", fatia.length(),
+                fatia.getJSONObject(0).optString("diagnostico_id"), fatia.getJSONObject(fatia.length() - 1).optString("diagnostico_id"));
+        confere("a pagina vem na ordem antiga -> nova", fatia.length() == 200
+                && fatia.getJSONObject(fatia.length() - 1).optString("diagnostico_id").equals(String.format("%032x", 900_000)));
+        confere("todos os " + n + " avisos continuam guardados", HistoricoReceiver.INSTANCE.totalGuardados(c) == n + 1);
+        confere("hoje conta os avisos do dia", hoje == n + 1);
+        confere("o aviso novo nao era repetido", eraNovo);
+        HistoricoReceiver.INSTANCE.adicionar(c, evento(900_001), null);
+        confere("o aviso repetido e' reconhecido", HistoricoReceiver.INSTANCE.jaExiste(c, evento(900_001)));
+        confere("evento sem identificador nunca e' repetido",
+                !HistoricoReceiver.INSTANCE.jaExiste(c, new JSONObject().put("dados", new JSONObject())));
+        confere("a tela nao reabre mais o arquivo inteiro: a fatia custa " + ms(t4 - t3) + " ms", ms(t4 - t3) < 400);
+
+        // ============ 2) behavior: recibo, original, travessia (historico pequeno) ============
+        reabrir();
+        File dir2 = dirHistorico(null, 0);
+        Context c2 = new Context(dir2);
+        JSONObject e1 = evento(1), e2 = evento(2);
+        HistoricoReceiver.INSTANCE.adicionar(c2, e1, "{\\\"a\\\":1}".getBytes(StandardCharsets.UTF_8));
+        HistoricoReceiver.INSTANCE.adicionar(c2, e2, null);
+        HistoricoReceiver.INSTANCE.diagnostico(c2, String.format("%032x", 1), "ENVIO_CONFIRMADO");
+        HistoricoReceiver.INSTANCE.diagnostico(c2, "b".repeat(32), "DUPLICADO");   // id que nao existe
+        JSONArray d2 = HistoricoReceiver.INSTANCE.listarUltimos(c2, 10);
+        confere("o recibo caiu no evento certo", "ENVIO_CONFIRMADO".equals(d2.getJSONObject(0).optString("diagnostico")));
+        confere("recibo de id inexistente nao inventa evento", d2.length() == 2);
+        String oid = d2.getJSONObject(0).optString("original_id");
+        confere("o original exato volta", "{\\\"a\\\":1}".equals(HistoricoReceiver.INSTANCE.lerOriginal(c2, oid)));
+        confere("caminho fora do diretorio e' recusado", HistoricoReceiver.INSTANCE.lerOriginal(c2, "../historico.json") == null);
+
+        // reabertura: contador, janela de duplicacao e recibo voltam do disco
+        reabrir();
+        confere("reabrindo, o contador volta do disco", HistoricoReceiver.INSTANCE.totalGuardados(c2) == 2);
+        confere("reabrindo, o recibo continua", "ENVIO_CONFIRMADO".equals(
+                HistoricoReceiver.INSTANCE.listarUltimos(c2, 10).getJSONObject(0).optString("diagnostico")));
+        confere("reabrindo, a janela de duplicacao continua", HistoricoReceiver.INSTANCE.jaExiste(c2, evento(1)));
+
+        // ============ 3) caimento no meio: indice apagado, a FITA manda ============
+        new File(dir2, "receiver/historico.indice").delete();
+        reabrir();
+        confere("sem indice, o contador volta do tamanho da fita", HistoricoReceiver.INSTANCE.totalGuardados(c2) == 2);
+        confere("e a janela de duplicacao e' reconstuida", HistoricoReceiver.INSTANCE.jaExiste(c2, evento(2)));
+        JSONArray aposReconstrucao = HistoricoReceiver.INSTANCE.listarUltimos(c2, 10);
+        System.out.printf("     apos reconstruir o indice: %d avisos | diagnostico[0]=%s%n",
+                aposReconstrucao.length(), aposReconstrucao.getJSONObject(0).optString("diagnostico"));
+        // O RECIBO e metadado do indice (o status do cartao), o aviso em si mora na fita:
+        // perder o indice nao pode perder mensagem nenhuma, e e' isso que se cobra aqui.
+        confere("reconstruir o indice nao perde aviso", aposReconstrucao.length() == 2);
+        confere("reconstruir o indice reconstroi a pagina na ordem certa",
+                aposReconstrucao.getJSONObject(0).optString("diagnostico_id").equals(String.format("%032x", 1)));
+
+        // ============ 4) O PEDIDO: chegou em 5.000, reseta ============
+        reabrir();
+        int limite = HistoricoReceiver.MAX_EVENTOS;
+        int i = 1_000_000;
+        while (HistoricoReceiver.INSTANCE.totalGuardados(c) < limite && i < 1_005_000) {
+            JSONObject ev = evento(i);
+            ev.put("diagnostico_id", String.format("%032x", i));
+            HistoricoReceiver.INSTANCE.adicionar(c, ev, null);
+            i++;
+        }
+        int noTeto = HistoricoReceiver.INSTANCE.totalGuardados(c);
+        JSONObject extra = evento(2_000_000);
+        extra.put("diagnostico_id", String.format("%032x", 2_000_000));
+        HistoricoReceiver.INSTANCE.adicionar(c, extra, null);
+        int depois = HistoricoReceiver.INSTANCE.totalGuardados(c);
+        System.out.printf("  no teto: %d | depois de mais um aviso: %d%n", noTeto, depois);
+        confere("chegar em 5.000 reinicia o historico (voltou para " + depois + ")", noTeto == limite && depois < limite);
+        confere("a linha de aviso diz que reiniciou", HistoricoReceiver.INSTANCE.ajusteDetalhado().contains("5.000"));
+        confere("a janela de duplicacao sobrevive ao corte (o aviso da vez nao entra duas vezes)",
+                HistoricoReceiver.INSTANCE.jaExiste(c, extra));
+        confere("um aviso nunca visto depois do corte entra na fita nova",
+                !HistoricoReceiver.INSTANCE.jaExiste(c, evento(3_000_000)));
+        confere("o arquivo voltou a ser pequeno", new File(dir, "receiver/historico.jsonl").length() < 20_000);
+        confere("o aviso que provocou o reinicio esta' la", HistoricoReceiver.INSTANCE.listarUltimos(c, 10).length() == 1);
+
+        // ============ 5) limpar ============
+        HistoricoReceiver.INSTANCE.limpar(c);
+        confere("limpar zera o historico", HistoricoReceiver.INSTANCE.totalGuardados(c) == 0
+                && HistoricoReceiver.INSTANCE.listar(c).length() == 0);
+        HistoricoReceiver.INSTANCE.adicionar(c, evento(7), null);
+        confere("depois de limpar continua recebendo", HistoricoReceiver.INSTANCE.totalGuardados(c) == 1);
+
+        // ============ 6) array legado corrompido: quarentena, e o receptor segue ============
+        reabrir();
+        File dir3 = dirHistorico("historico.json", 0);
+        Files.write(new File(dir3, "receiver/historico.json").toPath(), "[ isso nao e json".getBytes(StandardCharsets.UTF_8));
+        Context c3 = new Context(dir3);
+        int antes = new File(dir3, "receiver").list().length;
+        HistoricoReceiver.INSTANCE.adicionar(c3, evento(5), null);
+        String[] sobrou = new File(dir3, "receiver").list();
+        boolean quarentena = false;
+        for (String x : sobrou) if (x.startsWith("historico-inservivel-")) quarentena = true;
+        confere("array ilegivel vai para quarentena (nada e' jogado fora)", quarentena && sobrou.length > antes);
+        confere("e o receptor continua recebendo", HistoricoReceiver.INSTANCE.listar(c3).length() >= 1);
+
+        System.out.println(falhas == 0 ? "FITA — TUDO OK" : "FITA — " + falhas + " FALHAS");
+        if (falhas > 0) System.exit(1);
+    }
+
+    static void apaga(File f) {
+        if (f == null || !f.exists()) return;
+        File[] fs = f.listFiles();
+        if (fs != null) for (File x : fs) { if (x.isDirectory()) apaga(x); else x.delete(); }
+        f.delete();
+    }
+}

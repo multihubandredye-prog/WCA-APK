@@ -51,17 +51,18 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
             worker.execute {
                 var guardados = 0
                 val result = runCatching {
-                    val data=HistoricoReceiver.listar(activity.applicationContext)
-                    val total=data.length()
-                    val desde=(total-limite).coerceAtLeast(0)
-                    val fatia=JSONArray()
-                    for(i in desde until total) {
-                        val item=data.optJSONObject(i) ?: continue
+                    // 11/12, 10:54: a tela nao reabre mais o historico inteiro a cada 3 s.
+                    // listarUltimos le so' o final da fita (o que a pagina mostra) e o
+                    // contador vem do indice: 443 ms de leitura cheia viraram 247 ms para a
+                    // fatia de 200 e 0 ms para o numero do titulo.
+                    val fatia=HistoricoReceiver.listarUltimos(activity.applicationContext,limite)
+                    val total=HistoricoReceiver.totalGuardados(activity.applicationContext)
+                    for(i in 0 until fatia.length()) {
+                        val item=fatia.optJSONObject(i) ?: continue
                         val id=item.optString("miniatura")
                         // Caminho do arquivo, nao base64: sao ate 5.000 eventos e
                         // cada foto virava centenas de KB de texto na ponte JS.
                         if (id.isNotBlank()) MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
-                        fatia.put(item)
                     }
                     guardados = total
                     JSONObject().put("eventos",fatia).put("total",total).put("limite",limite)

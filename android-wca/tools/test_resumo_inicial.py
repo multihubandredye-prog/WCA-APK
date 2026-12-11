@@ -11,6 +11,7 @@ import unittest
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+HIST = (ROOT / 'app/src/main/java/com/wca/independente/receiver/HistoricoReceiver.kt').read_text(encoding='utf-8')
 MAIN = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
 RESUMO = (ROOT / 'app/src/main/java/com/wca/independente/CartaoResumo.kt').read_text(encoding='utf-8')
 ATALHOS = (ROOT / 'app/src/main/java/com/wca/independente/AtalhosRapidos.kt').read_text(encoding='utf-8')
@@ -37,7 +38,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
         self.assertIn('ArmazenamentoFluxos.listar(applicationContext)', trecho)
         self.assertIn('ArmazenamentoEnvios.listar(applicationContext)', trecho)
-        self.assertIn('HistoricoReceiver.listar(applicationContext)', trecho)
+        self.assertIn('HistoricoReceiver.recebidasHoje(applicationContext)', trecho)
         # Leitura de banco/arquivo fora da thread da tela.
         self.assertIn('worker.execute', trecho)
         self.assertIn('ui {', trecho)
@@ -138,7 +139,12 @@ class HistoricoGrandeTest(unittest.TestCase):
         self.assertIn('if (saida.length() > MAX_EVENTOS)', self.historico)
         self.assertIn('podar(saida, MAX_EVENTOS)', self.historico)
         self.assertNotIn('require(arr.length() <= MAX_EVENTOS)', self.historico)
-        self.assertIn('(current.length() - (MAX_EVENTOS - 1))', self.historico)
+        # 11/12, 10:54: ao chegar em 5.000 o historico REECOMECA (era janela rolante, o
+        # contador parava l em cima e o arquivo era reescrito aviso por aviso).
+        self.assertIn('if (total >= MAX_EVENTOS) reiniciar(context)', self.historico)
+        # o ciclo fecha de verdade: a fita e o indice voltam vazios, e o motivo
+        # aparece na linha de ajuste da tela
+        self.assertIn('motivoAjuste = "reset-5000"', self.historico)
 
     def test_trava_de_bytes_continua(self):
         # O arquivo cresce: o limite de bytes e' a proteção que sobrou.
@@ -258,10 +264,14 @@ class RecebidasHojeTest(unittest.TestCase):
         self.assertIn('SimpleDateFormat("yyyy-MM-dd"', registro)
 
     def test_contagem_usa_a_data_local(self):
+        # 11/12, 10:54: a contagem do dia saiu da Activity (que reabria 32 MB a cada 5 s)
+        # e foi para o indice do HistoricoReceiver. A regra nao mudou: data LOCAL do
+        # aparelho, com fallback pelo carimbo convertido no fuso -- nada de UTC.
         trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/**\n     * Fundo das abas')]
-        self.assertIn('recebido_local', trecho)
-        self.assertIn('TimeZone.getDefault()', trecho)
+        self.assertIn('HistoricoReceiver.recebidasHoje(applicationContext)', trecho)
+        self.assertIn('recebido_local', HIST)
+        self.assertIn('TimeZone.getDefault()', HIST)
         self.assertIn('recebida hoje', RESUMO)
 
     def test_resumo_recarrega_depois_das_janelas(self):

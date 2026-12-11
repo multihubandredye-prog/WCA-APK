@@ -735,20 +735,11 @@ class MainActivity : Activity() {
             // "Recebidas hoje": a data LOCAL gravada em cada evento. Evento antigo,
             // sem o campo, entra pela data de recebimento convertida para o fuso do
             // aparelho (nada de comparar UTC: no Brasil virada errada por 3 h).
+            // 11/12, 10:54: o relogio de 5 s da tela inicial reabria e reparseava o
+            // historico inteiro (ate' 32 MB, 443 ms medidos) so' para contar o dia. A
+            // contagem agora mora no indice: mesma resposta, sem tocar na fita.
             val recebidos = runCatching {
-                val arr = com.wca.independente.receiver.HistoricoReceiver.listar(applicationContext)
-                val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-                val fuso = java.util.TimeZone.getDefault()
-                val formato = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = fuso }
-                (0 until arr.length()).count { i ->
-                    val item = arr.optJSONObject(i) ?: return@count false
-                    val local = item.optString("recebido_local")
-                    if (local.isNotBlank()) local == hoje
-                    else {
-                        val quando = item.optLong("recebido_no_apk", 0L)
-                        quando > 0L && formato.format(java.util.Date(quando)) == hoje
-                    }
-                }
+                com.wca.independente.receiver.HistoricoReceiver.recebidasHoje(applicationContext)
             }.getOrDefault(0)
             ui { if (::resumoApp.isInitialized && pedido == resumoLeitura) resumoApp.atualizar(perfis, envios, recebidos) }
         }

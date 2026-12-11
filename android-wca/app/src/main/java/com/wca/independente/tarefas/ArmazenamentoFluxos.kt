@@ -20,11 +20,28 @@ object ArmazenamentoFluxos {
     private fun midias(c: Context) = File(pasta(c), "midias")
     private val token = Regex("[a-f0-9]{32}")
 
+    /**
+     * Mesmos bytes, mesma resposta.
+     *
+     * 11/12, 10:54: "tenta recarregar todas as informacoes, meio que nao tivesse
+     * mantendo em segundo plano". Os perfis (ate' 2 MB, validados campo a campo em
+     * `validar`) eram lidos e conferidos de novo a cada tique de 5 s do relogio da tela
+     * inicial, a cada troca de aba, a cada mensagem recebida (agenda, localizacao) -- o
+     * custo crescia com o tamanho do arquivo, igual ao historico. A leitura fica na
+     * memoria enquanto o arquivo e' o mesmo (tamanho + data de alteracao), e qualquer
+     * escrita nossa derruba a memoria na hora: salvar um perfil e ler em seguida sempre
+     * ve o perfil novo.
+     */
+    private var lidoMarca = ""
+    private var lidoTexto = ""
+
     fun listar(c: Context): String = synchronized(lock) {
         val f = arquivo(c)
-        if (!f.exists()) return@synchronized JSONObject().put("versao", 1).put("fluxos", JSONArray()).toString()
+        if (!f.exists()) { lidoMarca = ""; lidoTexto = ""; return@synchronized JSONObject().put("versao", 1).put("fluxos", JSONArray()).toString() }
         check(f.isFile && f.length() in 1..MAX_JSON.toLong()) { "Arquivo de fluxos inválido; dados preservados." }
-        f.readText(Charsets.UTF_8).also { validar(c, it) }
+        val marca = f.length().toString() + '@' + f.lastModified().toString()
+        if (marca == lidoMarca && lidoTexto.isNotEmpty()) return@synchronized lidoTexto
+        f.readText(Charsets.UTF_8).also { validar(c, it); lidoTexto = it; lidoMarca = marca }
     }
 
     /** Valida todo o documento antes de substituir o anterior. */
@@ -35,7 +52,7 @@ object ArmazenamentoFluxos {
         require(paresNomesRepetidos(json).all { it in antigos }) { "Já existe um perfil com este nome." }
         val dir = pasta(c); check(dir.isDirectory || dir.mkdirs()) { "Pasta de tarefas indisponível." }
         val a = AtomicFile(arquivo(c)); val out = a.startWrite()
-        try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out); LeitorFluxos.invalidar() }
+        try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out); LeitorFluxos.invalidar(); lidoMarca = ""; lidoTexto = "" }
         catch (e: Exception) { a.failWrite(out); throw e }
     }
 

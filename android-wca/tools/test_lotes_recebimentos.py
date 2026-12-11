@@ -191,13 +191,16 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
         self.assertIn('limite += LOTE', TELA)
 
     def test_a_fatia_sao_os_mais_novos(self):
-        # O array do historico esta' na ordem antigo -> novo; a pagina inverte.
-        self.assertIn('val desde=(total-limite).coerceAtLeast(0)', TELA)
-        self.assertIn('for(i in desde until total)', TELA)
+        # 11/12, 10:54: a fatia nao e' mais um corte do array aberto -- listarUltimos le SO'
+        # o final da fita, na ordem antigo -> novo (o proprio arquivo ja' vem nessa ordem).
+        self.assertIn('HistoricoReceiver.listarUltimos(activity.applicationContext,limite)', TELA)
+        self.assertIn('for(i in 0 until fatia.length())', TELA)
+        # e o historico inteiro nao pode voltar a ser aberto pela tela
+        self.assertNotIn('HistoricoReceiver.listar(', TELA)
         self.assertNotIn('for(i in 0 until data.length())', TELA)
 
     def test_miniatura_so_da_fatia(self):
-        trecho = TELA[TELA.index('val desde='):TELA.index('JSONObject().put("eventos"')]
+        trecho = TELA[TELA.index('val fatia=HistoricoReceiver.listarUltimos'):TELA.index('JSONObject().put("eventos"')]
         self.assertIn('MiniaturasReceiver.arquivo', trecho)
         self.assertEqual(1, trecho.count('MiniaturasReceiver.arquivo'))
 

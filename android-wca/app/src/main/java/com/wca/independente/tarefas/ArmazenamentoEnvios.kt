@@ -36,6 +36,7 @@ object ArmazenamentoEnvios {
         try {
             out.write(JSONObject().put("versao", 1).put("envios", lista).toString().toByteArray(Charsets.UTF_8))
             a.finishWrite(out)
+            lidoMarca = ""; lidoTexto = ""
         } catch (e: Exception) {
             a.failWrite(out); throw e
         }
@@ -81,7 +82,16 @@ object ArmazenamentoEnvios {
     }
 
     /** Recarga um envio salvo sem depender do formato antigo (o JSON vai como veio). */
-    fun listar(c: Context): String = synchronized(lock) { ler(c).toString() }
+    /** Mesmos bytes, mesma resposta (11/12, 10:54) -- ver ArmazenamentoFluxos.listar. */
+    private var lidoMarca = ""
+    private var lidoTexto = ""
+
+    fun listar(c: Context): String = synchronized(lock) {
+        val f = arquivo(c)
+        val marca = if (f.isFile) f.length().toString() + '@' + f.lastModified().toString() else ""
+        if (marca.isNotEmpty() && marca == lidoMarca) return@synchronized lidoTexto
+        ler(c).toString().also { lidoTexto = it; lidoMarca = marca }
+    }
 
     /** Remove TODOS os envios guardados (botao LIMPAR TUDO) e devolve a lista vazia. */
     fun limpar(c: Context): String = synchronized(lock) {

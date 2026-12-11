@@ -109,10 +109,16 @@ class TetoQueCongelavaOContador(unittest.TestCase):
 
     def test_o_teto_de_eventos_continua_sendo_o_do_pedido(self):
         self.assertIn('const val MAX_EVENTOS = 5_000', HIST)
+        # o caminho legado (array) continua podando por linha antes de medir bytes
         self.assertIn('if (saida.length() > MAX_EVENTOS) { saida = podar(saida, MAX_EVENTOS)', HIST)
-        # e o adicionar() continua cortando pela linha ANTES de medir bytes
+        # 11/12, 10:54: no caminho da fita, chegar em 5.000 REINICIA o historico -- era o
+        # pedido ("sempre que chegar a 5.000 e para resetar"). Antes era janela rolante: o
+        # contador parava em 5.000 e os 32 MB eram reescritos aviso por aviso.
         adicionar = corpo('fun adicionar(')
-        self.assertLess(adicionar.index('MAX_EVENTOS - 1'), adicionar.index('cabiveis(next)'))
+        self.assertIn('if (total >= MAX_EVENTOS) reiniciar(context)', adicionar,
+                      'chegar em 5.000 deixou de reiniciar o historico')
+        self.assertLess(adicionar.index('total >= MAX_EVENTOS'), adicionar.index('acrescentar(context, fita(context)'),
+                        'o reinicio tem de vir ANTES de acrescentar o aviso da vez')
 
     def test_a_folga_evita_reescrever_tudo_a_cada_aviso(self):
         ler = corpo('private fun ler(')

@@ -38,9 +38,10 @@ MUTACOES = [
     ('o teto de eventos encolhe escondido', HIST,
      r'const val MAX_EVENTOS = 5_000', 'const val MAX_EVENTOS = 2_000',
      'test_o_teto_de_eventos_continua_sendo_o_do_pedido'),
-    ('a janela de 5.000 sai do adicionar', HIST,
-     r'val from = \(current\.length\(\) - \(MAX_EVENTOS - 1\)\)\.coerceAtLeast\(0\)',
-     'val from = 0',
+    # 11/12, 10:54: a janela rolante saiu do adicionar -- o teto agora REINICIA o historico.
+    ('chegar em 5.000 volta a ser janela rolante (nao reseta)', HIST,
+     r'if \(total >= MAX_EVENTOS\) reiniciar\(context\)',
+     'if (total >= MAX_EVENTOS + 1_000_000) reiniciar(context)',
      'test_o_teto_de_eventos_continua_sendo_o_do_pedido'),
     ('a capacidade do cabecalho vira o tamanho do lote', TELA,
      r'put\("capacidade",HistoricoReceiver\.MAX_EVENTOS\)', 'put("capacidade",200)',
