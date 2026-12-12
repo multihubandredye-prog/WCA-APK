@@ -246,6 +246,52 @@ def principal(v: str) -> int:
         for i in IDIOMAS:
             confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
 
+    # --- 1.1.96 (print das 23:56): a janela das criadas em duas colunas, nao em parede ---
+    # O pedido foi de tamanho: 50 nomes nao podem virar 3.909 pixels de rolagem. As checagens vao
+    # no arquivo empacotado -- foi la dentro que um comentario de CSS mal fechado deixou regras
+    # mortas por tres versoes, entao a varredura de comentario tambem roda aqui.
+    for nome, pagina in (('editor', editor), ('avulso', avulsas)):
+        confere('%s lista as criadas em grade larga o suficiente para duas colunas' % nome,
+                '.var-minhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr))' in pagina
+                and '.var-coluna' not in pagina)
+        confere('%s esconde EDITAR e REMOVER ate o cartao abrir' % nome,
+                '.var-acoes{display:none;' in pagina
+                and ".var-row[data-var-aberta='1'] .var-acoes{display:flex}" in pagina
+                and 'function alternarGestao(' in pagina and 'function fecharGestao(' in pagina)
+        confere('%s corta o texto e devolve o inteiro' % nome,
+                '.var-uso{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;white-space:nowrap;'
+                'overflow:hidden;text-overflow:ellipsis}' in pagina and "usoTxt.title=String(p.valor" in pagina)
+        confere('%s cria variavel numa linha so' % nome,
+                '.var-nova{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr))' in pagina
+                and 'recadoValor.hidden=true;' in pagina)
+        confere('%s segue a aba no pe da janela sem engolir o contador' % nome,
+                'const RODAPE_MINHAS=' in pagina and 'function ajustarRodape()' in pagina
+                and 'rodape.append(conta)}' in pagina and 'ajustarRodape();filtrar()' in pagina.replace(' ', ''))
+        blocos = re.findall(r'<style[^>]*>(.*?)</style>', pagina, re.S)
+        limpo = True
+        for bloco in blocos:
+            aberto, i = False, 0
+            while i < len(bloco):
+                par = bloco[i:i + 2]
+                if par == '/*':
+                    limpo = limpo and not aberto
+                    aberto = True
+                    i += 2
+                    continue
+                if par == '*/':
+                    limpo = limpo and aberto
+                    aberto = False
+                    i += 2
+                    continue
+                if par == '//' and not aberto:
+                    limpo = False
+                i += 1
+            limpo = limpo and not aberto
+        confere('%s nao tem comentario de CSS aberto, solto ou barra dupla' % nome,
+                limpo and blocos and any('.submenu-card{' in b for b in blocos))
+    for i in IDIOMAS:
+        confere('%s com o rotulo do botao de gerenciar o cartao' % i, 'Gerenciar variável' in catalogo[i])
+
     for f in falhas:
         print('  FALHA:', f)
     print('resultado: %d conferencias, %d falhas -- %s'
