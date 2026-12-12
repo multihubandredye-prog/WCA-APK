@@ -88,9 +88,10 @@ MUTACOES = [
      'function voltarEditor(){if(overlayMaisAlto())return fecharOverlayMaisAlto();if(telaMenuAberta()){',
      'function voltarEditor(){if(telaMenuAberta()){'),
     ('a janela de escolha sai da lista que o voltar enxerga',
-     "'.task-picker-overlay,.remove-overlay,.var-overlay,.image-view-overlay,.catalog-overlay,"
+     # 12/12, 11:36: a janela do que falta passou a ser a mais alta da lista -- a ancora acompanha.
+     "'.problemas-overlay,.task-picker-overlay,.remove-overlay,.var-overlay,.image-view-overlay,.catalog-overlay,"
      ".galeria-overlay,.select-overlay,.map-overlay,.exit-overlay'",
-     "'.task-picker-overlay,.remove-overlay,.var-overlay,.image-view-overlay,.catalog-overlay,"
+     "'.problemas-overlay,.task-picker-overlay,.remove-overlay,.var-overlay,.image-view-overlay,.catalog-overlay,"
      ".galeria-overlay,.map-overlay,.exit-overlay'"),
     ('o voltar fecha a janela na bruto, sem devolver o foco ao gatilho',
      "if(topo.classList.contains('select-overlay')){topo.click();return true}",

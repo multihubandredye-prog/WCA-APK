@@ -1,5 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');let saved;
 const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.FluxosBridge={carregar(){},salvar(s){saved=JSON.parse(s)}}}}),w=d.window;
+// 12/12, 11:36: o SALVAR abriu a janela do que falta; a dica aparece ao tocar no item, que e' o que
+// a pessoa faz na vida real. Sem o toque, a guarda cobriria o comportamento anterior a 1.1.98.
+const tocarFalta=(w,re)=>{if(!w.document.querySelector('.problemas-overlay'))return '';
+  const it=[...w.document.querySelectorAll('.problemas-item')].find((x)=>!re||re.test(x.textContent));
+  if(!it)return '';const txt=it.textContent;it.click();return txt};
 const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s);
 w.iniciar();assert(w.document.querySelector('.catalog-icon svg'));assert.equal(b('CRIAR PERFIL').disabled,true);[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();assert.equal(b('CRIAR PERFIL').disabled,false);b('CRIAR PERFIL').click();assert(w.document.querySelector('.trigger-icon svg'));assert(b('+ ADICIONAR GATILHO').classList.contains('btn-gatilho'));assert(b('+ ADICIONAR TAREFA DE ENVIO').classList.contains('btn-tarefa'));
 // sem os 4 separados no catálogo; adiciona mídias e escolhe formatos
@@ -17,7 +22,7 @@ assert.equal(chips.length,28);chips[1].click();chips=([...w.document.querySelect
 assert.equal(chips[1].getAttribute('aria-pressed'),'true');assert.deepEqual([...w.eval('atual.gatilhos[1].formatos')],['.png']);
 // E com tipos distintos bloqueia com erro junto ao campo
 [...w.document.querySelectorAll('.trigger-tab')].find(x=>x.textContent.includes('(E)')).click();
-w.eval("atual.nome='T';atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='oi';atual.etapas[0].acoes.push({tipo:'TEXTO',conteudo:'x',opcoes:[]})");w.salvar();
+w.eval("atual.nome='T';atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='oi';atual.etapas[0].acoes.push({tipo:'TEXTO',conteudo:'x',opcoes:[]})");w.salvar();tocarFalta(w,/dois tipos/);
 assert(!saved);assert.match(w.document.querySelector('.erro-campo').textContent,/dois tipos/);
 w.eval("atual.operadorGatilhos='OU'");w.salvar();
 assert.deepEqual(saved.fluxos[0].gatilhos.map(g=>g.tipo),['TEXTO','MIDIA']);assert.equal(saved.fluxos[0].operadorGatilhos,'OU');assert.equal(saved.fluxos[0].tipoGatilho,'QUALQUER');w.salvo(true,'OK');
@@ -56,7 +61,7 @@ assert(![...w.document.querySelectorAll('.notice')].some(x=>x.textContent.includ
 // sem A cada e sem gatilho, o aviso orienta a ativar a repetição
 let chkRep=w.document.querySelector('.repeat-row input[type=checkbox]');chkRep.checked=false;chkRep.dispatchEvent(new w.Event('change',{bubbles:true}));
 assert([...w.document.querySelectorAll('.notice')].some(x=>x.textContent.includes('ative o A cada')));
-w.eval("atual.nome='F';atual.conta='1';atual.dispositivo='d'");w.salvar();assert.match(w.document.querySelector('.erro-campo').textContent,/ative o A cada/);
+w.eval("atual.nome='F';atual.conta='1';atual.dispositivo='d'");w.salvar();tocarFalta(w,/ative o A cada/);assert.match(w.document.querySelector('.erro-campo').textContent,/ative o A cada/);
 w.carregar(JSON.stringify({versao:1,fluxos:[{id:'h',nome:'Legado',conta:'c',dispositivo:'d',origem:'INDIVIDUAL',tipoGatilho:'HORARIO',comparacao:'IGUAL',gatilho:'',horaAgendada:'08:00',modoAgendamento:'SEMANAL',diasAgendamento:[],inicio:'e',ativo:false,etapas:[{id:'e',acoes:[{tipo:'TEXTO',conteudo:'x',opcoes:[]}],opcoes:[],mostrarMenu:false}]}]}));
 w.eval('solicitarEditor(documento.fluxos[0])');assert.match(w.document.body.textContent,/Horário marcado/);
 // 11/12, 18:04: a confirmacao do perfil saiu do Android e virou uma camada do documento

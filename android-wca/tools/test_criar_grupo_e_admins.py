@@ -109,6 +109,13 @@ class API(unittest.TestCase):
         self.assertIn("Tipo.GERENCIAR_ADMIN", trecho)
 
 
+#/ 12/12, 11:36: os titulos das tarefas entraram tambem no mapa NOMES_TIPO_TARETA (a janela do que
+#/ falta cita a tarefa pelo nome do seletor). A busca entao comeca no seletor, nao no inicio do arquivo.
+def titulo_do_seletor(texto, titulo):
+    i = texto.index('function opcao(titulo,chaveIcone')
+    return texto.index("'" + titulo + "'", i)
+
+
 class Tela(unittest.TestCase):
     def test_os_dois_aparecem_no_seletor(self):
         self.assertIn("'Criar grupo'", EDITOR)
@@ -117,7 +124,7 @@ class Tela(unittest.TestCase):
     def test_so_aparecem_na_aba_envios(self):
         # Sem gatilho: no editor de perfis os dois tiles nao existem.
         for titulo in ("Criar grupo", "Tornar administradores"):
-            i = EDITOR.index("'"+titulo+"'")
+            i = titulo_do_seletor(EDITOR, titulo)
             trecho = EDITOR[max(0, i-140):i]
             self.assertIn("if(window.abaAvulsa)", trecho, titulo)
 

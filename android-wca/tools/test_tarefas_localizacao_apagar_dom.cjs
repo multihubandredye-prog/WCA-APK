@@ -5,6 +5,11 @@ const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){
   w.FluxosBridge={carregar(){},salvar(x){saved=JSON.parse(x)},permissaoLocalizacao(){return w.__perm===true},localizacaoLigada(){return w.__ligada!==false},pedirPermissaoLocalizacao(){pedidos.push('pedir');w.__perm=true;w.eval('permissaoLocalizacaoResposta(true)')},abrirConfiguracaoLocalizacao(){pedidos.push('configurar');w.__ligada=true}};
   w.confirm=()=>true;
 }}),w=d.window;
+// 12/12, 11:36: o SALVAR abriu a janela do que falta; a dica aparece ao tocar no item, que e' o que
+// a pessoa faz na vida real. Sem o toque, a guarda cobriria o comportamento anterior a 1.1.98.
+const tocarFalta=(w,re)=>{if(!w.document.querySelector('.problemas-overlay'))return '';
+  const it=[...w.document.querySelectorAll('.problemas-item')].find((x)=>!re||re.test(x.textContent));
+  if(!it)return '';const txt=it.textContent;it.click();return txt};
 const $=q=>w.document.querySelector(q),all=q=>[...w.document.querySelectorAll(q)];
 const b=t=>all('button').find(x=>x.textContent===t);
 w.iniciar();
@@ -41,7 +46,7 @@ assert.equal(enviado1.fluxos[0].etapas[0].acoes[0].localizacao.atual,false);
 w.eval("atual=null");w.iniciar();
 const ruim={id:'x',nome:'P3',conta:'5581999999999',dispositivo:'dev1',origem:'INDIVIDUAL',tipoGatilho:'QUALQUER',gatilhos:[{tipo:'QUALQUER',comparacao:'IGUAL',texto:'',formatos:[]}],operadorGatilhos:'OU',modoOrigem:'TODAS',origensPermitidas:[],inicio:'e',ativo:true,etapas:[{id:'e',acoes:[{tipo:'LOCALIZACAO',conteudo:'',opcoes:[],tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[],encaminhada:false,duracao:0,digitando:0},localizacao:{atual:false,latitude:'95',longitude:'-46,6'}}],opcoes:[],mostrarMenu:true}]};
 w.eval('atual='+JSON.stringify(ruim));
-saved=null;w.eval('salvar()');
+saved=null;w.eval('salvar()');tocarFalta(w,/latitude/);
 assert(!saved,'latitude inválida não salva');
 assert.equal(w.document.querySelector('.erro-campo').textContent,'Informe a latitude entre -90 e 90.');
 w.eval("atual.etapas[0].acoes[0].localizacao.latitude='-23,5505'");
@@ -68,7 +73,7 @@ assert.equal(ex.tipo,'APAGAR');assert.equal(ex.conteudo,'ID');assert.equal(ex.ta
 // 6) identificador invalido nao salva (mesmo perfil reaberto, com o campo alterado)
 w.eval("atual="+JSON.stringify(perfilEx));
 w.eval("atual.etapas[0].acoes[0].tarefaTexto.mensagem='nome com espaço'");
-saved=null;w.eval('salvar()');
+saved=null;w.eval('salvar()');tocarFalta(w,/identificador/);
 assert(!saved,'id inválido não salva');
 assert.equal(w.document.querySelector('.erro-campo').textContent,'Informe o identificador da mensagem.');
 d.window.close();

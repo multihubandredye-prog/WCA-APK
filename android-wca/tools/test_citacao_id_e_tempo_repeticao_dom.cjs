@@ -42,8 +42,10 @@ const statusDaTela=w=>(w.document.getElementById('status')||{textContent:''}).te
 function tentarSalvar(t){
   t.limpo();
   t.w.salvar();
+  // 1.1.98: o salvar lista as faltas numa janela; a lista entra no texto que os casos inspecionam
+  const lista=[...t.w.document.querySelectorAll('.problemas-item,.problemas-estouro')].map(x=>x.textContent).join(' | ');
   const bolhas=[...t.w.document.querySelectorAll('.erro-campo')].map(x=>x.textContent).join(' | ');
-  return {enviado:t.dado(),erro:(bolhas+' '+statusDaTela(t.w)).trim()};
+  return {enviado:t.dado(),erro:(lista+' '+bolhas+' '+statusDaTela(t.w)).trim()};
 }
 const tarefaCitacao=c=>c.fluxos[0].etapas[0].acoes[0].tarefaTexto;
 

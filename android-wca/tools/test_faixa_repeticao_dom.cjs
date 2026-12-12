@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
 const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.FluxosBridge={carregar(){},salvar(){}}}}),w=d.window;
+// 12/12, 11:36: o SALVAR abriu a janela do que falta; a dica aparece ao tocar no item, que e' o que
+// a pessoa faz na vida real. Sem o toque, a guarda cobriria o comportamento anterior a 1.1.98.
+const tocarFalta=(w,re)=>{if(!w.document.querySelector('.problemas-overlay'))return '';
+  const it=[...w.document.querySelectorAll('.problemas-item')].find((x)=>!re||re.test(x.textContent));
+  if(!it)return '';const txt=it.textContent;it.click();return txt};
 const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s);
 // cabeçalho espaçado por CSS, resumo com quebra de linha e fileiras de campo
 for(const regra of ['.trigger-head strong{display:flex','.trigger-head .stage-toggle{gap:','.trigger-head .stage-toggle>span.muted{flex:','white-space:normal','.field-row{display:flex','.unit-toggle{','.account-row[disabled]','span.resumo-faixa{flex:1 1 100%;order:3}','.stage-chevron{margin-left:auto}'])assert(html.includes(regra),regra);
@@ -70,7 +75,7 @@ w.eval("atual.intervaloFaixaMin=30;atual.etapas[0].acoes[0].tarefaTexto.destino=
 // a explicacao virou a bolinha de ajuda da faixa (nao ha mais .notice ali)
 assert([...w.document.querySelectorAll('.help-bubble')].some(x=>/destinatários definidos nas tarefas/.test(x.textContent)),
   'a faixa com A cada precisa dizer que envia para os destinatários das tarefas');
-w.salvar();
+w.salvar();tocarFalta(w,/destinatário/);
 assert.match(w.document.querySelector('.erro-campo').textContent,/Escolha ao menos um destinatário para esta tarefa\.?/);
 assert.equal(w.document.querySelector('#status').textContent,'');
 w.eval("atual.etapas[0].acoes[0].tarefaTexto.destino='USUARIOS';atual.etapas[0].acoes[0].tarefaTexto.destinatarios=['5581999999999'];render();salvar()");

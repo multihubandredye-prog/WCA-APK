@@ -147,11 +147,18 @@ class API(unittest.TestCase):
         self.assertIn("aoMudar(", trecho)
 
 
+#/ 12/12, 11:36: os titulos das tarefas entraram tambem no mapa NOMES_TIPO_TARETA (a janela do que
+#/ falta cita a tarefa pelo nome do seletor). A busca entao comeca no seletor, nao no inicio do arquivo.
+def titulo_do_seletor(texto, titulo):
+    i = texto.index('function opcao(titulo,chaveIcone')
+    return texto.index("'" + titulo + "'", i)
+
+
 class Tela(unittest.TestCase):
     def test_os_quatro_aparecem_so_na_aba_envios(self):
         for titulo in ("Alterar avatar do grupo", "Alterar nome do grupo",
                        "Modo anúncio do grupo", "Eliminar grupos"):
-            i = EDITOR.index("'" + titulo + "'")
+            i = titulo_do_seletor(EDITOR, titulo)
             antes = EDITOR[max(0, i - 160):i]
             self.assertIn("if(window.abaAvulsa)", antes, titulo)
 

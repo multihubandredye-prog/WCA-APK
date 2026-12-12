@@ -5,6 +5,11 @@ const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html'
 const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;
   w.FluxosBridge={carregar(){},salvar(){},execucaoDisponivel:()=>true,permissaoLocalizacao:()=>true,localizacaoLigada:()=>true};}});
 const w=d.window,doc=w.document;
+// 12/12, 11:36: o SALVAR abriu a janela do que falta; a dica aparece ao tocar no item, que e' o que
+// a pessoa faz na vida real. Sem o toque, a guarda cobriria o comportamento anterior a 1.1.98.
+const tocarFalta=(w,re)=>{if(!w.document.querySelector('.problemas-overlay'))return '';
+  const it=[...w.document.querySelectorAll('.problemas-item')].find((x)=>!re||re.test(x.textContent));
+  if(!it)return '';const txt=it.textContent;it.click();return txt};
 
 // perfil por faixa horaria, uma tarefa de texto sem destinatario
 w.eval(`iniciar();atual.nome='P';atual.conta='558197573129';atual.dispositivo='d1';
@@ -18,6 +23,7 @@ assert(!/destinat/i.test(avisosAntes),'não deve acusar destinatário antes de t
 
 // salvar sem destinatario -> erro embaixo do botao
 w.salvar();
+tocarFalta(w);
 const erro=doc.querySelector('.erro-campo');
 assert(erro,'falta a mensagem de erro ao salvar sem destinatário');
 assert.match(erro.textContent,/destinat/i,'mensagem deve falar de destinatário');
