@@ -310,12 +310,14 @@ class EstouroTest(unittest.TestCase):
 
     def test_a_chave_e_o_apelido_quebram_dentro_do_cartao(self):
         """Sem overflow-wrap a chave e' uma palavra so: ela empurra a borda e sai do box."""
-        # 1.1.95: `.var-row .var-item` passou a valer por ultimo na cascata. O que importa e' o
-        # conjunto que sobra: nenhuma regra posterior pode cancelar o min-width:0 do cartao.
+        # 1.1.95: `.var-row .var-item` passou a valer por ultimo na cascata. 1.1.96: o cartao
+        # compacto da aba MINHAS VARIÁVEIS e' essa regra -- entao o min-width:0 tem que estar em
+        # CADA regra do cartao, nao no conjunto: senao a dos criadas esconde o sumico da outra.
         todas = regras(".var-item")
         self.assertTrue(todas, "sumiu a regra do cartao de variavel")
-        self.assertIn("min-width:0", "".join(todas),
-                      "sem min-width:0 o cartao nao encolhe e a palavra longa fura a grade")
+        for d in todas:
+            self.assertIn("min-width:0", d,
+                          "sem min-width:0 o cartao nao encolhe e a palavra longa fura a grade: " + d[:80])
         for d in todas:
             self.assertNotRegex(d, r"min-width:\s*(?!0)[1-9]",
                                 "uma regra posterior do cartao voltou a travar a largura: " + d)
@@ -354,6 +356,162 @@ class EstouroTest(unittest.TestCase):
         js = funcao("filtrar")
         self.assertIn("[...s.grade.children]", js.replace(" ", ""),
                       "a contagem de itens visiveis nao usa o espalhamento: volta o TypeError")
+
+
+class CartoesCompactosTest(unittest.TestCase):
+    """1.1.96: no print das 23:56 a lista de variaveis criadas virou uma parede.
+
+    A janela agora e' grade de cartoes pequenos (nome em cima, texto cortado) com EDITAR e
+    REMOVER so' no cartao aberto, e a ficha de criar cabe numa linha. Estas guardas seguram
+    o desenho: cada uma delas refaz o inchaco se for embora.
+    """
+
+    def test_a_lista_e_grade_de_duas_colunas_e_nao_pilha(self):
+        corpo = regra_vencedora(".var-minhas", "grid-template-columns")
+        self.assertIn("repeat(auto-fill", corpo,
+                      "a lista das criadas deixou de abrir colunas conforme a largura")
+        m = re.search(r"minmax\((\d+(?:\.\d+)?)rem", corpo)
+        self.assertTrue(m, "a grade das criadas nao diz a largura minima da coluna: " + corpo)
+        self.assertLessEqual(float(m.group(1)), 28.0,
+                             f"coluna de {m.group(1)}rem nao caber em duas na janela")
+        self.assertIn("display:grid", regra(".var-minhas"), ".var-minhas nao e' mais grade")
+        self.assertNotIn(".var-coluna", CSS,
+                         "a pilha velha de linhas inteiras voltou para o estilo")
+
+    def regra_exata(self, seletor):
+        """A regra cujo seletor e' exatamente este -- 'regra()' tambem casa '.x .y .var-acoes'."""
+        achadas = []
+        for prelude, corpo in re.findall(r"([^{}]*)\{([^{}]*)\}", CSS):
+            ultimo = prelude.strip().splitlines()[-1].strip() if prelude.strip() else ""
+            if ultimo == seletor:
+                achadas.append(corpo)
+        assert achadas, f"nenhuma regra exata para {seletor}"
+        return achadas[-1]
+
+    def test_um_cartao_aberto_por_vezes(self):
+        self.assertIn("display:none", self.regra_exata(".var-acoes"),
+                      "EDITAR e REMOVER nasceram a vista de novo, em todo cartao")
+        abertas = regras(".var-row[data-var-aberta='1'] .var-acoes")
+        self.assertTrue(abertas and any("display:flex" in c for c in abertas),
+                        "abrir o cartao nao mostra os botoes")
+        janela = funcao("abrirJanelaVariaveis")
+        for ancora in ("alternarGestao", "fecharGestao", "dataset.varGerir", "aria-expanded"):
+            self.assertIn(ancora, janela, f"a janela perdeu {ancora}")
+        self.assertIn("fecharGestao();if(aberto)return", janela,
+                      "tocar no segundo cartao deixou os dois abertos")
+        self.assertIn("gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;gerirBotao=null;",
+                      janela, "um redraw ia deixar o estado de cartao aberto pointing to node morto")
+
+    def test_o_texto_cortado_devolve_o_inteiro(self):
+        for seletor in (".var-uso", ".var-row .var-item strong"):
+            corpo = regra(seletor)
+            self.assertIn("white-space:nowrap", corpo, f"{seletor} nao corta mais")
+            for propriedade in ("overflow:hidden", "text-overflow:ellipsis"):
+                self.assertIn(propriedade, corpo, f"{seletor} corta sem {propriedade}")
+        self.assertIn("usoTxt.title=String(p.valor", funcao("abrirJanelaVariaveis"),
+                      "o texto cortado em reticencias nao tem o inteiro atras do toque longo")
+        self.assertIn("b.title='{'+p.nome", funcao("abrirJanelaVariaveis"),
+                      "o nome cortado perdeu a chave no toque longo")
+
+    def test_o_botao_de_abrir_e_grande_o_suficiente(self):
+        corpo = regra(".var-gestor")
+        for propriedade in ("min-width", "min-height"):
+            m = re.search(propriedade + r":(\d+(?:\.\d+)?)rem", corpo)
+            self.assertTrue(m, f".var-gestor sem {propriedade}: {corpo}")
+            self.assertGreaterEqual(float(m.group(1)), 4.2,
+                                    f".var-gestor com {m.group(1)}rem de {propriedade} e dedo errado")
+
+    def test_a_ficha_cabe_numa_linha(self):
+        self.assertIn("display:grid", regra(".var-nova"), "a ficha de criar voltou a empilhar")
+        self.assertIn("repeat(auto-fit", regra_vencedora(".var-nova", "grid-template-columns"),
+                      "sem auto-fit a ficha nao deita numa linha quando ha espaco")
+        self.assertIn("height:5.4rem", regra(".var-valor"),
+                      "a caixa de texto voltou a ser bloco alto dentro da ficha")
+        self.assertNotIn("min-height:9", regra(".var-valor"), ".var-valor inchou de novo")
+
+    def test_a_nota_do_texto_so_aparece_quem_usa(self):
+        janela = funcao("abrirJanelaVariaveis")
+        self.assertIn("recadoValor.hidden=true;", janela, "a nota nasceu a vista de novo")
+        self.assertIn("campoValor.oninput", janela, "escrever uma chave nao chama a nota")
+        self.assertIn("\\x7B", janela,
+                      "a nota passou a procurar a chave de variavel em outra coisa")
+
+    def test_o_pe_da_janela_acompanha_a_aba_sem_engolir_o_contador(self):
+        janela = funcao("abrirJanelaVariaveis")
+        self.assertIn("RODAPE_MINHAS", janela, "a aba das criadas voltou a dizer que o valor chega do aviso")
+        ajustar = janela[janela.index("function ajustarRodape()"):]
+        ajustar = ajustar[:ajustar.index("}") + 1]
+        self.assertIn("rodape.append(conta)", ajustar,
+                      "trocar a frase do pe' com textContent= apaga o contador de inseridas")
+        mostrar = janela[janela.index("function mostrarAba(id)"):]
+        mostrar = mostrar[:mostrar.index("filtrar()") + len("filtrar()")]
+        self.assertIn("ajustarRodape()", mostrar, "trocar de aba nao trocou a frase do pe'")
+
+    def blocos_de_estilo(self):
+        """Todo CSS do app: <style> das telas + os parciais que tools/gerar_avulsas.py injeta.
+
+        Varredura feita em 11/12 (1.1.96) pegou dois comentarios assim: um aberto na 1.1.93 que
+        engoliu ".submenu-card" inteiro e um "*/" sem abertura em tools/assets/avulso.css que
+        derrubava "body.aba-avulsa .card".
+        """
+        blocos = []
+        for arquivo in sorted((RAIZ / "app/src/main/assets").glob("*.html")):
+            for numero, bloco in enumerate(re.findall(r"<style[^>]*>(.*?)</style>",
+                                                      arquivo.read_text(encoding="utf-8"), re.S)):
+                blocos.append((f"{arquivo.name} <style>#{numero}", bloco))
+        for arquivo in sorted((RAIZ / "tools" / "assets").glob("*.css")):
+            blocos.append((arquivo.name, arquivo.read_text(encoding="utf-8")))
+        self.assertGreater(len(blocos), 5, "a varredura de estilo nao achou as telas do app")
+        return blocos
+
+    def test_nenhum_comentario_de_css_engole_a_regra_seguinte(self):
+        """Barra dupla nao e' comentario em CSS, e '/*' dentro de '/*' fecha no primeiro '*/'."""
+        for nome, bloco in self.blocos_de_estilo():
+            numero = nome
+            saldo_aberto = False
+            i = 0
+            while i < len(bloco):
+                par = bloco[i:i + 2]
+                if par == "/*":
+                    self.assertFalse(saldo_aberto,
+                                     f"{nome}: comentario aberto dentro de outro comentario "
+                                     f"(posicao {i}) -- o navegador fecha no primeiro '*/' e a regra "
+                                     f"seguinte vira seletor")
+                    saldo_aberto = True
+                    i += 2
+                    continue
+                if par == "*/":
+                    self.assertTrue(saldo_aberto, f"{nome}: '*/' sem comentario aberto")
+                    saldo_aberto = False
+                    i += 2
+                    continue
+                if par == "//" and not saldo_aberto:
+                    inicio = bloco.rfind("\n", 0, i) + 1
+                    self.fail(f"{nome}: barra dupla em {bloco[inicio:i+40]!r} nao e' comentario de "
+                              f"CSS -- o navegador descarta a linha e a regra seguinte vira seletor")
+                i += 1
+            self.assertFalse(saldo_aberto, f"{nome}: comentario que nunca fecha")
+
+    def test_as_cores_novas_do_painel_ja_sao_do_aplicativo(self):
+        """TemaWca so' reescreve hex que ele ja' mapeia: cor nova no painel = tema quebrado.
+
+        A contagem exige tres aparições porque tarefas-avulsas.html e' espelho do editor: duas
+        sairiam do proprio par, tres querem dizer que a cor ja' mora em outro lugar do app.
+        """
+        import collections
+        contador = collections.Counter()
+        for arquivo in sorted((RAIZ / "app/src/main/assets").glob("*.html")):
+            contador.update(h.lower() for h in
+                            re.findall(r"#[0-9a-fA-F]{6}\b", arquivo.read_text(encoding="utf-8")))
+        conhecidos = {h for h, n in contador.items() if n >= 3}
+        self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
+        for seletor in (".var-minhas", ".var-row", ".var-row[data-var-aberta='1']", ".var-topo",
+                        ".var-gestor", ".var-acoes", ".var-nova", ".var-uso", ".var-total",
+                        ".var-botoes", ".var-row .var-item", ".var-row .var-item strong"):
+            achadas = regras(seletor)
+            self.assertTrue(achadas, f"sumiu a regra de estilo {seletor}")
+            for hex_ in re.findall(r"#[0-9a-fA-F]{6}\b", "".join(achadas)):
+                self.assertIn(hex_, conhecidos, f"{seletor}: cor {hex_} nunca usada no app")
 
 
 class InserirEFechaTest(unittest.TestCase):

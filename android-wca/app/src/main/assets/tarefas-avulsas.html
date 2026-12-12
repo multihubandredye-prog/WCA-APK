@@ -45,25 +45,43 @@
  background:#0e2430;color:#cdeff4;font-size:1.45rem;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .var-aba[aria-selected=true]{border-color:#b5fb2a;background:#1b3521;color:#b5fb2a}
 .var-painel[hidden]{display:none}
-.var-nova{display:flex;flex-direction:column;gap:.35rem;margin:0 0 .9rem;padding:.9rem 1rem;
- border:.14rem solid #285464;border-radius:1.1rem;background:#0e2430}
-.var-nova>label{margin:.3rem 0 0;color:#b5fb2a;font-size:1.45rem}
-.var-nome{font-family:ui-monospace,monospace;font-size:1.5rem;width:100%}
-.var-valor{min-height:7rem;width:100%;font-size:1.5rem}
-.var-recado{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;overflow-wrap:anywhere}
-.var-aviso{margin:.2rem 0 0;color:#ffb4a2;font-size:1.4rem;overflow-wrap:anywhere}
-.var-ok{margin:.2rem 0 0;color:#b5fb2a;font-size:1.4rem;overflow-wrap:anywhere}
-.var-criar,.var-cancelar{align-self:flex-start}
-.var-minhas{display:flex;flex-direction:column;gap:.6rem;margin-top:.4rem}
-.var-row{display:flex;align-items:flex-start;gap:.5rem}
-.var-coluna{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:.25rem}
-.var-row .var-item{width:100%;text-align:left}
-.var-uso{color:#a8bdc1;font-size:1.28rem;line-height:1.35;overflow-wrap:anywhere}
-// 1.1.95: os dois botaozinhos da linha da variavel criada. Sem nowrap de proposito: na tela
-// estreita do print (10/12) um rotulo que nao quebra corta no meio da palavra -- aqui a
-// palavra pode se partir, e a coluna encolhe junto porque leva min-width:0.
-.var-acoes{display:flex;flex-direction:column;gap:.4rem;flex:0 1 auto;min-width:0}
-.var-mini{padding:.8rem 1rem;font-size:1.3rem;min-width:0;overflow-wrap:anywhere}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
+/* 1.1.96: a ficha de criar coubera' numa linha so'. O grid auto-fit e' o que faz nome e texto
+   ficarem lado a lado na janela larga e um embaixo do outro quando a tela aperta -- sem media
+   query nova, porque a janela ja' mede o proprio espaco. */
+.var-nova{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:.25rem .6rem;
+ margin:0 0 .7rem;padding:.7rem .9rem .8rem;border:.14rem solid #285464;border-radius:1.1rem;background:#0e2430}
+.var-nova>label{margin:.2rem 0 0;color:#b5fb2a;font-size:1.3rem}
+.var-nome{font-family:ui-monospace,monospace;font-size:1.5rem;width:100%;margin:0}
+.var-valor{min-height:0;height:5.4rem;width:100%;font-size:1.5rem;margin:0;resize:vertical}
+/* Comentando em CSS: barra dupla nao e' comentario, e a linha escrita assim na 1.1.95 engoliu a
+   regra seguinte -- o navegador descartou o bloco inteiro sem reclamar. A guarda de estilo
+   (tools/test_layout_variaveis.py) nao deixa voltar, e abrir comentario dentro de comentario
+   fecha o anterior no primeiro asterisco e deixa o resto solto no meio da folha. */
+.var-recado{grid-column:1/-1;margin:.1rem 0 0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;overflow-wrap:anywhere}
+.var-aviso{grid-column:1/-1;margin:.2rem 0 0;color:#ffb4a2;font-size:1.4rem;overflow-wrap:anywhere}
+.var-ok{grid-column:1/-1;margin:.2rem 0 0;color:#b5fb2a;font-size:1.4rem;overflow-wrap:anywhere}
+.var-botoes{grid-column:1/-1;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.var-criar,.var-cancelar{align-self:auto;margin:0}
+.var-total{margin:.1rem 0 0;color:#a8bdc1;font-size:1.28rem}
+/* 1.1.96: a lista em duas colunas de cartoes pequenos. Nome em cima, texto cortado em reticencias,
+   e o EDITAR/REMOVER dentro do cartao -- so' aparecem quando o proprio cartao abre pelo botao de
+   tres pontos. Assim 50 nomes continuam sendo duas colunas de linhas, nao uma parede. */
+.var-minhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));gap:.5rem;margin-top:.4rem}
+.var-row{display:flex;flex-direction:column;gap:.15rem;min-width:0;padding:.2rem .3rem .3rem;
+ border:.14rem solid #36545d;border-radius:1rem;background:#07151e}
+.var-row[data-var-aberta='1']{border-color:#b5fb2a;background:#0e2430}
+.var-topo{display:flex;align-items:flex-start;gap:.2rem;min-width:0}
+.var-row .var-item{flex:1 1 auto;min-width:0;width:100%;text-align:left;margin:0;padding:.55rem .5rem;
+ border:0;background:none;gap:.1rem}
+.var-row .var-item strong{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.var-uso{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.var-gestor{display:grid;place-items:center;flex:none;min-width:4.2rem;min-height:4.2rem;margin:0;padding:.5rem;
+ border:0;background:none;color:#a8bdc1}
+.var-gestor svg{width:2.2rem;height:2.2rem}
+.var-gestor:hover,.var-gestor[aria-expanded='true']{color:#b5fb2a}
+.var-acoes{display:none;flex-direction:row;gap:.4rem;flex-wrap:wrap;padding:0 .3rem}
+.var-row[data-var-aberta='1'] .var-acoes{display:flex}
+.var-mini{padding:.75rem 1rem;font-size:1.3rem;min-width:0;margin:0;overflow-wrap:anywhere}button{padding:1.1rem 1.5rem;margin:0.694444rem 0.555556rem 0.694444rem 0;border:0.138889rem solid #347086;border-radius:1.11111rem;background:#103542;color:#dffaf9;font:inherit;cursor:pointer}
 /* A fonte raiz encolheu (1.7vw -> 1.5vw): sem piso, os botoes ficavam com 27dp de
    altura. O minimo confortavel do Android e 48dp; 44dp aqui equivale ao que ja se
    via antes da reducao e nao estoura o layout. */
@@ -165,7 +183,7 @@ padding:.7rem .2rem;background:#091922;border-bottom:.14rem solid #285464}
 .submenu-add{display:block;width:100%;margin:.8rem 0 .2rem;padding:.8rem 1rem;border:.14rem dashed #4f9a52;
 border-radius:.9rem;background:rgba(20,45,25,.4);color:#b5fb2a;font-size:1.55rem;font-weight:600;text-align:left}
 /* 1.1.93: o FAB do canto saiu junto com a porta de dentro dos cards -- criar regra
-e' a ultima linha da lista, dentro da tela das regras.
+e' a ultima linha da lista, dentro da tela das regras. */
 .submenu-card{border:.14rem solid #2f7d3f;border-radius:.9rem;padding:.7rem .8rem;margin:.7rem 0;background:rgba(20,45,25,.22)}
 .submenu-card.raso{border:.07rem solid transparent;border-left:.3rem solid #2f7d3f;border-radius:.3rem .9rem .9rem .3rem;padding:.5rem .15rem;margin:.45rem 0}
 /* a faixa verde marca o Receber da opcao logo no topo do card da regra (10/12, 23:05) */
@@ -200,6 +218,7 @@ section.branch-node.fundo>.stage-header{gap:.4rem}.add-response{min-width:4.5rem
 .destino-info strong{display:block}
 .destino-info small{display:block;color:#a8bdc1}
 .chosen-row{display:flex;align-items:center;gap:1rem}.chosen-row span{flex:1;overflow-wrap:anywhere}.picker-row{display:flex;align-items:center;gap:1rem}.picker-row input{width:2.5rem;height:2.5rem;margin:0}.picker-row span{min-width:0;flex:1;overflow-wrap:anywhere}.picker-row small{display:block;color:#a8bdc1}.profile-row{display:flex;align-items:center;gap:1.2rem;padding:1.3rem 0;border-bottom:.14rem solid #285464}.profile-row:last-child{border-bottom:0}.profile-info{flex:1;min-width:0}.profile-info strong{display:block;color:#c4ed59;overflow-wrap:anywhere}.profile-info small{display:block;color:#a8bdc1}.profile-info small.profile-preview{color:#8fd6dd;overflow-wrap:anywhere}.profile-actions{display:flex;gap:.4rem;flex-wrap:wrap}.profile-actions button{font-size:1.5rem;padding:.9rem 1.1rem;margin:.2rem}.toggle{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:0;min-width:7.2rem;min-height:6.5rem}.toggle input{position:absolute;opacity:0;width:.1rem;height:.1rem}.slider{width:5rem;height:2.8rem;border-radius:2rem;background:#52636a;position:relative}.slider:after{content:'';position:absolute;width:2.2rem;height:2.2rem;top:.3rem;left:.3rem;background:white;border-radius:50%;transition:transform .15s}.toggle input:checked+.slider{background:#78a31d}.toggle input:checked+.slider:after{transform:translateX(2.2rem)}.toggle input:focus-visible+.slider{outline:.3rem solid white}.busy{pointer-events:none;opacity:.6}@media(max-width:52rem){.choice{grid-template-columns:1fr 1fr}.choice button{align-self:end}}
+/* Na aba ENVIOS o card nao brilha nem entra animado: o brilho de borda a cada 6 s e
    O brilho percorrendo a borda a cada 6 s e a animacao de entrada repetida
    davam a impressao de que a tela recarregava sozinha. */
 body.aba-avulsa .card{--wca-fundo:#0b202a}
@@ -850,7 +869,7 @@ function abrirJanelaVariaveis(pegarAlvo){
  function mostrarAba(id){if(id==='evento'&&naAvulsa)return;abaAberta=id;
   painelEvento.hidden=id!=='evento';painelMinhas.hidden=id!=='minhas';
   [abaEvento,abaMinhas].forEach(b=>{if(b.parentNode)b.setAttribute('aria-selected',String(b.dataset.varAba===id))});
-  filtrar()}
+  ajustarRodape();filtrar()}
  // ---- a ficha de criar ---------------------------------------------------------------
  let trocando=null;
  const form=el('div',undefined,'var-nova');
@@ -862,15 +881,25 @@ function abrirJanelaVariaveis(pegarAlvo){
  const guardar=button(tr('+ ADICIONAR VARIÁVEL'),criarVariavel,'primary var-criar');
  guardar.dataset.varCriar='1';
  const desfazer=button(tr('CANCELAR CRIAÇÃO'),cancelarEdicao,'var-cancelar');desfazer.hidden=true;
- form.append(el('label',tr('Nome da variável')),campoNome,
-  el('p',tr('Só letra minúscula, número e traço embaixo. No texto, o nome entra entre chaves.'),'var-recado'),
-  el('label',tr('Texto da variável')),campoValor,
-  el('p',tr('O texto pode trazer variáveis do evento dentro: na hora de enviar, elas saem certas.'),'var-recado'),
-  aviso,guardado,guardar,desfazer);
+ const rotuloNome=el('label',tr('Nome da variável'));rotuloNome.setAttribute('for','var-campo-nome');
+ const rotuloValor=el('label',tr('Texto da variável'));rotuloValor.setAttribute('for','var-campo-valor');
+ campoNome.id='var-campo-nome';campoValor.id='var-campo-valor';
+ const recadoNome=el('p',tr('Só letra minúscula, número e traço embaixo. No texto, o nome entra entre chaves.'),'var-recado');
+ // 1.1.96: a nota de que o texto pode trazer variáveis do evento dentro so' aparece quando ha'
+ // uma chave no texto digitado. Sumir do caminho de quem só escreveu "Ola" e continuar lá para quem
+ // realmente vai misturar -- a ficha nao e' mais um bloco de texto, e' uma linha.
+ const recadoValor=el('p',tr('O texto pode trazer variáveis do evento dentro: na hora de enviar, elas saem certas.'),'var-recado');
+ recadoValor.hidden=true;
+ campoValor.oninput=()=>{recadoValor.hidden=!/\x7B/.test(String(campoValor.value==null?'':campoValor.value))};
+ const botoes=el('div',undefined,'var-botoes');botoes.append(guardar,desfazer);
+ form.append(rotuloNome,rotuloValor,campoNome,campoValor,recadoNome,recadoValor,aviso,guardado,botoes);
  const gradeMinhas=el('div',undefined,'var-minhas');
  const convite=el('p',tr('Nenhuma variável ainda. Escreva um nome e um texto acima, e ela entra nesta lista.'),'var-vazio');
  const vazioMinhas=el('p',tr('Nenhuma variável com esse nome.'),'var-vazio');vazioMinhas.hidden=true;
- painelMinhas.append(form,gradeMinhas,convite,vazioMinhas);
+ // 1.1.96: com 50 nomes em duas colunas, a pessoa precisa saber quantos esta' vendo e quantos
+ // ficaram para trás quando a busca corta. A frase ja' existe nos cinco idiomas (historico).
+ const totalMinhas=el('p',undefined,'var-total');totalMinhas.hidden=true;
+ painelMinhas.append(form,totalMinhas,gradeMinhas,convite,vazioMinhas);
  function criarVariavel(){
   const nome=nomeDeVariavel(campoNome.value);
   const texto=String(campoValor.value==null?'':campoValor.value);
@@ -913,34 +942,62 @@ function abrirJanelaVariaveis(pegarAlvo){
   });
  }
  const linhasMinhas=[];
+ // 1.1.96: um cartao aberto por vez. Guardar o no abre (e o proprio toque de novo fecha) em vez
+ // de deixar EDITAR e REMOVER pendurados em toda linha da lista -- foi o que inchou a janela no
+ // print das 23:56. Os nos morrem a cada redraw, entao o estado e' zerado junto com a grade.
+ let gerirNo=null,gerirBotao=null;
+ function fecharGestao(){if(gerirNo)delete gerirNo.dataset.varAberta;
+  if(gerirBotao)gerirBotao.setAttribute('aria-expanded','false');gerirNo=null;gerirBotao=null}
+ function alternarGestao(row,botao){const aberto=row.dataset&&row.dataset.varAberta==='1';
+  fecharGestao();if(aberto)return;
+  row.dataset.varAberta='1';botao.setAttribute('aria-expanded','true');gerirNo=row;gerirBotao=botao}
  function desenharMinhas(){
-  gradeMinhas.textContent='';linhasMinhas.length=0;
+  gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;gerirBotao=null;
   (VAR_PROPRIAS.lista||[]).forEach(p=>{
    const row=el('div',undefined,'var-row');row.dataset.varNome=p.nome;
-   const coluna=el('div',undefined,'var-coluna');
+   const topo=el('div',undefined,'var-topo');
    const b=button('',()=>inserirNoCampo(p.nome,b),'var-item');
    b.type='button';b.setAttribute('aria-pressed','false');b.title='{'+p.nome+'}';
-   b.append(el('strong',p.nome),el('code','{'+p.nome+'}'));
-   coluna.append(b,el('p',p.valor||tr('sem texto ainda'),'var-uso'));
+   const usoTxt=el('p',p.valor||tr('sem texto ainda'),'var-uso');
+   // cortado em reticencias sem titulo era texto perdido: o toque longo devolve o inteiro
+   usoTxt.title=String(p.valor||'');
+   b.append(el('strong',p.nome),usoTxt);
+   const ger=button('',()=>alternarGestao(row,ger),'var-gestor');ger.type='button';
+   ger.dataset.varGerir=p.nome;ger.setAttribute('aria-expanded','false');
+   ger.setAttribute('aria-label',tr('Gerenciar variável'));ger.setAttribute('title','{'+p.nome+'}');
+   ger.append(icone('arrastar'));
+   topo.append(b,ger);
    const acoes=el('div',undefined,'var-acoes');
    const editar=button(tr('EDITAR'),()=>editarVariavel(p.nome),'var-mini');editar.type='button';
    editar.dataset.varEditar=p.nome;
    const remover=button(tr('REMOVER'),()=>removerVariavel(p.nome),'var-mini danger');remover.type='button';
    remover.dataset.varRemover=p.nome;
    acoes.append(editar,remover);
-   row.append(coluna,acoes);gradeMinhas.append(row);
+   row.append(topo,acoes);gradeMinhas.append(row);
    linhasMinhas.push({no:row,texto:(p.nome+' '+p.nome.replace(/_/g,' ')+' '+p.valor).toLowerCase()});
   });
   convite.hidden=(VAR_PROPRIAS.lista||[]).length>0;
  }
  function ajustarMinhas(){
+  const total=(VAR_PROPRIAS.lista||[]).length;
   const vistas=linhasMinhas.reduce((n,l)=>n+(l.no.hidden?0:1),0);
-  vazioMinhas.hidden=(VAR_PROPRIAS.lista||[]).length===0||vistas>0;
+  vazioMinhas.hidden=total===0||vistas>0;
+  totalMinhas.hidden=total===0;
+  totalMinhas.textContent=tr('Mostrando {a} de {b}').replace('{a}',vistas).replace('{b}',total);
  }
  VAR_PROPRIAS.lista=varPropriasLer();
  desenharMinhas();
- const rodape=el('p',naAvulsa?tr('A variável entra no campo onde você está digitando. O texto é o que você escreveu nela.'):tr('A variável entra no campo onde você está digitando. O valor chega de quem acionou o perfil; numa tarefa avulsa ou de horário, o texto é enviado como está.'),'var-rodape muted');
- const conta=el('span',undefined,'var-contagem');rodape.append(conta);
+ // 1.1.96: a frase do pe' segue a ABA aberta, nao a pagina. Na aba MINHAS VARIÁVEIS o texto e'
+ // sempre de quem criou -- inclusive no perfil, onde a outra frase ("o valor chega de quem acionou")
+ // estava sendo dita errada desde que a aba entrou.
+ const RODAPE_EVENTO=tr('A variável entra no campo onde você está digitando. O valor chega de quem acionou o perfil; numa tarefa avulsa ou de horário, o texto é enviado como está.');
+ const RODAPE_MINHAS=tr('A variável entra no campo onde você está digitando. O texto é o que você escreveu nela.');
+ const rodape=el('p',undefined,'var-rodape muted');
+ const conta=el('span',undefined,'var-contagem');
+ // rodape.textContent= sozinho engolia o contador de variaveis inseridas: a frase e' texto puro e o
+ // contador volta a ser o unico filho do pe' depois de cada troca de aba.
+ function ajustarRodape(){rodape.textContent=(naAvulsa||abaAberta==='minhas')?RODAPE_MINHAS:RODAPE_EVENTO;
+  rodape.append(conta)}
  dialogo.append(cab,abas,busca,corpo,rodape);
  fundo.append(dialogo);
  const linhas=[];

@@ -77,7 +77,11 @@ MUTACOES = [
     ("dica sem traducao nos cinco idiomas", None),
     # 10/12, 16:22: a chave longa saia do cartao, o titulo nascia na moldura e a busca
     # parava no meio; 16:30: o voltar ignorava a janela de variaveis.
-    ("grade estreita de novo", lambda t: troca(t, "minmax(26rem,1fr)", "minmax(20rem,1fr)"), None),
+    # 11/12, 23:56: a ancora passou a ser a regra inteira -- desde a 1.1.96 'minmax(26rem,1fr)'
+    # aparece duas vezes (a grade do evento e a lista das criadas) e troca-la as cegas mudaria as duas.
+    ("grade do evento estreita de novo", lambda t: troca(
+        t, ".var-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));gap:.6rem}",
+        ".var-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:.6rem}"), None),
     ("chave sem quebra dentro do cartao", lambda t: troca(
         t, ".var-item strong,.var-item code{max-width:100%;overflow-wrap:anywhere;word-break:break-word}",
         ".var-item strong,.var-item code{max-width:100%}"), None),
@@ -134,6 +138,65 @@ MUTACOES = [
     ("o aparelho recusou e a tela mudou mesmo assim", lambda t: troca(
         t, "  if(treta){aviso.textContent=treta;aviso.hidden=false;guardado.hidden=true;return}",
         "  if(treta){aviso.textContent=treta;aviso.hidden=false;guardado.hidden=true}"),
+     "tools/test_variaveis_proprias_dom.cjs"),
+    # 11/12, 23:56 -- "se eu adicionar 200 vai ficar algo gigantesco". Cada mutacao reconstroi um
+    # jeito de inchar a janela das criadas; a mordida vem das guardas de estilo, da varredura de
+    # comentario CSS (que em 1.1.93 deixou ".submenu-card" morto por tres versoes) e do jsdom.
+    ("as criadas voltam a virar pilha de linhas", lambda t: troca(
+        t, ".var-minhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));gap:.5rem;margin-top:.4rem}",
+        ".var-minhas{display:block;margin-top:.4rem}"), "tools/test_layout_variaveis.py"),
+    ("coluna larga demais para duas na janela", lambda t: troca(
+        t, ".var-minhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(26rem,1fr))",
+        ".var-minhas{display:grid;grid-template-columns:repeat(auto-fill,minmax(44rem,1fr))"),
+     "tools/test_layout_variaveis.py"),
+    ("EDITAR e REMOVER a vista em todo cartao", lambda t: troca(
+        t, ".var-acoes{display:none;", ".var-acoes{display:flex;"), "tools/test_layout_variaveis.py"),
+    ("abrir o cartao nao mostra os botoes", lambda t: cortar(
+        t, ".var-row[data-var-aberta='1'] .var-acoes{display:flex}"), "tools/test_layout_variaveis.py"),
+    ("dois cartoes abertos ao mesmo tempo", lambda t: troca(
+        t, "fecharGestao();if(aberto)return", "if(aberto)return"), "tools/test_layout_variaveis.py"),
+    ("o cartao reaberto deixa fantasma no redraw", lambda t: troca(
+        t, "gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;gerirBotao=null;",
+        "gradeMinhas.textContent='';linhasMinhas.length=0;"), "tools/test_layout_variaveis.py"),
+    ("o texto cortado perde as reticencias", lambda t: troca(
+        t, ".var-uso{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+        ".var-uso{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;white-space:nowrap}"),
+     "tools/test_responsividade.py"),
+    ("o nome cortado nao devolve a chave", lambda t: troca(
+        t, "b.title='{'+p.nome+'}';", "b.title='';"), "tools/test_layout_variaveis.py"),
+    ("a ficha de criar vira bloco de novo", lambda t: troca(
+        t, ".var-nova{display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:.25rem .6rem;",
+        ".var-nova{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.9rem;"),
+     "tools/test_layout_variaveis.py"),
+    ("a caixa de texto volta a ser alta", lambda t: troca(
+        t, ".var-valor{min-height:0;height:5.4rem;width:100%;font-size:1.5rem;margin:0;resize:vertical}",
+        ".var-valor{min-height:9.6rem;height:9.6rem;width:100%;font-size:1.5rem;margin:0;resize:vertical}"),
+     "tools/test_layout_variaveis.py"),
+    ("o botao de tres pontos encolhe o dedo", lambda t: troca(
+        t, ".var-gestor{display:grid;place-items:center;flex:none;min-width:4.2rem;min-height:4.2rem;margin:0;padding:.5rem;",
+        ".var-gestor{display:grid;place-items:center;flex:none;min-width:2.4rem;min-height:2.4rem;margin:0;padding:.5rem;"),
+     "tools/test_layout_variaveis.py"),
+    ("a nota do texto nasce na cara", lambda t: troca(
+        t, "recadoValor.hidden=true;", "recadoValor.hidden=false;"), "tools/test_layout_variaveis.py"),
+    ("a nota do texto nunca mais e' chamada", lambda t: troca(
+        t, "recadoValor.hidden=!/\\x7B", "recadoValor.hidden=!!recadoValor"), "tools/test_layout_variaveis.py"),
+    ("a frase do pe' nao segue a aba", lambda t: troca(
+        t, "function ajustarRodape(){rodape.textContent=(naAvulsa||abaAberta==='minhas')",
+        "function ajustarRodape(){rodape.textContent=(naAvulsa"), "tools/test_variaveis_proprias_dom.cjs"),
+    ("o pe' engole o contador de inseridas", lambda t: troca(
+        t, "  rodape.append(conta)}", "}"), "tools/test_layout_variaveis.py"),
+    ("o comentario de CSS engole a regra seguinte", lambda t: troca(
+        t, "e' a ultima linha da lista, dentro da tela das regras. */",
+        "e' a ultima linha da lista, dentro da tela das regras."), "tools/test_layout_variaveis.py"),
+    ("comentario aberto dentro de comentario", lambda t: troca(
+        t, "/* a faixa verde marca o Receber", "/* a faixa verde /* marca o Receber"),
+     "tools/test_layout_variaveis.py"),
+    ("cor nova do cartao aberto fora da paleta", lambda t: troca(
+        t, ".var-row[data-var-aberta='1']{border-color:#b5fb2a;background:#0e2430}",
+        ".var-row[data-var-aberta='1']{border-color:#b5fb2a;background:#12ab34}"),
+     "tools/test_layout_variaveis.py"),
+    ("o total da busca sai da tela", lambda t: troca(
+        t, "totalMinhas.hidden=total===0;", "totalMinhas.hidden=true;"),
      "tools/test_variaveis_proprias_dom.cjs"),
 ]
 

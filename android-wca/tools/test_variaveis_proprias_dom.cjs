@@ -233,5 +233,113 @@ caso('na aba ENVIOS de verdade a tarefa ganha o botao',()=>{
  assert(!doc.querySelector('.var-dialog'),'a janela da aba ENVIOS nao fechou ao inserir');
 });
 
+caso('o cartao criado e compacto: nome, texto cortado e nada de botao a vista',()=>{
+ const t=montar({guardadas:[{nome:'andre',valor:'Ola muito longo para caber na linha do cartao'}]});
+ t.aba('minhas').click();
+ const row=t.linhas()[0];
+ assert.deepEqual([...row.children].map(x=>x.className),['var-topo','var-acoes'],
+  'o cartao deixou de ser topo + acoes: '+[...row.children].map(x=>x.className));
+ assert.equal(row.querySelector('.var-item strong').textContent,'andre','sumiu o nome do cartao');
+ assert.equal(row.querySelector('.var-uso').textContent,'Ola muito longo para caber na linha do cartao',
+  'sumiu o texto do cartao');
+ // o nome tem reticencias, mas o toque longo no cartao continua dizendo a chave inteira
+ assert.equal(row.querySelector('.var-item').title,'{andre}','o cartao nao mostra a chave no toque longo');
+ assert.equal(row.querySelector('.var-uso').title,'Ola muito longo para caber na linha do cartao',
+  'o texto cortado nao tem o texto inteiro atras');
+ assert(t.w.getComputedStyle(row.querySelector('.var-item strong')).textOverflow==='ellipsis',
+  'o nome nao e cortado em reticencias');
+ assert(t.w.getComputedStyle(row.querySelector('.var-acoes')).display==='none'||
+  t.w.getComputedStyle(row.querySelector('.var-acoes')).display==='',
+  'EDITAR e REMOVER continuam na cara de todo cartao');
+ assert.equal(row.querySelector('[data-var-gerir]').getAttribute('aria-expanded'),'false',
+  'o botao de gerenciar ja nasce dizendo que esta aberto');
+});
+
+caso('a lista vai em duas colunas, nao em pilha',()=>{
+ const cheias=[];for(let i=0;i<12;i++)cheias.push({nome:'variavel_'+i,valor:'texto '+i});
+ const t=montar({guardadas:cheias});
+ t.aba('minhas').click();
+ const grade=t.j.querySelector('.var-minhas');
+ assert(grade,'sumiu a grade das criadas');
+ const estilo=t.w.getComputedStyle(grade);
+ assert.equal(estilo.display,'grid','a lista das criadas nao e grade: '+estilo.display);
+ assert(/repeat\(auto-fill,minmax\(26rem, *1fr\)\)/.test(estilo.gridTemplateColumns.replace(/\s+/g,' ')||
+        t.j.ownerDocument.querySelector('style').textContent.replace(/\s+/g,'')),
+  'a grade das criadas nao e de duas colunas por largura');
+ assert.equal(t.linhas().length,12,'a lista de 12 nao aparece inteira');
+});
+
+caso('os tres pontos abrem o cartao sem inserir e sem fechar a janela',()=>{
+ const t=montar({guardadas:[{nome:'andre',valor:'Ola'},{nome:'beatriz',valor:'Oi'}]});
+ t.aba('minhas').click();
+ const r1=t.j.querySelector('[data-var-gerir=andre]');
+ const r2=t.j.querySelector('[data-var-gerir=beatriz]');
+ const linha1=r1.closest('.var-row'),linha2=r2.closest('.var-row');
+ r1.click();
+ assert.equal(linha1.dataset.varAberta,'1','os tres pontos nao abriram o cartao');
+ assert.equal(r1.getAttribute('aria-expanded'),'true','o botao nao declara que abriu');
+ assert.equal(t.w.getComputedStyle(linha1.querySelector('.var-acoes')).display,'flex','aberto sem mostrar os botoes');
+ assert.equal(t.alvo.value,'','abrir o cartao inseriu a variavel no campo');
+ assert(t.doc.querySelector('.var-dialog'),'abrir o cartao fechou a janela');
+ r2.click();
+ assert(!linha2.parentNode||linha2.dataset.varAberta==='1','o segundo cartao nao abriu');
+ assert(!('varAberta'in linha1.dataset),'os dois cartoes ficaram abertos ao mesmo tempo');
+ assert.equal(r1.getAttribute('aria-expanded'),'false','o primeiro botao continuou dizendo aberto');
+ r2.click();
+ assert(!('varAberta'in linha2.dataset),'tocar de novo nao fechou o cartao');
+});
+
+caso('a busca diz quantas variaveis ela deixou na tela',()=>{
+ const t=montar({guardadas:[{nome:'andre',valor:'Ola'},{nome:'beatriz',valor:'Oi'}]});
+ t.aba('minhas').click();
+ const total=t.j.querySelector('.var-total');
+ assert(total,'a lista nao diz quantas variaveis estao sendo mostradas');
+ assert.equal(total.hidden,false,'a linha do total nasce escondida: ninguem ve quantas variaveis ficaram');
+ assert(/2/.test(total.textContent)&&/2 de 2|2\D+2/.test(total.textContent.replace(/\s+/g,' ')),
+  'o total comecou errado: '+total.textContent);
+ const busca=t.j.querySelector('.var-busca');
+ busca.value='andr';busca.dispatchEvent(new t.w.Event('input',{bubbles:true}));
+ assert(/1/.test(total.textContent)&&/1 de 2/.test(total.textContent.replace(/\s+/g,' ')),
+  'a busca nao mudou o total: '+total.textContent);
+ assert.equal(total.hidden,false,'a busca escondeu a linha do total');
+});
+
+caso('a ficha e uma linha e a nota do valor so aparece com chave',()=>{
+ const t=montar({});
+ t.aba('minhas').click();
+ const form=t.j.querySelector('.var-nova');
+ assert(form,'sumiu a ficha de criar');
+ const filhos=[...form.children];
+ assert.equal(filhos.filter(x=>x.tagName==='LABEL').length,2,'a ficha perdeu um rotulo');
+ assert(form.querySelectorAll('input,textarea').length===2,'a ficha nao tem os dois campos lado a lado');
+ const recados=filhos.filter(x=>x.className&&x.className.indexOf('var-recado')>=0);
+ assert.equal(recados.length,2,'a ficha perdeu uma nota');
+ assert.equal(recados[1].hidden,true,'a nota das variaveis dentro do texto aparece sem ninguem pedir');
+ t.valor.value='Opa {name}';
+ t.valor.dispatchEvent(new t.w.Event('input',{bubbles:true}));
+ assert.equal(recados[1].hidden,false,'escrever {name} no texto nao chamou a nota');
+ t.valor.dispatchEvent(new t.w.Event('input',{bubbles:true}));
+ t.valor.value='Opa';t.valor.dispatchEvent(new t.w.Event('input',{bubbles:true}));
+ assert.equal(recados[1].hidden,true,'apagar a chave nao escondeu a nota de novo');
+});
+
+caso('o pe da janela acompanha a aba, e o contador sobrevive',()=>{
+ const t=montar({guardadas:[{nome:'andre',valor:'Ola'}]});
+ const pe=()=>t.j.querySelector('.var-rodape').textContent;
+ assert(/O valor chega de quem acionou/.test(pe()),'o pe da aba do evento mudou de frase');
+ assert(!/O texto é o que você escreveu nela/.test(pe()),'a aba do evento ganhou o pe das criadas');
+ t.aba('minhas').click();
+ assert(/O texto é o que você escreveu nela/.test(pe()),
+  'a aba MINHAS VARIÁVEIS continua dizendo que o valor chega do aviso: '+pe());
+ t.aba('evento').click();
+ assert(/O valor chega de quem acionou/.test(pe()),'voltar para a aba do evento nao devolveu a frase');
+ const contador=t.j.querySelector('.var-contagem');
+ assert(contador,'trocar de aba derrubou o contador de variaveis inseridas');
+ t.aba('minhas').click();
+ t.linhas()[0].querySelector('.var-item').click();
+ assert(/1 variáveis inseridas/.test((contador.textContent||'')+' '+t.j.textContent),
+  'o contador nao registrou a insercao depois de trocar de aba');
+});
+
 console.log('\nVARIÁVEIS PRÓPRIAS NA JANELA — '+casos+' casos, '+falhas.length+' falha(s)');
 if(falhas.length){falhas.forEach(f=>console.log('  - '+f));process.exit(1)}

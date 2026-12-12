@@ -1,4 +1,9 @@
 [16/09/2026]
+➪ A lista de MINHAS VARIÁVEIS não cresce mais sem fim: são duas colunas de cartões pequenos, com o nome em cima e o texto cortado em reticências — tocando e segurando o cartão você lê o texto inteiro. No seu print das 23:56, 50 variáveis ocupavam uma pilha de 3.909 pixels de rolagem; agora são 971, com os 50 nomes na tela.
+➪ EDITAR e REMOVER saíram de cima de todo cartão: eles aparecem só no cartão que você abre nos três pontinhos, um por vez — e tocar no cartão continua inserindo a variável no texto e fechando a janela.
+➪ A ficha de criar variável cabe numa linha: nome e texto lado a lado, e a nota sobre usar variáveis dentro do texto só aparece quando você escreve uma chave no texto.
+➪ O rodapé da janela agora acompanha a aba: em MINHAS VARIÁVEIS ele diz que o texto é o que você escreveu nela, e a contagem de variáveis inseridas não some mais quando você troca de aba.
+[16/09/2026]
 ➪ Entrou a aba MINHAS VARIÁVEIS dentro do botão VARIÁVEIS { } de qualquer tarefa. Ali você escreve o nome — text_message_show, por exemplo — e o texto que ele deve mostrar. Ao salvar, o nome entra na lista e no texto da tarefa entre chaves.
 ➪ A variável própria vale em qualquer perfil deste aparelho e também na aba ENVIOS, onde nenhuma mensagem aciona nada — o texto é seu, não chega de ninguém. Dentro do valor ainda dá para usar variável do evento: criar text_message_show com "Obrigado, {name}" manda o nome de quem acionou.
 ➪ Nome que o aviso já responde não é aceito: {name}, {number} e os outros continuam sendo de quem acionou o perfil, e a própria troca cuida disso na hora de enviar. São até 50 variáveis por aparelho, com o texto editável e removível pela mesma aba.
