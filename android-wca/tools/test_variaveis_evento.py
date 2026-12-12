@@ -20,7 +20,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from extrair_js import funcao as funcao_js
+from extrair_js import funcao as funcao_js, lista as lista_js
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 BASE = RAIZ / 'android-wca/app/src/main/java/com/wca/independente/tarefas'
@@ -48,6 +48,19 @@ def catalogos():
     return out
 
 
+def estado_variaveis(html):
+    """As declaracoes de estado da aba MINHAS VARIÁVEIS, lidas DO ARQUIVO. A tabela vem pela
+    mesma `lista` do extrair_js que ja traz VARIAVEIS_*: varrer linha a linha nao serve, a
+    declaracao pula de linha e o script nascia cortado no meio."""
+    saida = [lista_js(html, 'VARIAVEIS_ESPECIAIS')]
+    for nome in ('VAR_PROPRIAS', 'VAR_NOME_MAX'):
+        m = re.search(r'^\s*const %s *=.*;$' % nome, html, re.M)
+        if not m:
+            raise AssertionError('o estado %s nao e mais uma constante de uma linha' % nome)
+        saida.append(m.group(0).strip())
+    return '\n'.join(saida)
+
+
 class MotorJavaTest(unittest.TestCase):
     """O que o aplicativo faz na hora de enviar, rodado de verdade."""
 
@@ -73,7 +86,11 @@ class MotorJavaTest(unittest.TestCase):
                       'sem evento a fonte precisa ser nula, nao vazia')
         self.assertIn('val enviada=VariaveisEvento.preencher(when {', ger,
                       'a tarefa enviada nao passa mais pelo motor de variaveis')
-        self.assertIn('}, fonte)', ger)
+        # 1.1.95: a passada leva tambem a fonte das variaveis criadas; sem ela o motor troca o
+        # aviso e ignora quem a pessoa criou na janela.
+        self.assertIn('}, fonte, proprias)', ger)
+        self.assertIn('val proprias = VariaveisDoAparelho.fonte(c, fonte)', ger,
+                      'a fonte das criadas nao e' ' montada antes do laco de tarefas')
 
     def test_o_cartao_do_flash_tambem_recebe_o_texto_trocado(self):
         ger = (BASE / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
@@ -84,8 +101,13 @@ class MotorJavaTest(unittest.TestCase):
 
 @unittest.skipUnless(TEM_NODE, 'node indisponivel neste ambiente')
 class InsercaoTest(unittest.TestCase):
+    # 1.1.95: a janela ganhou a aba MINHAS VARIÁVEIS. O estado, as constantes e as funcoes
+    # dessa aba vao para o arpao lidos DO ARQUIVO (prelude/estado), nao reescritos aqui: foi
+    # assim que a 1.1.93 deixou passar um marcador que ninguem lia.
     PAINEL = ('inserirVariavel', 'registrarFocoTexto', 'dentroDe', 'alvoDoPainel',
-              'grupoDaVariavel', 'rotuloDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis')
+              'grupoDaVariavel', 'rotuloDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis',
+              'inserirNoCampo', 'ponteVariaveis', 'nomeDeVariavel', 'reservadoDeEvento',
+              'motivoDaVariavel', 'varPropriasLer', 'varPropriasGravar')
 
     def prelude(self):
         return '\n'.join([
@@ -108,6 +130,13 @@ class InsercaoTest(unittest.TestCase):
             "body:corpo,querySelector:(se)=>se==='.var-overlay'?(corpo.children.find(x=>x.className==='var-overlay')||null):null,"
             "querySelectorAll:()=>[],addEventListener:()=>{},removeEventListener:()=>{}};})();",
             "global.setTimeout=()=>0;global.window=global.window||{abaAvulsa:false};",
+            # 1.1.95: o corpo da janela passou a ter um painel por aba; quem mede a lista do
+            # aviso desce ate' o painel antes de contar secao. Os tres ajudantes abaixo fazem a
+            # descida no DOM falso, entao nenhum caso precisa repetir o caminho na mão.
+            "function painelVar(dlg,id){const corpo=dlg.children.filter(x=>x.className==='var-corpo')[0];"
+            "return corpo.children.filter(p=>p.dataset&&p.dataset.varPainel===id)[0]}",
+            "function secoesVar(dlg){return painelVar(dlg,'evento').children.filter(x=>x.className==='var-grupos')[0].children}",
+            "function abasVar(dlg){const g=dlg.children.filter(x=>x.className==='var-abas')[0];return g.children}",
             "function icone(){return el('span')}",
             "function button(texto,fn,classe){const b=el('button',texto,classe);if(fn)b.onclick=fn;return b}",
             "function encaixarJanelas(){}",
@@ -124,7 +153,8 @@ class InsercaoTest(unittest.TestCase):
     def script(self, *funcoes):
         html = EDITOR.read_text(encoding='utf-8')
         nomes = list(dict.fromkeys(list(funcoes) + list(self.PAINEL)))
-        return (self.prelude() + self.tabela(html) + '\nlet ultimoCampoTexto=null;\n'
+        return (self.prelude() + self.tabela(html) + '\n' + estado_variaveis(html)
+                + '\nlet ultimoCampoTexto=null;\n'
                 + '\n'.join(funcao_js(html, f) for f in nomes))
 
     @staticmethod
@@ -155,14 +185,24 @@ console.log('ok');"""
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-600:])
         self.assertTrue(r.stdout.strip().endswith('ok'), r.stdout + r.stderr[-400:])
 
-    def test_a_aba_avulsa_nao_promete_variavel(self):
-        # Sem evento nao ha o que devolver: o painel nao entra na aba avulsa.
+    def test_a_aba_avulsa_oferece_so_o_texto_da_pessoa(self):
+        # 1.1.95: antes o botao nao existia na aba ENVIOS. Agora ele existe -- e cria e insere
+        # variaveis proprias -- mas a janela nao oferece nenhuma variavel do evento, porque na
+        # aba nao ha aviso acionando. (A pagina de verdade e' medida em tools/test_variaveis_proprias_dom.cjs.)
         js = self.script().replace('abaAvulsa:false', 'abaAvulsa:true') + """
 const VARIAVEIS_DO_EVENTO=[['name','Nome']];
 const VARIAVEIS_CRUZADAS=['sender_name'];
 const box=el('div');
 caixaVariaveis(box,campo());
-if(box.children.some(x=>x.className==='var-linha')) throw new Error('painel de variaveis na aba avulsa');
+const linha=box.children.filter(x=>x.className==='var-linha')[0];
+if(!linha) throw new Error('sumiu o botao de variaveis da aba ENVIOS');
+const abrir=linha.children.filter(x=>x.className==='var-botao')[0];
+if(!abrir) throw new Error('a linha da aba ENVIOS nao tem botao: '+linha.children.map(x=>x.className));
+abrir.onclick();
+const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
+if(abasVar(dlg).length!==1) throw new Error('a aba ENVIOS ofereceu variavel do evento: '+abasVar(dlg).length);
+if(!painelVar(dlg,'evento').hidden) throw new Error('o painel do evento entrou na aba ENVIOS');
+if(painelVar(dlg,'minhas').hidden) throw new Error('a aba ENVIOS nao abriu na lista propria');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-600:])
@@ -214,7 +254,7 @@ const dlg=fundo.children[0];
 const dlg0=dlg;
 if(dlg.className!=='var-dialog') throw new Error('classe da janela: '+dlg.className);
 if(dlg.getAttribute('role')!=='dialog'||dlg.getAttribute('aria-modal')!=='true') throw new Error('janela sem a11y');
-const grupos=dlg.children.filter(x=>x.className==='var-corpo')[0].children[0].children;
+const grupos=secoesVar(dlg);
 if(grupos.length!==VARIAVEIS_GRUPOS.length) throw new Error('secoes: '+grupos.length);
 if(!grupos.every(g=>g.children.length===2&&g.children[0].tag==='h3'&&g.children[1].className==='var-grade'))
   throw new Error('secao sem titulo+grade');
@@ -235,8 +275,7 @@ const visiveis=itens.filter(x=>!x.hidden).map(x=>x.children[1].textContent);
 if(visiveis.length!==1||visiveis[0]!=='{call_sender_number}') throw new Error('busca call: '+visiveis);
 if(grupos.filter(g=>!g.hidden).length!==1) throw new Error('secoes vazias continuam visiveis: '+
   grupos.filter(g=>!g.hidden).map(g=>g.children[0].textContent));
-const corpoJ=dlg0.children.filter(x=>x.className==='var-corpo')[0];
-const vazia=corpoJ.children.filter(x=>x.className==='var-vazio')[0];
+const vazia=painelVar(dlg0,'evento').children.filter(x=>x.className==='var-vazio')[0];
 if(!vazia.hidden) throw new Error('o aviso de nada-achado apareceu com resultado');
 busca.value='zzzz';busca.oninput();
 if(vazia.hidden) throw new Error('a busca vazia nao mostrou o aviso');
@@ -280,8 +319,7 @@ caixaVariaveis(box);
 registrarFocoTexto(msg);
 box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
-const itens=[];dlg.children.filter(x=>x.className==='var-corpo')[0].children[0]
-  .children.forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
+const itens=[];secoesVar(dlg).forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
 itens[0].onclick();                     // {name}
 if(msg.value!=='oi {name}') throw new Error('nao escreveu no campo em foco: '+msg.value);
 if(msg.selectionStart!==9) throw new Error('cursor em '+msg.selectionStart);
@@ -296,8 +334,7 @@ caixaVariaveis(box2);
 fecharJanela(document.body.children.filter(x=>x.className==='var-overlay')[0]);
 box2.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
 const dlg2=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
-const it2=[];dlg2.children.filter(x=>x.className==='var-corpo')[0].children[0]
-  .children.forEach(g=>g.children[1].children.forEach(x=>it2.push(x)));
+const it2=[];secoesVar(dlg2).forEach(g=>g.children[1].children.forEach(x=>it2.push(x)));
 it2[0].onclick();
 if(msg2.value!=='{name}') throw new Error('sem foco: nada entrou no cartao ('+msg2.value+')');
 // o X fecha, e o foco volta para o campo

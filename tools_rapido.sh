@@ -12,6 +12,10 @@ RAIZ=/home/user/wca-apk
 GRUPO=${1:-editor}
 export LD_LIBRARY_PATH=/home/user/libs/usr/lib/x86_64-linux-gnu
 export NODE_PATH=$RAIZ/android-wca/tools/node_modules
+# 1.1.95: o motor das variaveis proprias e' JVM (javac + kotlinc + org.json). Sem a ferramenta o
+# caso se pula sozinho e diz o motivo -- a porta nunca finge que rodou.
+[ -x /tmp/kotlin/kotlinc/bin/kotlinc ] && export WCA_KOTLINC=/tmp/kotlin/kotlinc/bin/kotlinc
+[ -f "$HOME/.cache/wca-java/json.jar" ] && export WCA_JSON_JAR="$HOME/.cache/wca-java/json.jar"
 INICIO=$(date +%s)
 cd "$RAIZ"
 
@@ -23,7 +27,11 @@ case "$GRUPO" in
     py tools.test_nomenclatura_submenu
     py tools.test_idiomas
     py tools.test_rota_regras
+    py tools.test_layout_variaveis
+    py tools.test_variaveis_evento
+    py tools.test_variaveis_proprias
     tela test_cards_menu_dom.cjs
+    tela test_variaveis_proprias_dom.cjs
     tela test_arvore_regras_dom.cjs
     tela test_ramos_profundos_dom.cjs
     tela test_opcoes_numeradas_dom.cjs

@@ -14,6 +14,7 @@ Uso:  python3 tools/mutacao_layout_variaveis.py
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import subprocess
 import sys
@@ -45,17 +46,18 @@ MUTACOES = [
     ("botao colado na caixa de novo", lambda t: troca(
         t, "margin:1.2rem 0 .9rem;padding:0 .2rem;min-width:0}", "margin:.2rem 0 0;padding:0 .2rem;min-width:0}")),
     ("pill virou retangulo", lambda t: troca(
-        t, "border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542",
-        "border:.14rem solid #3f7d8c;border-radius:.7rem;background:#103542")),
+        t, "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542",
+        "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:.7rem;background:#103542")),
     ("botao menor que os vizinhos", lambda t: troca(
-        t, "font-weight:700;font-size:1.5rem;letter-spacing:.03em",
-        "font-weight:700;font-size:.9rem;letter-spacing:.03em")),
+        t, "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem",
+        "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:.9rem")),
     ("padding do pill encolhido", lambda t: troca(t, "padding:.62rem 1.6rem;", "padding:.3rem .5rem;")),
     ("dica fora da linha", lambda t: troca(
         t, "linha.append(el('span',tr('Toque para inserir no texto'),'var-dica'),abrir);", "linha.append(abrir);")),
     ("teclado aberto ao nascer a janela", lambda t: troca(
-        t, "animarEntrada(fundo,'janela');\n filtrar();",
-        "animarEntrada(fundo,'janela');\n if(busca.focus)busca.focus();\n filtrar();")),
+        # 1.1.95: abrir a janela passou a escolher a aba antes de filtrar; a ancora acompanha.
+        t, "animarEntrada(fundo,'janela');\n mostrarAba(abaAberta);\n filtrar();",
+        "animarEntrada(fundo,'janela');\n if(busca.focus)busca.focus();\n mostrarAba(abaAberta);\n filtrar();")),
     ("max-height ignorando o teclado", lambda t: troca(
         t, ".var-dialog{width:min(100%,72rem);max-width:96vw;max-height:calc(var(--wca-vv,100vh) - 1.2rem)",
         ".var-dialog{width:min(100%,72rem);max-width:96vw;max-height:92vh")),
@@ -69,8 +71,8 @@ MUTACOES = [
         t, "   manterCampoVisivel(ativo,no);",
         "   try{ativo.scrollIntoView({block:'center'})}catch(erro){}")),
     ("cor solta na paleta do app", lambda t: troca(
-        t, "border-radius:100rem;background:#103542;color:#dffaf9",
-        "border-radius:100rem;background:#12ab34;color:#dffaf9")),
+        t, "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9",
+        "padding:.62rem 1.6rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#12ab34;color:#dffaf9")),
     ("janela fora da lista do teclado", lambda t: troca(t, ".salvos-overlay,.var-overlay';", ".salvos-overlay';")),
     ("dica sem traducao nos cinco idiomas", None),
     # 10/12, 16:22: a chave longa saia do cartao, o titulo nascia na moldura e a busca
@@ -102,20 +104,37 @@ MUTACOES = [
     ("flash voltou a ganhar o botao de variaveis", lambda t: cortar(t, "box.dataset.semVariaveis='1';"),
      "tools/test_variaveis_evento.py"),
     ("alvo do painel por exclusao de novo", lambda t: troca(
-        t, "'textarea,input[type=text],input:not([type])'",
+        # 1.1.95: a janela ganhou campo de busca (type=search) dentro do cartao, entao o seletor
+        # do alvo exclui a busca -- a mutacao continua quebrando isso de proposito.
+        t, "'textarea,input[type=text],input:not([type]):not([type=search])'",
         "'textarea,input:not([type=checkbox]):not([type=number]):not([type=button])'"),
      "tools/test_variaveis_evento.py"),
     # 10/12, 18:05 -- "quando eu clicar em uma variável ela é adicionada na caixa de
     # texto e a tela fecha": as tres mutacoes sao as tres maneiras plausiveis de estragar
     # isso sem parecer que estragou (fechar nada, fechar tarde demais, fechar sem alvo).
-    ("cartao insere e deixa o aviso aberto", lambda t: t.replace(
-        "   conta.textContent=' — '+usados+' '+tr('variáveis inseridas');\n   fechar();",
-        "   conta.textContent=' — '+usados+' '+tr('variáveis inseridas');")),
+    ("cartao insere e deixa o aviso aberto", lambda t: troca(
+        t, "  conta.textContent=' — '+usados+' '+tr('variáveis inseridas');\n  fechar();",
+        "  conta.textContent=' — '+usados+' '+tr('variáveis inseridas');")),
     ("aviso fecha antes de escrever no campo", lambda t: troca(
         t, "inserirVariavel(alvo,'{'+chave+'}');", "fechar();inserirVariavel(alvo,'{'+chave+'}');")),
-    ("aviso fecha num toque que nao tem campo", lambda t: t.replace(
-        "   if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}\n   inserirVariavel(alvo,'{'+chave+'}');",
-        "   inserirVariavel(alvo,'{'+chave+'}');")),
+    ("aviso fecha num toque que nao tem campo", lambda t: troca(
+        t, "  if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}\n  inserirVariavel(alvo,'{'+chave+'}');",
+        "  inserirVariavel(alvo,'{'+chave+'}');")),
+    # 1.1.95: a aba nova tem quatro portas que podem sumir sem derrubar a pagina. Cada mutacao
+    # recria um erro possivel; a mordida vem da suite jsdom (test_variaveis_proprias_dom.cjs),
+    # que e' comportamento -- a guarda de fonte so' nao bastaria aqui.
+    ("criar manda o nome cru para o aparelho", lambda t: troca(
+        t, "const nome=nomeDeVariavel(campoNome.value);", "const nome=String(campoNome.value||'');"), "tools/test_variaveis_proprias_dom.cjs"),
+    ("a janela da aba ENVIOS oferece o aviso", lambda t: troca(
+        t, "if(!naAvulsa)abas.append(abaEvento);", "abas.append(abaEvento);"), "tools/test_variaveis_proprias_dom.cjs"),
+    ("o cartao criado nao passa pela porta de inserir", lambda t: troca(
+        t, "const b=button('',()=>inserirNoCampo(p.nome,b),'var-item');",
+        "const b=button('',()=>{p.alvo=p.alvo||pegarAlvo();if(p.alvo)inserirVariavel(p.alvo,'{'+p.nome+'}')},'var-item');"),
+     "tools/test_variaveis_proprias_dom.cjs"),
+    ("o aparelho recusou e a tela mudou mesmo assim", lambda t: troca(
+        t, "  if(treta){aviso.textContent=treta;aviso.hidden=false;guardado.hidden=true;return}",
+        "  if(treta){aviso.textContent=treta;aviso.hidden=false;guardado.hidden=true}"),
+     "tools/test_variaveis_proprias_dom.cjs"),
 ]
 
 # mutacoes no Kotlin do caminho do disparo (arquivo separado, mesmo restaurar)
@@ -136,7 +155,11 @@ MUTACOES_KT = [
 
 def roda_suite(alvo="tools/test_layout_variaveis.py"):
     # unittest escreve em stderr: sem juntar, a saida vinha vazia e o harness quebrava.
-    r = subprocess.run([sys.executable, alvo], cwd=str(RAIZ),
+    # 1.1.95: as guardas novas da janela sao de comportamento e morrem num .cjs (jsdom) -> o
+    # arpao escolhe o interpretador pelo sufixo, senao a mutacao "ninguem le" passaria limpa.
+    execu = ["node", alvo] if alvo.endswith(".cjs") else [sys.executable, alvo]
+    env = dict(os.environ, NODE_PATH=str(RAIZ / "tools/node_modules"))
+    r = subprocess.run(execu, cwd=str(RAIZ), env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     saida = (r.stdout or '') + (r.stderr or '')
     return r.returncode == 0, saida[-2500:]

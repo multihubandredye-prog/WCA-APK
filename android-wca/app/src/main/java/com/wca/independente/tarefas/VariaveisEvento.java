@@ -147,6 +147,59 @@ public final class VariaveisEvento {
         return out.toString();
     }
 
+    /**
+     * Troca SÓ as chaves que a fonte responde, sem apelido e sem nome especial.
+     *
+     * Serve a variavel propria do usuario (1.1.95): quem cria "text_message_show" com um
+     * texto quer exatamente aquele nome trocado, e nada mais. As duas regras que importam:
+     *  - nome que a fonte nao tem (devolve null) fica escrito como esta, entao um
+     *    "{name}" dentro do valor da variavel propria segue intacto para a passada do
+     *    evento trocar depois;
+     *  - o molde do nome e' o mesmo de aplicar(): minusculo, [a-z0-9_], ate 40. Sem isso
+     *    "{20%}" ou "{Oi Fulano}" nao seriam reescritos aqui nem la.
+     */
+    public static String aplicarFixas(String texto, Fonte fonte) {
+        if (fonte == null || !temVariavel(texto)) return texto;
+        StringBuilder out = new StringBuilder(texto.length() + 16);
+        int i = 0;
+        while (i < texto.length()) {
+            char c = texto.charAt(i);
+            if (c != '{') { out.append(c); i++; continue; }
+            int fim = texto.indexOf('}', i + 1);
+            if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
+            String nome = texto.substring(i + 1, fim);
+            if (nome.isEmpty() || !nome.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
+            String achada = fonte.valor(nome.toLowerCase(java.util.Locale.ROOT));
+            if (achada == null) { out.append(texto, i, fim + 1); i = fim + 1; continue; }
+            out.append(achada);
+            i = fim + 1;
+        }
+        return out.toString();
+    }
+
+    /**
+     * O nome e' respondido pelo evento? (apelido, data, legenda, qualquer chave do parser)
+     *
+     * Medido no proprio aplicar(): se "{nome}" continuar escrito depois da troca, o motor
+     * nao conhece aquele nome. Serve para a variavel propria nunca roubar um nome que ja
+     * tem dueno -- "{name}" de quem acionou vale mais que uma variavel criada a mão com o
+     * mesmo nome. Sem evento (tarefa avulsa, tarefa de horario) nada e' conhecido, entao a
+     * variavel propria responde tudo o que a pessoa criou.
+     */
+    public static boolean conhecida(String nome, Fonte fonte) {
+        if (fonte == null || nome == null) return false;
+        String molde = "{" + nome + "}";
+        if (!temVariavel(molde)) return false;
+        return !molde.equals(aplicar(molde, fonte));
+    }
+
+    /** As duas passadas de uma vez: primeiro a variavel propria, depois a do evento. */
+    private static String trocar(String campo, Fonte evento, Fonte proprias) {
+        if (campo == null) return null;
+        String texto = proprias == null ? campo : aplicarFixas(campo, proprias);
+        return evento == null ? texto : aplicar(texto, evento);
+    }
+
     /** Null = chave desconhecida (o texto fica intacto); "" = existe mas veio vazia. */
     private static String procurar(String nome, Fonte fonte) {
         if (nome.equals("caption") || nome.equals("legenda")) {
@@ -272,30 +325,52 @@ public final class VariaveisEvento {
 
     /** Reescreve a tarefa inteira com os valores do evento (o que tem texto digitado). */
     public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte) {
-        if (a == null || fonte == null) return a;
-        String conteudo = aplicar(a.conteudo, fonte);
+        return preencher(a, fonte, null);
+    }
+
+    /**
+     * Reescreve a tarefa com a variavel propria do usuario (proprias) e com a do evento (fonte).
+     *
+     * A ordem importa: primeiro o nome criado pela pessoa, depois o valor que chegou no aviso.
+     * Assim o valor de uma variavel propria pode trazer "{name}" dentro e sair com o nome de
+     * quem acionou, sem que a passada do evento precise conhecer os nomes criados a mão.
+     *
+     * Com fonte null -- tarefa avulsa, tarefa de horario -- so' a variavel propria mexe no
+     * texto: e' o pedido de 1.1.95, ja que o valor de uma variavel propria nao depende de
+     * ninguem acionar nada. As duas null devolvem a tarefa como veio, entao quem nao criou
+     * variavel nenhuma continua com o texto palavra por palavra.
+     */
+    public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte, Fonte proprias) {
+        if (a == null || (fonte == null && proprias == null)) return a;
+        String conteudo = trocar(a.conteudo, fonte, proprias);
         List<String> opcoes = new ArrayList<>(a.opcoes.size());
-        for (String o : a.opcoes) opcoes.add(aplicar(o, fonte));
-        String titulo = aplicar(a.tituloBotoes, fonte);
-        String rodape = aplicar(a.rodapeBotoes, fonte);
-        String botao = aplicar(a.carrosselBotao, fonte);
-        String titular = aplicar(a.pixTitular, fonte);
-        String tipoChave = aplicar(a.pixTipoChave, fonte);
+        for (String o : a.opcoes) opcoes.add(trocar(o, fonte, proprias));
+        String titulo = trocar(a.tituloBotoes, fonte, proprias);
+        String rodape = trocar(a.rodapeBotoes, fonte, proprias);
+        String botao = trocar(a.carrosselBotao, fonte, proprias);
+        String titular = trocar(a.pixTitular, fonte, proprias);
+        String tipoChave = trocar(a.pixTipoChave, fonte, proprias);
         List<String> titulos = new ArrayList<>(a.carrosselTitulos.size());
-        for (String t : a.carrosselTitulos) titulos.add(aplicar(t, fonte));
+        for (String t : a.carrosselTitulos) titulos.add(trocar(t, fonte, proprias));
         String legendaOriginal = a.imagem == null ? null : a.imagem.legenda;
-        String legenda = legendaOriginal == null ? null : aplicar(legendaOriginal, fonte);
+        String legenda = legendaOriginal == null ? null : trocar(legendaOriginal, fonte, proprias);
         MotorFluxo.Imagem imagem = legendaOriginal == null ? null
             : new MotorFluxo.Imagem(legenda, a.imagem.visualizacaoUnica, a.imagem.comprimir);
         TarefaTexto texto = a.tarefaTexto;
-        if (texto != null && !aplicar(texto.mensagem, fonte).equals(texto.mensagem)) {
-            texto = new TarefaTexto(texto.destino, texto.destinatarios, aplicar(texto.mensagem, fonte),
+        String mensagemDeTexto = texto == null ? null : trocar(texto.mensagem, fonte, proprias);
+        // Objects.equals em tudo: com uma passada so' de variavel propria a tarefa pode chegar
+        // aqui com conteudo null (era o caminho que nem entrava neste metodo antes).
+        if (texto != null && !java.util.Objects.equals(mensagemDeTexto, texto.mensagem)) {
+            texto = new TarefaTexto(texto.destino, texto.destinatarios, mensagemDeTexto,
                 texto.encaminhada, texto.duracaoSegundos, texto.digitandoSegundos, texto.categoria,
                 texto.citarMensagem, texto.idCitar);
         }
-        boolean mexeu = !conteudo.equals(a.conteudo) || !opcoes.equals(a.opcoes)
-            || !titulo.equals(a.tituloBotoes) || !rodape.equals(a.rodapeBotoes) || !botao.equals(a.carrosselBotao)
-            || !titular.equals(a.pixTitular) || !tipoChave.equals(a.pixTipoChave)
+        boolean mexeu = !java.util.Objects.equals(conteudo, a.conteudo) || !opcoes.equals(a.opcoes)
+            || !java.util.Objects.equals(titulo, a.tituloBotoes)
+            || !java.util.Objects.equals(rodape, a.rodapeBotoes)
+            || !java.util.Objects.equals(botao, a.carrosselBotao)
+            || !java.util.Objects.equals(titular, a.pixTitular)
+            || !java.util.Objects.equals(tipoChave, a.pixTipoChave)
             || !titulos.equals(a.carrosselTitulos) || !java.util.Objects.equals(legenda, legendaOriginal)
             || texto != a.tarefaTexto;
         if (!mexeu) return a;

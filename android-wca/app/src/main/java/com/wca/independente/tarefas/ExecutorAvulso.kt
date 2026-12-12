@@ -307,7 +307,11 @@ object ExecutorAvulso {
         // recusava com "Destino do status inválido". (A consulta ja saiu no return acima.)
         val chat = if (acao.noStatus()) "status@broadcast" else ExecucaoTarefas.jidEfetivo(destino)
         aoMudar("digitando")
-        val motor = paraMotor(efetiva, chat)
+        // 1.1.95: a aba ENVIOS nao tem aviso acionando ninguem, mas a variavel que a pessoa criou
+        // tem texto proprio e vale em qualquer tarefa -- foi a decisao do usuario. Sem esta passada
+        // o {nome_criado} partia cru para o WhatsApp, exatamente o que a janela promete evitar.
+        // A fonte do aviso e' null de proposito: nao ha evento, entao nada de nome de mensagem.
+        val motor = VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.fonte(c, null))
         if (motor.tarefaTexto?.digitandoSegundos ?: 0 > 0) {
             fun presenca(p: String) {
                 val r=ApiLocal.requisicao(c,"POST","/send/chat-presence",dispositivo,JSONObject().put("phone",chat).put("action",p).toString())

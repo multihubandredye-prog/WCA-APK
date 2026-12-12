@@ -41,6 +41,28 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private val bridge = object {
         @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
         /**
+         * As variáveis que a pessoa criou, com o texto dela (1.1.95).
+         *
+         * Lidas no fio da ponte, sem worker: é o SharedPreferences do aplicativo (alguns
+         * kilobytes) e a janela só pergunta quando alguém toca em VARIÁVEIS { } -- não está no
+         * caminho de cada aviso. O editor (FluxosBridge) e a aba ENVIOS (AvulsoBridge) chamam
+         * do mesmo jeito, porque a lista é do aparelho, não do perfil.
+         */
+        @JavascriptInterface fun variaveisProprias(): String =
+            runCatching { VariaveisDoAparelho.json(activity.applicationContext) }.getOrDefault("{\"variaveis\":[]}")
+        /**
+         * Grava a lista inteira que a tela manda. '' = guardado; qualquer outra coisa é a frase
+         * que a janela mostra no aviso, e nada foi escrito.
+         *
+         * commit(), não apply(): a tela prometeu "guardado no aparelho" antes de devolver o
+         * controle a quem digitou. É um toque, não uma tecla.
+         */
+        @JavascriptInterface fun gravarVariaveisProprias(bruto: String): String {
+            val resultado = runCatching { VariaveisDoAparelho.gravar(activity.applicationContext, bruto) }
+            val treta = if (resultado.isSuccess) resultado.getOrNull() else "Não foi possível guardar as variáveis."
+            return treta?.let { IdiomaWca.t(activity, it) } ?: ""
+        }
+        /**
          * Rascunhos e contas numa resposta so'. Antes eram duas chamadas da
          * ponte, cada uma refazendo a tela inteira: a lista de contas aparecia
          * depois, apagava o formulario recem-aberto e quem ia criar o perfil

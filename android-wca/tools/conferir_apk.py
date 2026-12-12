@@ -219,6 +219,33 @@ def principal(v: str) -> int:
                   'o histórico chegou a 5.000 avisos e recomeçou'):
         confere('dex com a string %r' % texto[:34], tem(dex, texto))
 
+    # --- 1.1.95: a pessoa cria a propria variavel (aba MINHAS VARIÁVEIS, guardada no aparelho) ---
+    # Duas pontas do mesmo fio: a janela nos dois HTML e o que o Kotlin guarda e troca. Checar
+    # so' o HTML deixou passar, em outras versoes, uma janela que gravava no nada.
+    for nome, pagina in (('editor', editor), ('avulso', avulsas)):
+        confere('%s tem a aba MINHAS VARIÁVEIS da janela' % nome,
+                'dataset.varAba=id' in pagina and 'dataset.varPainel=' in pagina
+                and "tr('MINHAS VARIÁVEIS')" in pagina and 'ponteVariaveis()' in pagina)
+        confere('%s cria, edita e remove variavel pela mesma janela' % nome,
+                "dataset.varCampo='nome'" in pagina and 'dataset.varCriar=' in pagina
+                and 'dataset.varRemover=' in pagina and 'dataset.varEditar=' in pagina
+                and 'varPropriasGravar(' in pagina)
+        confere('%s nao oferece variavel de aviso na aba ENVIOS' % nome,
+                'if(!naAvulsa)abas.append(abaEvento);' in pagina
+                # o botao da aba do evento existe, mas trocar para ele na aba ENVIOS nao faz nada
+                and "&&naAvulsa)return" in pagina.replace(' ', ''))
+    confere('dex com a chave das variaveis no aparelho', tem(dex, 'variaveis_proprias'))
+    confere('dex com o arquivo de preferencias certo', tem(dex, 'configuracoes_aplicativo'))
+    confere('dex com a ponte javascript das variaveis',
+            tem(dex, 'variaveisProprias') and tem(dex, 'gravarVariaveisProprias'))
+    for texto in ('O limite de 50 variáveis próprias foi atingido.',
+                  'Não foi possível guardar as variáveis.'):
+        confere('dex com a recusa %r' % texto[:30], tem(dex, texto))
+    for texto in ('Minhas variáveis', 'MINHAS VARIÁVEIS', 'VARIÁVEIS DO EVENTO',
+                  'Variável guardada no aparelho.', 'text_message_show'):
+        for i in IDIOMAS:
+            confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
+
     for f in falhas:
         print('  FALHA:', f)
     print('resultado: %d conferencias, %d falhas -- %s'

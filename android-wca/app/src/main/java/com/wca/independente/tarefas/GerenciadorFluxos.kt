@@ -198,6 +198,12 @@ object GerenciadorFluxos {
             val fonte = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->
                 runCatching { AgendaContatos.nome(c, numero) }.getOrDefault("")
             }
+            // 1.1.95: a variavel que a pessoa criou, com o texto dela, guardada no aparelho. E'
+            // lida UMA vez antes do laco de tarefas (o mesmo cuidado do recibo de envio) e vem
+            // null para quem nunca criou nada -- ai a tarefa passa pelo motor exatamente como
+            // passava antes. Nome que o aviso traz continua sendo do aviso: a fonte consulta o
+            // evento antes de responder.
+            val proprias = VariaveisDoAparelho.fonte(c, fonte)
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
                 if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
@@ -294,7 +300,7 @@ object GerenciadorFluxos {
                             acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
                     }
                     else -> acao
-                }, fonte)
+                }, fonte, proprias)
                 for (destino in destinos) {
                     val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
@@ -392,6 +398,10 @@ object GerenciadorFluxos {
             // Grupo por grupo: cada destino recebe TODAS as acoes antes do proximo.
             val fila=OrdemAgenda.montar(etapa.acoes,feito)
             check(OrdemAgenda.destinos(etapa.acoes).isNotEmpty()) { "Destinatário ausente" }
+            // 1.1.95: a ocorrencia agendada nao tem aviso acionando, mas a variavel criada pela
+            // pessoa tem texto proprio e troca igual (decisao do usuario para a 1.1.95). Lida uma
+            // vez fora do laco, como no caminho do evento: ler preferencia a cada tarefa e caro.
+            val proprias=VariaveisDoAparelho.fonte(c, null)
             for(item in fila) {
                 val destino=item.destino; val posicao=item.posicao; val acao=item.acao
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev }
@@ -399,7 +409,7 @@ object GerenciadorFluxos {
                 val espera=esperaDe(destino,intervaloMs);if(espera>0)Thread.sleep(espera)
                 try {
                     dbh.reservarEnvio(db,cfg.fluxo.conta,destino)
-                    val msg=transporte.enviar(c,cfg,destino,acao,conferirConta=false);marcado(destino)
+                    val msg=transporte.enviar(c,cfg,destino,VariaveisEvento.preencher(acao, null, proprias),conferirConta=false);marcado(destino)
                     dbh.confirmarEnvio(db,cfg.fluxo.conta,destino,msg)
                     dbh.marcarDestinoFeito(id,rev,quando,posicao,destino,msg)
                     if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.conta,destino,cfg.fluxo.id,msg)

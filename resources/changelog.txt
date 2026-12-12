@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ Entrou a aba MINHAS VARIÁVEIS dentro do botão VARIÁVEIS { } de qualquer tarefa. Ali você escreve o nome — text_message_show, por exemplo — e o texto que ele deve mostrar. Ao salvar, o nome entra na lista e no texto da tarefa entre chaves.
+➪ A variável própria vale em qualquer perfil deste aparelho e também na aba ENVIOS, onde nenhuma mensagem aciona nada — o texto é seu, não chega de ninguém. Dentro do valor ainda dá para usar variável do evento: criar text_message_show com "Obrigado, {name}" manda o nome de quem acionou.
+➪ Nome que o aviso já responde não é aceito: {name}, {number} e os outros continuam sendo de quem acionou o perfil, e a própria troca cuida disso na hora de enviar. São até 50 variáveis por aparelho, com o texto editável e removível pela mesma aba.
+[16/09/2026]
 ➪ Dentro da tela das regras, tocar em um card abre o próprio card já com as caixas para preencher — Nome do card, Receber, Descrição, Enviar — e os cards de dentro logo abaixo. O botão ABRIR A TELA DESTA REGRA saiu do editor: era um degrau a mais para chegar onde o próprio toque já levava.
 ➪ O + ADICIONAR OPÇÃO e o + ADICIONAR SUBMENU agora criam o card e já entram nele: um toque e você está digitando, em vez de a linha aparecer parada no fim da lista. O + ADICIONAR REGRAS faz o mesmo, então todos os + do editor têm a mesma regra.
 ➪ O botão de voltar da tela das regras passou a dizer aonde ele vai: VOLTAR PARA AS REGRAS quando o próximo passo é a lista de regras, e VOLTAR quando é o card de cima.

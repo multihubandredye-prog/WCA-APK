@@ -212,10 +212,17 @@ class ChamadasTest(unittest.TestCase):
                       "a linha voltou para o pe do cartao")
         self.assertIn("caixaVariaveis(box)", BRUTO, "o cartao de tarefa parou de montar a linha")
 
-    def test_a_aba_avulsa_nao_ganha_o_botao(self):
+    def test_a_aba_avulsa_oferece_so_o_texto_da_pessoa(self):
+        # 1.1.95: o botao voltou para a aba ENVIOS -- la nao ha aviso acionando, mas a variavel
+        # que a pessoa criou tem texto proprio e o motor troca em qualquer tarefa. O que continua
+        # proibido e a lista do evento entrar naquela janela: quem abre so' ve os nomes criados.
         corpo = funcao("caixaVariaveis")
-        self.assertIn("window.abaAvulsa", corpo,
-                      "na aba avulsa nao ha evento acionando o perfil: variavel ali mente")
+        self.assertNotIn("window.abaAvulsa", corpo,
+                         "caixaVariaveis esconde o botao na aba avulsa de novo")
+        janela = funcao("abrirJanelaVariaveis").replace(" ", "")
+        for alvo in ("naAvulsa?'minhas':'evento'", "if(id==='evento'&&naAvulsa)return",
+                     "if(!naAvulsa)VARIAVEIS_GRUPOS.forEach", "if(!naAvulsa){"):
+            self.assertIn(alvo, janela, "a janela oferece variavel do evento na aba ENVIOS: " + alvo)
 
     def test_a_linha_sozinha_nao_se_repete_no_cartao(self):
         corpo = funcao("caixaVariaveis")
@@ -303,8 +310,15 @@ class EstouroTest(unittest.TestCase):
 
     def test_a_chave_e_o_apelido_quebram_dentro_do_cartao(self):
         """Sem overflow-wrap a chave e' uma palavra so: ela empurra a borda e sai do box."""
-        self.assertIn("min-width:0", regra(".var-item"),
+        # 1.1.95: `.var-row .var-item` passou a valer por ultimo na cascata. O que importa e' o
+        # conjunto que sobra: nenhuma regra posterior pode cancelar o min-width:0 do cartao.
+        todas = regras(".var-item")
+        self.assertTrue(todas, "sumiu a regra do cartao de variavel")
+        self.assertIn("min-width:0", "".join(todas),
                       "sem min-width:0 o cartao nao encolhe e a palavra longa fura a grade")
+        for d in todas:
+            self.assertNotRegex(d, r"min-width:\s*(?!0)[1-9]",
+                                "uma regra posterior do cartao voltou a travar a largura: " + d)
         quebrado = False
         for css in regras(".var-item strong,.var-item code") + regras(".var-item code") + regras(".var-item strong"):
             if "overflow-wrap:anywhere" in css.replace(" ", "") or "word-break:break-word" in css.replace(" ", ""):
@@ -352,7 +366,10 @@ class InserirEFechaTest(unittest.TestCase):
     """
 
     def test_o_toque_no_cartao_fecha_o_aviso(self):
-        js = funcao("item")
+        # 1.1.95: os dois cartoes (nome do aviso e nome criado) passam pela mesma porta,
+        # inserirNoCampo. O item() do aviso so' chama ela -- se a porta sumir, some o fechar.
+        self.assertIn("inserirNoCampo(", funcao("item"), "o cartao do evento saiu da porta unica")
+        js = funcao("inserirNoCampo")
         self.assertIn("inserirVariavel(alvo,", js, "o cartao precisa inserir no alvo")
         i = js.index("inserirVariavel(alvo,")
         j = js.index("fechar();", i)
@@ -361,7 +378,7 @@ class InserirEFechaTest(unittest.TestCase):
 
     def test_sem_alvo_o_aviso_continua_aberto(self):
         """Fechar em cima de um toque que nao inseriu nada deixaria a pessoa sem nada."""
-        js = funcao("item").replace(" ", "")
+        js = funcao("inserirNoCampo").replace(" ", "")
         sem_alvo = js[js.index("if(!alvo){"):js.index("inserirVariavel(alvo,")]
         self.assertIn("return", sem_alvo, "sem alvo tem que sair antes do fechar()")
         self.assertNotIn("fechar();", sem_alvo, "fechar sem inserir = toque que nao faz nada")
