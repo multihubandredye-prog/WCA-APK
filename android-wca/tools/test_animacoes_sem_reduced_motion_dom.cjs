@@ -27,7 +27,7 @@ assert(!ed.includes("window.matchMedia&&window.matchMedia('(prefers-reduced-moti
 // todas as janelas e paineis continuam animando nos dois sentidos
 for(const k of ["animarEntrada(fundo,'janela');\n  const primeiro=card.querySelector('.task-picker-tile')",
                 "document.body.append(fundo);animarEntrada(fundo,'janela');cancelar.focus()",
-                "document.body.append(fundo);animarEntrada(fundo,'janela');const atual=lista.querySelector",
+                "document.body.append(fundo);janelaDeEscolha=fundo;animarEntrada(fundo,'janela');const atual=lista.querySelector",  // 12/12, 10:27: a janela de escolha passou a lembrar do no, o animarEntrada continua logo depois do append
                 "{duration:480,easing:'ease-out'}",
                 "{duration:320,easing:'ease-in',fill:'forwards'}",
                 'function fecharPainel(painel)'])

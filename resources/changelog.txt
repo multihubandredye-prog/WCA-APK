@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ A janela do botão ENVIAR parou de se repetir: "Abrir um submenu", "Ir para um menu" e "Executar tarefas" abrem uma única vez por toque e ficam por cima da tela da regra — antes a janela nascia atrás da tela, o toque não a encontrava e cada dedo punha uma cópia nova, por isso ela apareceu 10, 15 vezes empilhada.
+➪ O botão voltar do aparelho fecha primeiro a janela que está por cima — a de escolha, o mapa ou a confirmação — e só depois sobe um card: sair de um menu deixou de custar quinze voltas.
+➪ VER MAPA e a prévia da foto também passaram a abrir uma cópia só por toque, e a janela de escolha subiu acima do catálogo, da galeria, das variáveis e do seletor de tarefa.
+[16/09/2026]
 ➪ A lista de MINHAS VARIÁVEIS não cresce mais sem fim: são duas colunas de cartões pequenos, com o nome em cima e o texto cortado em reticências — tocando e segurando o cartão você lê o texto inteiro. No seu print das 23:56, 50 variáveis ocupavam uma pilha de 3.909 pixels de rolagem; agora são 971, com os 50 nomes na tela.
 ➪ EDITAR e REMOVER saíram de cima de todo cartão: eles aparecem só no cartão que você abre nos três pontinhos, um por vez — e tocar no cartão continua inserindo a variável no texto e fechando a janela.
 ➪ A ficha de criar variável cabe numa linha: nome e texto lado a lado, e a nota sobre usar variáveis dentro do texto só aparece quando você escreve uma chave no texto.

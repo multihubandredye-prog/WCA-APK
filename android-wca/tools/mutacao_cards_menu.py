@@ -126,8 +126,9 @@ MUTACOES = [
      "if(app)app.setAttribute('aria-hidden','true');}",
      "}"),
     ('o voltar do aparelho ignora a tela das regras aberta (pula degraus)',
-     'function voltarEditor(){if(telaMenuAberta()){if(focoMenu)subirNoMenu();else fecharTelaMenu();return true}',
-     'function voltarEditor(){if(telaMenuAberta()&&false){if(focoMenu)subirNoMenu();else fecharTelaMenu();return true}'),
+     # 12/12, 10:27: o voltar passou a consultar as janelas antes da tela -- a ancora acompanha.
+     'function voltarEditor(){if(overlayMaisAlto())return fecharOverlayMaisAlto();if(telaMenuAberta()){if(focoMenu)subirNoMenu();else fecharTelaMenu();return true}',
+     'function voltarEditor(){if(overlayMaisAlto())return fecharOverlayMaisAlto();if(telaMenuAberta()&&false){if(focoMenu)subirNoMenu();else fecharTelaMenu();return true}'),
     ('o FECHAR deixa a camada pendurada sobre o editor',
      'const degrau=rotaMenuAntes;telaMenu=false;focoMenu=null;rotaMenuAntes=0;',
      'const degrau=rotaMenuAntes;rotaMenuAntes=0;'),

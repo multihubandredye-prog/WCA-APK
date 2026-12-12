@@ -9,6 +9,6 @@
     "jsdom": "^24.1.3"
   },
   "dependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.66.0"
   }
 }

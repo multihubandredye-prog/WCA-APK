@@ -11,6 +11,7 @@ set -e
 RAIZ=/home/user/wca-apk
 GRUPO=${1:-editor}
 export LD_LIBRARY_PATH=/home/user/libs/usr/lib/x86_64-linux-gnu
+[ -d /home/user/libs/shim ] && export LD_LIBRARY_PATH=/home/user/libs/shim:$LD_LIBRARY_PATH   # symlinks de soname que o chromium procura
 export NODE_PATH=$RAIZ/android-wca/tools/node_modules
 # 1.1.95: o motor das variaveis proprias e' JVM (javac + kotlinc + org.json). Sem a ferramenta o
 # caso se pula sozinho e diz o motivo -- a porta nunca finge que rodou.
@@ -40,6 +41,7 @@ case "$GRUPO" in
     py tools.test_layout_variaveis
     py tools.test_variaveis_evento
     py tools.test_variaveis_proprias
+    tela test_camadas_dom.cjs      # 12/12, 10:27: camadas das janelas (chromium de verdade)
     tela test_cards_menu_dom.cjs
     tela test_variaveis_proprias_dom.cjs
     tela test_arvore_regras_dom.cjs
