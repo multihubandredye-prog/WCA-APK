@@ -135,6 +135,17 @@ def principal(v: str) -> int:
             and "tr('Adicionar regra')" not in editor)
     confere('nenhuma outra porta sobra no editor', "tr('TELA DO MENU')" not in editor
             and 'class="regra-tela"' not in editor and "regra.dataset.regraTela" not in editor)
+    confere('o botao de abrir a tela do card nao volta nunca', 'tm-open' not in editor
+            and "tr('ABRIR A TELA DESTA REGRA')" not in editor and 'sairParaFicha' not in editor)
+    confere('a tela das regras leva a pagina inteira do card', 'pagina.dataset.telaRegra=focoMenu;' in editor
+            and "topo.dataset.regraTopo=e.id;" in editor and ".tm-regra.na-tela" in editor)
+    confere('o + de dentro entra no card criado dentro da tela',
+            'if(telaMenu&&nova.destino)descerNoMenu(nova.destino)' in editor)
+    confere('a dica do card nao promete mais uma tela a mais',
+            'abrir a tela dele' not in editor and 'Para abrir a tela dele, toque no card.' not in editor
+            and 'Cada opção vira um card dentro deste. Toque no card para abrir as caixas dele' in editor)
+    confere('o voltar da camada e nomeado pelo degrau', "tr('Voltar para o card de cima')" in editor
+            and "tr('VOLTAR')" in editor and "tr('VOLTAR PARA AS REGRAS')" in editor)
     confere('o + de criar card de dentro mora dentro do card, com nome de escopo',
             "tr('+ ADICIONAR OPÇÃO')" in editor and "tr('+ ADICIONAR SUBMENU')" in editor
             and "mais.dataset.addRegra='1'" in editor and "painel.append(mais);" in editor
@@ -171,7 +182,7 @@ def principal(v: str) -> int:
     confere('os toggles do perfil tem tamanho proprio', '.option{font-size:1.8rem' in editor
             and '.option{font-size:1.8rem' in avulsas)
     for texto in ('ADICIONAR REGRAS', 'EDITAR REGRAS', '+ ADICIONAR REGRAS',
-                  'Abrir as regras em uma tela separada', 'Abrir a tela desta regra',
+                  'Abrir as regras em uma tela separada', 'Voltar para o card de cima',
                   'Toque em uma regra para ver as opções de dentro.', 'Tela do menu',
                   'Perfil salvo. Ainda sem tarefa:'):
         for i in IDIOMAS:

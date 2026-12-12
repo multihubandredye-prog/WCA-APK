@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ Dentro da tela das regras, tocar em um card abre o próprio card já com as caixas para preencher — Nome do card, Receber, Descrição, Enviar — e os cards de dentro logo abaixo. O botão ABRIR A TELA DESTA REGRA saiu do editor: era um degrau a mais para chegar onde o próprio toque já levava.
+➪ O + ADICIONAR OPÇÃO e o + ADICIONAR SUBMENU agora criam o card e já entram nele: um toque e você está digitando, em vez de a linha aparecer parada no fim da lista. O + ADICIONAR REGRAS faz o mesmo, então todos os + do editor têm a mesma regra.
+➪ O botão de voltar da tela das regras passou a dizer aonde ele vai: VOLTAR PARA AS REGRAS quando o próximo passo é a lista de regras, e VOLTAR quando é o card de cima.
+[16/09/2026]
 ➪ As regras agora têm uma porta só: o botão ADICIONAR REGRAS — que passa a se chamar EDITAR REGRAS quando já existe alguma — na tela do perfil abre a tela cheia onde as regras ficam. Saíram de cena o botão + que ficava solto no canto da tela e os botões TELA DO MENU que apareciam em mais de um lugar.
 ➪ Dentro dessa tela, tocar em uma regra mostra só as opções de dentro dela (Opção 1, Opção 2...), e o + ADICIONAR REGRAS é a última linha da lista. O nome do card, o Receber e as tarefas continuam na tela do próprio card, e para ir até ela existe o botão ABRIR A TELA DESTA REGRA.
 ➪ O botão voltar do aparelho continua subindo um degrau por vez dentro da tela das regras: primeiro ele fecha o card que está aberto, depois sai da tela — nunca mais vai direto para o início.

@@ -126,9 +126,10 @@ border-radius:1rem;padding:.7rem .8rem;margin:.5rem 0;background:rgba(18,40,28,.
 .tm-close{flex:none;margin:0;padding:.62rem 1.5rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.5rem;letter-spacing:.03em;line-height:1.15}
 .tm-corpo{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:.9rem}
 .tm-acoes{display:flex;align-items:center;justify-content:flex-end;gap:.5rem;flex:none;flex-wrap:wrap}
-.tm-voltar,.tm-open{flex:none;margin:0;padding:.62rem 1.05rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.25rem;line-height:1.15}
+.tm-voltar{flex:none;margin:0;padding:.62rem 1.05rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#dffaf9;font-weight:700;font-size:1.25rem;line-height:1.15}
 .rules-gate{flex:none;margin:0;padding:.62rem 1.5rem;border:.14rem solid #3f7d8c;border-radius:100rem;background:#103542;color:#b5fb2a;font-weight:700;font-size:1.4rem;line-height:1.15}
 .rules-corpo[hidden]{display:none}.rules-corpo.na-tela{padding-top:.2rem}
+.tm-regra.na-tela{padding-top:0}.tm-regra .submenu-head{margin-top:0}
 .rule-seta{display:grid;place-items:center;color:#b5fb2a}
 .rule-seta svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
 .regra-topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.8rem;margin:-.4rem 0 .8rem;
@@ -1442,21 +1443,25 @@ function fecharTelaMenu(){if(!telaMenu)return false;const degrau=rotaMenuAntes;t
 // No ultimo degrau antes da porta, subir e' sair -- a camada fecha e a ficha fica.
 function subirNoMenu(){if(!telaMenu)return false;
  if(rotaRegras.length>rotaMenuAntes){rotaRegras.pop();focoMenu=rotaRegras.length?rotaRegras[rotaRegras.length-1]:null;render();return true}
- if(rotaMenuAntes)return sairParaFicha();
  return fecharTelaMenu()}
-// a ficha do card (nome, Receber, tarefas) nao vive na tela do menu: este botao sai da camada
-// deixando a rota onde esta', entao quem abriu a ficha volta para o mesmo card ao fechar.
-function sairParaFicha(){if(!telaMenu||!focoMenu)return false;telaMenu=false;focoMenu=null;rotaMenuAntes=0;render();return true}
 function aplicarTelaMenu(){const velha=document.querySelector('.tela-menu');if(velha)velha.remove();
  if(!telaMenu||!atual)return;
  let fonte=null,tit='',sub='',desc=false;
  if(focoMenu){const alvo=atual.etapas.find(x=>x.id===focoMenu);
   if(!alvo){focoMenu=null;telaMenu=false;return}
-  const painel=document.querySelector('.submenu-panel');
-  // o painel desenhado e' sempre o do card da tela atual; se a rota mudou para outro, a tela
-  // daquele card acabou -- ela nao pode sequestrar o submenu de quem chegou depois.
-  if(!painel||painel.dataset.painelDe!==focoMenu){telaMenu=false;focoMenu=null;return}
-  fonte=painel;tit=rotuloCard(atual,alvo);sub=tr('Nível ')+nivelInterno(atual,alvo)+'  ·  '+trilhaCaminho(atual,alvo);desc=true;
+  // 1.1.94 (print de 13/12, 20:14): 'toquei no card da opcao e nao abriu as caixas'.  Dentro
+  // da tela das regras o card abre COM as caixas dele -- nome, Receber, tasks -- e a lista de
+  // dentro embaixo.  O botao 'abrir a tela desta regra' era um degrau a mais para isso e saiu.
+  const topo=document.querySelector('.regra-topo');
+  // o topo desenhado tem de ser o do card focado; se a rota mudou para outro, a tela deste
+  // acabou -- ela nao pode sequestrar a ficha de quem chegou depois.
+  if(!topo||topo.dataset.regraTopo!==focoMenu){telaMenu=false;focoMenu=null;return}
+  const nos=[];for(let n=topo.nextElementSibling;n;n=n.nextElementSibling)nos.push(n);
+  if(!nos.length){telaMenu=false;focoMenu=null;return}
+  topo.hidden=true; // quem ja' esta' na ficha nao precisa de dois cabecalhos na mesma tela
+  const pagina=el('div',undefined,'tm-regra');pagina.dataset.telaRegra=focoMenu;
+  nos.forEach(n=>pagina.append(n));
+  fonte=pagina;tit=rotuloCard(atual,alvo);sub=tr('Nível ')+nivelInterno(atual,alvo)+'  ·  '+trilhaCaminho(atual,alvo);desc=true;
  }else{
   if(rotaRegras.length){focoMenu=rotaRegras[rotaRegras.length-1];return aplicarTelaMenu()}
   const corpo=document.querySelector('.rules-corpo');
@@ -1470,10 +1475,11 @@ function aplicarTelaMenu(){const velha=document.querySelector('.tela-menu');if(v
  titulos.append(el('strong',tit,'tm-tit'),el('span',sub,'tm-sub'));
  const acoes=el('div',undefined,'tm-acoes');
  if(desc){
-  const up=button(tr('VOLTAR PARA AS REGRAS'),()=>subirNoMenu(),'tm-voltar');
-  up.setAttribute('aria-label',tr('VOLTAR PARA AS REGRAS'));acoes.append(up);
-  const ficha=button(tr('ABRIR A TELA DESTA REGRA'),()=>sairParaFicha(),'tm-open');
-  ficha.dataset.telaFicha='1';ficha.setAttribute('aria-label',tr('Abrir a tela desta regra'));acoes.append(ficha);
+  // o rotulo diz aonde o toque vai levar: da lista de cards de dentro se sobe para o card
+  // de cima, e so' do primeiro degrau e' que se volta para as regras.
+  const naRaiz=rotaRegras.length<=1;
+  const up=button(naRaiz?tr('VOLTAR PARA AS REGRAS'):tr('VOLTAR'),()=>subirNoMenu(),'tm-voltar');
+  up.setAttribute('aria-label',naRaiz?tr('VOLTAR PARA AS REGRAS'):tr('Voltar para o card de cima'));acoes.append(up);
  }
  const fechar=button(tr('FECHAR'),()=>fecharTelaMenu(),'tm-close');fechar.setAttribute('aria-label',tr('Fechar a tela do menu'));
  acoes.append(fechar);
@@ -1963,7 +1969,7 @@ function novaRegra(f){const nova={id:id(),acoes:[],opcoes:[],mostrarMenu:true,no
 function desenharListaRegras(root,f,visiveis){
  const caixa=el('div',undefined,'rules-list');
  const cab=el('div',undefined,'rules-head');cab.append(el('h3',tr('Regras')));
- const dica=el('span',undefined,'help');ajuda(dica,tr('As regras ficam em uma tela separada: o botao ao lado abre todas, tocar numa regra mostra as opções de dentro, e "abrir a tela desta regra" leva ao nome, ao Receber e às tarefas.'));
+ const dica=el('span',undefined,'help');ajuda(dica,tr('As regras ficam em uma tela separada: o botao ao lado abre todas. Tocar em uma regra mostra o card dela com as caixas para preencher, e os cards de dentro ficam embaixo.'));
  cab.append(dica);
  // o unico caminho para o menu. O nome muda com o que ja' existe, sempre no plural.
  const porta=button(visiveis.length?tr('EDITAR REGRAS'):tr('ADICIONAR REGRAS'),()=>abrirTelaMenu(),'rules-gate');
@@ -1985,7 +1991,7 @@ caixa.append(cab);
  caixa.append(corpo);root.append(caixa);
 }
 function topoRegra(f,e){
- const topo=el('div',undefined,'regra-topo');
+ const topo=el('div',undefined,'regra-topo');topo.dataset.regraTopo=e.id;
  const voltar=button('',()=>voltarRegra(),'btn-voltar');
  voltar.append(icone('responder'),el('span',tr('VOLTAR PARA AS REGRAS')));
  voltar.setAttribute('aria-label',tr('VOLTAR PARA AS REGRAS'));
@@ -2510,10 +2516,10 @@ if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.ac
  // 11/12, 18:56: a porta do painel saiu de cena. Ela era a segunda porta da mesma tela (a outra
  // estava no cabecalho Regras do perfil), e o pedido foi claro: 'so' e para ter um na tela do
  // perfil'. Quem esta' dentro do card ja' esta' dentro do menu -- nao precisa de porta aqui.
- const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção vira um card dentro deste. Toque no card para abrir a tela dele; é assim que um menu nasce dentro do outro, com o número contando dentro do pai.'));cab.append(dica);
+ const dica=el('span',undefined,'help');ajuda(dica,tr('Cada opção vira um card dentro deste. Toque no card para abrir as caixas dele aqui mesmo; é assim que um menu nasce dentro do outro, com o número contando dentro do pai.'));cab.append(dica);
  // AutoResponder (prints de 11/12, 07:46): o adicionar fica no FIM da lista de respostas, dentro
  // do card -- nao e' um + de cabecalho de secao, e nao e' a barra solta embaixo dos cards.
- const mais=button(e.interno?tr('+ ADICIONAR SUBMENU'):tr('+ ADICIONAR OPÇÃO'),()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA')},'submenu-add');
+ const mais=button(e.interno?tr('+ ADICIONAR SUBMENU'):tr('+ ADICIONAR OPÇÃO'),()=>{if(e.opcoes.length>=50){$('status').textContent=tr('Limite de 50 respostas neste menu.');return}const nova={resposta:'',descricao:'',destino:''};e.opcoes.push(nova);caminhoResposta(f,nova,'REGRA');if(telaMenu&&nova.destino)descerNoMenu(nova.destino)},'submenu-add');
  mais.dataset.addRegra='1';
  painel.append(cab);vincular(e,'adicionarRegra',mais);
  if(!e.opcoes.length)painel.append(el('p',e.interno?tr('Nenhum submenu ainda. Toque em + ADICIONAR SUBMENU, no fim da lista, para criar o card dentro deste.'):tr('Nenhuma opção ainda. Toque em + ADICIONAR OPÇÃO, no fim da lista, para criar o card dentro deste.'),'muted'));

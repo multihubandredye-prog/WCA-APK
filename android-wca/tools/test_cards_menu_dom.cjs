@@ -656,11 +656,21 @@ const novoCard = (w) => {
   irParaTela(w);
   assert(w.document.querySelector('.tela-menu'), 'a tela nao abriu');
   assert(maisNaTela(), 'o + das opcoes nao veio junto para a tela do menu');
-  // a tela nao traz mais botao de abrir dentro dela: quem esta' na tela ja' esta' nela.
-  // O que existe agora e' a saida para a ficha do card (nome, Receber, tarefas).
-  assert(w.document.querySelector('.tm-acoes .tm-open'), 'dentro da tela nao ha saida para a ficha do card');
+  // 1.1.94 (print de 13/12, 20:14): nao existe mais botao de abrir -- a propria tela das
+  // regras mostra as caixas do card, e o + cria e ja' entra no card novo.
+  assert(!w.document.querySelector('.tm-open'), 'sobrou o botao de abrir a tela do card');
+  assert(w.document.querySelectorAll('.tela-menu input,.tela-menu textarea').length >= 2,
+         'a tela das regras nao mostrou as caixas do card: ' + w.document.querySelectorAll('.tela-menu input,.tela-menu textarea').length);
+  assert([...w.document.querySelectorAll('.tela-menu label')].some((x) => x.textContent.trim() === 'Nome do card'),
+         'sumiu o campo Nome do card da tela das regras');
+  const pai = w.eval('focoMenu');
   maisNaTela().click();
   assert(w.document.querySelector('.tela-menu'), 'adicionei uma opcao e a tela do menu fechou');
+  assert.notEqual(w.eval('focoMenu'), pai, 'o + nao entrou no card que acabou de criar');
+  assert.equal(w.document.querySelector('.tela-menu .tm-tit').textContent.trim(), 'Opção 1',
+               'a tela nao mostra o card novo: ' + w.document.querySelector('.tela-menu .tm-tit').textContent.trim());
+  w.document.querySelector('.tm-voltar').click();
+  assert.equal(w.eval('focoMenu'), pai, 'o voltar nao devolveu ao card de cima');
   assert.equal(w.document.querySelectorAll('.tm-corpo .rule-row').length, 1,
                'a opcao nova nao apareceu na tela: ' + w.document.querySelectorAll('.tm-corpo .rule-row').length);
   assert.equal(w.eval("atual.etapas.find((e)=>e.id===focoMenu).opcoes.length"), 1,
@@ -682,7 +692,7 @@ const novoCard = (w) => {
   const raiz = documento().fluxos[0].etapas.find((e) => e.nome === 'MENU DO RESTAURANTE');
   assert.equal(raiz.opcoes.length, 1, 'o que foi feito na tela do menu nao foi salvo: ' + JSON.stringify(documento().fluxos[0].etapas.map((e) => e.opcoes.length)));
   w.document.close();
-  console.log('OK    a tela do menu e o painel de verdade: + salva junto, FECHAR devolve o lugar');
+  console.log('OK    a tela das regras abre o card com as caixas: + cria e entra, FECHAR devolve o lugar');
 }
 
 // 23) voltar nunca joga para o comeco (regra de 11/12, 13:16): com a tela aberta, o primeiro
@@ -725,7 +735,11 @@ const novoCard = (w) => {
   filho.click();
   assert.equal(w.eval('rotaRegras.length'), rotaAntes + 1, 'tocar na linha de dentro nao desceu um degrau');
   assert(w.document.querySelector('.tela-menu'), 'descer de card derrubou a tela onde o usuario estava');
-  assert.equal(w.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, alvo, 'a tela nao acompanhou o card novo');
+  assert.equal(w.document.querySelector('.tela-menu .tm-regra').dataset.telaRegra, alvo, 'a tela nao acompanhou o card novo');
+  // 12/12: o painel que a camada mostra tem de ser o do card focado -- e para isso que o marcador
+  // data-painel-de existe; sem ele nao ha como conferir isso pela arvore.
+  assert.equal(w.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, w.eval('focoMenu'),
+    'a camada mostra o painel de outro card');
   assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1, 'o painel do filho foi copiado');
   assert(!w.document.querySelector('#app .submenu-panel'), 'sobrou painel do pai dentro do editor');
   assert.equal(w.document.getElementById('app').getAttribute('aria-hidden'), 'true', 'a tela deixou de ser modal ao descer');
@@ -781,9 +795,12 @@ const botoesDaCaixa = (w) => [...w.document.querySelectorAll('.remove-overlay .e
   assert(!w.document.querySelector('.tela-menu .rules-corpo'), 'tocar na regra deixou a lista na tela');
   assert.equal(w.document.querySelectorAll('.submenu-panel').length, 1, 'o painel foi copiado em vez de mudado de lugar');
   assert(!w.document.querySelector('#app .submenu-panel'), 'sobrou painel atras da tela');
-  const saida = w.document.querySelector('.tela-menu .tm-open');
-  assert(saida, 'a tela nao tem ABRIR A TELA DESTA REGRA');
-  assert.equal(saida.dataset.telaFicha, '1', 'a saida para a ficha nao se marca: as guardas nao a veem');
+  assert.equal(w.document.querySelectorAll('.tm-open').length, 0, 'sobrou o botao de abrir a tela do card');
+  assert(w.document.querySelectorAll('.tela-menu input,.tela-menu textarea').length >= 2,
+         'tocar na regra nao abriu as caixas do card na tela');
+  assert(w.document.querySelector('.tela-menu .tm-voltar'), 'a tela do card nao tem voltar');
+  assert.equal(w.document.querySelector('.tela-menu .tm-voltar').textContent.trim(), 'VOLTAR PARA AS REGRAS',
+               'do primeiro degrau o voltar nao diz que vai para as regras: ' + w.document.querySelector('.tela-menu .tm-voltar').textContent.trim());
   w.document.close();
   console.log('OK    uma porta so, no perfil: lista, criar e opcoes vivem dentro da tela');
 }
@@ -802,7 +819,7 @@ const botoesDaCaixa = (w) => [...w.document.querySelectorAll('.remove-overlay .e
   assert.equal(v.document.querySelectorAll('.rules-gate').length, 1, 'com tres regras apareceram duas portas');
   const terceiro = v.document.querySelectorAll('.tela-menu .rules-corpo .rule-row')[2].dataset.regra;
   v.document.querySelectorAll('.tela-menu .rules-corpo .rule-row')[2].click();
-  assert.equal(v.document.querySelector('.tela-menu .submenu-panel').dataset.painelDe, terceiro, 'a terceira regra abriu a primeira');
+  assert.equal(v.document.querySelector('.tela-menu .tm-regra').dataset.telaRegra, terceiro, 'a terceira regra abriu a primeira');
   w.document.close(); v.document.close();
   console.log('OK    com tres regras na tela continua havendo uma unica porta');
 }
