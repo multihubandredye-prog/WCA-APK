@@ -14,7 +14,17 @@ export LD_LIBRARY_PATH=/home/user/libs/usr/lib/x86_64-linux-gnu
 export NODE_PATH=$RAIZ/android-wca/tools/node_modules
 # 1.1.95: o motor das variaveis proprias e' JVM (javac + kotlinc + org.json). Sem a ferramenta o
 # caso se pula sozinho e diz o motivo -- a porta nunca finge que rodou.
-[ -x /tmp/kotlin/kotlinc/bin/kotlinc ] && export WCA_KOTLINC=/tmp/kotlin/kotlinc/bin/kotlinc
+# O kotlinc tem de ser o da versao do plugin (build.gradle.kts): com outro CLI a guarda de JVM
+# recusa e diz qual baixar -- o 2.0.21 aceitou codigo que o 1.9.24 do CI rejeitou (1.1.95).
+PROJETO_KOTLIN=$(sed -n 's/.*org.jetbrains.kotlin.android") version "\([^"]*\)".*/\1/p' android-wca/build.gradle.kts | head -1)
+SEM_PONTO=${PROJETO_KOTLIN//./}
+for d in /tmp/k$SEM_PONTO /tmp/k$PROJETO_KOTLIN /tmp/kotlin-$PROJETO_KOTLIN /tmp/kotlinc-$SEM_PONTO /tmp/kotlin; do
+  [ -x "$d/kotlinc/bin/kotlinc" ] && { export WCA_KOTLINC="$d/kotlinc/bin/kotlinc"; break; }
+done
+# A guarda de JVM recusa kotlinc de outra versao (com razão): o 2.0.21 aceitou codigo que o
+# 1.9.24 do CI recusou. Se a suite falhar por versao, baixe o do projeto:
+#   curl -sSL -o /tmp/kc.zip https://github.com/JetBrains/kotlin/releases/download/v$PROJETO_KOTLIN/kotlin-compiler-$PROJETO_KOTLIN.zip
+#   mkdir -p /tmp/k$SEM_PONTO && unzip -q -o /tmp/kc.zip -d /tmp/k$SEM_PONTO
 [ -f "$HOME/.cache/wca-java/json.jar" ] && export WCA_JSON_JAR="$HOME/.cache/wca-java/json.jar"
 INICIO=$(date +%s)
 cd "$RAIZ"

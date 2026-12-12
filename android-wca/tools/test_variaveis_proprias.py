@@ -49,6 +49,22 @@ def stdlib(kc):
     return candidato if candidato.exists() else None
 
 
+def versao_kotlin_do_projeto():
+    """A versao do plugin que o CI usa (build.gradle.kts da raiz)."""
+    m = re.search(r'org\.jetbrains\.kotlin\.android"\) version "([0-9.]+)"',
+                  (RAIZ / 'android-wca/build.gradle.kts').read_text(encoding='utf-8'))
+    return m.group(1) if m else ''
+
+
+def versao_do_kotlinc(kc):
+    try:
+        s = subprocess.run([str(kc), '-version'], capture_output=True, text=True, timeout=180)
+    except Exception:
+        return ''
+    m = re.search(r'kotlinc[-a-z]*\s+(\d+\.\d+\.\d+)', (s.stderr or '') + (s.stdout or ''))
+    return m.group(1) if m else ''
+
+
 class MotorRodandoNaJvm(unittest.TestCase):
     """A troca de verdade: os nomes criados pela pessoa no texto das tarefas."""
 
@@ -56,33 +72,52 @@ class MotorRodandoNaJvm(unittest.TestCase):
     def _roda():
         kc = kotlinc()
         if not (TEM_JDK and kc and JAR.exists()):
-            return None, 'sem JDK, kotlinc (WCA_KOTLINC) ou org.json (WCA_JSON_JAR)'
+            return None, 'sem JDK, kotlinc (WCA_KOTLINC) ou org.json (WCA_JSON_JAR)', ''
         lib = stdlib(kc)
         if not lib:
-            return None, 'sem kotlin-stdlib.jar ao lado do kotlinc'
-        with tempfile.TemporaryDirectory() as out:
+            return None, 'sem kotlin-stdlib.jar ao lado do kotlinc', ''
+        # O build do APK usa o plugin declarado no gradle. Compilar com outro kotlinc nao prova
+        # nada: o 12/12 (1.1.95) o CLI 2.0.21 aceitou um `val naoAbre = valor == null || ...` que
+        # o 1.9.24 do CI recusou (type mismatch: String? where String was expected) -- o APK quebrou
+        # no CI depois de todas as suites locais verdes.
+        pedida, usada = versao_kotlin_do_projeto(), versao_do_kotlinc(kc)
+        if pedida and usada != pedida:
+            return None, '', ("o kotlinc local e' %s, mas o aplicativo compila com %s; baixar o do "
+                              "projeto: https://github.com/JetBrains/kotlin/releases/download/v%s/"
+                              "kotlin-compiler-%s.zip (e apontar WCA_KOTLINC para ele)"
+                              % (usada or '?', pedida, pedida, pedida))
+        # Dois diretorios: o kotlinc 1.9.24 nao enxerga uma classe que esta' no classpath E no -d
+        # ao mesmo tempo ("cannot access class ... Fonte") -- foi assim que o build do CI caiu com
+        # todas as suites locais verdes. Cada etapa escreve num lugar, le do outro.
+        with tempfile.TemporaryDirectory() as motor, tempfile.TemporaryDirectory() as saida:
+            out = motor
             c = subprocess.run(['javac', '-encoding', 'UTF-8', '-d', out,
                                 str(BASE / 'MotorFluxo.java'), str(BASE / 'TarefaTexto.java'),
                                 str(BASE / 'FiltroOrigens.java'), str(JAVA)],
                                capture_output=True, text=True, timeout=600)
             if c.returncode:
-                return None, 'javac motor: ' + c.stderr[-700:]
-            k = subprocess.run([str(kc), '-nowarn', '-classpath', '%s:%s' % (JAR, out), '-d', out, str(KOTLIN)],
+                return '', '', 'javac motor: ' + c.stderr[-700:]
+            k = subprocess.run([str(kc), '-nowarn', '-classpath', '%s:%s' % (JAR, motor), '-d', saida, str(KOTLIN)],
                                capture_output=True, text=True, timeout=900)
             if k.returncode:
-                return None, 'kotlinc: ' + k.stderr[-700:]
-            j = subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', '%s:%s' % (out, lib), '-d', out, str(TESTE)],
+                return '', '', 'kotlinc: ' + k.stderr[-700:]
+            j = subprocess.run(['javac', '-encoding', 'UTF-8', '-cp', '%s:%s:%s' % (motor, saida, lib),
+                                '-d', saida, str(TESTE)],
                                capture_output=True, text=True, timeout=600)
             if j.returncode:
-                return None, 'javac teste: ' + j.stderr[-900:]
-            r = subprocess.run(['java', '-cp', '%s:%s:%s' % (out, JAR, lib), 'TesteVariaveisProprias'],
+                return '', '', 'javac teste: ' + j.stderr[-900:]
+            r = subprocess.run(['java', '-cp', '%s:%s:%s:%s' % (saida, motor, JAR, lib),
+                                'TesteVariaveisProprias'],
                                capture_output=True, text=True, timeout=300)
-            return r.stdout + r.stderr, ''
+            return r.stdout + r.stderr, '', ('o teste JVM falhou: ' + (r.stdout + r.stderr)[-1200:]
+                                             if r.returncode else '')
 
     def test_o_motor_troca_a_variavel_criada(self):
-        saida, treta = self._roda()
+        saida, pular, erro = self._roda()
+        if erro:
+            self.fail(erro)          # compilou mal ou rodou mal: nada aqui pode ser "pular"
         if saida is None:
-            self.skipTest(treta)
+            self.skipTest(pular)      # so' falta de ferramenta pula, e diz o que falta
         self.assertIn('TODOS OS CASOS PASSARAM', saida, saida[-1500:])
 
 

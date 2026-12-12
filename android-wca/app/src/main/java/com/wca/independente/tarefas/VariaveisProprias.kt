@@ -158,9 +158,13 @@ fun fonte(pares: List<Pair<String, String>>, evento: VariaveisEvento.Fonte?): Va
             if (fim < 0 || fim - i - 1 > NOME_MAX) { saida.append(c); i++; continue }
             val nome = texto.substring(i + 1, fim)
             val valor = mapa[nome]
-            val naoAbre = valor == null || !MOLDE_DO_MOTOR.matches(nome) || emAndamento.contains(nome) ||
-                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(nome, evento)
-            if (naoAbre) { saida.append(texto, i, fim + 1); i = fim + 1; continue }
+            // A condição fica escrita aqui, numa só frase: jogada num val Boolean intermediario o
+            // compilador nao deduz que `valor` nao e' nulo e o build cai (foi o que o CI pegou em
+            // 1.1.95 -- localmente o kotlinc de arquivo unico nao chega a reclamar).
+            if (valor == null || !MOLDE_DO_MOTOR.matches(nome) || emAndamento.contains(nome) ||
+                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(nome, evento)) {
+                saida.append(texto, i, fim + 1); i = fim + 1; continue
+            }
             saida.append(resolver(valor, mapa, evento, HashSet(emAndamento.apply { add(nome) }), profundidade + 1))
             i = fim + 1
         }
