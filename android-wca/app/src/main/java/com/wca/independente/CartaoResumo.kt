@@ -13,8 +13,10 @@ import android.widget.TextView
  *
  * Nasceu do vazio apontado no print de 09/12: entre o cartão e o anel do
  * WhatsApp sobrava mais de um terço da tela sem nada. A regra aqui é só mostrar
- * o que o aplicativo JÁ tem guardado (perfis salvos, envios salvos e eventos do
- * histórico) — nenhum contador novo é inventado, então o número nunca mente.
+ * o que o aplicativo JÁ tem guardado (envios salvos, perfis ativos e eventos do
+ * histórico) — nenhum contador novo é inventado, então o número nunca mente. As
+ * colunas vêm na mesma sequência da fileira TELAS (AtalhosRapidos): envios, perfis,
+ * recebimentos — pedido de 12/12, 13:47.
  *
  * Fica fora do CartaoEstadoInstalacao de propósito: aquele responde "a API está
  * no ar?"; este responde "o que eu tenho aqui dentro?".
@@ -62,10 +64,10 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             cornerRadius = dp(18).toFloat(); setStroke(dp(1).coerceAtLeast(1), 0xff285464.toInt())
         })
         addView(TextView(context).apply {
-            // O bloco tem TRES numeros (perfis, envios e recebidas): o titulo tem
-            // de ser do conjunto, nao de um deles so'. "Recebidas hoje" como
-            // titulo fazia parecer que "0 perfis ativos" era um erro de conta
-            // (print de 09/12, 13:47).
+            // O bloco tem TRES numeros (envios, perfis e recebidas, nessa ordem, igual a
+            // fileira TELAS de cima): o titulo tem de ser do conjunto, nao de um deles
+            // so'. "Recebidas hoje" como titulo fazia parecer que "0 perfis ativos" era um
+            // erro de conta (print de 09/12, 13:47).
             text = IdiomaWca.t(context, "Resumo de hoje"); Responsivo.tamanho(this, 11f); letterSpacing = .14f
             setTextColor(cor(0xff8ba7ae.toInt())); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
@@ -73,12 +75,18 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         val linha = LinearLayout(context).apply {
             orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         }
-        val cPerfis = coluna(perfis, rotuloPerfis)
+        // 12/12, 13:47: a fileira TELAS logo acima é Envios · Perfis · Recebimentos.
+        // O resumo vinha em outra ordem (perfil ativo primeiro), e o olho do usuario
+        // lia a linha de baixo com a sequência de cima na cabeça — parecia que os
+        // numeros estavam trocados de coluna. As colunas seguem agora a MESMA
+        // sequência dos lancadores; só a ordem visual muda, a conta de cada numero
+        // continua a mesma (ver atualizar + MainActivity.atualizarResumoApp).
         val cEnvios = coluna(envios, rotuloEnvios)
+        val cPerfis = coluna(perfis, rotuloPerfis)
         val cRecebidos = coluna(recebidos, rotuloRecebidos)
-        linha.addView(cPerfis, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        linha.addView(divisor())
         linha.addView(cEnvios, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        linha.addView(divisor())
+        linha.addView(cPerfis, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         linha.addView(divisor())
         linha.addView(cRecebidos, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(linha)
