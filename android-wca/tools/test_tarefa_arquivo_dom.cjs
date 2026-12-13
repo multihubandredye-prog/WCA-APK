@@ -7,7 +7,7 @@ const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s)
 w.iniciar();[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();b('CRIAR PERFIL').click();
 b('+ ADICIONAR TAREFA DE ENVIO').click();
 const tiles=[...w.document.querySelectorAll('.task-picker-tile')];
-assert.equal(tiles.length,30);assert.equal(tiles[5].querySelector('strong').textContent,'Arquivo');
+assert.equal(tiles.length,31);assert.equal(tiles[5].querySelector('strong').textContent,'Arquivo');
 assert(tiles[5].querySelector('.task-picker-icon svg'));
 tiles[5].click();
 assert.equal(w.eval('atual.etapas[0].acoes[0].tipo'),'DOCUMENTO');
@@ -32,14 +32,21 @@ assert.equal(areas.length,2);
 areas[0].value='Primeira';areas[0].dispatchEvent(new w.Event('input'));
 assert.equal(w.eval('atual.etapas[0].acoes[0].tarefaDocumento.legenda'),'Primeira');
 w.eval("atual.nome='Q';atual.conta='1';atual.dispositivo='d';atual.gatilhos[0].texto='oi';atual.etapas[0].acoes[0].tarefaTexto.digitando=5;render();salvar()");
-assert.match(w.document.querySelector('.erro-campo').textContent,/legenda/);
+{const ja=w.document.querySelector('.problemas-overlay');
+assert(ja,'salvar sem legenda deveria abrir a janela do que falta');
+assert.match(ja.textContent,/legenda/);}
 areas[1].value='Segunda';areas[1].dispatchEvent(new w.Event('input'));
 const comum=[...w.document.querySelectorAll('.forward-option input')].find(x=>x.parentElement.textContent.includes('mesma legenda'));
 comum.click();
 assert(w.document.body.textContent.includes('Legenda para todos os arquivos'));
 assert.equal(w.eval('atual.etapas[0].acoes[0].tarefaDocumento.legendaComum'),'Primeira');
 w.eval("atual.etapas[0].acoes[0].tarefaDocumento.legendaComum='';render();salvar()");
-assert.match(w.document.querySelector('.erro-campo').textContent,/legenda/);
+// 12/12 (1.1.98): o SALVAR com problema nao escreve mais a reclamacao dentro do cartao --
+// ele abre a janela "O QUE FALTA PARA SALVAR". A cobranca mudou de lugar, nao de sentido:
+// a legenda vazia com 'digitando' ligado continua barrando a gravacao.
+{const ja=w.document.querySelector('.problemas-overlay');
+assert(ja,'salvar sem legenda deveria abrir a janela do que falta');
+assert.match(ja.textContent,/legenda/);}
 w.eval("atual.etapas[0].acoes[0].tarefaDocumento.legendaComum='Geral';render();salvar()");
 assert(w.eval('!!gravando'));
 w.eval("atual.etapas[0].acoes[0].tarefaDocumento.usarLegendaComum=false;render()");

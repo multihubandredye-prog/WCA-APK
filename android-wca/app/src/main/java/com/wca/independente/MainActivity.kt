@@ -1300,6 +1300,7 @@ class MainActivity : Activity() {
             "help" to { AjudaWca.abrir(this) },
             "support" to { abrirSuporte() },
             "settings" to { editarConfiguracao() },
+            "voicemail" to { abrirCaixaPostal() },
             "verify" to { confirmarVerificacaoPremium() },
             "review" to { Avaliacoes(this, worker).abrir() },
             "update" to { verificarAtualizacoes(true) },
@@ -1515,24 +1516,36 @@ class MainActivity : Activity() {
             .show()
     }
 
+    /**
+     * Reinicio da API usado pelas telas de configuracao: Caixa postal e Configuracoes da API.
+     *
+     * 13/12, 15:30: a caixa postal saiu de dentro da tela da API e virou item do menu, mas continua
+     * reiniciando o servico ao salvar. O caminho e' o MESMO, nao um segundo igual -- duas copias do
+     * reinicio foi o defeito que ja morou aqui. Sao duas tentativas de proposito: se a porta ainda
+     * estava presa (binario recem-trocado), mata o dono e tenta de novo com a porta livre, em vez de
+     * deixar a API offline.
+     */
+    private fun reiniciarApiDasTelas(report: (String) -> Unit): String {
+        if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false))
+            return "A API está desabilitada; habilite-a para aplicar as configurações."
+        val result = runCatching { ApiLocal.reiniciar(applicationContext, report) }
+            .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
+        val depois = if (result.startsWith("API ONLINE")) result else {
+            ApiLocal.encerrarEsperando()?.let { dono -> runCatching { android.os.Process.killProcess(dono.name.toInt()) } }
+            runCatching { ApiLocal.reiniciar(applicationContext, report) }
+                .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
+        }
+        ui { setApiStatus(depois); if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true) }
+        return depois
+    }
+
     private fun abrirConfiguracoesDaApi() {
-        ConfiguracoesApi(this, worker) { report ->
-            if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false))
-                "A API está desabilitada; habilite-a para aplicar as configurações."
-            else {
-                val result = runCatching { ApiLocal.reiniciar(applicationContext, report) }
-                    .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
-                // Se a porta ainda estava presa (binário recém-trocado), tenta uma vez
-                // mais com a porta livre, em vez de deixar a API offline.
-                val depois = if (result.startsWith("API ONLINE")) result else {
-                    ApiLocal.encerrarEsperando()?.let { dono -> runCatching { android.os.Process.killProcess(dono.name.toInt()) } }
-                    runCatching { ApiLocal.reiniciar(applicationContext, report) }
-                        .getOrElse { "A API não foi reiniciada: ${it.message.orEmpty()}" }
-                }
-                ui { setApiStatus(depois); if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true) }
-                depois
-            }
-        }.abrir()
+        ConfiguracoesApi(this, worker, ::reiniciarApiDasTelas).abrir()
+    }
+
+    /** 13/12, 15:30: a caixa postal abriu direto do botao do menu, nao de dentro da API. */
+    private fun abrirCaixaPostal() {
+        CaixaPostal(this, worker, ::reiniciarApiDasTelas).abrir()
     }
     private fun startPreparation() {
         install.isEnabled = false; startApi.isEnabled = false

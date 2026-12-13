@@ -114,9 +114,6 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = true }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { if (!salvando.get()) ui { if (!salvando.get()) dialog.dismiss() } }
-            @JavascriptInterface fun caixaPostal() { ui {
-                if (dialog.isShowing && !salvando.get()) CaixaPostal(activity, worker, restart).abrir()
-            } }
             @JavascriptInterface fun salvar(json: String, restartNow: Boolean) {
                 if (json.length > 32768 || !salvando.compareAndSet(false, true)) return
                 worker.execute {

@@ -347,7 +347,7 @@
   "Cada WhatsApp tem regras independentes.": "Каждый WhatsApp имеет независимые правила.",
   "Cada bloco aceita apenas uma enquete.": "На каждом блоке допускается только один опрос.",
   "Cada etapa aceita apenas uma enquete.": "На каждом этапе допускается только один опрос.",
-  "Caixa postal": "почтовый ящик",
+  "Caixa postal": "Голосовая почта",
   "Caminho": "Путь",
   "Caminho adesivo": "Путь к стикера",
   "Caminho documento": "Путь к документа",
@@ -4234,5 +4234,13 @@
   "Tocar em um item da lista fecha a janela, entra no card certo — mesmo escondido dentro de submenu — e cai direto no campo que precisa de conserto, com a dica vermelha acesa nele.": "Касание пункта закрывает окно, входит в нужную карточку — даже спрятанную внутри подменю — и попадает прямо в поле, которое надо починить, с красной подсказкой на нём.",
   "O aviso vermelho deixou de se esconder: antes a reclamação aparecia numa linha do rodapé, atrás da tela que você já tinha aberto, e dava a sensação de que o botão não fazia nada.": "Красное предупреждение перестало прятаться: раньше жалоба попадала в строчку внизу, за уже открытым экраном, и казалось, что кнопка ничего не делает.",
   "A conferência parou aqui: o app não conseguiu terminar de ler este perfil.": "Проверка остановилась здесь: приложение не смогло дочитать этот профиль.",
-  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Сводка под Telas теперь идёт в порядке самих ярлыков: сохранённых отправок, активных профилей и получено сегодня — числа всегда были верные, вне очереди стояло место столбцов."
+  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Сводка под Telas теперь идёт в порядке самих ярлыков: сохранённых отправок, активных профилей и получено сегодня — числа всегда были верные, вне очереди стояло место столбцов.",
+  "Abre a janela da seção 13 — eventos, presença, mídias e webhook.": "Открывает окно раздела 13 — события, присутствие, медиа и вебхук.",
+  "fica no menu, entre \"Configurações da API\" e \"Verificar Premium\". As regras são por conta e ficam gravadas no servidor local.": "находится в меню, между «Настройки API» и «Проверить Premium». Правила отдельные для каждого аккаунта и хранятся на локальном сервере.",
+  "Como a API (padrao)": "Как API (по умолчанию)",
+  "Pelo aplicativo (igual a RECEBIMENTOS)": "Через приложение (как в ПОЛУЧЕННЫЕ)",
+  "Desligado": "Выключено",
+  "A caixa postal mudou de endereço: é item do menu, logo abaixo de \"Configurações da API\", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.": "Голосовая почта сменила адрес: теперь это пункт меню, сразу под «Настройки API», и он открывает окно голосовых звонков напрямую — раньше он жил внутри окна настроек API, и доступ к нему зависел от того, открыто ли это окно.",
+  "Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.": "Ярлык «УПРАВЛЕНИЕ ГОЛОСОВОЙ ПОЧТОЙ» ушёл из окна настроек API — вместе с JavaScript-мостом, который он вызывал: окно снова говорит только об API, а справка теперь указывает на меню.",
+  "Salvar o atendimento continua reiniciando o servidor local pelo mesmo caminho da tela da API — as duas telas agora emprestam a mesma função de reinício, em vez de cada uma ter a sua cópia.": "Сохранение автоответчика по-прежнему перезапускает локальный сервер тем же путём, что и окно API: теперь оба окна используют одну функцию перезапуска, а не свою копию."
 }

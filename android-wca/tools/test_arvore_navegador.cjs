@@ -19,7 +19,11 @@ const raiz=path.resolve(__dirname,'../..');
   atual=f;editorAberto=true;render();});
  await p.waitForTimeout(400);
 
- // 1) a tela do perfil e' a lista: um card curto, sem corpo de regra, com o + flutuante
+ // 1) 11/12, 15:26: a lista saiu da tela do perfil e foi para a TELA DO MENU. O perfil mostra a
+ // porta (EDITAR/ADICIONAR REGRAS); um toque nela expoe a fila de cards curtos -- entao o re-targete
+ // deste caso comeca pelo toque, e nao mais pela lista nativa da pagina.
+ await p.evaluate(()=>{const g=document.querySelector('.rules-gate');if(!g)throw new Error('perfil sem a porta das regras');g.click()});
+ await p.waitForTimeout(350);
  const lista=await p.evaluate(()=>{const r=document.querySelector('.rule-row');const rta=r&&r.getBoundingClientRect();
   return {rows:document.querySelectorAll('.rule-row').length,corpos:document.querySelectorAll('.stage-content').length,
    porta:!!document.querySelector('.rules-gate'),nome:r&&r.querySelector('.rule-nome').firstChild.textContent.trim(),
@@ -30,7 +34,10 @@ const raiz=path.resolve(__dirname,'../..');
  if(lista.h<40||lista.h>160) throw new Error('o card curto nao e curto: '+lista.h+'px de altura');
  console.log('Lista: 1 card curto de '+lista.h+'px ('+lista.w+'px de largura), corpo nenhum, FAB presente: OK');
 
- // 2) VER MAPA ainda abre da tela de regras e cita o card pelo nome
+ // 2) VER MAPA ainda abre da tela de regras e cita o card pelo nome. A tela do menu esta' por
+ // cima (modal), entao este toque e' na pagina do perfil: fecha a tela, cobra o mapa, reabre.
+ await p.evaluate(()=>{const f=[...document.querySelectorAll('.tela-menu button')].find(b=>/FECHAR/.test(b.textContent));if(!f)throw new Error('tela do menu sem FECHAR');f.click()});
+ await p.waitForTimeout(300);
  await p.getByRole('button',{name:/VER MAPA/i}).click();
  await p.waitForTimeout(400);
  if(!await p.evaluate(()=>!!document.querySelector('.map-overlay'))) throw new Error('VER MAPA nao abriu');
@@ -40,11 +47,17 @@ const raiz=path.resolve(__dirname,'../..');
  await p.evaluate(()=>{const f=document.querySelector('.map-overlay');if(f)f.remove()});
 
  // 3) tocar no card abre a TELA da regra, e e' nela que o + cria o card de dentro
+ await p.evaluate(()=>{const g=document.querySelector('.rules-gate');if(!g)throw new Error('porta sumiu depois do mapa');g.click()});
+ await p.waitForTimeout(350);
  await p.evaluate(()=>document.querySelector('.rule-row').click());
  await p.waitForTimeout(250);
  if(!await p.evaluate(()=>!!document.querySelector('.regra-topo'))) throw new Error('tocar no card nao abriu a tela da regra');
  await p.evaluate(()=>{document.querySelector('.submenu-panel > [data-add-regra]').click();
   atual.etapas[0].opcoes[0].resposta='Resp|B';const filho=atual.etapas.find(e=>e.id===atual.etapas[0].opcoes[0].destino);filho.nome='IMÃ';render();});
+ await p.waitForTimeout(250);
+ // 11/12, 15:26: o + do menu desce sozinho para o card novo (descerNoMenu). Para cobrar a LINHA
+ // CURTA do card de dentro, tem de subir um degrau -- e e' isso que o botao VOLTAR faz no toque real.
+ await p.evaluate(()=>{const v=[...document.querySelectorAll('.tela-menu button')].find(b=>/VOLTAR/.test(b.textContent));if(v)v.click();});
  await p.waitForTimeout(250);
  const linha=await p.evaluate(()=>{const r=document.querySelector('.submenu-panel > .rule-row');
   return {tem:!!r,texto:r&&r.textContent.replace(/\s+/g,' ').trim().slice(0,80)}});
@@ -66,8 +79,9 @@ const raiz=path.resolve(__dirname,'../..');
  // 5) descer 6 regras por telas: a largura do card nao pode cair (era o estrangulamento do recuo)
  const degraus=[];
  for(let n=0;n<5;n++){
-  await p.evaluate(()=>{document.querySelector('.submenu-panel > [data-add-regra]').click();
-   const rows=document.querySelectorAll('.submenu-panel > .rule-row');rows[rows.length-1].click();});
+  // 13/12: com a tela do menu, o + JA' desce um degrau (descerNoMenu); o toque extra na linha era o
+   // modelo antigo, em que criar nao abria nada. Um clique so', entao, e ele vale pelos dois.
+   await p.evaluate(()=>{const m=document.querySelector('.submenu-panel > [data-add-regra]');if(!m)throw new Error('degrau sem + de submenu na tela');m.click()});
   await p.waitForTimeout(180);
   degraus.push(await p.evaluate(()=>{const s=document.querySelector('section.card,section.branch-node');const r=s.getBoundingClientRect();
    const t=document.querySelector('.regra-titulo');const tb=t&&t.getBoundingClientRect();
@@ -87,7 +101,13 @@ const raiz=path.resolve(__dirname,'../..');
  // cada tela nova comeca sem card de dentro: o + e a dica estao la, a lista nao
  if(await p.evaluate(()=>!document.querySelector('.submenu-panel p.muted'))) throw new Error('tela nova sem a dica de comecar');
  const novos=degraus.map(c=>c.titulo);
- if(new Set(novos).size!==novos.length) throw new Error('titulo repetido na descida: '+novos.join(' | '));
+ // 12/12: a numera\u00e7\u00e3o passou a contar DENTRO do pai, ent\u00e3o o primeiro card de cada n\u00edvel
+ // \u00e9 "Submenu 1" em todos os n\u00edveis -- isso \u00e9 o pedido (linha 31 do changelog), n\u00e3o o bug antigo
+ // de dois cards com o mesmo nome na MESMA tela. O que continua proibido \u00e9 a descida n\u00e3o marcar
+ // n\u00edvel: cada degrau tem de escrever o seu, sem repetir.
+ if(!novos.every(t=>t==='Submenu 1')) throw new Error('o primeiro card de dentro nao se chama "Submenu 1": '+novos.join(' | '));
+ const niveis=degraus.map(c=>c.nivel);
+ if(new Set(niveis).size!==niveis.length) throw new Error('nivel repetido na descida: '+niveis.join(' | '));
  if(await p.evaluate(()=>document.querySelectorAll('.submenu-card').length)) throw new Error('voltou o card de opcao duplicado');
 
  // 6) voltar ate o fim devolve a lista, e o FAB volta a aparecer

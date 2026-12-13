@@ -347,7 +347,7 @@
   "Cada WhatsApp tem regras independentes.": "Chaque WhatsApp a des règles indépendantes.",
   "Cada bloco aceita apenas uma enquete.": "Chaque bloc n'accepte qu'un seul sondage.",
   "Cada etapa aceita apenas uma enquete.": "Chaque étape n'accepte qu'un seul sondage.",
-  "Caixa postal": "Boîte postale",
+  "Caixa postal": "Messagerie vocale",
   "Caminho": "Chemin",
   "Caminho adesivo": "Chemin autocollant",
   "Caminho documento": "Chemin document",
@@ -4234,5 +4234,13 @@
   "Tocar em um item da lista fecha a janela, entra no card certo — mesmo escondido dentro de submenu — e cai direto no campo que precisa de conserto, com a dica vermelha acesa nele.": "Toucher un item ferme la fenêtre, entre dans la bonne carte — même cachée dans un sous-menu — et tombe directement sur le champ à réparer, avec le conseil rouge allumé dessus.",
   "O aviso vermelho deixou de se esconder: antes a reclamação aparecia numa linha do rodapé, atrás da tela que você já tinha aberto, e dava a sensação de que o botão não fazia nada.": "L'avertissement rouge ne se cache plus : avant, la plainte arrivait dans une ligne de pied de page, derrière l'écran déjà ouvert, et le bouton donnait l'impression de ne rien faire.",
   "A conferência parou aqui: o app não conseguiu terminar de ler este perfil.": "La vérification s'est arrêtée ici : l'app n'a pas réussi à finir de lire ce profil.",
-  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Le résumé sous Telas suit maintenant l'ordre des raccourcis eux-mêmes : envois enregistrés, profils actifs et reçus aujourd'hui — les chiffres étaient déjà justes, c'est la place des colonnes qui était hors séquence."
+  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Le résumé sous Telas suit maintenant l'ordre des raccourcis eux-mêmes : envois enregistrés, profils actifs et reçus aujourd'hui — les chiffres étaient déjà justes, c'est la place des colonnes qui était hors séquence.",
+  "Abre a janela da seção 13 — eventos, presença, mídias e webhook.": "Ouvre la fenêtre de la section 13 — événements, présence, médias et webhook.",
+  "fica no menu, entre \"Configurações da API\" e \"Verificar Premium\". As regras são por conta e ficam gravadas no servidor local.": "se trouve dans le menu, entre « Paramètres de l’API » et « Vérifier Premium ». Les règles sont par compte et restent enregistrées sur le serveur local.",
+  "Como a API (padrao)": "Comme l’API (par défaut)",
+  "Pelo aplicativo (igual a RECEBIMENTOS)": "Par l’application (comme REÇUS)",
+  "Desligado": "Désactivé",
+  "A caixa postal mudou de endereço: é item do menu, logo abaixo de \"Configurações da API\", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.": "La messagerie vocale a changé d’adresse : c’est un élément du menu, juste sous « Paramètres de l’API », et elle ouvre directement la fenêtre des appels audio — avant, elle logeait dans l’écran des Paramètres de l’API, donc y toucher dépendait que cet écran soit déjà ouvert.",
+  "Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.": "Le raccourci GÉRER LA MESSAGERIE est sorti des Paramètres de l’API, et avec lui le pont JavaScript qu’il appelait : l’écran ne parle plus que de l’API, et le guide d’aide pointe désormais vers le menu.",
+  "Salvar o atendimento continua reiniciando o servidor local pelo mesmo caminho da tela da API — as duas telas agora emprestam a mesma função de reinício, em vez de cada uma ter a sua cópia.": "Enregistrer le répondeur redémarre toujours le serveur local par le même chemin que l’écran API : les deux écrans partagent désormais la même fonction de redémarrage, au lieu de porter chacun sa copie."
 }

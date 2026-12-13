@@ -1,4 +1,8 @@
 [16/09/2026]
+➪ A caixa postal mudou de endereço: é item do menu, logo abaixo de "Configurações da API", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.
+➪ Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.
+➪ Salvar o atendimento continua reiniciando o servidor local pelo mesmo caminho da tela da API — as duas telas agora emprestam a mesma função de reinício, em vez de cada uma ter a sua cópia.
+[16/09/2026]
 ➪ O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.
 [16/09/2026]
 ➪ O SALVAR PERFIL agora avisa antes de você descobrir sozinho: se falta alguma coisa no perfil — um gatilho sem texto, um cartão do carrossel que não existe, um link errado, uma regra sem destino — ele abre uma lista com TODOS os problemas de uma vez, cada um dizendo onde mora, e nada é salvo até isso estar consertado.

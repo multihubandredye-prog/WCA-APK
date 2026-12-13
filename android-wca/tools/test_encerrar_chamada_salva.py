@@ -308,7 +308,12 @@ class AvisoDeTodasAsChamadasTest(unittest.TestCase):
                          'a tela abre antes do "Sim"')
         self.assertIn('.show()', bloco)
         corpo = MAIN[MAIN.index('private fun abrirConfiguracoesDaApi()'):]
-        self.assertIn('ConfiguracoesApi(this, worker) { report ->', corpo[:400])
+        self.assertIn('ConfiguracoesApi(this, worker, ::reiniciarApiDasTelas).abrir()', corpo[:400])
+        # 13/12, 15:30: a caixa postal virou item do menu e reinicia o servico pelo MESMO
+        # caminho da tela da API. Duas copias do reinicio e exatamente o defeito que ja
+        # morou aqui, entao a guarda cobra a funcao compartilhada pelo nome.
+        self.assertIn('CaixaPostal(this, worker, ::reiniciarApiDasTelas).abrir()', MAIN)
+        self.assertEqual(MAIN.count('private fun reiniciarApiDasTelas'), 1)
 
     def test_o_resto_da_tela_nao_perdeu_a_entrada(self):
         # "settings" no menu continua apontando para a função que confirma.

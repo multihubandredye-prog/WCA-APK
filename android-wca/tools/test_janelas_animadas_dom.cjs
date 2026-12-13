@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
-const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){}}}}),w=d.window;
+const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.FluxosBridge={carregar(){}}}}),w=d.window;
 // saída animada: fundo some e cartão reduz; remoção só no fim
 w.iniciar();w.voltarEditor();w.eval('atual.atendimento=true;render()');
 w.document.querySelector('[aria-label="REMOVER MENU"]').click();
@@ -21,7 +21,7 @@ w.eval('abrirSeletorTarefa(atual.etapas[0])');
 assert(w.document.querySelector('.task-picker-overlay'));
 assert(w.document.querySelector('.task-picker-overlay .task-picker-dialog'));
 assert(w.document.querySelector('.task-picker-grid'));
-assert.equal(w.document.querySelectorAll('.task-picker-tile').length,30);
+assert.equal(w.document.querySelectorAll('.task-picker-tile').length,31);
 assert.equal(w.document.querySelector('#app').dataset.modo,'editor');
 w.voltarEditor();assert(!w.document.querySelector('.task-picker-overlay'));
 w.eval("seletor={id:'t',device:'d',tipos:['contatos'],aba:'contatos',consulta:'',mostrados:100,totalFiltrado:0,selecionados:new Set(),carregando:{},erros:{},limite:10,retornoY:0};render()");
@@ -45,6 +45,13 @@ for(const trecho of ["animarEntrada(fundo,'janela');\n  const primeiro=card.quer
  "novo.removeAttribute('data-tarefa-nova');animarEntrada(novo)"])assert(html.includes(trecho),trecho);
 const chamadas=[];
 w.Element.prototype.animate=function(){chamadas.push(this.className);return{}};
+// 11/12: o editor abre na TELA DAS REGRAS — um card curto por regra, sem os palcos do
+// formulario inteiro. Sem entrar no card, o painel novo nem chega ao DOM, entao a
+// animacao so' pode ser cobrada depois do toque na linha, que e' o caminho real. abrirRegra
+// e' local do render(): o toque tem de vir da fila, nao de um eval.
+const linha=w.document.querySelector('.rule-row');assert(linha,'editor sem a fila de regras');
+linha.click();
+assert(w.document.querySelector('.stage-content'),'tocar na linha nao abriu o card da regra');
 w.eval('abrirSeletorTarefa(atual.etapas[0])');
 assert(chamadas.includes('task-picker-overlay'),'fundo do seletor animado');
 assert(chamadas.includes('task-picker-dialog'),'cartao do seletor animado');
@@ -52,7 +59,7 @@ chamadas.length=0;
 const antes=w.eval('seletorTarefa.acoes.length');
 [...w.document.querySelectorAll('.task-picker-tile')][0].click();
 assert.equal(w.eval('atual.etapas[0].acoes.length'),antes+1);
-assert(chamadas.includes('task-panel'),'painel novo animado');
+assert(chamadas.includes('task-panel'),'painel novo animado: ' + JSON.stringify(chamadas));
 assert(!w.document.querySelector('.task-panel[data-tarefa-nova]'),'marca consumida');
 chamadas.length=0;w.eval('render()');
 assert.equal(chamadas.length,0,'re-render nao reanima');

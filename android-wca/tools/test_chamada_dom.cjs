@@ -98,7 +98,21 @@ const perfil=(gatilhos,acoes)=>({id:'x',nome:'Chamada',conta:'c',dispositivo:'d'
   w.eval("midiasRecebidas(JSON.stringify(['0123456789abcdef0123456789abcdef']))");
   assert.equal(w.eval('atual.etapas[0].acoes[0].conteudo'),'0123456789abcdef0123456789abcdef','token da galeria nao entrou na chamada');
   assert.equal(w.eval('atual.etapas[0].acoes[0].chamadaAudioUrl'),'','escolheu o arquivo e a URL ficou');
-  const url=[...w.document.querySelectorAll('input')].find(e=>/URL pública do áudio/.test((e.previousElementSibling||{}).textContent||''));
+  // A linha de variaveis { } entrou entre o rotulo e a caixa desde a aba MINHAS VARIÁVEIS
+  // (13/12): o input nao e' mais o irmao direto do label. Procura o primeiro input depois
+  // do label, atravessando o que houver no meio, mas para no proximo label.
+  function inputAposLabel(w,rotulo){
+    const lb=[...w.document.querySelectorAll('label')].find(x=>rotulo.test(x.textContent||''));
+    if(!lb)return undefined;
+    for(let no=lb.nextElementSibling;no;no=no.nextElementSibling){
+      if(no.tagName==='INPUT')return no;
+      if(no.tagName==='LABEL')break;
+      const dentro=no.querySelector&&no.querySelector('input');
+      if(dentro)return dentro;
+    }
+    return undefined;
+  }
+  const url=inputAposLabel(w,/URL pública do áudio/);
   assert(url,'campo de URL da chamada nao encontrado');
   url.value='https://exemplo.com/b.mp3';url.dispatchEvent(new w.Event('input',{bubbles:true}));
   assert.equal(w.eval('atual.etapas[0].acoes[0].conteudo'),'','digitou a URL e o arquivo ficou');

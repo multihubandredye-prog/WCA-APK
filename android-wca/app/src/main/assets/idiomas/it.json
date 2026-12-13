@@ -347,7 +347,7 @@
   "Cada WhatsApp tem regras independentes.": "Ogni WhatsApp ha regole indipendenti.",
   "Cada bloco aceita apenas uma enquete.": "Ogni blocco accetta solo un sondaggio.",
   "Cada etapa aceita apenas uma enquete.": "Ogni fase accetta solo un sondaggio.",
-  "Caixa postal": "Casella postale",
+  "Caixa postal": "Segreteria telefonica",
   "Caminho": "Percorso",
   "Caminho adesivo": "Percorso adesivo",
   "Caminho documento": "Percorso documento",
@@ -4234,5 +4234,13 @@
   "Tocar em um item da lista fecha a janela, entra no card certo — mesmo escondido dentro de submenu — e cai direto no campo que precisa de conserto, com a dica vermelha acesa nele.": "Toccare una voce chiude la finestra, entra nel card giusto — anche nascosto dentro un sottomenu — e cade direttamente sul campo da sistemare, con l'indizio rosso acceso sopra.",
   "O aviso vermelho deixou de se esconder: antes a reclamação aparecia numa linha do rodapé, atrás da tela que você já tinha aberto, e dava a sensação de que o botão não fazia nada.": "L'avviso rosso ha smesso di nascondersi: prima il reclamo finiva in una riga a piè di pagina, dietro la schermata che avevi già aperto, e il pulsante sembrava non fare nulla.",
   "A conferência parou aqui: o app não conseguiu terminar de ler este perfil.": "Il controllo si è fermato qui: l'app non è riuscito a finire di leggere questo profilo.",
-  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Il riepilogo sotto Telas segue ora l'ordine delle scorciatoie stesse: invii salvati, profili attivi e ricevuti oggi — i numeri erano già giusti, era il posto delle colonne fuori sequenza."
+  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "Il riepilogo sotto Telas segue ora l'ordine delle scorciatoie stesse: invii salvati, profili attivi e ricevuti oggi — i numeri erano già giusti, era il posto delle colonne fuori sequenza.",
+  "Abre a janela da seção 13 — eventos, presença, mídias e webhook.": "Apre la finestra della sezione 13 — eventi, presenza, media e webhook.",
+  "fica no menu, entre \"Configurações da API\" e \"Verificar Premium\". As regras são por conta e ficam gravadas no servidor local.": "si trova nel menu, tra « Impostazioni API » e « Verifica Premium ». Le regole sono per account e restano salvate sul server locale.",
+  "Como a API (padrao)": "Come l’API (predefinito)",
+  "Pelo aplicativo (igual a RECEBIMENTOS)": "Dall’app (come RICEVUTI)",
+  "Desligado": "Spento",
+  "A caixa postal mudou de endereço: é item do menu, logo abaixo de \"Configurações da API\", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.": "La segreteria telefonica ha cambiato indirizzo: è una voce del menu, subito sotto “Impostazioni API”, e apre direttamente la finestra delle chiamate audio — prima stava nella schermata Impostazioni API, quindi toccarla dipendeva dal fatto che quella schermata fosse già aperta.",
+  "Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.": "La scorciatoia GESTIONE SEGRETERIA è uscita dalle Impostazioni API, e con lei il ponte JavaScript che chiamava: la schermata ora parla solo dell’API e la guida punta al menu.",
+  "Salvar o atendimento continua reiniciando o servidor local pelo mesmo caminho da tela da API — as duas telas agora emprestam a mesma função de reinício, em vez de cada uma ter a sua cópia.": "Salvare la segreteria riavvia comunque il server locale dallo stesso percorso della schermata API: le due schermate ora condividono una sola funzione di riavvio, invece di portarne ciascuna una copia."
 }

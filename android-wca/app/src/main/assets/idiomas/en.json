@@ -347,7 +347,7 @@
   "Cada WhatsApp tem regras independentes.": "Each WhatsApp has independent rules.",
   "Cada bloco aceita apenas uma enquete.": "Each block accepts only one poll.",
   "Cada etapa aceita apenas uma enquete.": "Each step accepts only one poll.",
-  "Caixa postal": "PO Box",
+  "Caixa postal": "Voicemail",
   "Caminho": "Path",
   "Caminho adesivo": "Path to sticker",
   "Caminho documento": "Path to document",
@@ -4234,5 +4234,13 @@
   "Tocar em um item da lista fecha a janela, entra no card certo — mesmo escondido dentro de submenu — e cai direto no campo que precisa de conserto, com a dica vermelha acesa nele.": "Tapping an item closes the window, goes into the right card — even one hidden inside a submenu — and lands straight on the field that needs fixing, with the red hint lit on it.",
   "O aviso vermelho deixou de se esconder: antes a reclamação aparecia numa linha do rodapé, atrás da tela que você já tinha aberto, e dava a sensação de que o botão não fazia nada.": "The red warning stopped hiding: the complaint used to land in a footer line, behind the screen you had already opened, so the button felt like it did nothing at all.",
   "A conferência parou aqui: o app não conseguiu terminar de ler este perfil.": "The check stopped here: the app could not finish reading this profile.",
-  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "The summary under Telas now follows the order of the shortcuts themselves: saved sends, active profiles and received today — the numbers were always right, the place of the columns was the part out of sequence."
+  "O resumo que fica abaixo de Telas passou a seguir a ordem dos próprios atalhos: envios salvos, perfis ativos e recebidas hoje — os números sempre estiveram certos, o que estava fora de sequência era o lugar das colunas.": "The summary under Telas now follows the order of the shortcuts themselves: saved sends, active profiles and received today — the numbers were always right, the place of the columns was the part out of sequence.",
+  "Abre a janela da seção 13 — eventos, presença, mídias e webhook.": "Opens the section 13 window — events, presence, media and webhook.",
+  "fica no menu, entre \"Configurações da API\" e \"Verificar Premium\". As regras são por conta e ficam gravadas no servidor local.": "is in the menu, between \"API settings\" and \"Check Premium\". The rules are per account and stay saved on the local server.",
+  "Como a API (padrao)": "Like the API (default)",
+  "Pelo aplicativo (igual a RECEBIMENTOS)": "Through the app (same as RECEIVED)",
+  "Desligado": "Off",
+  "A caixa postal mudou de endereço: é item do menu, logo abaixo de \"Configurações da API\", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.": "The voicemail changed address: it is a menu item now, right below \"API settings\", and it opens the audio calls window directly — before it lived inside the API settings screen, so touching it depended on that screen already being open.",
+  "Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.": "The MANAGE VOICEMAIL shortcut left the API settings screen, and with it the JavaScript bridge it called: the screen now talks only about the API, and the help guide points at the menu.",
+  "Salvar o atendimento continua reiniciando o servidor local pelo mesmo caminho da tela da API — as duas telas agora emprestam a mesma função de reinício, em vez de cada uma ter a sua cópia.": "Saving the attendment still restarts the local server through the same path as the API screen — the two screens now share one restart function instead of each carrying its own copy."
 }
