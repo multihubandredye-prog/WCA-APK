@@ -9,7 +9,7 @@ import java.time.LocalDate
 /** Consulta automática ou manual; respostas inconclusivas não rebaixam licença. */
 object PremiumOnline {
     data class Resultado(val mensagem: String, val estado: LicencaLocal.State? = null, val confirmado: Boolean = false, val cancelado: Boolean = false)
-    private const val BASE = "https://wca-api-three-alpha.vercel.app"
+    private const val BASE = "https://wca-apk-api.vercel.app"
     private fun call(path: String, body: JSONObject? = null): JSONObject {
         val connection = URL(BASE + path).openConnection() as HttpURLConnection
         connection.connectTimeout = 10000; connection.readTimeout = 20000; connection.instanceFollowRedirects = false
@@ -26,9 +26,22 @@ object PremiumOnline {
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             check(text.length <= 200_000) { "Resposta inválida." }
             val data = JSONObject(text)
-            check(code in 200..299 && data.optBoolean("success", true)) { data.optString("error", "Não foi possível concluir a solicitação.").take(200) }
+            // Consulta (body == null) continua tolerante: resposta parcial não
+            // deve apagar a licença local. Escrita não: sem success:true o pedido
+            // ou o cancelamento NÃO aconteceu, e fingir que aconteceu é o que
+            // gerava fila fantasma.
+            val escritaOk = body == null || sucessoAfirmado(data)
+            val leituraOk = body != null || data.opt("success")?.toString()?.lowercase() != "false"
+            check(code in 200..299 && escritaOk && leituraOk) { data.optString("error", "Não foi possível concluir a solicitação.").take(200) }
             return data
         } finally { connection.disconnect() }
+    }
+    /** Só devolve true quando o servidor afirma success (booleano ou a string "true");
+     * campo ausente ou null NÃO é confirmação. */
+    private fun sucessoAfirmado(data: JSONObject): Boolean = when (val s = data.opt("success")) {
+        is Boolean -> s
+        is String -> s.trim().equals("true", ignoreCase = true)
+        else -> false
     }
     /**
      * Consulta silenciosa do número principal JA conectado, sem exigir que exista.
@@ -170,7 +183,7 @@ object PremiumOnline {
      */
     fun pedidoJaPago(context: Context, pedido: JSONObject): Boolean {
         val resposta = call("/api/premium/history?phone=${RegistroDispositivos.telefonePrincipal(context)}")
-        check(resposta.optString("success").equals("true", true) || resposta.optBoolean("success", true)) { "Resposta não reconhecida." }
+        check(sucessoAfirmado(resposta)) { "Resposta não reconhecida." }
         val pagamentos = resposta.optJSONArray("history") ?: return false
         val quando = pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") }
         val pedidoEm = instante(quando)
