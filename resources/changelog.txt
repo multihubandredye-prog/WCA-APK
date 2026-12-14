@@ -1,4 +1,7 @@
 [14/12/2026]
+➪ A lista de perfis ganhou seleção em lote: marque dois, dez ou todos e ative ou desative de uma vez. É uma gravação só, com confirmação antes, e o aviso que aparece diz quantos perfis mudaram de verdade.
+➪ Desligar sempre funciona, mesmo com o motor indisponível; ligar é que obedece ao freio. Perfil antigo sem tarefa fica de fora do lote e tem o nome dito na tela, em vez de ser ignorado em silêncio.
+➪ O número exibido depois do lote vem do que o aparelho devolveu quando o editor reler a lista: se algum perfil não mudou, a mensagem diz quais não mudaram, em vez de cantar vitória.
 ➪ Aprovou uma renovação no painel e a tela continuou mostrando o prazo velho? Isso mudou. O cartão do pedido percebe que a solicitação foi atendida e aplica na hora a data que veio naquela mesma resposta — antes ele só desaparecia, e o "Válido até" mudava quando você tocasse em VERIFICAR PREMIUM ou até seis horas depois, no ciclo automático.
 ➪ Nada de consulta a mais para isso: a data nova é a que o aplicativo já tinha acabado de receber, então a abertura e o cartão continuam fazendo exatamente o mesmo número de requisições de antes.
 [16/09/2026]
