@@ -57,6 +57,23 @@ object PremiumOnline {
         if (phone.length !in 10..15) return null
         val data = runCatching { call("/?phone=$phone") }.getOrNull() ?: return null
         ultimaResposta = data
+        return aplicarResposta(context, data, phone)
+    }
+
+    /**
+     * Aplica status e validade de uma resposta JA recebida, sem ir à rede.
+     *
+     * Existe porque o cartao de pedido recebe o corpo completo de ``/api?phone=``
+     * (status, expiracao, nome) no instante em que descobre que o pedido foi
+     * atendido. Antes esse payload era descartado: o cartao sumia e a validade na
+     * tela so mudava no ciclo de 6h do MonitorLicencaJob ou apertando
+     * "VERIFICAR PREMIUM", entao quem renovava continuava vendo o prazo velho.
+     *
+     * Mesmas guardas de ``atualizarSilencioso``: status que nao e premium/expired
+     * nao toca na licença, e estado incoerente com a data nao promove nem rebaixa.
+     */
+    @Synchronized fun aplicarResposta(context: Context, data: JSONObject, phone: String = RegistroDispositivos.telefonePrincipal(context)): Resultado? {
+        if (phone.length !in 10..15) return null
         val status = data.optString("status").lowercase()
         if (status != "premium" && status != "expired") return null
         val expiration = runCatching { LocalDate.parse(data.getString("expiracao")) }.getOrNull() ?: return null

@@ -100,7 +100,13 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone.length !in 10..15) return
         val pending = PremiumOnline.pedidoPendente(data)
-        if (pending == null) { pedidoAtual = null; view.visibility = View.GONE; return }
+        if (pending == null) {
+            // Sumiu porque foi atendida (ou cancelada). Esta mesma resposta já traz
+            // status/expiracao: aplicar aqui é o que evita a tela ficar com o prazo
+            // velho até o próximo ciclo de 6h. Nenhuma requisição nova é feita.
+            runCatching { PremiumOnline.aplicarResposta(activity.applicationContext, data, phone) }
+            pedidoAtual = null; view.visibility = View.GONE; return
+        }
         if (emAndamento) return
         emAndamento = true
         val g = ++generation
