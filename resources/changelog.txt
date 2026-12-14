@@ -1,3 +1,6 @@
+[14/12/2026]
+➪ Aprovou uma renovação no painel e a tela continuou mostrando o prazo velho? Isso mudou. O cartão do pedido percebe que a solicitação foi atendida e aplica na hora a data que veio naquela mesma resposta — antes ele só desaparecia, e o "Válido até" mudava quando você tocasse em VERIFICAR PREMIUM ou até seis horas depois, no ciclo automático.
+➪ Nada de consulta a mais para isso: a data nova é a que o aplicativo já tinha acabado de receber, então a abertura e o cartão continuam fazendo exatamente o mesmo número de requisições de antes.
 [16/09/2026]
 ➪ A caixa postal mudou de endereço: é item do menu, logo abaixo de "Configurações da API", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.
 ➪ Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.
