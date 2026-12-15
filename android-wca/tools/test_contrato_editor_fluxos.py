@@ -73,7 +73,8 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR"', self.leitor)
         # ENCERRAR_CHAMADA entrou na lista em 10/12: sem isso o require nu de baixo
         # recusava a tarefa nova com "Failed requirement." (print 09:19).
-        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null', self.leitor)
+        # 14/12: GERENCIAR_PERFIL entrou na mesma lista (a tarefa nao tem mensagem).
+        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', self.leitor)
 
     def test_marcar_como_lida_sem_mensagem_de_origem_exige_id(self):
         """Perfil por horário/faixa não tem mensagem recebida para marcar como lida."""
@@ -120,6 +121,56 @@ class ContratoEditorFluxosTest(unittest.TestCase):
                         TAREFAS / 'GerenciadorFluxos.kt', TAREFAS / 'MotorFluxo.java'):
             self.assertNotIn('RESPOSTA_ENQUETE', pathlib.Path(arquivo).read_text(encoding='utf-8'),
                              f'{arquivo} ainda usa RESPOSTA_ENQUETE')
+
+    def test_tarefa_gerenciar_perfil_em_todos_os_pontos(self):
+        """GERENCIAR_PERFIL precisa existir nos 6 pontos do caminho (14/12).
+
+        Faltar um deles quebra do jeito mais caro: fora da lista de `textoSomente()`
+        o perfil inteiro e ignorado sem aviso nenhum; fora da lista de tipos sem
+        mensagem do `lerTarefaTexto` o salvamento recusava o perfil com
+        "Failed requirement." (10/12, print 09:19); e caindo no ramo de mensagem,
+        `reservarEnvio` trava o numero em "Envio anterior neste destino sem
+        confirmacao." (10/12, 10:16 -- a chamada que so funcionava uma vez).
+        """
+        motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
+        gerente = (TAREFAS / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
+        # 1) enum Java e o predicado que o resto do caminho usa
+        self.assertIn('GERENCIAR_PERFIL', re.search(r'enum TipoAcao \{([^}]*)\}', motor).group(1),
+                      'GERENCIAR_PERFIL ausente do enum TipoAcao')
+        self.assertIn('public boolean gerenciaPerfil() { return tipo==TipoAcao.GERENCIAR_PERFIL; }', motor)
+        # 2) as regras do motor: modo em `conteudo`, alvos em `opcoes`, teto igual ao do arquivo
+        self.assertIn('if (!this.conteudo.equals("ATIVAR") && !this.conteudo.equals("DESATIVAR") '
+                      '&& !this.conteudo.equals("INVERTER"))', motor)
+        self.assertIn('this.opcoes.size() > MAX_PERFIS', motor)
+        self.assertIn('require(escolhas.length() in 1..20)', self.armazenamento,
+                      'o teto do editor e do arquivo precisam ser o mesmo')
+        # 3) a whitelist que governa se o perfil executa
+        texto = self.leitor[self.leitor.index('fun textoSomente()'):self.leitor.index('fun origemPermite')]
+        self.assertIn('TipoAcao.GERENCIAR_PERFIL', texto,
+                      'GERENCIAR_PERFIL fora da whitelist: o perfil e ignorado em silencio')
+        # 4) tipo sem mensagem: o require do tarefaTexto nao pode cobrala aqui
+        sem = self.leitor[self.leitor.index('if (a.optString("tipo") in setOf("MARCAR_LIDA"'):]
+        self.assertIn('"GERENCIAR_PERFIL"', sem[:800],
+                      'sem esta marca o salvamento recusa o perfil com "Failed requirement."')
+        # 5) o ramo de execucao vem antes de qualquer reserva de envio
+        self.assertIn('val gerencia=acao.gerenciaPerfil()', gerente)
+        self.assertIn('if(flash || gerencia) listOf("")', gerente, 'a tarefa de perfil precisa de destino vazio')
+        self.assertLess(gerente.index('if (gerencia) {'), gerente.index('dbh.reservarEnvio(db,e.conta,destino)'),
+                        'o ramo de perfil precisa executar antes da reserva de envio')
+        self.assertIn('ArmazenamentoFluxos.trocarAtivos(c, alvos, acao.conteudo)', gerente)
+        # 6) sucesso so e anunciado depois da relida, e nao como "envio confirmado"
+        self.assertIn('require(trocados.confirmados.size == alvos.size)', gerente)
+        self.assertIn('"PERFIS_ALTERADOS"', gerente)
+        self.assertNotIn('else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")', gerente,
+                        'uma tarefa de perfil nao pode terminar como ENVIO_CONFIRMADO')
+        # 7) confirmacao pelo arquivo: escrever sem reler nao e prova
+        self.assertIn('val conferido = JSONObject(listar(c))', self.armazenamento)
+        # 8) o cartao so existe na lista de perfis: as tarefas avulsas falam o contrato da API
+        self.assertIn("if(!window.abaAvulsa)opcao('Ativar ou desligar perfis'", self.html)
+        for arquivo in ('app/src/main/assets/tarefas-avulsas.html',):
+            avulso = (ROOT / arquivo).read_text(encoding='utf-8')
+            self.assertIn("if(!window.abaAvulsa)opcao('Ativar ou desligar perfis'", avulso,
+                          '%s perdeu a trava da aba ENVIOS' % arquivo)
 
     def test_ponte_de_localizacao_existe_na_tela_e_na_atividade(self):
         tela = (TAREFAS / 'TelaTarefas.kt').read_text(encoding='utf-8')

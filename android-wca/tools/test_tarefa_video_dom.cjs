@@ -7,7 +7,7 @@ const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s)
 w.iniciar();[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();b('CRIAR PERFIL').click();
 b('+ ADICIONAR TAREFA DE ENVIO').click();
 const tiles=[...w.document.querySelectorAll('.task-picker-tile')];
-assert.equal(tiles.length,31);assert.equal(tiles[3].querySelector('strong').textContent,'Vídeo');
+assert.equal(tiles.length,32);assert.equal(tiles[3].querySelector('strong').textContent,'Vídeo');
 assert(tiles[3].querySelector('.task-picker-icon svg'));
 tiles[3].click();
 assert.equal(w.eval('atual.etapas[0].acoes[0].tipo'),'VIDEO');

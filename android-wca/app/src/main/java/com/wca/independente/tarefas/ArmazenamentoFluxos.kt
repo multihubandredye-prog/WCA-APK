@@ -56,6 +56,53 @@ object ArmazenamentoFluxos {
         catch (e: Exception) { a.failWrite(out); throw e }
     }
 
+    /**
+     * Resultado de trocar o estado de perfis: `confirmados` sao os ids que o arquivo do
+     * aparelho mostra no estado pedido (mudou agora ou ja estava igual); `faltando` sao os
+     * ids que nao existem na lista. Nada e anunciado como sucesso sem relida.
+     */
+    data class EstadoPerfis(val confirmados: List<String>, val mudados: List<String>, val faltando: List<String>)
+
+    /**
+     * Liga ou desliga perfis gravados (tarefa GERENCIAR_PERFIL).
+     *
+     * Grava pelo caminho normal (`salvar`: lock, validacao, AtomicFile e invalidacao do
+     * cache do LeitorFluxos) para nao haver dois escritarios brigando nem documento fora
+     * das regras. O proximo evento ja le o estado novo; quem esta rodando continua com a
+     * foto do momento em que foi acionado, que e o comportamento de todo o resto.
+     */
+    fun trocarAtivos(c: Context, alvos: List<String>, modo: String): EstadoPerfis = synchronized(lock) {
+        val ligado = when (modo) { "ATIVAR" -> true; "DESATIVAR" -> false; "INVERTER" -> null; else -> error("Modo do perfil inválido.") }
+        val pedido = alvos.toHashSet()
+        val raiz = JSONObject(listar(c))
+        val fluxos = raiz.getJSONArray("fluxos")
+        val gravados = ArrayList<String>()
+        val esperado = HashMap<String, Boolean>()
+        for (i in 0 until fluxos.length()) {
+            val f = fluxos.getJSONObject(i)
+            val id = texto(f, "id", 80)
+            if (!pedido.contains(id)) continue
+            gravados.add(id)
+            val antes = f.optBoolean("ativo", false)
+            val depois = if (modo == "INVERTER") !antes else ligado == true
+            if (antes == depois) continue
+            f.put("ativo", depois); esperado[id] = depois
+        }
+        if (esperado.isNotEmpty()) salvar(c, raiz.toString())
+        // Confirmacao pelo aparelho: so entra na lista o que a relida mostra daquele jeito.
+        val conferido = JSONObject(listar(c)).getJSONArray("fluxos")
+        val noEstado = HashMap<String, Boolean>()
+        for (i in 0 until conferido.length()) {
+            val f = conferido.getJSONObject(i)
+            noEstado[texto(f, "id", 80)] = f.optBoolean("ativo", false)
+        }
+        val confirmados = gravados.filter { alvo ->
+            val quer = esperado[alvo] ?: noEstado[alvo]
+            noEstado.containsKey(alvo) && noEstado[alvo] == quer
+        }
+        EstadoPerfis(confirmados, esperado.keys.filter { noEstado[it] == esperado[it] }, alvos.filter { !gravados.contains(it) })
+    }
+
     /** Evita flags de regex que não são suportadas pelo ICU de alguns aparelhos Android. */
     private fun normalizarNome(texto:String):String {
         val origem=java.text.Normalizer.normalize(texto,java.text.Normalizer.Form.NFKC)
@@ -423,6 +470,17 @@ object ArmazenamentoFluxos {
                             }
                         }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, alvos))
+                    } else if (tipoAcao == MotorFluxo.TipoAcao.GERENCIAR_PERFIL) {
+                        // Ligar/desligar perfis do proprio aplicativo: sem tarefa de envio, sem
+                        // midia, sem destinatario. O modo vai em `conteudo` e os alvos em `opcoes`
+                        // -- sao os dois campos que todo o resto do caminho ja atravessa, e um
+                        // campo novo no rascunho quebraria os perfis salvos em versoes anteriores.
+                        require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Gerenciar perfil não usa tarefa de envio." }
+                        require(conteudo in setOf("ATIVAR", "DESATIVAR", "INVERTER")) { "Modo do perfil inválido." }
+                        require(escolhas.length() in 1..20) { "Escolha de um a vinte perfis." }
+                        require(lista.all { it == "PROPRIO" || it.matches(Regex("[0-9A-Za-z_.:-]{1,80}")) }) { "Identificador de perfil inválido." }
+                        require(!lista.contains("PROPRIO") || lista.size == 1) { "O próprio perfil não se combina com outros perfis." }
+                        acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, listOf<String>()))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR || tipoAcao == MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || tipoAcao == MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA) {
                         // 029/030/031: sem texto de envio, sem midia, sem destinatario.
                         require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Consulta não usa tarefa de envio." }

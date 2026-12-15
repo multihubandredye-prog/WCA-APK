@@ -221,7 +221,7 @@ class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
     def test_leitor_devolve_null_para_o_tipo(self):
         # É a lista que decide "esta tarefa não manda mensagem": fora dela o require
         # de baixo derruba o salvamento (foi o "Failed requirement." de 10/12).
-        self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null', LEITOR)
+        self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', LEITOR)
 
     def test_o_require_que_explode_tem_mensagem(self):
         m = re.search(r'require\(a\.opt\("tarefaTexto"\) is JSONObject[^\n]*\{ "([^"]+)" \}', LEITOR)

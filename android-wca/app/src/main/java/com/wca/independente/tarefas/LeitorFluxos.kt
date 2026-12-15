@@ -17,9 +17,11 @@ object LeitorFluxos {
          * fazia o perfil inteiro ser ignorado -- sem aviso nenhum na tela.
          * PERFIL_NOME e MARCAR_LIDA ja' tem ramo proprio em Acao e em
          * GerenciadorFluxos/DespachanteFluxos.
+         * GERENCIAR_PERFIL entrou aqui pelo mesmo motivo: fora desta lista o
+         * perfil inteiro deixa de executar, e nao aparece aviso nenhum na tela.
          */
         fun textoSomente(): Boolean {
-            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.PERFIL_NOME || it.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA || it.tipo==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.tipo==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.tipo==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.tipo==MotorFluxo.TipoAcao.CHAMADA || it.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.tipo==MotorFluxo.TipoAcao.FLASH || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
+            val acoesOk = fluxo.etapas.values.all { etapa -> etapa.acoes.all { it.tipo==MotorFluxo.TipoAcao.TEXTO || it.tipo==MotorFluxo.TipoAcao.PERFIL_NOME || it.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA || it.tipo==MotorFluxo.TipoAcao.GERENCIAR_PERFIL || it.tipo==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.tipo==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.tipo==MotorFluxo.TipoAcao.ENQUETE || it.tipo==MotorFluxo.TipoAcao.LINK || it.tipo==MotorFluxo.TipoAcao.LOCALIZACAO || it.tipo==MotorFluxo.TipoAcao.APAGAR || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || it.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.tipo==MotorFluxo.TipoAcao.STATUS_TEXTO || it.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR || it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.tipo==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.tipo==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.tipo==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.tipo==MotorFluxo.TipoAcao.CHAMADA || it.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.tipo==MotorFluxo.TipoAcao.FLASH || ((it.tipo==MotorFluxo.TipoAcao.IMAGEM || it.tipo==MotorFluxo.TipoAcao.VIDEO || it.tipo==MotorFluxo.TipoAcao.AUDIO || it.tipo==MotorFluxo.TipoAcao.DOCUMENTO || it.tipo==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.tipo==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.tarefaTexto!=null && it.imagem!=null) } }
             if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO) return acoesOk
             if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.tipo in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA) } && acoesOk
@@ -62,13 +64,15 @@ object LeitorFluxos {
         }
         // Chamada: a API nao aceita texto na chamada, entao a tarefa nao traz
         // tarefaTexto nenhum (o token do arquivo fica em `conteudo`).
+        // GERENCIAR_PERFIL entrou na lista em 14/12: a tarefa nao tem mensagem nenhuma,
+        // e sem ela aqui o require de abaixo recusava o perfil com "Failed requirement.".
         // Tipos sem mensagem que ainda carregam tarefaTexto no rascunho (APAGAR_STATUS
         // guarda so o statusId; marcar como lida e sair de grupo nao enviam nada):
         // antes caia tudo em "Campo inválido: conteudo" e o perfil nao salvava.
         if (a.optString("tipo") in setOf("MARCAR_LIDA","GRUPO_SAIR","APAGAR_STATUS","APAGAR_STATUS_ID",
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
-                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA")) return null
+                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null
         // Sem mensagem a dica diz o tipo: foi assim que "Failed requirement." apareceu
         // para a tarefa nova ENCERRAR_CHAMADA (print 09:19 de 10/12).
         require(a.opt("tarefaTexto") is JSONObject && a.getString("tipo") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL")) { "Esta tarefa não envia mensagem de texto." }

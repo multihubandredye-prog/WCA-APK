@@ -27,6 +27,7 @@ TIPOS = {
     "FLASH": "Flash de teste", "LINK": "Link",
     # Encerrar a chamada que chegou (1.1.57): o id vem do evento, como no apagar.
     "ENCERRAR_CHAMADA": "Encerrar chamada",
+    "GERENCIAR_PERFIL": "Ativar ou desligar perfis",
     "LOCALIZACAO": "Localização", "APAGAR": "Apagar mensagem",
     "APAGAR_STATUS": "Apagar todos os status", "APAGAR_STATUS_ID": "Apagar status por ID",
     "STATUS_TEXTO": "Status de texto", "STATUS_IMAGEM": "Status com imagem",

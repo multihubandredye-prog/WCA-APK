@@ -28,6 +28,8 @@ public final class MotorFluxo {
                            APAGAR_STATUS, APAGAR_STATUS_ID, STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO, RESPONDER_STATUS,
                            /** Tarefas que nao enviam mensagem: foto do numero e fotos da agenda. */
                            OBTER_AVATAR, ADICIONAR_AVATAR_AGENDA, REMOVER_AVATAR_AGENDA,
+                           /** Controle dos perfis do proprio aplicativo: ligar/desligar sem enviar nada. */
+                           GERENCIAR_PERFIL,
                            /** Grupos: criar um grupo novo e/ou tornar participantes administradores. */
                            CRIAR_GRUPO, GERENCIAR_ADMIN,
                            /** Grupo existente: foto, nome, modo anuncio e sair (eliminar). */
@@ -162,6 +164,8 @@ public final class MotorFluxo {
         public boolean marcaLida() { return tipo==TipoAcao.MARCAR_LIDA; }
         /** Nome do perfil: mexe na conta, sem chat e sem destinatario. */
         public boolean nomeDoPerfil() { return tipo==TipoAcao.PERFIL_NOME; }
+        /** Gerenciar perfil: muda o estado ATIVO dos perfis gravados, sem chat e sem enviar. */
+        public boolean gerenciaPerfil() { return tipo==TipoAcao.GERENCIAR_PERFIL; }
         /** Consulta, acao na agenda ou grupo: sem destinatario, sem chat e sem mensagem. */
         public boolean consulta() { return tipo==TipoAcao.OBTER_AVATAR || tipo==TipoAcao.ADICIONAR_AVATAR_AGENDA
             || tipo==TipoAcao.REMOVER_AVATAR_AGENDA || tipo==TipoAcao.CRIAR_GRUPO || tipo==TipoAcao.GERENCIAR_ADMIN
@@ -197,6 +201,9 @@ public final class MotorFluxo {
         public final int encerramentoMinutos;
         /** 031: contatos/grupos escolhidos na tela; cada um e consultado e devolve uma foto. */
         public final List<String> alvos;
+        /** Mesma regra de ArmazenamentoFluxos.array(a,"opcoes",20): acima disso o
+         *  arquivo inteiro e recusado, entao o editor e o motor usam este teto. */
+        public static final int MAX_PERFIS = 20;
         public Acao(TipoAcao tipo, String conteudo, List<String> opcoes) {
             this(tipo,conteudo,opcoes,null);
         }
@@ -588,6 +595,22 @@ public final class MotorFluxo {
                 throw new IllegalArgumentException("Opção do avatar inválida");
             if ((tipo == TipoAcao.ADICIONAR_AVATAR_AGENDA || tipo == TipoAcao.REMOVER_AVATAR_AGENDA) && !this.opcoes.isEmpty())
                 throw new IllegalArgumentException("Opções inesperadas");
+            // GERENCIAR_PERFIL guarda o modo em `conteudo` e os alvos em `opcoes`: acrescentar
+            // um Tarefa* novo exigiria tocar dezenas de chamadas do construtor de Acao, que tem
+            // vinte parametros posicionais. "PROPRIO" nao se combina com ids de outros perfis.
+            if (tipo == TipoAcao.GERENCIAR_PERFIL) {
+                if (!this.conteudo.equals("ATIVAR") && !this.conteudo.equals("DESATIVAR") && !this.conteudo.equals("INVERTER"))
+                    throw new IllegalArgumentException("Modo do perfil inválido.");
+                if (this.opcoes.isEmpty() || this.opcoes.size() > MAX_PERFIS)
+                    throw new IllegalArgumentException("Escolha de um a vinte perfis.");
+                if (this.opcoes.contains("PROPRIO") && this.opcoes.size() > 1)
+                    throw new IllegalArgumentException("O próprio perfil não se combina com outros perfis.");
+                for (String alvo : this.opcoes)
+                    if (!alvo.equals("PROPRIO") && !alvo.matches("[0-9A-Za-z_.:-]{1,80}"))
+                        throw new IllegalArgumentException("Identificador de perfil inválido.");
+                if (this.imagem != null || this.tarefaTexto != null || this.tarefaLocalizacao != null)
+                    throw new IllegalArgumentException("Gerenciar perfil não usa mídia nem mensagem.");
+            }
             // Sair do grupo: a unica opcao e apagar o historico local (vai no corpo da API).
             if ((tipo == TipoAcao.GRUPO_IMAGEM || tipo == TipoAcao.GRUPO_NOME || tipo == TipoAcao.GRUPO_ANUNCIO) && !this.opcoes.isEmpty())
                 throw new IllegalArgumentException("Opções inesperadas");

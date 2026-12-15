@@ -182,6 +182,11 @@ object GerenciadorFluxos {
             }
             // Diagnostico do fim do caminho: um perfil so' de Flash nao "confirma envio".
             var soFlash = next.acoes.isNotEmpty()
+            // Houve so tarefas de ligar/desligar perfil? Sem elas o sucesso nao pode ser
+            // anunciado como "ENVIO_CONFIRMADO": nada foi enviado no WhatsApp.
+            var soPerfil = next.acoes.isNotEmpty()
+            var houvePerfil = false       // alguma tarefa de perfil rodou ate' o fim
+            var mudouPerfil = false       // e o estado de pelo menos um perfil mudou de fato
             // Variaveis do evento dentro do texto das tarefas ({name}, {number}, {time}...):
             // quem monta a fonte e' o webhook (ParserTasker), e o texto so' e' reescrito na
             // hora de enviar -- o perfil guardado continua com o {nome} que o usuario digitou,
@@ -207,6 +212,7 @@ object GerenciadorFluxos {
             for ((indice,acao) in next.acoes.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
                 if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
+                if (acao.tipo!=MotorFluxo.TipoAcao.GERENCIAR_PERFIL) soPerfil=false
                 // 10/12, o pedido do usuario: "Encerrar chamada" so vale em chamada
                 // individual. A oferta de um grupo pertence ao grupo -- a API derruba
                 // pelo CallID (pending_calls.go: target = groupJID), entao um "sim"
@@ -229,10 +235,13 @@ object GerenciadorFluxos {
                 // e o flash seria tratado como mensagem a enviar.
                 val flash=acao.tipo==MotorFluxo.TipoAcao.FLASH
                 val consulta=acao.consulta() && !flash
+                // Gerenciar perfil: nao escolhe conversa, nao envia nada e nao reserva
+                // envio -- mexe no estado dos perfis gravados no aparelho.
+                val gerencia=acao.gerenciaPerfil()
                 // Chamada: a API nao disca em grupo, entao o alvo e' quem ligou (ou quem
                 // mandou a mensagem que acionou o perfil), nunca o JID do grupo.
                 val alvosChamada=listOf(if (e.remetente.isNotBlank()) e.remetente else e.conversa)
-                val destinos=if(flash) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
+                val destinos=if(flash || gerencia) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
                     else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA||acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) alvosChamada
                     else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=VariaveisEvento.preencher(when {
@@ -305,7 +314,22 @@ object GerenciadorFluxos {
                     val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
                     val intervalo=esperaDe(e.conversa,intervaloMs);if(intervalo>0) Thread.sleep(intervalo)
-                    if (flash) {
+                    if (gerencia) {
+                        // "PROPRIO" e o perfil que esta rodando a tarefa. Guardar o id real no
+                        // rascunho quebraria um perfil duplicado: apontaria para o original.
+                        fase="PERFIL"
+                        val alvos = acao.opcoes.map { if (it == "PROPRIO") config.fluxo.id else it }.distinct()
+                        val trocados = ArmazenamentoFluxos.trocarAtivos(c, alvos, acao.conteudo)
+                        // Perfil que nao esta na lista nao pode virar sucesso silencioso.
+                        require(trocados.faltando.isEmpty()) { "Perfil não encontrado: " + trocados.faltando.joinToString(", ") }
+                        // Sem confirmacao do aparelho nao ha o que anunciar: a falha sobe para
+                        // o diagnostico (PERFIL_NAO_CONFIRMADO), como em todo envio nao confirmado.
+                        require(trocados.confirmados.size == alvos.size) { "O aparelho não confirmou o estado dos perfis." }
+                        houvePerfil = true
+                        mudouPerfil = trocados.mudados.isNotEmpty()
+                        // Perfil desligado nao deve continuar acordado na agenda do sistema.
+                        if (mudouPerfil) runCatching { AgendaAndroid.replanejar(c) }
+                    } else if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
                         runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro) }
@@ -356,8 +380,8 @@ object GerenciadorFluxos {
             }
             if(next.posicaoMenu==next.acoes.size) enviarMenu()
             if (next.encerrado) dbh.remover(db,e) else dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,enquete,"AGUARDANDO")
-            informar(if(next.acoes.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")
-        } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; else -> "FALHA_PREPARACAO" }) }
+            informar(if(next.acoes.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else if(soPerfil && houvePerfil && mudouPerfil) "PERFIS_ALTERADOS" else if(soPerfil && houvePerfil) "PERFIS_JA_IGUAIS" else "ENVIO_CONFIRMADO")
+        } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; "PERFIL" -> "PERFIS_NAO_ALTERADOS"; else -> "FALHA_PREPARACAO" }) }
     }
     /**
      * Ordem dos envios de uma ocorrencia agendada: GRUPO POR GRUPO.
