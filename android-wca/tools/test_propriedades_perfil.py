@@ -337,3 +337,64 @@ class TelaTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AridadeDasChamadasTest(unittest.TestCase):
+    """A contagem de argumentos dos construtores java contra as chamadas kotlin.
+
+    Foi assim que a CI derrubou o 1.1.117 na primeira tentativa: entrei um argumento no
+    construtor completo de `Gatilho` e a unica chamada de 12 argumentos do lado kotlin
+    (o validador do rascunho) ficou sem assinatura -- `None of the following functions can
+    be called with the arguments given`. O javac dos testes locais nao ve isso, porque o
+    kotlin aqui nao compila; a guarda e' textual e pega o reenvio que nao muda a aridade.
+    """
+
+    @staticmethod
+    def _argumentos(texto, inicio):
+        """Quantos argumentos tem a chamada cujo '(' comeca em `inicio`."""
+        i = texto.index('(', inicio)
+        nivel, args, viu = 0, 0, False
+        j = i + 1
+        while j < len(texto):
+            c = texto[j]
+            if c == '"':
+                j += 1
+                while j < len(texto) and texto[j] != '"':
+                    j += 2 if texto[j] == '\\' else 1
+            elif c in '([{':
+                nivel += 1
+            elif c in ')]}':
+                if nivel == 0:
+                    break
+                nivel -= 1
+            elif c == ',' and nivel == 0:
+                args += 1
+            elif not viu and not c.isspace():
+                viu, args = True, 1
+            j += 1
+        return args
+
+    def _aridades(self, texto, padrao):
+        return sorted({self._argumentos(texto, m.start()) for m in re.finditer(padrao, texto)})
+
+    def test_chamadas_kotlin_de_gatilho_batem_com_as_assinaturas_java(self):
+        assinaturas = set(self._aridades(MOTOR, r'public Gatilho\('))
+        self.assertTrue(assinaturas, 'nao achei o construtor de Gatilho')
+        for nome, texto in (('ArmazenamentoFluxos.kt', ARMAZ), ('LeitorFluxos.kt', LEITOR),
+                            ('GerenciadorFluxos.kt', GERENCIADOR)):
+            for chamada in self._aridades(texto, r'MotorFluxo\.Gatilho\('):
+                self.assertIn(chamada, assinaturas,
+                              '%s chama Gatilho com %d argumentos, que nao e' % (nome, chamada) + ' nenhum: %s' % sorted(assinaturas))
+
+    def test_chamadas_kotlin_de_fluxo_batem_com_as_assinaturas_java(self):
+        assinaturas = set(self._aridades(MOTOR, r'public Fluxo\('))
+        self.assertTrue(assinaturas, 'nao achei o construtor de Fluxo')
+        for nome, texto in (('ArmazenamentoFluxos.kt', ARMAZ), ('LeitorFluxos.kt', LEITOR)):
+            for chamada in self._aridades(texto, r'MotorFluxo\.Fluxo\('):
+                self.assertIn(chamada, assinaturas, '%s chama Fluxo com %d argumentos' % (nome, chamada))
+
+    def test_a_chamada_do_validador_passa_o_resumo_do_grupo(self):
+        # nao basta a aridade: o validador tem de ler a chave nova, senao o rascunho com o
+        # filtro ligado passa na conferencia e o filtro se perde na volta
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', ARMAZ)
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', LEITOR)
