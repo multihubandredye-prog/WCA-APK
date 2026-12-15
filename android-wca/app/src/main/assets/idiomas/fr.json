@@ -4320,4 +4320,6 @@
   "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Changer le chemin ? Les fonctions et les réponses de ce chemin seront supprimées."
 ,
   "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Le compteur sous chaque profil de la liste et l’avertissement de changement de chemin comptent désormais des fonctions : « → 2 fonctions », « Les fonctions et les réponses de ce chemin seront supprimées. »"
+,
+  "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "La fenêtre PROFILS montre le profil s’allumer et s’éteindre sur le moment : quand une fonction change l’état d’un profil, la liste se refait toute seule, sans fermer ni rouvrir l’application."
 }

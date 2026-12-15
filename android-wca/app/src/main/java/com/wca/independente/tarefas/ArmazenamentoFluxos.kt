@@ -44,6 +44,19 @@ object ArmazenamentoFluxos {
         f.readText(Charsets.UTF_8).also { validar(c, it); lidoTexto = it; lidoMarca = marca }
     }
 
+    /**
+     * Quem quer saber que a lista de perfis mudou enquanto ela esta aberta.
+     *
+     * A gravacao e' um caminho so' (salvar), entao um registro aqui alcanca todo mundo:
+     * a tarefa GERENCIAR_PERFIL, o interruptor da tela e o editor salvando por tras da
+     * lista. Ouvinte e' guardado por referencia, o anuncio sai FORA do lock e cada um e'
+     * chamado em runCatching -- uma janela ja' fechada nao pode estragar a gravacao.
+     */
+    private val ouvintes = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+    fun aoMudar(ouvinte: () -> Unit) { ouvintes.addIfAbsent(ouvinte) }
+    fun deixarDeOuvir(ouvinte: () -> Unit) { ouvintes.remove(ouvinte) }
+    private fun anunciarMudanca() { for (o in ouvintes) runCatching { o() } }
+
     /** Valida todo o documento antes de substituir o anterior. */
     fun salvar(c: Context, json: String) = synchronized(lock) {
         validar(c, json)
@@ -54,6 +67,7 @@ object ArmazenamentoFluxos {
         val a = AtomicFile(arquivo(c)); val out = a.startWrite()
         try { out.write(json.toByteArray(Charsets.UTF_8)); a.finishWrite(out); LeitorFluxos.invalidar(); lidoMarca = ""; lidoTexto = "" }
         catch (e: Exception) { a.failWrite(out); throw e }
+        anunciarMudanca()
     }
 
     /**

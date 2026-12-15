@@ -4320,4 +4320,6 @@
   "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Change the route? The functions and answers on this route will be removed."
 ,
   "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "The counter under each profile in the list and the route-change warning now count functions: \"→ 2 functions\", \"The functions and answers on this route will be removed.\""
+,
+  "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "The PROFILES window shows a profile turning on and off as it happens: when a task changes a profile state, the list rebuilds itself, without closing and reopening the app."
 }

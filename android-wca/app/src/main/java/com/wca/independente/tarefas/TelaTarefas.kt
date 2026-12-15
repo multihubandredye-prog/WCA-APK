@@ -37,6 +37,26 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private var confirmacao: android.app.Dialog?=null
     private var resultadoConfirmacao: JsResult?=null
     private fun js(code: String) { main.post { if (!encerrada && !activity.isDestroyed && !activity.isFinishing) web.evaluateJavascript(code,null) } }
+    /**
+     * A lista se refazendo no ato da mudanca, sem fechar e abrir a janela.
+     *
+     * O motor mexe nos perfis num fio dele e a WebView guarda a foto do documento tirada
+     * quando a janela abriu. Antes isso so' era refeito na saida do editor de perfil -- era
+     * o "tenho que sair do aplicativo para ver a funciao acontecer".
+     *
+     * Coalescido em 160 ms: um evento que liga tres perfis passa por aqui tres vezes e a
+     * tela do aparelho nao precisa se refazer tres vezes tambem. A leitura vai no worker
+     * (e o arquivo), nunca no fio da ponte; quem recebe e' perfisMudaram(), que nao
+     * refaz nada enquanto ha editor, janela ou gravacao em andamento.
+     */
+    private val puxarPerfis = Runnable {
+        if (encerrada || activity.isFinishing || activity.isDestroyed) return@Runnable
+        worker.execute {
+            val bruto = runCatching { ArmazenamentoFluxos.listar(activity.applicationContext) }.getOrNull() ?: return@execute
+            js("perfisMudaram(${JSONObject.quote(bruto)})")
+        }
+    }
+    private val ouvirPerfis: () -> Unit = { main.removeCallbacks(puxarPerfis); main.postDelayed(puxarPerfis, 160L) }
     private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
     private val bridge = object {
         @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
@@ -286,6 +306,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?)=true
         }
         web.addJavascriptInterface(bridge,"FluxosBridge")
+        ArmazenamentoFluxos.aoMudar(ouvirPerfis)
         parent.addView(web,ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT))
         val original=activity.assets.open("tarefas-editor.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val prefix=if(editorId==null) "null" else JSONObject.quote(editorId)
@@ -297,5 +318,5 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
         if (encerrada) return
         web.evaluateJavascript("voltarEditor()") { resultado -> if (!encerrada && resultado == "false") fechar() }
     }
-    fun encerrar() { encerrada=true; consultas.shutdownNow(); resultadoConfirmacao?.cancel();resultadoConfirmacao=null;confirmacao?.dismiss();confirmacao=null; web.removeJavascriptInterface("FluxosBridge"); (web.parent as? ViewGroup)?.removeView(web); web.destroy() }
+    fun encerrar() { ArmazenamentoFluxos.deixarDeOuvir(ouvirPerfis); main.removeCallbacks(puxarPerfis); encerrada=true; consultas.shutdownNow(); resultadoConfirmacao?.cancel();resultadoConfirmacao=null;confirmacao?.dismiss();confirmacao=null; web.removeJavascriptInterface("FluxosBridge"); (web.parent as? ViewGroup)?.removeView(web); web.destroy() }
 }
