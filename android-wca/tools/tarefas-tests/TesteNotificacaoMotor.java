@@ -97,6 +97,20 @@ public class TesteNotificacaoMotor {
                   0, "", "", List.of(), "", "com.whatsapp", "AMBOS", true)), "notificacao nao usa formato de midia");
         check(!recusa(() -> g("com.whatsapp", "AMBOS", "CONTEM", repete("x", 1000), true)), "o teto de 1000 vale");
 
+        // 7) o aviso nao entra pelo caminho da mensagem: quem so' espera notificacao nao e'
+        // acionado por um WhatsApp escrito igual ao aviso (a lista de conversas do perfil
+        // continua valendo para o que ele enviar, mas o gatilho em si e' outra porta).
+        MotorFluxo.Etapa etapa = new MotorFluxo.Etapa("e", java.util.List.of(
+            new MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO, "Vi o aviso", java.util.List.of())), java.util.List.of());
+        MotorFluxo.Fluxo soAviso = new MotorFluxo.Fluxo("aviso", "conta", true, MotorFluxo.Origem.AMBOS, "e",
+            java.util.List.of(etapa), java.util.List.of(g("com.whatsapp", "AMBOS", "CONTEM", "pagamento", true)),
+            MotorFluxo.Operador.OU, false, false);
+        MotorFluxo.Evento mensagem = new MotorFluxo.Evento("conta", "5581999999999@s.whatsapp.net",
+            "5581999999999@s.whatsapp.net", "m1", MotorFluxo.Origem.INDIVIDUAL, TipoEvento.TEXTO, false,
+            "O pagamento foi confirmado", java.util.List.of(), "");
+        check(MotorFluxo.avaliar(soAviso, mensagem, null, null).isEmpty(),
+              "mensagem escrita igual ao aviso nao aciona o perfil de notificacao");
+
         System.out.println(erros == 0 ? "NOTIFICACAO — tudo certo" : "NOTIFICACAO — " + erros + " falha(s)");
         if (erros != 0) System.exit(1);
     }
