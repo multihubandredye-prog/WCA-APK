@@ -4357,5 +4357,17 @@
   "Campo da notificação inválido": "Campo della notifica non valido",
   "Campo da notificação inválido.": "Campo della notifica non valido.",
   "Notificação não usa formatos": "La notifica non usa formati",
-  "O filtro de notificações novas precisa ser sim ou não.": "Il filtro delle notifiche nuove deve essere sì o no."
+  "O filtro de notificações novas precisa ser sim ou não.": "Il filtro delle notifiche nuove deve essere sì o no.",
+  "SELECIONAR APLICATIVO": "SCEGLI APP",
+  "Seleção de aplicativo": "Selezione app",
+  "Aplicativos do aparelho": "App del dispositivo",
+  "Buscar aplicativo": "Cerca app",
+  "Só os que abrem alguma coisa": "Solo quelli che aprono qualcosa",
+  "MOSTRAR MAIS": "MOSTRA ALTRI",
+  "A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.": "L'elenco arriva dal dispositivo: sono le app installate, con l'icona di ciascuna.",
+  "O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.": "WCA non ha ancora l'accesso alle notifiche del dispositivo. Quel permesso compare nella schermata iniziale dell'app, in PERMESSI NECESSARI, finché qualche profilo attende un avviso; senza, nessun profilo viene attivato.",
+  "PERMITIR ACESSO ÀS NOTIFICAÇÕES": "CONSENTI ACCESSO ALLE NOTIFICHE",
+  "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.": "Un profilo viene attivato quando un'app pubblica una notifica. Android la chiama \"app di notifica\": senza questo accesso nessuna notifica arriva a WCA, e nulla viene letto o inviato se nessun profilo corrisponde.",
+  "O aplicativo do gatilho \"Notificação de aplicativo\" agora é escolhido numa janela com os ícones dos apps instalados: busca em cima, grade de ícones e a chave \"só os que abrem alguma coisa\" para os serviços que só postam aviso. Nada de digitar pacote na mão — a busca mora dentro do seletor, como no Tasker.": "L'app del trigger \"Notifica dell'app\" ora si sceglie in una finestra con le icone delle app installate: ricerca in alto, griglia di icone e la chiave \"solo quelle che aprono qualcosa\" per i servizi che pubblicano solo avvisi. Niente più pacchetti scritti a mano: la ricerca sta dentro il selettore, come in Tasker.",
+  "O acesso às notificações entrou na lista PERMISSÕES NECESSÁRIAS da tela inicial, e só aparece quando algum perfil espera um aviso — a mesma lógica da localização e dos contatos. O formulário do perfil deixou de ter botão próprio: ele diz que falta e onde o acesso é pedido.": "L'accesso alle notifiche è entrato nell'elenco PERMESSI NECESSARI della schermata iniziale, e compare solo quando un profilo attende un avviso — la stessa logica di posizione e contatti. Il modulo del profilo non ha più un pulsante suo: dice cosa manca e dove viene chiesto l'accesso."
 }

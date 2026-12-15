@@ -40,6 +40,40 @@ class PermissoesTest(unittest.TestCase):
         # Contatos (029/030): pedido em runtime e aviso só quando alguma tarefa usa a agenda.
         self.assertIn('AgendaContatos.usadaEmAlgumPerfil(this)', ui)
         self.assertIn('AgendaContatos.PERMISSAO_LER', ui)
+    def test_acesso_as_notificacoes_segue_a_tela_de_permissoes(self):
+        """O acesso às notificações é permissão do Android, e entra na mesma lista.
+
+        Cobrado no aparelho em 16/12: "a permissão tem que seguir a mesma lógica das
+        permissões de quando o aplicativo é instalado do zero... tem que ser onde exibe
+        as outras permissões". Então o pedido vive em atualizarPermissoes(), condicionado
+        a existir perfil que espera um aviso -- como localização e contatos --, e o
+        formulário do perfil não tem botão próprio de permission
+        """
+        ui = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        bloco = ui[ui.index('private fun atualizarPermissoes()'):ui.index('override fun onResume()')]
+        self.assertIn('NotificacoesApp.usadaEmAlgumPerfil(this)', bloco)
+        self.assertIn('NotificacoesApp.acessoLiberado(this)', bloco)
+        self.assertIn('if (ouvinteFaltando) shortcut("PERMITIR ACESSO ÀS NOTIFICAÇÕES"', bloco)
+        # a guarda de "nada faltando" conta o ouvinte junto das outras
+        self.assertIn('!ouvinteFaltando', bloco)
+        # o atalho leva à tela do Android onde o acesso é ligado
+        self.assertIn('NotificacoesApp.abrirAcesso(this)', bloco)
+        # e o formulario do perfil nao tem botao de permissao proprio
+        editor = (BASE / 'assets/tarefas-editor.html').read_text()
+        self.assertNotIn("tr('ABRIR AJUSTES')", editor)
+        self.assertIn('Essa permissão aparece na tela inicial do aplicativo', editor)
+        notif = (BASE / 'java/com/wca/independente/tarefas/NotificacoesApp.kt').read_text()
+        self.assertIn('fun usadaEmAlgumPerfil(c: Context)', notif)
+        self.assertIn('"NOTIFICACAO"', notif)
+        self.assertIn('lancavel', notif)
+        self.assertIn('fun icone(c: Context, pacote: String)', notif)
+        # nenhuma dependencia do androidx neste modulo: o acesso e lido no ajuste seguro
+        # (a build 1.1.112 caiu justamente chamando NotificationManagerCompat)
+        self.assertNotIn('import androidx', notif)          # nada de androidx neste modulo
+        self.assertNotIn('androidx.core', notif.split('/**')[0])  # nem em import, nem em uso
+        ponte = (BASE / 'java/com/wca/independente/tarefas/TelaTarefas.kt').read_text()
+        self.assertIn('fun iconeAplicativo(pacote: String)', ponte)
+
     def test_buttons_are_conditioned_and_resume_rechecks(self):
         src = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
         for value in ['if (missingInternet) shortcut', 'if (notificationsMissing) shortcut', 'if (batteryRestricted) shortcut', 'isIgnoringBatteryOptimizations(packageName)', 'Notificacoes.ativadas(this)', 'onResume()', 'requestPermissions(', 'ACTION_APP_NOTIFICATION_SETTINGS', 'ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS']:

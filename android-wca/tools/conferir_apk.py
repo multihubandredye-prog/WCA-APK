@@ -309,6 +309,15 @@ def principal(v: str) -> int:
             and "'Notificação de aplicativo'" in editor)
     confere('a lista de aplicativos vem da ponte do editor',
             'appsInstalados' in editor and tem(dex, 'appsInstalados'))
+    # 16/12: o aplicativo se escolhe num seletor com icone, e o acesso as notificacoes
+    # entrou na lista de permissoes da primeira abertura.
+    confere('o seletor de aplicativo esta no editor e na aba ENVIOS',
+            'abrirSeletorApps' in editor and '.app-overlay{' in editor
+            and 'abrirSeletorApps' in avulsas and 'ABRIR AJUSTES' not in editor)
+    confere('a ponte devolve o icone de cada aplicativo', tem(dex, 'iconeAplicativo') and 'iconeAplicativo' in editor)
+    confere('a lista marca o que abre alguma coisa', tem(dex, 'lancavel'))
+    confere('o acesso as notificacoes e pedido na tela inicial',
+            tem(dex, 'PERMITIR ACESSO ÀS NOTIFICAÇÕES') and tem(dex, 'usadaEmAlgumPerfil'))
     confere('as variaveis do aviso estao nas duas paginas',
             '{notif_titulo}' in editor and '{notif_titulo}' in avulsas)
     for i in IDIOMAS:

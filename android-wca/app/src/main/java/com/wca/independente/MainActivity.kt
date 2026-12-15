@@ -1716,6 +1716,11 @@ class MainActivity : Activity() {
         val localizacaoMissing = LocalizacaoDispositivo.usadaEmAlgumPerfil(this) && (!LocalizacaoDispositivo.permitida(this) || !LocalizacaoDispositivo.ligada(this))
         // Só aparece quando alguma tarefa mexe nas fotos da agenda (029/030).
         val agendaMissing = AgendaContatos.usadaEmAlgumPerfil(this) && !AgendaContatos.permitida(this)
+        // Só aparece quando algum perfil espera notificação de aplicativo (16/12). O
+        // acesso é do Android (Ajustes > Acesso especial > Apps de notificação): o WCA não
+        // pode pedir sozinho, só levar a pessoa até a tela -- como na sobreposição do Flash.
+        val ouvinteFaltando = com.wca.independente.tarefas.NotificacoesApp.usadaEmAlgumPerfil(this) &&
+            !com.wca.independente.tarefas.NotificacoesApp.acessoLiberado(this)
         // Pedida na abertura junto das outras permissões: sem ela, com o WCA
         // fechado o Flash de teste só aparece na barra de notificações. Uma vez
         // concedida (ou recusada duas vezes) o atalho não volta a aparecer.
@@ -1728,7 +1733,7 @@ class MainActivity : Activity() {
         // "Instalar apps desconhecidos". Fica junto das outras, desde a primeira abertura.
         val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)
         if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing &&
-            !localizacaoMissing && !agendaMissing && !instalacaoFaltando && !flashSemSobreposicao) return
+            !localizacaoMissing && !agendaMissing && !ouvinteFaltando && !instalacaoFaltando && !flashSemSobreposicao) return
         // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
         // a caixa postal reproduzir um audio escolhido pelo usuario.
         if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
@@ -1773,6 +1778,9 @@ class MainActivity : Activity() {
         }
         if (agendaMissing) shortcut("PERMITIR ACESSO AOS CONTATOS", "Uma tarefa atualiza as fotos de perfil do WhatsApp na agenda do aparelho. O Android precisa de permissão para ler e alterar os contatos.") {
             pedirAgenda()
+        }
+        if (ouvinteFaltando) shortcut("PERMITIR ACESSO ÀS NOTIFICAÇÕES", "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.") {
+            com.wca.independente.tarefas.NotificacoesApp.abrirAcesso(this)
         }
         // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
         // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.

@@ -168,6 +168,8 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
          */
         @JavascriptInterface fun appsInstalados(): String =
             runCatching { com.wca.independente.tarefas.NotificacoesApp.instalados(activity.applicationContext) }.getOrDefault("[]")
+        @JavascriptInterface fun iconeAplicativo(pacote: String): String =
+            NotificacoesApp.icone(activity.applicationContext, pacote)
         @JavascriptInterface fun permissaoNotificacoes(): Boolean =
             com.wca.independente.tarefas.NotificacoesApp.acessoLiberado(activity.applicationContext)
         @JavascriptInterface fun abrirPermissaoNotificacoes(): Boolean =

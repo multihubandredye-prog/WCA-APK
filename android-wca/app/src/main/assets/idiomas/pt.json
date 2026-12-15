@@ -4357,5 +4357,17 @@
   "Campo da notificação inválido": "Campo da notificação inválido",
   "Campo da notificação inválido.": "Campo da notificação inválido.",
   "Notificação não usa formatos": "Notificação não usa formatos",
-  "O filtro de notificações novas precisa ser sim ou não.": "O filtro de notificações novas precisa ser sim ou não."
+  "O filtro de notificações novas precisa ser sim ou não.": "O filtro de notificações novas precisa ser sim ou não.",
+  "SELECIONAR APLICATIVO": "SELECIONAR APLICATIVO",
+  "Seleção de aplicativo": "Seleção de aplicativo",
+  "Aplicativos do aparelho": "Aplicativos do aparelho",
+  "Buscar aplicativo": "Buscar aplicativo",
+  "Só os que abrem alguma coisa": "Só os que abrem alguma coisa",
+  "MOSTRAR MAIS": "MOSTRAR MAIS",
+  "A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.": "A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.",
+  "O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.": "O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.",
+  "PERMITIR ACESSO ÀS NOTIFICAÇÕES": "PERMITIR ACESSO ÀS NOTIFICAÇÕES",
+  "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.": "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.",
+  "O aplicativo do gatilho \"Notificação de aplicativo\" agora é escolhido numa janela com os ícones dos apps instalados: busca em cima, grade de ícones e a chave \"só os que abrem alguma coisa\" para os serviços que só postam aviso. Nada de digitar pacote na mão — a busca mora dentro do seletor, como no Tasker.": "O aplicativo do gatilho \"Notificação de aplicativo\" agora é escolhido numa janela com os ícones dos apps instalados: busca em cima, grade de ícones e a chave \"só os que abrem alguma coisa\" para os serviços que só postam aviso. Nada de digitar pacote na mão — a busca mora dentro do seletor, como no Tasker.",
+  "O acesso às notificações entrou na lista PERMISSÕES NECESSÁRIAS da tela inicial, e só aparece quando algum perfil espera um aviso — a mesma lógica da localização e dos contatos. O formulário do perfil deixou de ter botão próprio: ele diz que falta e onde o acesso é pedido.": "O acesso às notificações entrou na lista PERMISSÕES NECESSÁRIAS da tela inicial, e só aparece quando algum perfil espera um aviso — a mesma lógica da localização e dos contatos. O formulário do perfil deixou de ter botão próprio: ele diz que falta e onde o acesso é pedido."
 }

@@ -11,10 +11,11 @@
  * teclado abre/fecha, so' a posicao muda -- o tamanho nao e' recalculado no meio
  * do movimento, que era o que fazia a janela "tremer".
  */
-.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay{--wca-vv:100vh}
-.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
+.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.app-overlay,.salvos-overlay,.var-overlay{--wca-vv:100vh}
+.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.app-dialog,.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}
 .catalog-dialog>.catalog-list,.select-dialog .select-list,.galeria-dialog .galeria-list{min-height:0}
-@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.save-dialog,.var-dialog{max-height:calc(var(--wca-vv,100vh) - 1rem)}}
+.app-dialog>.app-grade{flex:1 1 auto}
+@media (max-height:36rem){.catalog-dialog,.select-dialog,.galeria-dialog,.task-picker-dialog,.app-dialog,.save-dialog,.var-dialog{max-height:calc(var(--wca-vv,100vh) - 1rem)}}
 
 /*
  * As janelas de trabalho (midias da tarefa, catalogos, selecao de contatos)
@@ -141,6 +142,24 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .perfil-escolha::-webkit-scrollbar-thumb{background:#3b6b78;border-radius:.4rem}
 .perfil-item{display:flex;flex-direction:column;gap:.6rem;width:100%;padding:.95rem 1.1rem;border:.14rem solid #285464;border-radius:1.05rem;background:#0a1a24;color:#d9f0f4;font-size:1.55rem;text-align:left}
 .perfil-ligue{display:flex;align-items:center;gap:.95rem;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.app-overlay{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;padding:1.2rem;background:#000000aa}
+.app-dialog{width:min(100%,62rem);display:flex;flex-direction:column;gap:.8rem;background:#0e262e;border:.14rem solid #2c5b68;border-radius:1.1rem;padding:1.3rem;overflow:hidden}
+.app-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.app-head h2{margin:0;font-size:1.9rem}
+.app-fechar{border:0;background:none;color:inherit;padding:.4rem}
+.app-busca{width:100%}
+.app-todos{display:flex;align-items:center;gap:.6rem;font-size:1.4rem;color:#cfe4e6}
+.app-todos input{width:2.2rem;height:2.2rem;flex:none}
+.app-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.4rem,1fr));gap:.7rem;overflow-y:auto;overscroll-behavior:contain;padding-right:.3rem;min-height:12rem}
+.app-item{display:flex;flex-direction:column;align-items:center;gap:.5rem;min-height:10.4rem;padding:.8rem .5rem;border:.14rem solid #2c5b68;border-radius:.9rem;background:#102c35;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.app-item img{width:4.6rem;height:4.6rem;object-fit:contain;border-radius:1.1rem}
+.app-item strong{font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}
+.app-item span{font-size:1.1rem;color:#8fb6bf;overflow-wrap:anywhere}
+.app-item.escolhido{border-color:#b5fb2a}
+.app-mais{grid-column:1/-1}
+.app-acoes{display:flex;gap:.8rem;justify-content:flex-end;flex-wrap:wrap}
+.app-escolhido{display:flex;align-items:center;gap:.8rem;margin:.7rem 0 .2rem}
+.app-icone{width:4.2rem;height:4.2rem;flex:none;border-radius:1rem;background-color:#102c35;background-repeat:no-repeat;background-position:center;background-size:contain}
 .perfil-modos{display:flex;flex-wrap:wrap;gap:.5rem}
 .perfil-modo{flex:1 1 6.5rem;min-height:4.2rem;margin:0;padding:.5rem .6rem;font-size:1.35rem;border-color:#37596a;background:#132b33;color:#d9f0f4}
 .perfil-modo.on{border-color:#2fd3c8;background:#2fd3c8;color:#03181d;font-weight:700}
@@ -1042,7 +1061,7 @@ function permissaoLocalizacaoResposta(ok){if(!atual)return;if(ok){$('status').te
 // altura REAL visivel e quanto o teclado ocupa; a janela passa a usar isso e a
 // subir o necessario para nao ficar atras do teclado.
 // ---------------------------------------------------------------------------
-const JANELAS_COM_TECLADO='.problemas-overlay,.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay';
+const JANELAS_COM_TECLADO='.app-overlay,.problemas-overlay,.catalog-overlay,.select-overlay,.galeria-overlay,.task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay';
 let janelaFoco=null;
 // Sobe o campo tocado dentro do scroll da PROPRIA janela. scrollIntoView() tambem rola a
 // pagina atras do overlay, e com o teclado aberto isso embaralhava a tela inteira
@@ -1796,7 +1815,7 @@ window.abrirImagemDaConsulta=abrirImagemDaConsulta;
 // variaveis nem era olhada: voltarEditor caia no fim e fechava o EDITAR PERFIL inteiro,
 // jogando o usuario para a tela de tras com a lista de variaveis aberta na cara.
 function overlayMaisAlto(){
- const alvos='.problemas-overlay,.task-picker-overlay,.remove-overlay,.var-overlay,.image-view-overlay,.catalog-overlay,.galeria-overlay,.select-overlay,.map-overlay,.exit-overlay';
+ const alvos='.problemas-overlay,.task-picker-overlay,.remove-overlay,.var-overlay,.app-overlay,.image-view-overlay,.catalog-overlay,.galeria-overlay,.select-overlay,.map-overlay,.exit-overlay';
  let topo=null,z=-1;
  document.querySelectorAll(alvos).forEach(no=>{
   if(!no.isConnected)return;
@@ -1811,6 +1830,9 @@ function fecharOverlayMaisAlto(){
  if(topo.classList.contains('catalog-overlay')){fecharCatalogo();return true}
  if(topo.classList.contains('task-picker-overlay')){fecharSeletorTarefa();return true}
  if(topo.classList.contains('select-overlay')){topo.click();return true}
+ if(topo.classList.contains('app-overlay')){
+  // pelo X: e' ele que tira o listener do ESC e devolve a tela ao estado de antes
+  const x=topo.querySelector('.app-fechar');if(x&&x.onclick)x.onclick();else fecharJanela(topo);return true}
  if(topo.classList.contains('var-overlay')){
   // o X faz o caminho completo: tirou o listener do ESC e devolve o foco ao campo
   const x=topo.querySelector('.var-fechar');if(x&&x.onclick)x.onclick();else fecharJanela(topo);return true}
@@ -1950,27 +1972,19 @@ function renderGatilhos(base,f){
     // horario marcado -- porque notificacao nao tem conversa para responder.
     const apps=appsDoAparelho();
     const nomeDe=id=>{const a=apps.find(x=>x.pacote===id);return a?a.nome:id};
+    // O aplicativo se TOCA na lista do aparelho, com icone e nome (16/12): digitar pacote na
+    // mao e' pedir a pessoa que adivinhe como o app se chama por dentro. A busca mora dentro
+    // do seletor, nao no formulario do perfil.
     if(g.notificacaoApp){
-      const linha=el('p',undefined,'app-escolhido');linha.append(el('b',nomeDe(g.notificacaoApp)),el('span',' · '+g.notificacaoApp,'muted'));
-      caixa.append(linha,button(tr('TROCAR APLICATIVO'),()=>{g.notificacaoBusca=nomeDe(g.notificacaoApp);g.notificacaoEscolhido=false;render()}));
-      caixa.append(button(tr('QUALQUER APLICATIVO'),()=>{g.notificacaoApp='';g.notificacaoBusca='';render()}));
-    }
-    if(!g.notificacaoApp){
-      const busca=input(caixa,tr('Aplicativo (nome do app ou pacote)'),g.notificacaoBusca||'',v=>{g.notificacaoBusca=String(v||'');pintaApps()},false,'search');
-      busca.setAttribute('autocomplete','off');
-      const grade=el('div',undefined,'perfil-escolha');
-      const pintaApps=()=>{
-        grade.textContent='';
-        const q=buscaNormalizada(String(g.notificacaoBusca||'').trim());
-        if(!q){grade.append(el('p',tr('Digite para buscar o aplicativo na lista do aparelho.'),'muted'));return}
-        const vistos=apps.filter(a=>buscaNormalizada(a.nome).indexOf(q)>=0||a.pacote.toLowerCase().indexOf(q)>=0).slice(0,40);
-        if(!vistos.length)grade.append(el('p',tr('Nenhum aplicativo com esse nome.'),'muted'));
-        if(vistos.length>=40)grade.append(el('p',tr('Mais de 40 aplicativos: continue digitando para reduzir a lista.'),'muted'));
-        vistos.forEach(a=>{const b=el('button',undefined,'perfil-ligue');b.type='button';
-          b.append(el('span','','marca'),el('strong',a.nome),el('span',a.pacote,'estado'));
-          b.onclick=()=>{g.notificacaoApp=a.pacote;delete g.notificacaoBusca;render()};grade.append(b)});
-      };
-      caixa.append(grade);pintaApps();
+      const linha=el('div',undefined,'app-escolhido');
+      const fig=el('span','','app-icone');const u=iconeDe(g.notificacaoApp);if(u)fig.style.backgroundImage='url('+u+')';
+      linha.append(fig,el('b',nomeDe(g.notificacaoApp)),el('span',' · '+g.notificacaoApp,'muted'));
+      caixa.append(linha);
+      caixa.append(button(tr('TROCAR APLICATIVO'),()=>abrirSeletorApps(a=>{g.notificacaoApp=a;render()},g.notificacaoApp)));
+      caixa.append(button(tr('QUALQUER APLICATIVO'),()=>{g.notificacaoApp='';render()}));
+    }else{
+      caixa.append(button(tr('SELECIONAR APLICATIVO'),()=>abrirSeletorApps(a=>{g.notificacaoApp=a;render()},''),'primary'));
+      caixa.append(el('p',tr('A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.'),'muted'));
     }
     select(caixa,tr('Onde procurar'),g.notificacaoCampo||'AMBOS',[['TITULO',tr('Só no título')],['TEXTO',tr('Só no texto')],['AMBOS',tr('No título e no texto')]],v=>{g.notificacaoCampo=v;render()});
     select(caixa,tr('Comparação'),g.comparacao||'CONTEM',[['CONTEM',tr('Contém')],['IGUAL',tr('É igual a')],['INICIA',tr('Começa com')]],v=>{g.comparacao=v;render()});
@@ -1981,8 +1995,10 @@ function renderGatilhos(base,f){
     ajudaAo(caixa,novos,tr('Desligado, o perfil também aciona quando um aplicativo atualiza a mesma notificação já na tela (repostagem).'));
     caixa.append(el('p',tr('Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil. Nas tarefas você pode usar {notif_app}, {notif_titulo}, {notif_texto} e {notif_sub}.'),'muted'));
     if(!acessoNotificacaoLiberado()){
-      caixa.append(el('p',tr('O WCA ainda não tem acesso às notificações do aparelho. Toque em ABRIR AJUSTES e libere o acesso; sem isso nenhum perfil é acionado.'),'muted aviso-acesso'));
-      caixa.append(button(tr('ABRIR AJUSTES'),()=>abrirAcessoNotificacao(),'primary'));
+      // 16/12: o acesso as notificacoes e' permissao do aparelho, e pede-se no mesmo lugar
+      // das outras (a tela inicial lista "PERMISSOES NECESSARIAS" quando algum perfil
+      // espera um aviso). O formulario nao tem botao proprio: so' diz onde esperar.
+      caixa.append(el('p',tr('O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.'),'muted aviso-acesso'));
     }
    }else if(g.tipo==='CARROSSEL'){
     // Clique num cartao do carrossel: todos os cartoes levam o MESMO rotulo de
@@ -2181,6 +2197,75 @@ let appsInstalados=null;
 function appsDoAparelho(){if(appsInstalados)return appsInstalados;if(!window.FluxosBridge||!window.FluxosBridge.appsInstalados)return[];try{const x=JSON.parse(window.FluxosBridge.appsInstalados());appsInstalados=Array.isArray(x)?x:[]}catch(e){appsInstalados=[]}return appsInstalados}
 function acessoNotificacaoLiberado(){return !!(window.FluxosBridge&&window.FluxosBridge.permissaoNotificacoes&&window.FluxosBridge.permissaoNotificacoes())}
 function abrirAcessoNotificacao(){if(window.FluxosBridge&&window.FluxosBridge.abrirPermissaoNotificacoes)window.FluxosBridge.abrirPermissaoNotificacoes()}
+/**
+ * O seletor de aplicativo do aparelho (16/12).
+ *
+ * O cartao do perfil nao tinha de pedir pacote digitado: quem cria um perfil quer olhar a
+ * lista de apps que tem no telefone, com icone e nome, e tocar no seu. A lista inteira vem
+ * de uma leitura so' (appsDoAparelho), com a marca "lancavel" junto -- a chave "so os que
+ * abrem alguma coisa" filtra na tela, sem nova consulta ao PackageManager.
+ *
+ * O icone e' pedido linha por linha (iconeDe), porque 900 icones empacotados de uma vez
+ * pesariam megabytes na ponte; o que ja veio fica em iconesCache.
+ */
+const PAGINA_APPS=60;
+const iconesCache={};
+function iconeDe(pacote){
+ if(!pacote)return '';
+ if(iconesCache[pacote]!==undefined)return iconesCache[pacote];
+ let u='';try{if(window.FluxosBridge&&window.FluxosBridge.iconeAplicativo)u=String(window.FluxosBridge.iconeAplicativo(pacote)||'')}catch(e){u=''}
+ iconesCache[pacote]=u;return u
+}
+function abrirSeletorApps(escolher,escolhido){
+ if(document.querySelector('.app-overlay'))return;
+ const apps=appsDoAparelho();
+ setTimeout(encaixarJanelas,0);
+ const fundo=el('div',undefined,'app-overlay'),caixa=el('div',undefined,'app-dialog');
+ caixa.setAttribute('role','dialog');caixa.setAttribute('aria-modal','true');caixa.setAttribute('aria-label',tr('Seleção de aplicativo'));
+ const fechar=()=>{document.removeEventListener('keydown',peloEscape);fecharJanela(fundo)};
+ const peloEscape=e=>{if(e.key==='Escape')fechar()};
+ document.addEventListener('keydown',peloEscape);
+ const cab=el('div',undefined,'app-head');cab.append(el('h2',tr('Aplicativos do aparelho')));
+ const x=button('',fechar,'app-fechar');x.type='button';x.append(icone('fechar'));x.setAttribute('aria-label',tr('Fechar'));
+ cab.append(x);caixa.append(cab);
+ const busca=el('input');busca.type='search';busca.className='app-busca';busca.placeholder=tr('Buscar aplicativo');
+ busca.setAttribute('autocomplete','off');caixa.append(busca);
+ const soLauncher=el('label',undefined,'app-todos');const cb=el('input');cb.type='checkbox';cb.checked=true;
+ cb.onchange=()=>{pagina=1;pinta()};
+ soLauncher.append(cb,document.createTextNode(' '+tr('Só os que abrem alguma coisa')));caixa.append(soLauncher);
+ const grade=el('div',undefined,'app-grade');grade.id='grade-apps';caixa.append(grade);
+ let pagina=1;
+ function filtrados(){
+  const q=buscaNormalizada(String(busca.value||'').trim());
+  return apps.filter(a=>(!cb.checked||a.lancavel!==false)&&(!q||buscaNormalizada(a.nome).indexOf(q)>=0||a.pacote.toLowerCase().indexOf(q)>=0))
+ }
+ function pinta(){
+  grade.textContent='';
+  const lista=filtrados();
+  if(!lista.length){grade.append(el('p',tr('Nenhum aplicativo com esse nome.'),'muted app-vazio'));return}
+  const ate=pagina*PAGINA_APPS;
+  lista.slice(0,ate).forEach(a=>{
+   const b=el('button',undefined,'app-item');b.type='button';b.setAttribute('aria-label',a.nome);
+   if(a.pacote===escolhido){b.classList.add('escolhido');b.setAttribute('aria-pressed','true')}
+   const img=el('img');img.alt='';const u=iconeDe(a.pacote);if(u)img.src=u;else img.hidden=true;
+   b.append(img,el('strong',a.nome),el('span',a.pacote));
+   b.onclick=()=>{fechar();escolher(a.pacote)};grade.append(b)});
+  if(lista.length>ate)grade.append(button(tr('MOSTRAR MAIS')+' ('+(lista.length-ate)+')',()=>{pagina++;pinta()},'app-mais'))
+ }
+ busca.oninput=()=>{pagina=1;pinta()};
+ const rodape=el('div',undefined,'app-acoes');
+ rodape.append(button(tr('QUALQUER APLICATIVO'),()=>{fechar();escolher('')}));
+ rodape.append(button(tr('CANCELAR'),fechar));
+ caixa.append(rodape);
+ pinta();
+ fundo.append(caixa);document.body.append(fundo);
+ animarEntrada(fundo,'janela');
+ // tocar no escuro fora da janela fecha, como nas outras camadas.
+ fundo.onclick=e=>{if(e.target===fundo)fechar()};
+ // busca.focus() de proposito NAO entra aqui (16/12): abrir ja com o teclado na
+ // tela deixa quatro linhas de grade de fora -- e' a mesma leitura que tirou o
+ // foco da busca na janela de variaveis em 10/12. Quem quiser digitar, toca.
+}
 
 function previaPerfil(f){const esq=[];
  // A faixa entra uma unica vez: quando os gatilhos de mensagem ja a citam, ela sai

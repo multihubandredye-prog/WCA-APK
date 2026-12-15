@@ -4357,5 +4357,17 @@
   "Campo da notificação inválido": "Недопустимое поле уведомления",
   "Campo da notificação inválido.": "Недопустимое поле уведомления.",
   "Notificação não usa formatos": "Уведомление не использует форматы",
-  "O filtro de notificações novas precisa ser sim ou não.": "Переключатель новых уведомлений должен быть «да» или «нет»."
+  "O filtro de notificações novas precisa ser sim ou não.": "Переключатель новых уведомлений должен быть «да» или «нет».",
+  "SELECIONAR APLICATIVO": "ВЫБРАТЬ ПРИЛОЖЕНИЕ",
+  "Seleção de aplicativo": "Выбор приложения",
+  "Aplicativos do aparelho": "Приложения устройства",
+  "Buscar aplicativo": "Найти приложение",
+  "Só os que abrem alguma coisa": "Только те, что что-то открывают",
+  "MOSTRAR MAIS": "ПОКАЗАТЬ ЕЩЁ",
+  "A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.": "Список берётся с устройства: установленные приложения, каждый со своим значком.",
+  "O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.": "У WCA всё ещё нет доступа к уведомлениям устройства. Это разрешение появится на стартовом экране приложения в разделе НЕОБХОДИМЫЕ РАЗРЕШЕНИЯ, пока какой-то профиль ждёт уведомление; без него профили не срабатывают.",
+  "PERMITIR ACESSO ÀS NOTIFICAÇÕES": "РАЗРЕШИТЬ ДОСТУП К УВЕДОМЛЕНИЯМ",
+  "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.": "Профиль срабатывает, когда приложение публикует уведомление. В Android это «приложения уведомлений»: без этого доступа уведомление не доходит до WCA, и ничего не читается и не отправляется без подходящего профиля.",
+  "O aplicativo do gatilho \"Notificação de aplicativo\" agora é escolhido numa janela com os ícones dos apps instalados: busca em cima, grade de ícones e a chave \"só os que abrem alguma coisa\" para os serviços que só postam aviso. Nada de digitar pacote na mão — a busca mora dentro do seletor, como no Tasker.": "Приложение для триггера «Уведомление приложения» теперь выбирается в окне со значками установленных приложений: поиск сверху, сетка значков и переключатель «только те, что что-то открывают» для служб, которые только публикуют уведомления. Больше не нужно вводить пакет вручную — поиск находится внутри выбора, как в Tasker.",
+  "O acesso às notificações entrou na lista PERMISSÕES NECESSÁRIAS da tela inicial, e só aparece quando algum perfil espera um aviso — a mesma lógica da localização e dos contatos. O formulário do perfil deixou de ter botão próprio: ele diz que falta e onde o acesso é pedido.": "Доступ к уведомлениям добавлен в список НЕОБХОДИМЫЕ РАЗРЕШЕНИЯ на стартовом экране и появляется, только если какой-то профиль ждёт уведомление — та же логика, что у геолокации и контактов. В форме профиля собственной кнопки больше нет: она говорит, чего не хватает и где запрашивается доступ."
 }

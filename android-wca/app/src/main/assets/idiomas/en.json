@@ -4357,5 +4357,17 @@
   "Campo da notificação inválido": "Invalid notification field",
   "Campo da notificação inválido.": "Invalid notification field.",
   "Notificação não usa formatos": "Notifications do not use media formats",
-  "O filtro de notificações novas precisa ser sim ou não.": "The new-notifications filter must be yes or no."
+  "O filtro de notificações novas precisa ser sim ou não.": "The new-notifications filter must be yes or no.",
+  "SELECIONAR APLICATIVO": "SELECT APP",
+  "Seleção de aplicativo": "App selection",
+  "Aplicativos do aparelho": "Apps on the device",
+  "Buscar aplicativo": "Search app",
+  "Só os que abrem alguma coisa": "Only those that open something",
+  "MOSTRAR MAIS": "SHOW MORE",
+  "A lista vem do aparelho: são os aplicativos instalados, com o ícone de cada um.": "The list comes from the device: installed apps, each with its icon.",
+  "O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.": "WCA still has no access to the device notifications. That permission shows up on the app's start screen, under REQUIRED PERMISSIONS, while some profile expects a notice; without it no profile is triggered.",
+  "PERMITIR ACESSO ÀS NOTIFICAÇÕES": "ALLOW NOTIFICATION ACCESS",
+  "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.": "A profile is triggered when an app posts a notification. Android calls this “notification access apps”: without it no notice reaches WCA, and nothing is read or sent when no profile matches.",
+  "O aplicativo do gatilho \"Notificação de aplicativo\" agora é escolhido numa janela com os ícones dos apps instalados: busca em cima, grade de ícones e a chave \"só os que abrem alguma coisa\" para os serviços que só postam aviso. Nada de digitar pacote na mão — a busca mora dentro do seletor, como no Tasker.": "The app for the \"App notification\" trigger is now picked in a window showing the icons of the installed apps: search on top, a grid of icons and a \"only those that open something\" switch for services that only post notices. No more typing package names by hand — the search lives inside the picker, like Tasker.",
+  "O acesso às notificações entrou na lista PERMISSÕES NECESSÁRIAS da tela inicial, e só aparece quando algum perfil espera um aviso — a mesma lógica da localização e dos contatos. O formulário do perfil deixou de ter botão próprio: ele diz que falta e onde o acesso é pedido.": "Notification access moved into the REQUIRED PERMISSIONS list on the start screen, and it only shows up when a profile expects a notice — the same logic as location and contacts. The profile form no longer has its own button: it says what is missing and where the access is requested."
 }

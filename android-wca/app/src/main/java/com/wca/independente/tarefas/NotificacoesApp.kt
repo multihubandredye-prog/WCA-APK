@@ -137,27 +137,104 @@ object NotificacoesApp {
         conteudo != visto
     }
 
+    @Volatile private var listaCache: String? = null
+
     /**
-     * Os aplicativos instalados que abrem alguma coisa: [{pacote, nome}], ordenado pelo
-     * nome como a pessoa ve na launcher. Lido no fio da ponte -- e o SharedPreferences
-     * do PackageManager, alguns kilobytes, e a janela so' pergunta quando alguem toca
-     * no seletor de aplicativo.
+     * Todos os aplicativos do aparelho: [{pacote, nome, lancavel}], ordenado pelo nome.
      *
-     * O teto de 500 e' para nao entregar uma lista de 900 linhas para a WebView num
-     * tablet com muitos servicos; o filtro de lancamento ja' derruba a maior parte.
+     * O seletor do editor mostra primeiro os que abrem alguma coisa -- e' o que a pessoa
+     * reconhece como "meus apps" -- e tem a chave "todos os aplicativos" para os que só
+     * postam aviso e nunca aparecem na launcher. A marca vai junto de cada linha, numa
+     * lista só: trocar a chave na tela nao custa outra leitura do PackageManager.
+     *
+     * Le-se uma vez por execucao do aplicativo (instalar app novo no meio de um cadastro
+     * de perfil e' raro) e o teto de 900 protege o tablet carregado de servicos; a janela
+     * pinta 60 por pagina, entao a WebView nunca recebe a lista inteira no DOM.
      */
-    fun instalados(c: Context): String = runCatching {
-        val pm = c.packageManager
-        val saida = JSONArray()
-        pm.getInstalledApplications(0)
-            .filter { runCatching { pm.getLaunchIntentForPackage(it.packageName) != null }.getOrDefault(false) }
-            .sortedBy { runCatching { pm.getApplicationLabel(it).toString().lowercase(java.util.Locale.ROOT) }.getOrDefault(it.packageName) }
-            .take(500)
-            .forEach { info: ApplicationInfo ->
-                saida.put(JSONObject()
-                    .put("pacote", info.packageName)
-                    .put("nome", texto(runCatching { pm.getApplicationLabel(info) }.getOrDefault(info.packageName), 120)))
+    fun instalados(c: Context): String {
+        listaCache?.let { return it }
+        val saida = runCatching {
+            val pm = c.packageManager
+            val json = JSONArray()
+            pm.getInstalledApplications(0)
+                .map { info ->
+                    Triple(info.packageName,
+                        texto(runCatching { pm.getApplicationLabel(info) }.getOrDefault(info.packageName), 120),
+                        runCatching { pm.getLaunchIntentForPackage(info.packageName) != null }.getOrDefault(false))
+                }
+                .sortedBy { it.second.lowercase(java.util.Locale.ROOT) }
+                .take(900)
+                .forEach { (pacote, nome, lancavel) ->
+                    json.put(JSONObject().put("pacote", pacote).put("nome", nome).put("lancavel", lancavel))
+                }
+            json.toString()
+        }.getOrDefault("[]")
+        if (saida != "[]") listaCache = saida
+        return saida
+    }
+
+    /**
+     * O icone de um aplicativo, em data URL (PNG de 96 px) para a WebView desenhar direto.
+     *
+     * Nao vai na lista: 900 icones empacotados de uma vez pesariam megabytes na ponte. A
+     * janela pede o icone de cada linha que aparece, e guarda o que ja recebeu.
+     */
+    private val icones = java.util.LinkedHashMap<String, String>()
+
+    fun icone(c: Context, pacote: String): String {
+        if (!pacote.matches(Regex("[A-Za-z0-9._+-]{1,200}"))) return ""
+        synchronized(icones) { icones[pacote]?.let { return it } }
+        val url = runCatching {
+            val desenho = c.packageManager.getApplicationIcon(pacote)
+            val lado = 96
+            val bmp = android.graphics.Bitmap.createBitmap(lado, lado, android.graphics.Bitmap.Config.ARGB_8888)
+            val tela = android.graphics.Canvas(bmp)
+            desenho.setBounds(0, 0, lado, lado)
+            desenho.draw(tela)
+            val bytes = java.io.ByteArrayOutputStream()
+            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, bytes)
+            bmp.recycle()
+            "data:image/png;base64," + android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
+        }.getOrDefault("")
+        synchronized(icones) {
+            if (icones.size > 160) icones.clear()
+            icones[pacote] = url
+        }
+        return url
+    }
+
+    @Volatile private var cacheUsada: Pair<Long, Boolean>? = null
+
+    /**
+     * Algum perfil espera notificacao de algum aplicativo?
+     *
+     * Mesma regra da localizacao e dos contatos (16/12): o acesso as notificacoes e' uma
+     * permissao do aparelho, entao entra na lista de "PERMISSOES NECESSARIAS" da primeira
+     * abertura -- e so' ali, quando algum perfil realmente vai precisar. Ler o arquivo
+     * cru, e nao o LeitorFluxos: um perfil ainda invalido tambem precisa do aviso.
+     */
+    fun usadaEmAlgumPerfil(c: Context): Boolean = runCatching {
+        val arquivo = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
+        val marca = if (arquivo.isFile) arquivo.lastModified() else -1L
+        val anterior = cacheUsada
+        if (anterior != null && anterior.first == marca) anterior.second
+        else {
+            val achou = temAvisoDeApp(JSONObject(ArmazenamentoFluxos.listar(c)))
+            cacheUsada = marca to achou
+            achou
+        }
+    }.getOrDefault(false)
+
+    private fun temAvisoDeApp(raiz: JSONObject): Boolean {
+        val fluxos = raiz.optJSONArray("fluxos") ?: return false
+        for (i in 0 until fluxos.length()) {
+            val f = fluxos.optJSONObject(i) ?: continue
+            if (f.optString("tipoGatilho") == "NOTIFICACAO") return true
+            val gs = f.optJSONArray("gatilhos") ?: continue
+            for (j in 0 until gs.length()) {
+                if (gs.optJSONObject(j)?.optString("tipo") == "NOTIFICACAO") return true
             }
-        saida.toString()
-    }.getOrDefault("[]")
+        }
+        return false
+    }
 }
