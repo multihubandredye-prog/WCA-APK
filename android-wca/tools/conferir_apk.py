@@ -390,18 +390,34 @@ def principal(v: str) -> int:
             and 'Ignorar o resumo do grupo' in catalogo['pt'])
     confere('a trilha dos avisos diz qual era o caso',
             'app-trilho-marca' in editor and "tr('resumo')" in editor and "tr('reposta')" in editor)
+    # 16/12, print das duas telas: o icone de propriedades era uma bolinha preta e o cartão
+    # de propriedades ficava atras do teclado.
+    confere('o icone de propriedades e uma engrenagem desenhada',
+            "engrenagem:'<circle cx=\"12\" cy=\"12\" r=\"3\"/>" in editor
+            and "relogio.append(icone('engrenagem'))" in editor
+            and 'fill:none;stroke:currentColor' in editor
+            and "relogio.append(icone('engrenagem'))" in avulsas)
+    confere('o cartao de propriedades sobe para o teclado',
+            ".select-overlay.prop-overlay{align-items:flex-start;overflow:auto" in editor
+            and 'body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}' in editor
+            and 'body.wca-digitando .select-overlay.prop-overlay .prop-cartao{max-height:46vh}' in editor
+            and '.prop-nota{min-height:9rem;resize:vertical}' in editor
+            and "fundo.classList.add('prop-overlay');dialogo.classList.add('prop-cartao');" in editor
+            and 'body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}' in avulsas)
     confere('a guia do apk cobre o que mudou', 'Marcar vários perfis de uma vez' in ajuda
             and 'Ajustes, Aplicativos, Acesso especial' in ajuda
             and 'Propriedades do perfil: tempo de espera e comentários' in ajuda
             and 'resumo (era a linha do grupo)' in ajuda and 'espera 45 s' in ajuda
+            and 'o ícone de engrenagem' in ajuda
             and ajuda.count('<details>') == ajuda.count('</details>'))
     for i in IDIOMAS:
         confere('%s com o rotulo do gatilho de notificacao' % i, 'Notificação de aplicativo' in catalogo[i])
         confere('%s com a nota do acesso as notificacoes' % i,
                 'Onde procurar' in catalogo[i] and 'Só notificações novas' in catalogo[i])
-        confere('%s com a espera, a nota e o relogio da lista' % i,
+        confere('%s com a espera, a nota e a engrenagem da lista' % i,
                 'Tempo de espera (segundos)' in catalogo[i] and 'Comentários' in catalogo[i]
                 and 'Propriedades do perfil' in catalogo[i]
+                and 'o ícone de engrenagem' in catalogo[i]
                 and 'Ignorar o resumo do grupo' in catalogo[i]
                 and '0 = roda na hora' in catalogo[i]
                 and 'resumo' in catalogo[i] and 'reposta' in catalogo[i])

@@ -19,7 +19,7 @@ O que tem de ficar verdade:
   4. o caminho do aviso obedece ao mesmo tempo, e a trilha mostra a espera em vez de
      abrir duas linhas para o mesmo aviso;
   5. na tela: toque longo entra em marcacao, a barra tem ATIVAR / DESATIVAR / EXCLUIR,
-     excluir passa pela caixa de confirmacao e o cartao do perfil tem o relogio.
+     excluir passa pela caixa de confirmacao e o cartao do perfil tem a engrenagem.
 """
 from __future__ import annotations
 
@@ -214,7 +214,7 @@ class GuiaTest(unittest.TestCase):
                        'os botões de EDITAR e EXCLUIR somem',
                        'Para sair da marcação use o botão voltar do Android',
                        'Propriedades do perfil: tempo de espera e comentários',
-                       'o ícone de relógio', 'não do aplicativo', 'Fechar o cartão grava',
+                       'o ícone de engrenagem', 'não do aplicativo', 'Fechar o cartão grava',
                        'Tempo de espera (segundos)', 'espera 45 s', 'AGUARDANDO O TEMPO',
                        'Comentários é uma nota sua'):
             self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
@@ -234,7 +234,7 @@ class TelaTest(unittest.TestCase):
         # 16/12, cobranca no aparelho: "e' para ficar la na aba dos perfis mesmo, com um icone"
         self.assertIn("button('',()=>janelaPropriedades(f),'prop-icone')", EDITOR,
                       'a linha da lista nao tem o icone de propriedades')
-        self.assertIn("relogio.append(icone('relogio'))", EDITOR)
+        self.assertIn("relogio.append(icone('engrenagem'))", EDITOR)
         self.assertIn('actions.append(relogio,button(tr(\'EDITAR\')', EDITOR)
         self.assertNotIn('cabProp', EDITOR, 'o botao voltou para dentro de EDITAR PERFIL')
         # na lista nao ha SALVAR PERFIL: fechar o cartao grava
@@ -244,12 +244,40 @@ class TelaTest(unittest.TestCase):
     def test_o_cartao_de_propriedades(self):
         self.assertIn('function janelaPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
         self.assertIn("tr('Propriedades do perfil')", EDITOR)
-        self.assertIn("icone('relogio')", EDITOR, 'o pedido era um icone de propriedades')
+        self.assertIn("relogio.append(icone('engrenagem'))", EDITOR, 'o icone nao e' + ' a engrenagem')
         self.assertIn("tr('Tempo de espera (segundos)')", EDITOR, 'faltou o campo do tempo')
         self.assertIn("tr('Comentários')", EDITOR, 'faltou o campo de comentarios')
         self.assertIn('f.atrasoSegundos=Math.min(3600,', EDITOR, 'o campo nao aplica o mesmo teto do Android')
         self.assertIn('f.comentario=String(v||\'\').slice(0,500)', EDITOR, 'o comentario pode crescer sem limite')
         self.assertIn('janelaPropriedades', AVULSAS, 'a aba ENVIOS nao recebeu o cartao gerado')
+
+    def test_o_icone_e_engrenagem_com_traco_e_o_cartao_sobe_para_o_teclado(self):
+        # 16/12, print das duas telas PERFIS: "esse icone nao tem nada a ver com o icone de
+        # propriedades, pode ser uma simples engrenagem" e "quando abre as propriedades o
+        # teclado fica por cima". A bolinha preta era o SVG sem fill:none nem stroke.
+        self.assertIn("engrenagem:'<circle cx=\"12\" cy=\"12\" r=\"3\"/>", EDITOR,
+                      'a engrenagem nao entrou no catalogo de caminhos')
+        regra = EDITOR[EDITOR.index('.profile-actions button.prop-icone svg{'):]
+        regra = regra[:regra.index('}') + 1]
+        self.assertIn('fill:none', regra, 'sem isto o icone vem preenchido de preto')
+        self.assertIn('stroke:currentColor', regra, 'o icone nao herda a cor do botao')
+        # o cartao: marca as proprias classes e o CSS que o tira de tras do teclado
+        self.assertIn("fundo.classList.add('prop-overlay');dialogo.classList.add('prop-cartao');", EDITOR)
+        self.assertIn('.select-overlay.prop-overlay{align-items:flex-start;overflow:auto', EDITOR,
+                      'o cartao nao cola no topo nem rola por dentro')
+        self.assertIn('body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}', EDITOR,
+                      'o cartao nao sobe quando o teclado abre (a marca vem do teclado-formularios.js)')
+        self.assertIn('body.wca-digitando .select-overlay.prop-overlay .prop-cartao{max-height:46vh}', EDITOR,
+                      'o cartao nao limita a altura com o teclado aberto')
+        self.assertIn('.prop-nota{min-height:9rem;resize:vertical}', EDITOR,
+                      'a nota continua herdando os 29rem de altura das outras paginas')
+        self.assertIn("campoComentario.classList.add('prop-nota')", EDITOR,
+                      'a nota nao recebeu a classe propria (a cascata dos textarea e' + ' vigiada)')
+        self.assertIn('campoComentario.rows=3;', EDITOR)
+        for alvo in (AVULSAS,):
+            self.assertIn("relogio.append(icone('engrenagem'))", alvo, 'a aba avulsa nao recebeu a engrenagem')
+            self.assertIn('body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}', alvo)
+
 
     def test_a_marcacao_entra_por_toque_longo(self):
         # 16/12, cobranca no aparelho: "aperto e seguro no perfil e nao ta marcando". No

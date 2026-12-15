@@ -14,7 +14,8 @@
 //       (era isso que fazia "aperto e seguro e nao marca"); e o touchstart sozinho também marca;
 //   3. arrastar nao marca; toque curto continua abrindo o editor;
 //   4. o voltar do Android desfaz a marcacao antes de fechar a janela (voltarEditor true/false);
-//   5. PROPRIEDADES e' o icone de relogio na linha da lista; fechar o cartao grava o tempo e a
+//   5. PROPRIEDADES e' o icone de engrenagem na linha da lista (com traco, para nao vir
+//      uma bolinha preta) e o cartao sobe para nao ficar atras do teclado; fechar o cartao grava o tempo e a
 //      nota numa passada so, com o teto de 1 h, e o tempo volta na lista como "espera 1.5 min";
 //   6. o gatilho de aviso tem "Ignorar o resumo do grupo" e o rascunho grava a chave;
 //   7. a trilha do cartao marca o aviso que era resumo ou re-postagem.
@@ -283,6 +284,45 @@ async function principal() {
         assert.equal(enviados.length, 0, 'a barra gravou sem a ponte de execucao');
         assert.ok((w.document.getElementById('status').textContent || '').includes('indisponível'),
                   'a tela nao disse por que nao fez nada');
+        w.window.close();
+    }
+    // 11 -- o icone da linha e' uma engrenagem com traco, e o cartao nao fica atras do teclado
+    {
+        const {w} = abrir([perfil(1, true)]);
+        const botao = linha(w, 1).querySelector('.prop-icone');
+        const svg = botao.querySelector('svg');
+        assert.ok(svg, 'o icone nao montou um svg');
+        assert.ok(svg.innerHTML.includes('<circle cx="12" cy="12" r="3"'), 'o icone nao e' + ' a engrenagem');
+        assert.ok(svg.innerHTML.includes('M19.9 15.1'), 'a engrenagem perdeu o dente');
+        const css = w.document.querySelector('style').textContent;
+        // sem fill:none + stroke:currentColor o svg vem preto e vira uma bolinha (print 16/12)
+        const regra = css.match(/\.profile-actions button\.prop-icone svg\{([^}]*)\}/);
+        assert.ok(regra, 'sumiu a regra do icone');
+        assert.ok(/fill:none/.test(regra[1]) && /stroke:currentColor/.test(regra[1]), 'o icone nao herda a cor do botao');
+        // o cartao se marca para as regras do teclado poderem alcanca-lo
+        botao.dispatchEvent(new w.Event('click', {bubbles: true}));
+        const fundo = w.document.querySelector('.select-overlay');
+        const dlg = w.document.querySelector('.select-dialog');
+        assert.ok(fundo.classList.contains('prop-overlay'), 'o fundo do cartao nao se marcou');
+        assert.ok(dlg.classList.contains('prop-cartao'), 'o cartao nao se marcou');
+        const nota = dlg.querySelector('textarea');
+        assert.equal(nota.getAttribute('rows'), '3', 'a nota continua alta');
+        assert.ok(nota.classList.contains('prop-nota'), 'a nota nao ganhou classe propria');
+        // o teclado: a pagina inteira e' coberta pelo body.wca-digitando que o
+        // teclado-formularios.js poe ao focar -- tem de haver regra colando o cartao no topo
+        const digitando = css.match(/body\.wca-digitando \.select-overlay\.prop-overlay\{([^}]*)\}/);
+        const altura = css.match(/body\.wca-digitando \.select-overlay\.prop-overlay \.prop-cartao\{([^}]*)\}/);
+        assert.ok(digitando && /padding-top:1rem/.test(digitando[1]), 'o cartao nao sobe quando o teclado abre');
+        assert.ok(altura && /max-height:46vh/.test(altura[1]), 'o cartao nao limita a altura com o teclado aberto');
+        const base = css.match(/\.select-overlay\.prop-overlay\{([^}]*)\}/);
+        assert.ok(base && /align-items:flex-start/.test(base[1]) && /overflow:auto/.test(base[1]),
+                  'o cartao nao cola no topo nem rola por dentro');
+        // wca-digitando e' a marca que o teclado-formularios.js (injetado pelo IdiomaWca) poe
+        // no body ao focar um campo -- a pagina ja' usava essa chave para o rodape do editor,
+        // entao o cartao entrou no mesmo mecanismo em vez de inventar um sinal proprio
+        assert.ok(/wca-digitando #editor-footer/.test(css), 'a pagina nao usa mais a marca do teclado');
+        assert.ok(css.indexOf('body.wca-digitando .select-overlay.prop-overlay') > css.indexOf('.select-overlay.prop-overlay{'),
+                  'a regra do teclado vem antes da regra base e nao vence');
         w.window.close();
     }
     console.log('Propriedades na lista, toque longo que marca, voltar no lugar do SAIR e resumo do grupo OK');
