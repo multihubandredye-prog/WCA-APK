@@ -242,7 +242,7 @@ object ArmazenamentoFluxos {
                     require(!g.has("notificacaoNovos") || g.opt("notificacaoNovos") is Boolean) { "O filtro de notificações novas precisa ser sim ou não." }
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
                         g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""),
-                        g.optString("notificacaoApp",""),g.optString("notificacaoCampo","AMBOS"),g.optBoolean("notificacaoNovos",true))
+                        g.optString("notificacaoApp",""),g.optString("notificacaoCampo","AMBOS"),g.optBoolean("notificacaoNovos",true),g.optBoolean("notificacaoSemGrupo",false))
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }
