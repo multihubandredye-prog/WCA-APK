@@ -32,6 +32,17 @@ CHAVE_ENGENAGEM = ('Cada linha da lista de perfis tem o ícone de engrenagem: s�
                'daquele perfil, não do aplicativo. Fechar o cartão grava o que foi marcado.')
 CHAVE_GRUPO = ('{notif_grupo}: true quando o aviso é a linha de resumo que o Android junta do chat, '
                'false quando é um aviso individual.')
+# A frase da guia que explica como o resumo passou a ser reconhecido (16/12, 18:08).
+# Literal de proposito: o cheque roda contra o apk, nao contra a arvore.
+D_CHAVE_RESUMO = (
+    "Nem todo aparelho que marca um aviso como grupo está mostrando um "
+    "resumo: em ROM que agrupa por conversa, toda mensagem de chat chega "
+    "marcada. Por isso o WCA só ignora o aviso marcado quando o texto "
+    "dele é uma contagem — número e palavra de mensagem, nada mais. Um "
+    "aviso que deixou de acionar com a chave ligada volta quando você "
+    "desliga."
+)
+
 CHAVE_FILTROS = ('Se o WCA recebeu e não fez nada, o motivo está nos filtros do perfil: aplicativo, '
                  'onde procurar, texto, dias e horários, Só notificações novas e Ignorar o resumo do '
                  'grupo. Os avisos que chegam continuam registrados no aparelho (os últimos cinco, com '
@@ -395,6 +406,11 @@ def principal(v: str) -> int:
     confere('o ouvinte ve o resumo do grupo', tem(dex, 'isGroup') and tem(dex, 'notif_grupo')
             and 'notif_grupo' in editor and 'notif_grupo' in avulsas)
     confere('o motor conhece a chave do resumo', tem(dex, 'notificacaoSemGrupo'))
+    # 16/12, 18:08, no aparelho: a marca do Android sozinha calava o perfil inteiro em ROM que
+    # agrupa por conversa. Quem decide o resumo passou a ser o nucleo, olhando a contagem.
+    confere('o resumo do grupo e decidido pelo texto, nao so pela marca',
+            tem(dex, 'pareceResumo') and tem(dex, 'VOCAB_RESUMO')
+            and D_CHAVE_RESUMO in ajuda and D_CHAVE_RESUMO in catalogo['pt'])
     confere('a chave do resumo esta no cartao do gatilho',
             "tr('Ignorar o resumo do grupo')" in editor and 'notificacaoSemGrupo' in editor
             and 'Ignorar o resumo do grupo' in catalogo['pt'])

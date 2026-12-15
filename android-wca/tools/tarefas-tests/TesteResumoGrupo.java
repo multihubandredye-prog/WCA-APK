@@ -75,6 +75,46 @@ public class TesteResumoGrupo {
         check(MotorFluxo.notificacaoCasa(procurando, "com.whatsapp", aviso("x", "3 mensagens novas", "false")),
               "o mesmo texto numa notificacao individual aciona");
 
+        System.out.println("PARECE RESUMO - a marca do Android sozinha nao basta (16/12, 18:08)");
+
+        // O caso do aparelho: um Xiaomi que agrupa por conversa marca toda mensagem de chat
+        // como grupo. A chave ligada passava a calar o perfil inteiro.
+        check(!MotorFluxo.pareceResumo(true, "Mari Da Garimpei", "Boa noite!"),
+              "mensagem normal com a marca de grupo do sistema nao e' resumo");
+        check(!MotorFluxo.pareceResumo(true, "Uber", "Seu motorista chegou"),
+              "aviso de aplicativo qualquer passa reto pela chave");
+        check(!MotorFluxo.pareceResumo(true, "Grupo", "Paguei as 3 mensagens do grupo"),
+              "frase com numero no meio nao e' contagem");
+
+        // As formas que o resumo toma, de idioma a idioma.
+        check(MotorFluxo.pareceResumo(true, "Divulgação 02", "7 novas mensagens"), "a contagem em portugues");
+        check(MotorFluxo.pareceResumo(true, "Divulgação 02", "Novas mensagens: 7"), "a contagem com o numero depois");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "3 new messages"), "ingles");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "5 nuovi messaggi"), "italiano");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "7 новых сообщений"), "russo");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "8 neue Nachrichten"), "alemao");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "2 nouveaux messages"), "frances");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "+99 mais"), "o contador estourado");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "Conteúdo oculto"), "resumo com o conteudo escondido");
+        check(!MotorFluxo.pareceResumo(true, "Grupo", ""),
+              "sem texto, um titulo que nao e' contagem nao vira resumo (o nome do chat fica de pe)");
+        check(!MotorFluxo.pareceResumo(true, "Divulgação 02", "…"),
+              "so' reticencia nao prova nada: o seguro e' deixar o aviso passar");
+        check(!MotorFluxo.pareceResumo(false, "Grupo", "7 novas mensagens"),
+              "sem a marca do Android nada e' resumo: mensagem individual nunca e' calada");
+
+        // O filtro do gatilho continua lendo o campo "grupo": o que mudou foi quem escreve nele.
+        // Aqui e' o contrato do ouvinte reconstituido: marca crua + texto -> campo grupo.
+        String titulo = "Mari Da Garimpei", corpo = "Boa noite!";
+        Map<String, String> marcado = aviso(titulo, corpo,
+            MotorFluxo.pareceResumo(true, titulo, corpo) ? "true" : "false");
+        check(MotorFluxo.notificacaoCasa(g(true), "com.whatsapp", marcado),
+              "a chave ligada nao deixa o perfil mudo no aparelho que agrupa por conversa");
+        Map<String, String> resumoReal = aviso("Divulgação 02", "7 novas mensagens",
+            MotorFluxo.pareceResumo(true, "Divulgação 02", "7 novas mensagens") ? "true" : "false");
+        check(!MotorFluxo.notificacaoCasa(g(true), "com.whatsapp", resumoReal),
+              "o resumo de verdade continua de fora");
+
         System.out.println(erros == 0 ? "RESUMO DE GRUPO OK" : "RESUMO DE GRUPO: " + erros + " falhas");
         if (erros != 0) System.exit(1);
     }

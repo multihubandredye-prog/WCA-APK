@@ -184,7 +184,15 @@ class ResumoDoGrupoTest(unittest.TestCase):
         self.assertIn('require(!g.has("notificacaoSemGrupo") || g.opt("notificacaoSemGrupo") is Boolean)', ARMAZ)
 
     def test_o_aviso_sabe_se_e_resumo(self):
-        self.assertIn('"grupo" to (if (runCatching { sbn.isGroup }.getOrDefault(false)) "true" else "false")', APP)
+        # 16/12, 18:08, no aparelho: "mesmo as notificacoes normais que tao chegando nao tao
+        # ativando o perfil ... quando eu desmarcou comecou a exibir o flash". O Android marca
+        # todo aviso de chat como grupo nesse Xiaomi, entao a marca crua no campo grupo calava
+        # o perfil inteiro. Quem decide passou a ser o nucleo (medido em TesteResumoGrupo).
+        self.assertIn('val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }'
+                      '.getOrDefault(false), titulo, corpo)', APP)
+        self.assertIn('"grupo" to (if (resumo) "true" else "false")', APP)
+        self.assertNotIn('"grupo" to (if (runCatching { sbn.isGroup }', APP,
+                      'a marca crua do Android voltou a decidir o que e resumo')
         self.assertIn('"notif_grupo" to "grupo"', APP, 'faltou a variavel {notif_grupo}')
         self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'a trilha nao guarda se era resumo')
 

@@ -24,6 +24,7 @@ GERENCIADOR = (JAVA / 'tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8'
 APP = (JAVA / 'tarefas/NotificacoesApp.kt').read_text(encoding='utf-8')
 SERVICO = (JAVA / 'tarefas/ServicoNotificacoes.kt').read_text(encoding='utf-8')
 PONTE = (JAVA / 'tarefas/TelaTarefas.kt').read_text(encoding='utf-8')
+MOTOR = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
 ATIVIDADE = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
 FLASH = (JAVA / 'flash/FlashEventos.kt').read_text(encoding='utf-8')
 EDITOR = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
@@ -180,6 +181,21 @@ class CartaoDoGatilhoTest(unittest.TestCase):
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             d = json.loads((base / ('%s.json' % idioma)).read_text(encoding='utf-8'))
             self.assertIn(chave, d, '%s sem a frase dos rotulos' % idioma)
+
+    def test_o_resumo_do_grupo_nao_e_so_a_marca_do_android(self):
+        # 16/12, 18:08, no aparelho: "mesmo as notificacoes normais que tao chegando nao tao
+        # ativando o perfil ... quando eu desmarcou comecou a exibir o flash". O Xiaomi marca
+        # todo aviso de chat como grupo, entao a chave ligada (padrao desde o 1.1.119) calava
+        # o perfil inteiro. A palavra final passou a ser do nucleo, onde isso e' medido.
+        self.assertIn('MotorFluxo.pareceResumo(runCatching { sbn.isGroup }', APP,
+                      'o ouvinte voltou a escrever a marca crua do Android no campo grupo')
+        self.assertNotIn('"grupo" to (if (runCatching { sbn.isGroup }', APP, 'sobrou a marca crua no mapa')
+        for chamada in ('public static boolean pareceResumo(boolean marcadoGrupo, String titulo, String texto)',
+                        'if (!marcadoGrupo) return false;', 'if (vistas == 0) return false;',
+                        'if (!VOCAB_RESUMO.contains(parte)) return false;', 'return temNumero || soOculta;'):
+            self.assertIn(chamada, MOTOR, 'o nucleo perdeu a decisao do resumo: %s' % chamada[:40])
+        # e o filtro do gatilho continua lendo o campo, nao a marca
+        self.assertIn('g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))', MOTOR)
 
 class FlashMaleavelTest(unittest.TestCase):
     """O Flash do perfil mostra o que a pessoa escreveu (16/12, print da 'Caixa de Diálogo').

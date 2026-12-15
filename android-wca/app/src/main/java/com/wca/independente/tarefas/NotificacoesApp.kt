@@ -101,10 +101,17 @@ object NotificacoesApp {
             val pilha = ex?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             if (pilha != null && pilha.isNotEmpty()) pilha.joinToString("\n") { it.toString() } else info
         }.getOrDefault(info)
+        val titulo = texto(ex?.get(Notification.EXTRA_TITLE), 400)
+        val corpo = if (grande.isNotEmpty()) grande else curto
+        // 16/12, 18:08: a marca do Android sozinha nao diz que e' resumo. No aparelho com
+        // agrupamento por conversa todo aviso de chat vem marcado, e a chave ligada comia
+        // mensagem normal. A palavra final passou a ser do nucleo, que olha a contagem no
+        // texto -- e e' la (MotorFluxo.pareceResumo) que isso pode ser medido na JVM.
+        val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }.getOrDefault(false), titulo, corpo)
         return mapOf(
             "pacote" to pacote, "app" to texto(app, 120),
-            "titulo" to texto(ex?.get(Notification.EXTRA_TITLE), 400),
-            "texto" to (if (grande.isNotEmpty()) grande else curto),
+            "titulo" to titulo,
+            "texto" to corpo,
             "subtexto" to texto(ex?.get(Notification.EXTRA_SUB_TEXT), 400),
             "linhas" to texto(linhas, 1200),
             "categoria" to texto(n.category, 60),
@@ -112,9 +119,10 @@ object NotificacoesApp {
             "hora" to hora(sbn.postTime, "HH:mm:ss"), "data" to hora(sbn.postTime, "dd/MM/yyyy"),
             "data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss"),
             "tag" to (sbn.tag ?: ""), "id" to sbn.id.toString(),
-            // A linha que junta os avisos do mesmo chat. sbn.isGroup e' API 24 e e' publico:
-            // o que o Tasker mostra como "Group Summary" -- aqui vira filtro de gatilho.
-            "grupo" to (if (runCatching { sbn.isGroup }.getOrDefault(false)) "true" else "false"),
+            // A linha que junta os avisos do mesmo chat: a marca do Android (API 24, o
+            // "Group Summary" do Tasker) e' so' a primeira metade. Sem ela nada e' resumo;
+            // com ela, ainda precisa parecer uma contagem.
+            "grupo" to (if (resumo) "true" else "false"),
         )
     }
 
