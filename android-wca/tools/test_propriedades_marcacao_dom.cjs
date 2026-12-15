@@ -274,9 +274,18 @@ async function principal() {
         ];
         const {w} = abrir([perfilAviso()], undefined, avisos);
         abrirGatilho(w);
-        const marcas = [...w.document.querySelectorAll('.app-trilho-marca')].map(n => n.textContent.trim());
-        assert.deepEqual(marcas.sort(), ['reposta', 'resumo'], 'a trilha nao marcou os avisos: ' + marcas.join(','));
-        assert.ok(textoDaPagina(w).includes('NÃO CASOU COM NENHUM PERFIL'), 'o rotulo do resultado sumiu');
+        // 16/12, 16:45: "no caso em questao tambem essas informacoes nao sao necesarias, nao e'
+        // necessario ter isso" -- a lista de avisos saiu do cartao, com o selo resumo/reposta.
+        const pagina = textoDaPagina(w);
+        assert.ok(!pagina.includes('AVISOS RECEBIDOS PELO WCA'), 'a lista voltou para o cartao');
+        assert.equal(w.document.querySelectorAll('.app-trilho, .app-trilho-linha').length, 0,
+                     'sobrou linha da trilha na tela');
+        assert.equal(w.document.querySelectorAll('.app-trilho-marca').length, 0, 'sobrou o selo de resumo');
+        // o que fica sao os filtros que decidem o aviso, e a ponte continua expondo o registro
+        assert.ok([...w.document.querySelectorAll('.option')].some(n => n.textContent.includes('Só notificações novas')),
+                  'sumiu o filtro de repostagem');
+        assert.ok(w.eval('typeof window.FluxosBridge.avisosRecentes') === 'function',
+                  'a ponte deixou de expor os avisos registrados');
         w.window.close();
     }
 

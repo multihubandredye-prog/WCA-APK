@@ -329,8 +329,8 @@ def principal(v: str) -> int:
     # (a agenda de ocorrências só conhecia envios) e nada dizia se o aviso tinha chegado.
     confere('a tarefa de tela roda na ocorrência do aviso',
             tem(dex, 'mostrarDoAviso') and tem(dex, 'montarDoAviso'))
-    confere('o ouvinte conta os avisos que chegaram',
-            tem(dex, 'wca_avisos_recentes') and 'avisosDoOuvinte' in editor and 'avisosDoOuvinte' in avulsas)
+    confere('o ouvinte conta os avisos que chegaram', tem(dex, 'wca_avisos_recentes')
+            and tem(dex, 'registrarAviso') and tem(dex, 'avisosRecentes'))
     confere('o app pede a reconexao do ouvinte depois do update',
             tem(dex, 'requestRebind') and tem(dex, 'onListenerDisconnected'))
     confere('as variaveis do aviso estao nas duas paginas',
@@ -392,8 +392,23 @@ def principal(v: str) -> int:
     confere('a chave do resumo esta no cartao do gatilho',
             "tr('Ignorar o resumo do grupo')" in editor and 'notificacaoSemGrupo' in editor
             and 'Ignorar o resumo do grupo' in catalogo['pt'])
-    confere('a trilha dos avisos diz qual era o caso',
-            'app-trilho-marca' in editor and "tr('resumo')" in editor and "tr('reposta')" in editor)
+    # 16/12, 16:45: a lista saiu do cartao (registro continua no aparelho)
+    confere('o cartao do gatilho nao lista mais os avisos recebidos',
+            'app-trilho' not in editor and 'AVISOS RECEBIDOS PELO WCA' not in editor
+            and 'app-trilho' not in avulsas and 'AVISOS RECEBIDOS PELO WCA' not in avulsas
+            and 'function avisosDoOuvinte()' not in editor)
+    # 16/12, 16:45: "Ignorar o resumo do grupo deveria ser marcado por padrao" -- a chave vem
+    # ligada no cartao novo, no cartao aberto e nos dois leitores kotlin do rascunho guardado.
+    confere('o filtro do resumo vem ligado por padrao',
+            'cg.checked=g.notificacaoSemGrupo!==false;' in editor
+            and 'g.notificacaoNovos=true;g.notificacaoSemGrupo=true;' in editor
+            and 'g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;' in editor
+            and 'cg.checked=g.notificacaoSemGrupo!==false;' in avulsas)
+    # ...e a lista de variaveis mudou de lugar: a tela nao, a guia sim
+    confere('as variaveis do aviso moram na guia',
+            'Nas tarefas use' not in editor and 'Nas tarefas use' not in avulsas
+            and '{notif_grupo}' in ajuda and '{notif_data_hora}' in ajuda
+            and all('{notif_grupo}' in catalogo[i] for i in IDIOMAS))
     # 16/12, print das duas telas: o icone de propriedades era uma bolinha preta e o cartão
     # de propriedades ficava atras do teclado.
     confere('o icone de propriedades e uma engrenagem desenhada',
@@ -411,7 +426,8 @@ def principal(v: str) -> int:
     confere('a guia do apk cobre o que mudou', 'Marcar vários perfis de uma vez' in ajuda
             and 'Ajustes, Aplicativos, Acesso especial' in ajuda
             and 'Propriedades do perfil: tempo de espera e comentários' in ajuda
-            and 'resumo (era a linha do grupo)' in ajuda and 'espera 45 s' in ajuda
+            and 'O resumo do grupo e a re-postagem do mesmo aviso eram as duas linhas' in ajuda
+            and 'espera 45 s' in ajuda and 'não lista mais essa trilha' in ajuda
             and 'o ícone de engrenagem' in ajuda
             and ajuda.count('<details>') == ajuda.count('</details>'))
     for i in IDIOMAS:
@@ -424,7 +440,7 @@ def principal(v: str) -> int:
                 and CHAVE_ENGENAGEM in catalogo[i]
                 and 'Ignorar o resumo do grupo' in catalogo[i]
                 and '0 = roda na hora' in catalogo[i]
-                and 'resumo' in catalogo[i] and 'reposta' in catalogo[i])
+                and 'não lista mais essa trilha' in catalogo[i])
     # cada frase da guia e uma chave do catalogo: o portao corta a guia em todo tag
     frases = [k for k in catalogo['pt'] if 'resumo do grupo' in k or 'botão voltar do Android' in k
               or k.startswith('Marcar vários perfis') or k.startswith('Propriedades do perfil:')]

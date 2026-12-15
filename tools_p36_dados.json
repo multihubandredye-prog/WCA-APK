@@ -1,0 +1,30 @@
+{
+  "k1": {
+    "pt": "Se o WCA recebeu e não fez nada, o motivo está nos filtros do perfil: aplicativo, onde procurar, texto, dias e horários, Só notificações novas e Ignorar o resumo do grupo. Os avisos que chegam continuam registrados no aparelho (os últimos cinco, com o resultado de cada um), mas o cartão do gatilho não lista mais essa trilha.",
+    "en": "If WCA received an alert and did nothing, the reason is in the profile’s filters: app, where to look, text, days and hours, New notifications only and Ignore the group summary. The alerts that arrive are still recorded on the device (the last five, with each one’s result), but the trigger card no longer lists that trail.",
+    "fr": "Si le WCA a reçu sans rien faire, la raison est dans les filtres du profil : application, où chercher, texte, jours et horaires, Nouvelles notifications seulement et Ignorer le récapitulatif du groupe. Les avis qui arrivent restent enregistrés sur l’appareil (les cinq derniers, avec le résultat de chacun), mais la fiche du déclencheur n’affiche plus ce fil.",
+    "it": "Se il WCA ha ricevuto e non ha fatto nulla, il motivo sta nei filtri del profilo: app, dove cercare, testo, giorni e orari, Solo notifiche nuove e Ignora il riepilogo del gruppo. Gli avvisi che arrivano restano registrati sul telefono (gli ultimi cinque, col risultato di ognuno), ma la scheda del trigger non elenca più quel filo.",
+    "ru": "Если WCA получил и ничего не сделал, причина в фильтрах профиля: приложение, где искать, текст, дни и часы, «Только новые уведомления» и «Игнорировать сводку группы». Приходящие уведомления по-прежнему записываются на устройстве (последние пять, с результатом каждого), но карточка триггера этот список больше не показывает."
+  },
+  "k2": {
+    "pt": "O resumo do grupo e a re-postagem do mesmo aviso eram as duas linhas que mais apareciam como aviso perdido: hoje a primeira é ignorada por padrão e a segunda é cortada por Só notificações novas.",
+    "en": "The group summary and the re-post of the same alert were the two lines that most often showed up as a lost alert: today the first is ignored by default and the second is cut by New notifications only.",
+    "fr": "Le récapitulatif du groupe et la republication du même avis étaient les deux lignes qui apparaissaient le plus souvent comme avis perdu : aujourd’hui la première est ignorée par défaut et la seconde est coupée par Nouvelles notifications seulement.",
+    "it": "Il riepilogo del gruppo e il repost dello stesso avviso erano le due righe che comparivano più spesso come avviso perso: oggi la prima è ignorata di default e la seconda è tagliata da Solo notifiche nuove.",
+    "ru": "Сводка группы и перезалив того же уведомления были двумя строками, которые чаще всего выглядели как потеренные: теперь первая игнорируется по умолчанию, а вторую отсекает «Только новые уведомления»."
+  },
+  "k3": {
+    "pt": "NÃO CASOU COM NENHUM PERFIL: o que fazer",
+    "en": "DID NOT MATCH ANY PROFILE: what to do",
+    "fr": "AUCUN PROFIL CORRESPONDANT : que faire",
+    "it": "NESSUN PROFILO CORRISPONDENTE: cosa fare",
+    "ru": "НЕ СОВПАЛО НИ С ОДНИМ ПРОФИЛЕМ: что делать"
+  },
+  "k4": {
+    "pt": "Os rótulos que o WCA dá a cada evento querem dizer: EXECUTOU; NADA EXECUTOU, que casou mas nenhuma tarefa rodou; NÃO CASOU COM NENHUM PERFIL; JÁ RODOU ANTES, quando o mesmo evento chegou duas vezes; AGUARDANDO O TEMPO, com o perfil no tempo de espera; WCA INDISPONÍVEL; WCA OCUPADO, com a fila cheia; e ERRO NO WCA.",
+    "en": "The labels WCA gives each event mean: EXECUTED; NOTHING EXECUTED, which matched but no task ran; DID NOT MATCH ANY PROFILE; ALREADY RAN, when the same event arrived twice; WAITING FOR THE TIME, with the profile in its wait time; WCA UNAVAILABLE; WCA BUSY, with a full queue; and WCA ERROR.",
+    "fr": "Les libellés que le WCA donne à chaque événement signifient : EXÉCUTÉ ; RIEN EXÉCUTÉ, qui a correspondu mais aucune tâche n’a tourné ; AUCUN PROFIL CORRESPONDANT ; DÉJÀ EXÉCUTÉ, quand le même événement est arrivé deux fois ; EN ATTENTE DU DÉLAI, avec le profil dans son temps d’attente ; WCA INDISPONIBLE ; WCA OCCUPÉ, file pleine ; et ERREUR WCA.",
+    "it": "I marchi che il WCA dà a ogni evento vogliono dire: ESEGUITO; NULLA ESEGUITO, che corrispondeva ma nessuna attività è girata; NESSUN PROFILO CORRISPONDENTE; GIÀ ESEGUITO, quando lo stesso evento è arrivato due volte; IN ATTESA DEL TEMPO, col profilo nel tempo di attesa; WCA INDISPONIBILE; WCA OCCUPATO, coda piena; e ERRORE NEL WCA.",
+    "ru": "Надписи, которые WCA даёт каждому событию, значат: ВЫПОЛНЕНО; НИЧЕГО НЕ ВЫПОЛНЕНО — подошло, но ни одна задача не пошла; НЕ СОВПАЛО НИ С ОДНИМ ПРОФИЛЕМ; УЖЕ ВЫПОЛНЯЛОСЬ, когда то же событие пришло дважды; ОЖИДАНИЕ ВРЕМЕНИ, профиль во времени ожидания; WCA НЕДОСТУПЕН; WCA ЗАНЯТ — очередь полна; и ОШИБКА WCA."
+  }
+}

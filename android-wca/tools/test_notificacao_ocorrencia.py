@@ -153,30 +153,33 @@ class OuvinteTest(unittest.TestCase):
 
 
 class CartaoDoGatilhoTest(unittest.TestCase):
-    def test_o_cartao_do_gatilho_mostra_a_trilha(self):
-        self.assertIn('function avisosDoOuvinte()', EDITOR)
-        self.assertIn('function rotuloAviso(codigo)', EDITOR)
-        self.assertIn("tr('AVISOS RECEBIDOS PELO WCA')", EDITOR)
-        self.assertIn('ouvinteConectado()', EDITOR)
+    def test_o_cartao_do_gatilho_nao_mostra_mais_a_trilha(self):
+        # 16/12, 16:45, print das cinco linhas repetidas: "essas informacoes nao sao necesarias,
+        # nao e' necessario ter isso". A coleta continua no aparelho (os tres testes acima); o
+        # que saiu foi o lugar onde ela aparecia.
+        for fora in ('function avisosDoOuvinte()', 'function rotuloAviso(codigo)',
+                     "tr('AVISOS RECEBIDOS PELO WCA')", 'function ouvinteConectado()', 'app-trilho'):
+            self.assertNotIn(fora, EDITOR, 'a trilha voltou para a tela: %s' % fora)
 
     def test_a_trilha_nao_vira_rascunho(self):
-        # Nada de estado de tela dentro do perfil: so' notificacaoApp/Campo/Novos/texto.
+        # Nada de estado de tela dentro do perfil: so' notificacaoApp/Campo/Novos/texto/chave.
         self.assertNotIn('g.notificacaoTrilha', EDITOR)
-        for chave in ('avisosDoOuvinte()', 'trilho.slice(0,5)'):
-            self.assertIn(chave, EDITOR)
+        self.assertNotIn('trilho.slice(0,5)', EDITOR, 'sobrou pedaco da lista no rascunho')
 
-    def test_rotulos_da_trilha_estao_em_todos_os_catalogos(self):
+    def test_a_guia_explica_os_rotulos_que_o_motor_da(self):
+        # 16/12, 16:45: a lista saiu da tela, mas a explicacao de cada rotulo tem de continuar
+        # nos cinco idiomas -- e' a resposta da pergunta " EXECUTOU e NAO CASOU juntos?".
         base = RAIZ / 'app/src/main/assets/idiomas'
-        trecho = EDITOR[EDITOR.index('16/12, cobrado no aparelho'):EDITOR.index('}else if(g.tipo===\'CARROSSEL\')')]
-        rotulos = re.findall(r"tr\('([^']+)'\)", trecho)
-        bloco = re.search(r"const ROTULOS_AVISO=\[.*?\];", EDITOR, re.S).group(0)
-        rotulos += [par[1] for par in re.findall(r"\['([A-Z_]+)','([^']+)'\]", bloco)]
-        self.assertTrue(rotulos, 'a trilha nao tem rotulos para conferir')
+        ajuda = (RAIZ / 'app/src/main/assets/ajuda-wca.html').read_text(encoding='utf-8')
+        frase = [l for l in ajuda.split('\n') if 'Os rótulos que o WCA dá a cada evento querem dizer' in l]
+        self.assertEqual(len(frase), 1, 'a guia nao traz a frase dos rotulos')
+        chave = frase[0].strip().strip('<p>').strip('</p>')
+        for rotulo in ('EXECUTOU', 'NADA EXECUTOU', 'NÃO CASOU COM NENHUM PERFIL', 'JÁ RODOU ANTES',
+                       'AGUARDANDO O TEMPO', 'WCA INDISPONÍVEL', 'WCA OCUPADO', 'ERRO NO WCA'):
+            self.assertIn(rotulo, chave, 'a guia esqueceu o rotulo %s' % rotulo)
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             d = json.loads((base / ('%s.json' % idioma)).read_text(encoding='utf-8'))
-            faltando = [r for r in set(rotulos) if r not in d]
-            self.assertFalse(faltando, '%s sem: %s' % (idioma, ', '.join(faltando[:4])))
-
+            self.assertIn(chave, d, '%s sem a frase dos rotulos' % idioma)
 
 class FlashMaleavelTest(unittest.TestCase):
     """O Flash do perfil mostra o que a pessoa escreveu (16/12, print da 'Caixa de Diálogo').

@@ -236,7 +236,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <p>Cada linha da lista de perfis tem o ícone de engrenagem: são as propriedades daquele perfil, não do aplicativo. Fechar o cartão grava o que foi marcado.</p>
 <p>Tempo de espera (segundos): casou o gatilho, o WCA espera esse tempo antes de rodar as tarefas. Zero roda na hora. O máximo é uma hora. É o Tempo de espera do Tasker, mas por perfil.</p>
 <p>A espera não vale para o horário agendado, ali a hora marcada já é o atraso. Ela também nunca segura as outras conversas: quem está esperando fica fora da fila do motor.</p>
-<p>Num perfil de notificação, enquanto o perfil espera, a trilha do cartão mostra AGUARDANDO O TEMPO e depois é atualizada com o resultado.</p>
+<p>Num perfil de notificação, enquanto o perfil espera, a tela de recebimentos diz que o evento está aguardando o tempo de espera e é atualizada quando a tarefa roda.</p>
 <p>Comentários é uma nota sua, guardada no perfil. Não muda nada no que o perfil faz, não é variável e não reinicia nada em andamento.</p>
 <p>O tempo marcado aparece na lista, junto do nome: espera 45 s, espera 1.5 min, espera 2 h.</p>
 </div></details>
@@ -358,7 +358,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <p>Onde procurar, Comparação e Texto: procure no título, no corpo ou nos dois. Texto vazio significa que qualquer notificação daquele aplicativo aciona o perfil.</p>
 <p>Só notificações novas aciona uma vez por conteúdo. O Android re-posta o mesmo aviso a cada mudança (um chat que atualiza o resumo, um download que anda); desligado, o perfil também roda nesses re-postes. É filtro de conteúdo que mudou, não é filtro de mensagem de verdade.</p>
 <p>Ignorar o resumo do grupo: o Android junta os avisos de um mesmo chat numa linha separada, do tipo Divulgação 02, 7 novas mensagens. Essa linha muda de texto a cada mensagem, então passa em Só notificações novas e acionava o perfil uma segunda vez por conversa. Vem ligada: o resumo fica de fora e só as mensagens acionam. Desligue se você quer que a linha de resumo também acione o perfil.</p>
-<p>AVISOS RECEBIDOS PELO WCA lista os últimos cinco avisos que o celular entregou ao WCA, com o resultado de cada um. É o que responde o WCA recebeu e não fez nada.</p>
+<p>Se o WCA recebeu e não fez nada, o motivo está nos filtros do perfil: aplicativo, onde procurar, texto, dias e horários, Só notificações novas e Ignorar o resumo do grupo. Os avisos que chegam continuam registrados no aparelho (os últimos cinco, com o resultado de cada um), mas o cartão do gatilho não lista mais essa trilha.</p>
 <p>As variáveis do aviso podem ser escritas em qualquer tarefa de texto do perfil. O WCA troca cada uma pelo valor que chegou naquele aviso:</p>
 <ul>
 <li>{notif_app}: o nome do aplicativo que postou o aviso, igual ao que aparece no aparelho.</li>
@@ -1157,14 +1157,14 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <p>Abra o menu e toque em <b>Suporte</b>. Escolha <b>Telegram</b> ou <b>WhatsApp</b> — os dois abrem a conversa com o atendente.</p>
 <p>Para sugerir melhorias, use <b>Avaliações</b> no mesmo menu.</p>
 </div></details>
-<details><summary>NÃO CASOU COM NENHUM PERFIL na tela de recebimentos<span class="seta">›</span></summary><div class="corpo">
+<details><summary>NÃO CASOU COM NENHUM PERFIL: o que fazer<span class="seta">›</span></summary><div class="corpo">
 <p>Significa que o evento chegou ao WCA, mas nenhum perfil ativo aceitou aquele evento. Não é erro de rede nem mensagem perdida. No gatilho de notificação as causas mais comuns são estas:</p>
 <p>O aviso é o resumo do grupo (a linha 7 novas mensagens que o Android junta), não uma mensagem. Ligando Ignorar o resumo do grupo no gatilho ela para de aparecer como aviso perdido.</p>
 <p>É re-postagem do mesmo aviso com Só notificações novas ligado.</p>
 <p>O perfil está desligado no interruptor da lista, o gatilho aponta para outro aplicativo, ou o texto procurado não está no campo escolhido.</p>
 <p>O evento chegou fora da faixa de dias e horários do perfil.</p>
-<p>Na trilha AVISOS RECEBIDOS PELO WCA cada linha traz uma marca pequena quando é o caso: resumo (era a linha do grupo) ou reposta (o mesmo conteúdo outra vez).</p>
-<p>Os rótulos da trilha querem dizer: EXECUTOU; NADA EXECUTOU, que casou mas nenhuma tarefa rodou; NÃO CASOU COM NENHUM PERFIL; JÁ RODOU ANTES, quando o mesmo evento chegou duas vezes; AGUARDANDO O TEMPO, com o perfil no tempo de espera; WCA INDISPONÍVEL; WCA OCUPADO, com a fila cheia; e ERRO NO WCA.</p>
+<p>O resumo do grupo e a re-postagem do mesmo aviso eram as duas linhas que mais apareciam como aviso perdido: hoje a primeira é ignorada por padrão e a segunda é cortada por Só notificações novas.</p>
+<p>Os rótulos que o WCA dá a cada evento querem dizer: EXECUTOU; NADA EXECUTOU, que casou mas nenhuma tarefa rodou; NÃO CASOU COM NENHUM PERFIL; JÁ RODOU ANTES, quando o mesmo evento chegou duas vezes; AGUARDANDO O TEMPO, com o perfil no tempo de espera; WCA INDISPONÍVEL; WCA OCUPADO, com a fila cheia; e ERRO NO WCA.</p>
 </div></details>
 </section>
 

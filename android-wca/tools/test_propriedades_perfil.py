@@ -190,8 +190,12 @@ class ResumoDoGrupoTest(unittest.TestCase):
 
     def test_a_tela_mostra_o_que_a_trilha_sabia(self):
         self.assertIn("tr('Ignorar o resumo do grupo')", EDITOR)
-        self.assertIn("av.grupo==='true'?tr('resumo'):tr('reposta')", EDITOR,
-                      'sem a marca a pessoa nao entende por que "nao casou"')
+        # 16/12, 16:45: a lista saiu do cartao -- com ela o selo resumo/reposta. O registro
+        # no aparelho continua (e' o que deixa a tela voltar sem mexer na coleta).
+        for fora in ('app-trilho', "tr('AVISOS RECEBIDOS PELO WCA')", 'function avisosDoOuvinte()',
+                     'function rotuloAviso(codigo)', 'function ouvinteConectado()'):
+            self.assertNotIn(fora, EDITOR, 'a trilha voltou para a tela: %s' % fora)
+        self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'o registro nao guarda mais o resumo')
         self.assertIn("['notif_grupo',tr('É resumo de grupo?'),'aviso']", EDITOR)
         # 16/12, 16:45: "essa opcao deveria ser marcada por padrao". Ausente vale ligado,
         # entao perfil guardado antes da chave existir tambem passa a ignorar o resumo.
@@ -223,7 +227,7 @@ class GuiaTest(unittest.TestCase):
         # sem marcacao dentro da frase: o portao test_guia_ajuda cobra cada pedaco nos 5 catalogos
         for trecho in ('Ajustes, Aplicativos, Acesso especial', 'Aplicativos de notificação',
                        'Ignorar o resumo do grupo', 'Só notificações novas', 'SELECIONAR APLICATIVO',
-                       '{notif_grupo}', 'AVISOS RECEBIDOS PELO WCA', '7 novas mensagens'):
+                       '{notif_grupo}', 'não lista mais essa trilha', '7 novas mensagens'):
             self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
 
     def test_a_guia_fala_da_lista_de_perfis(self):
@@ -238,12 +242,14 @@ class GuiaTest(unittest.TestCase):
             self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
 
     def test_a_guia_explica_o_nao_casou(self):
-        self.assertIn('NÃO CASOU COM NENHUM PERFIL na tela de recebimentos', AJUDA)
+        # 16/12, 16:45: sem a lista na tela o capitulo nao pode mais apontar para ela
+        self.assertIn('NÃO CASOU COM NENHUM PERFIL: o que fazer', AJUDA)
         self.assertIn('JÁ RODOU ANTES', AJUDA)
         self.assertIn('NADA EXECUTOU', AJUDA)
         self.assertIn('WCA OCUPADO', AJUDA)
-        self.assertIn('resumo (era a linha do grupo)', AJUDA)
-        self.assertIn('reposta (o mesmo conteúdo outra vez)', AJUDA)
+        self.assertIn('O resumo do grupo e a re-postagem do mesmo aviso eram as duas linhas', AJUDA)
+        self.assertIn('Os rótulos que o WCA dá a cada evento querem dizer', AJUDA)
+        self.assertNotIn('AVISOS RECEBIDOS PELO WCA', AJUDA, 'a guia aponta para uma tela que nao existe mais')
         self.assertEqual(AJUDA.count('<details>'), AJUDA.count('</details>'), 'a guia desbalanceou')
 
 

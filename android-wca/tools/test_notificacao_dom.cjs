@@ -258,8 +258,10 @@ function cartaoAviso(w) {
     assert.ok(av.includes('abrirSeletorApps') && av.includes('app-overlay'),
               'o seletor de aplicativo nao chegou na aba ENVIOS gerada');
 }
-// 8 -- 16/12, cobrado no aparelho: o cartao precisa dizer se o aviso CHEGOU ao WCA.
-// Sem isso "o perfil nao acionou" e "o Android nao entregou" sao a mesma tela.
+// 8 -- 16/12, 16:45, print do bloco "AVISOS RECEBIDOS PELO WCA": "no caso em questao tambem essas
+// informacoes nao sao necesarias, nao e' necessario ter isso". A lista saiu do cartao. O que fica
+// guardado aqui e' o outro lado do corte: o registro continua no aparelho e a ponte continua
+// respondendo -- e' o que deixa a tela voltar um dia sem mexer na coleta.
 {
     const {w} = abrir(ED, false, true);
     w.FluxosBridge.ouvinteNotificacoesConectado = () => true;
@@ -268,28 +270,24 @@ function cartaoAviso(w) {
         {pacote: 'com.ubercab', app: 'Uber', titulo: 'Seu motorista chegou', quando: Date.now() - 60000, novo: 'true', resultado: 'SEM_PERFIL_CORRESPONDENTE'},
     ]);
     cartaoAviso(w);
-    let texto = tela(w);
-    assert.ok(texto.includes('AVISOS RECEBIDOS PELO WCA'), 'a trilha nao aparece no cartao do gatilho');
-    assert.ok(texto.includes('WhatsApp Business') && texto.includes('Andredye: bom dia'),
-              'o aviso nao saiu com aplicativo e titulo');
-    assert.ok(texto.includes('EXECUTOU'), 'a resposta do motor nao virou rótulo legivel');
-    assert.ok(texto.includes('NÃO CASOU COM NENHUM PERFIL'), 'SEM_PERFIL_CORRESPONDENTE continuou codigo de programador');
-    assert.ok(botao(w, 'ATUALIZAR'), 'a trilha nao tem como atualizar sem reabrir o perfil');
-    assert.ok(!texto.includes('Nenhum aviso chegou'), 'a nota de lista vazia apareceu com a trilha cheia');
-    // ouvinte caido (o caso do APK atualizado): a nota diz o que fazer, nao culpa o perfil
-    w.FluxosBridge.ouvinteNotificacoesConectado = () => false;
-    w.FluxosBridge.avisosRecentes = () => '[]';
-    botao(w, 'ATUALIZAR').click();
-    texto = tela(w);
-    assert.ok(texto.includes('não está conectado ao sistema'),
-              'com o ouvinte desconectado a tela nao explica o rebind: ' + texto.slice(0, 200));
-    assert.ok(!texto.includes('Nenhum aviso chegou ao WCA desde'), 'a nota errada saiu para ouvinte caido');
-    // sem ponte nenhuma (navegador avulso) a trilha fica vazia e nao quebra a pagina
+    const texto = tela(w);
+    assert.ok(!texto.includes('AVISOS RECEBIDOS'), 'a lista voltou para o cartao');
+    assert.ok(!texto.includes('EXECUTOU'), 'um resultado do motor apareceu na tela do gatilho');
+    assert.equal(w.document.querySelectorAll('.app-trilho, .app-trilho-linha, .app-trilho-marca').length, 0,
+                 'sobrou markup da trilha no DOM');
+    // os filtros que decidem o aviso continuam no cartao -- e o de resumo vem ligado
+    const opcoes = [...w.document.querySelectorAll('.option')].map(n => n.textContent);
+    assert.ok(opcoes.some(t => t.includes('Só notificações novas')), 'sumiu o filtro de repostagem');
+    assert.ok(opcoes.some(t => t.includes('Ignorar o resumo do grupo')), 'sumiu o filtro de resumo');
+    // a ponte fica: sem ela o corte seria perder o registro, nao so' a lista
+    assert.equal(typeof w.FluxosBridge.avisosRecentes, 'function', 'a ponte deixou de expor o registro');
+    w.window.close();
+    // navegador avulso, sem ponte nenhuma: a pagina continua montando o cartao
     const {w: nu} = abrir(ED, false, true);
     cartaoAviso(nu);
-    assert.ok(tela(nu).includes('AVISOS RECEBIDOS PELO WCA'), 'sem trilha o cartao perdeu a secao');
+    assert.ok(!tela(nu).includes('AVISOS RECEBIDOS'), 'sem ponte a lista apareceu mesmo assim');
+    assert.ok(tela(nu).includes('SELECIONAR APLICATIVO'), 'sem avisos registrados o cartao nao montou');
     nu.window.close();
-    w.window.close();
 }
 // 9 -- 16/12, com o print da "Caixa de Diálogo" do Tasker (%evtprm1..8 no texto): o Flash do
 // perfil precisa ser maleavel, e as variaveis do aviso so fazem sentido onde ha aviso.
@@ -368,5 +366,5 @@ atual.gatilhos=[{tipo:'NOTIFICACAO',comparacao:'IGUAL',texto:'',notificacaoApp:'
               'o texto gravado do cartao nao voltou no campo');
     w.window.close();
 }
-console.log('Notificação de aplicativo: seletor com ícone e busca, permissão na tela inicial, rascunho limpo, resumo e trilha de avisos OK');
+console.log('Notificação de aplicativo: seletor com ícone e busca, permissão na tela inicial, rascunho limpo, e a lista de avisos ficou fora da tela');
 
