@@ -292,6 +292,30 @@ def principal(v: str) -> int:
     for i in IDIOMAS:
         confere('%s com o rotulo do botao de gerenciar o cartao' % i, 'Gerenciar variável' in catalogo[i])
 
+    # --- gatilho "Notificacao de aplicativo" (15/12) ---
+    manifesto = z.read('AndroidManifest.xml')
+    confere('o servico que recebe as notificacoes esta no apk',
+            tem(manifesto, '.tarefas.ServicoNotificacoes'))
+    confere('o servico so' + ' aceita o bind do sistema',
+            tem(manifesto, 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'))
+    confere('a acao do intent-filter do ouvinte esta no apk',
+            tem(manifesto, 'android.service.notification.NotificationListenerService'))
+    confere('QUERY_ALL_PACKAGES esta no apk (a lista de apps do seletor)',
+            tem(manifesto, 'android.permission.QUERY_ALL_PACKAGES'))
+    for nome in ('NotificacoesApp', 'ServicoNotificacoes', 'receberNotificacao',
+                 'processarNotificacao', 'notificacaoCasa', 'notificacaoNovos'):
+        confere('o dex tem %s' % nome, tem(dex, nome))
+    confere('o editor oferece o cartao de notificacao', "g.tipo==='NOTIFICACAO'" in editor
+            and "'Notificação de aplicativo'" in editor)
+    confere('a lista de aplicativos vem da ponte do editor',
+            'appsInstalados' in editor and tem(dex, 'appsInstalados'))
+    confere('as variaveis do aviso estao nas duas paginas',
+            '{notif_titulo}' in editor and '{notif_titulo}' in avulsas)
+    for i in IDIOMAS:
+        confere('%s com o rotulo do gatilho de notificacao' % i, 'Notificação de aplicativo' in catalogo[i])
+        confere('%s com a nota do acesso as notificacoes' % i,
+                'Onde procurar' in catalogo[i] and 'Só notificações novas' in catalogo[i])
+
     for f in falhas:
         print('  FALHA:', f)
     print('resultado: %d conferencias, %d falhas -- %s'
