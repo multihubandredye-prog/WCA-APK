@@ -318,6 +318,14 @@ def principal(v: str) -> int:
     confere('a lista marca o que abre alguma coisa', tem(dex, 'lancavel'))
     confere('o acesso as notificacoes e pedido na tela inicial',
             tem(dex, 'PERMITIR ACESSO ÀS NOTIFICAÇÕES') and tem(dex, 'usadaEmAlgumPerfil'))
+    # 16/12, segunda cobrança no aparelho: o Flash de um perfil de notificação não rodava
+    # (a agenda de ocorrências só conhecia envios) e nada dizia se o aviso tinha chegado.
+    confere('a tarefa de tela roda na ocorrência do aviso',
+            tem(dex, 'mostrarDoAviso') and tem(dex, 'montarDoAviso'))
+    confere('o ouvinte conta os avisos que chegaram',
+            tem(dex, 'wca_avisos_recentes') and 'avisosDoOuvinte' in editor and 'avisosDoOuvinte' in avulsas)
+    confere('o app pede a reconexao do ouvinte depois do update',
+            tem(dex, 'requestRebind') and tem(dex, 'onListenerDisconnected'))
     confere('as variaveis do aviso estao nas duas paginas',
             '{notif_titulo}' in editor and '{notif_titulo}' in avulsas)
     for i in IDIOMAS:

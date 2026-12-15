@@ -34,7 +34,29 @@ class ServicoNotificacoes : NotificationListenerService() {
         val nova = NotificacoesApp.nova(campos)
         val enviado = if (nova) campos + mapOf("nova" to "true")
             else campos + mapOf("nova" to "false", "carimbo" to System.currentTimeMillis().toString())
-        runCatching { GerenciadorFluxos.receberNotificacao(app, enviado) {} }
+        runCatching { GerenciadorFluxos.receberNotificacao(app, enviado) { codigo ->
+            // Cada aviso que chega deixa uma linha na trilha do cartao do gatilho, com a
+            // resposta do motor. E' o que responde "o WCA recebeu e nao fez nada" ou
+            // "o Android nao entregou nada" -- hoje as duas coisas sao iguais na tela.
+            NotificacoesApp.registrarAviso(app, campos, codigo)
+        } }
+    }
+
+    /**
+     * O Android so' chama este servico depois que a pessoa libera o acesso, e para de
+     * chamar quando o APK e' atualizado -- o binder morre e nao volta sozinho. Marcar
+     * a conexao aqui e' o que permite ao aplicativo ver a diferenca entre "acordo com
+     * os Ajustes esta ligado" (Settings.Secure) e "o sistema esta entregando".
+     */
+    override fun onListenerConnected() {
+        NotificacoesApp.marcarOuvinte(true)
+    }
+
+    override fun onListenerDisconnected() {
+        NotificacoesApp.marcarOuvinte(false)
+        // Sem isto o ouvinte fica morto ate' a pessoa desligar e ligar o acesso no
+        // Ajustes (ou reiniciar o aparelho), que e' o relato classico pos-atualizacao.
+        runCatching { NotificacoesApp.reconectar(applicationContext) }
     }
 
     /** Removida não aciona nada na primeira fatia; apagar da memória fica para depois. */

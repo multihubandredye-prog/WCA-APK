@@ -1721,6 +1721,13 @@ class MainActivity : Activity() {
         // pode pedir sozinho, só levar a pessoa até a tela -- como na sobreposição do Flash.
         val ouvinteFaltando = com.wca.independente.tarefas.NotificacoesApp.usadaEmAlgumPerfil(this) &&
             !com.wca.independente.tarefas.NotificacoesApp.acessoLiberado(this)
+        // Acesso ligado no Ajustes nao quer dizer aviso chegando: depois de atualizar o
+        // APK o binder do ouvinte morre e o Android nao refaz a conexao. O pedido de
+        // rebind e' silencioso (se ja' esta' conectado, nao muda nada), entao roda em
+        // toda leitura das permissoes.
+        if (!ouvinteFaltando && !com.wca.independente.tarefas.NotificacoesApp.ouvinteConectado()) {
+            com.wca.independente.tarefas.NotificacoesApp.reconectar(this)
+        }
         // Pedida na abertura junto das outras permissões: sem ela, com o WCA
         // fechado o Flash de teste só aparece na barra de notificações. Uma vez
         // concedida (ou recusada duas vezes) o atalho não volta a aparecer.

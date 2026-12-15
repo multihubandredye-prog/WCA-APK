@@ -449,14 +449,19 @@ object GerenciadorFluxos {
         val fonte = VariaveisEvento.Fonte { chave -> NotificacoesApp.VARIAVEIS[chave]?.let { campos[it] } }
         for (cfg in queCasa) {
             if (!runCatching { dbh.reservarOcorrencia(cfg.fluxo.id, cfg.revisao, quando) }.getOrDefault(false)) { informar("DUPLICADO"); continue }
-            executarOcorrencia(c, cfg, quando, real, 2000L, dbh, db, fonte) {}
+            // O resumo da execucao acompanha o aviso na trilha do cartao: sem isso a
+            // pessoa nao sabe se o perfil casou e nao fez nada, ou se nem casou.
+            val resumo=mutableListOf<String>()
+            executarOcorrencia(c, cfg, quando, real, 2000L, dbh, db, fonte, campos) { linha -> resumo.add(linha) }
+            val fim=resumo.firstOrNull { it.startsWith("FIM") } ?: "SEM_EXECUCAO"
+            informar(if (resumo.any { it.startsWith("OK") }) "EXECUTOU|$fim" else "NADA_FEITO|$fim")
         }
     }
 
     /** Roda a ocorrencia inteira (ou so' o que falta, na retomada). */
     internal fun executarOcorrencia(c:Context,cfg:LeitorFluxos.Config,quando:Long,transporte:Transporte,intervaloMs:Long,
                                     dbh:BancoTarefas,db:android.database.sqlite.SQLiteDatabase,
-                                    fonteEvento:VariaveisEvento.Fonte?=null,avisar:(String)->Unit={}) {
+                                    fonteEvento:VariaveisEvento.Fonte?=null,notificacao:Map<String,String> = mapOf(),avisar:(String)->Unit={}) {
         val id=cfg.fluxo.id; val rev=cfg.revisao
         var sucesso=false
         var enviados=0
@@ -466,16 +471,36 @@ object GerenciadorFluxos {
             transporte.verificar(c,cfg)
             val etapa=cfg.fluxo.etapas[cfg.fluxo.inicio] ?: error("Etapa ausente")
             check(etapa.opcoes.isEmpty() && etapa.acoes.isNotEmpty())
+            // 16/12: FLASH nao e' envio. A agenda filtra por OrdemAgenda.agendavel, que
+            // devolve false para o flash, entao um perfil cujo unico trabalho e' mostrar o
+            // aviso na tela abortava aqui -- e o chamador engolia a excecao. A tarefa de
+            // tela continua fora da fila de destinos, mas agora roda.
+            val tela=etapa.acoes.withIndex().filter { it.value.tipo==MotorFluxo.TipoAcao.FLASH }.map { it.index to it.value }
             val acoes=etapa.acoes.filter { OrdemAgenda.agendavel(it) }
-            check(acoes.isNotEmpty()) { "Nenhuma tarefa de envio no perfil." }
+            check(acoes.isNotEmpty() || tela.isNotEmpty()) { "Nenhuma tarefa de envio no perfil." }
             val feito=dbh.destinosFeitos(id,rev,quando)
             // Grupo por grupo: cada destino recebe TODAS as acoes antes do proximo.
             val fila=OrdemAgenda.montar(etapa.acoes,feito)
-            check(OrdemAgenda.destinos(etapa.acoes).isNotEmpty()) { "Destinatário ausente" }
+            if (acoes.isNotEmpty()) check(OrdemAgenda.destinos(etapa.acoes).isNotEmpty()) { "Destinatário ausente" }
             // 1.1.95: a ocorrencia agendada nao tem aviso acionando, mas a variavel criada pela
             // pessoa tem texto proprio e troca igual (decisao do usuario para a 1.1.95). Lida uma
             // vez fora do laco, como no caminho do evento: ler preferencia a cada tarefa e caro.
             val proprias=VariaveisDoAparelho.fonte(c, null)
+            // As tarefas de tela vem primeiro: e' o que a pessoa ve quando o aviso chega.
+            // Saem pela mesma contabilidade da fila (marcarDestinoFeito com destino vazio,
+            // que e' como o caminho de mensagem trata o flash), entao a retomada nao repete.
+            for((posicao,acao) in tela){
+                if (feito.contains(posicao+"|")) continue
+                val preenchida=VariaveisEvento.preencher(acao, fonteEvento, proprias)
+                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.conteudo, preenchida.alvos) }
+                    .onSuccess {
+                        // Destino vazio e' como o caminho de mensagem marca o flash: a retomada
+                        // de uma ocorrencia cortada nao mostra o mesmo cartao duas vezes.
+                        runCatching { dbh.marcarDestinoFeito(id, rev, quando, posicao, "", "") }
+                        avisar("OK|$posicao|"); enviados++
+                    }
+                    .onFailure { falhas["$posicao|"]=it.message ?: it.javaClass.simpleName; avisar("FALHA|$posicao|") }
+            }
             for(item in fila) {
                 val destino=item.destino; val posicao=item.posicao; val acao=item.acao
                 val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev }

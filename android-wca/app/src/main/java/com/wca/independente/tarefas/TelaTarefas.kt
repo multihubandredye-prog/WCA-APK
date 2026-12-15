@@ -170,6 +170,11 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             runCatching { com.wca.independente.tarefas.NotificacoesApp.instalados(activity.applicationContext) }.getOrDefault("[]")
         @JavascriptInterface fun iconeAplicativo(pacote: String): String =
             NotificacoesApp.icone(activity.applicationContext, pacote)
+        /** Os ultimos avisos que chegaram ao ouvinte, para o cartao do gatilho mostrar. */
+        @JavascriptInterface fun avisosRecentes(): String =
+            com.wca.independente.tarefas.NotificacoesApp.avisosRecentes(activity.applicationContext)
+        @JavascriptInterface fun ouvinteNotificacoesConectado(): Boolean =
+            com.wca.independente.tarefas.NotificacoesApp.ouvinteConectado()
         @JavascriptInterface fun permissaoNotificacoes(): Boolean =
             com.wca.independente.tarefas.NotificacoesApp.acessoLiberado(activity.applicationContext)
         @JavascriptInterface fun abrirPermissaoNotificacoes(): Boolean =

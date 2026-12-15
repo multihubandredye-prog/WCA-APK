@@ -137,6 +137,60 @@ object NotificacoesApp {
         conteudo != visto
     }
 
+    /** O ServicoNotificacoes esta' conectado agora? (o Android manda conectar/Desconectar). */
+    @Volatile private var ouvinteVivo = false
+    fun ouvinteConectado(): Boolean = ouvinteVivo
+    fun marcarOuvinte(vivo: Boolean) { ouvinteVivo = vivo }
+
+    /**
+     * Pede ao sistema que reconecte o ouvinte de notificações.
+     *
+     * Atualizar o APK derruba o binder do ouvinte e o Android nao refaz a conexao
+     * sozinho: o acesso continua marcado como ligado na lista de Ajustes, Settings.Secure
+     * continua respondendo "sim", e nenhum aviso chega. requestRebind e' a unica chamada
+     * segura antes de estar conectado (API 24+; o minSdk daqui e' 26), e nao faz nada
+     * quando a conexao ja' existe -- entao pode ser chamada em toda abertura de tela.
+     */
+    fun reconectar(c: Context): Boolean = runCatching {
+        if (!acessoLiberado(c)) return@runCatching false
+        android.service.notification.NotificationListenerService.requestRebind(
+            android.content.ComponentName(c, ServicoNotificacoes::class.java))
+        true
+    }.getOrDefault(false)
+
+    private const val TRILHA = 12
+
+    private fun prefsAvisos(c: Context) =
+        c.getSharedPreferences("wca_avisos_recentes", Context.MODE_PRIVATE)
+
+    /**
+     * Guarda os ultimos avisos que o WCA viu, com a resposta do motor (pacote, app,
+     * titulo, hora e resultado). Fica em disco de proposito: o aviso chega quando a
+     * pessoa esta' em outro aplicativo, e ela so' vai abrir o editor depois.
+     */
+    fun registrarAviso(c: Context, campos: Map<String, String>, resultado: String) = runCatching {
+        val linha = JSONObject()
+            .put("pacote", campos["pacote"] ?: "")
+            .put("app", texto(campos["app"] ?: "", 60))
+            .put("titulo", texto(campos["titulo"] ?: "", 90))
+            .put("quando", campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis())
+            .put("novo", campos["nova"] ?: "true")
+            .put("resultado", resultado)
+        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        val saida = JSONArray().put(linha)
+        for (i in 0 until minOf(antigos.length(), TRILHA - 1)) saida.put(antigos.get(i))
+        prefsAvisos(c).edit().putString("avisos", saida.toString()).apply()
+    }.getOrDefault(Unit)
+
+    /** A trilha, do mais novo para o mais velho, em JSON. */
+    fun avisosRecentes(c: Context): String = runCatching {
+        prefsAvisos(c).getString("avisos", "[]") ?: "[]"
+    }.getOrDefault("[]")
+
+    fun limparAvisos(c: Context) = runCatching {
+        prefsAvisos(c).edit().remove("avisos").apply()
+    }.getOrDefault(Unit)
+
     @Volatile private var listaCache: String? = null
 
     /**

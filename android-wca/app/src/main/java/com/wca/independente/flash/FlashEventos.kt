@@ -340,6 +340,53 @@ object FlashEventos {
      * Recebe o registro do [com.wca.independente.receiver.HistoricoReceiver]
      * (o mesmo da aba RECEBIMENTOS), o único lugar com o payload inteiro.
      */
+    /**
+     * Cartao de uma notificacao do aparelho (gatilho "Notificacao de aplicativo", 16/12).
+     *
+     * Aqui nao existe conta, conversa nem remetente: o evento veio do Android, nao do
+     * WhatsApp. O cartao mostra os MESMOS campos que o gatilho compara -- aplicativo,
+     * pacote, titulo, texto, subtexto, linhas e categoria -- para a pessoa ajustar a
+     * comparacao olhando o que de fato chegou, e o JSON continua copiavel.
+     */
+    fun mostrarDoAviso(c: Context, campos: Map<String, String>, segundos: String, aparencia: List<String>) {
+        val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
+        val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
+        val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
+        val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
+        enfileirar(c, montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, texto.ifBlank { textoGlobal(c) },
+            fundo.ifBlank { fundoGlobal(c) }))
+    }
+
+    fun montarDoAviso(campos: Map<String, String>, segundos: Int, cor: String, texto: String, fundo: String): Cartao {
+        val app = campos["app"].orEmpty().ifBlank { campos["pacote"].orEmpty() }
+        val linhas = mutableListOf<Pair<String, String>>()
+        linhas += "Aplicativo" to app
+        if (campos["pacote"].orEmpty().isNotBlank()) linhas += "Pacote" to campos.getValue("pacote")
+        if (campos["titulo"].orEmpty().isNotBlank()) linhas += "Título" to campos.getValue("titulo")
+        if (campos["texto"].orEmpty().isNotBlank()) linhas += "Texto" to campos.getValue("texto")
+        if (campos["subtexto"].orEmpty().isNotBlank()) linhas += "Subtexto" to campos.getValue("subtexto")
+        if (campos["linhas"].orEmpty().isNotBlank()) linhas += "Linhas" to campos.getValue("linhas")
+        if (campos["categoria"].orEmpty().isNotBlank()) linhas += "Categoria" to campos.getValue("categoria")
+        val quando = campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis()
+        linhas += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(quando))
+        val json = runCatching {
+            val o = JSONObject()
+            for ((chave, valor) in campos) o.put(chave, valor)
+            o.toString(2)
+        }.getOrDefault("{}")
+        return Cartao(
+            tipo = "NOTIFICACAO",
+            titulo = "Aviso: " + app,
+            linhas = linhas,
+            segundos = segundos,
+            cor = cor,
+            texto = texto,
+            fundo = fundo,
+            chave = "aviso:" + (campos["pacote"] ?: "") + ":" + (campos["carimbo"] ?: ""),
+            json = json
+        )
+    }
+
     fun mostrarDoRecebimento(c: Context, registro: JSONObject, original: String? = null) {
         if (!ligado(c)) return
         val cartao = montarDoRegistro(registro, segundosGlobais(c), original, c).copy(

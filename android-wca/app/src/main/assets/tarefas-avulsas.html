@@ -160,6 +160,16 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .app-acoes{display:flex;gap:.8rem;justify-content:flex-end;flex-wrap:wrap}
 .app-escolhido{display:flex;align-items:center;gap:.8rem;margin:.7rem 0 .2rem}
 .app-icone{width:4.2rem;height:4.2rem;flex:none;border-radius:1rem;background-color:#102c35;background-repeat:no-repeat;background-position:center;background-size:contain}
+.app-trilho-titulo{display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:1rem 0 .3rem}
+.app-trilho-titulo b{font-size:1.45rem;color:#b5fb2a;letter-spacing:.02em}
+.app-trilho-titulo button{margin:0;padding:.5rem 1.3rem;font-size:1.3rem}
+.app-trilho{display:flex;flex-direction:column;gap:.4rem}
+.app-trilho-linha{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;padding:.55rem .8rem;border:.07rem solid #2c5b68;border-radius:.7rem;background:#07151e}
+.app-trilho-hora{color:#8fb6bf;font-variant-numeric:tabular-nums;flex:none}
+.app-trilho-linha b{color:#eaffda;overflow-wrap:anywhere}
+.app-trilho-linha .muted{flex:1 1 8rem;min-width:0;overflow-wrap:anywhere}
+.app-trilho-resultado{color:#b5fb2a;font-weight:700;font-size:1.25rem;flex:none}
+.app-trilho-vazio{font-size:1.32rem;line-height:1.4}
 .perfil-modos{display:flex;flex-wrap:wrap;gap:.5rem}
 .perfil-modo{flex:1 1 6.5rem;min-height:4.2rem;margin:0;padding:.5rem .6rem;font-size:1.35rem;border-color:#37596a;background:#132b33;color:#d9f0f4}
 .perfil-modo.on{border-color:#2fd3c8;background:#2fd3c8;color:#03181d;font-weight:700}
@@ -2234,6 +2244,31 @@ function renderGatilhos(base,f){
       // espera um aviso). O formulario nao tem botao proprio: so' diz onde esperar.
       caixa.append(el('p',tr('O WCA ainda não tem acesso às notificações do aparelho. Essa permissão aparece na tela inicial do aplicativo, em PERMISSÕES NECESSÁRIAS, enquanto algum perfil esperar um aviso; sem ela nenhum perfil é acionado.'),'muted aviso-acesso'));
     }
+    // 16/12, cobrado no aparelho: o gatilho nao da nenhum sinal de vida. A trilha abaixo
+    // diz o que o ouvinte recebeu e o que o motor respondeu -- e' a diferenca entre
+    // "o perfil esta errado" e "o Android parou de entregar os avisos" (pos-atualizacao
+    // do APK e o caso mais comum). Nao e log nem captura: sao os campos do proprio aviso,
+    // gravados no aparelho, que a pessoa ja' deixou o WCA ler.
+    const trilho=avisosDoOuvinte();
+    const cab=el('div',undefined,'app-trilho-titulo');
+    cab.append(el('b',tr('AVISOS RECEBIDOS PELO WCA')),button(tr('ATUALIZAR'),()=>render(),'app-trilho-atualizar'));
+    caixa.append(cab);
+    if(!trilho.length){
+      caixa.append(el('p',ouvinteConectado()
+        ?tr('Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.')
+        :tr('O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.'),'muted app-trilho-vazio'));
+    }else{
+      const lista=el('div',undefined,'app-trilho');
+      trilho.slice(0,5).forEach(av=>{
+        const linha=el('div',undefined,'app-trilho-linha');
+        const d=new Date(Number(av.quando)||0);
+        const relogio=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+        linha.append(el('span',relogio,'app-trilho-hora'),el('b',String(av.app||av.pacote||'').slice(0,40)),
+          el('span',String(av.titulo||'').slice(0,70),'muted'),el('span',rotuloAviso(av.resultado),'app-trilho-resultado'));
+        lista.append(linha);
+      });
+      caixa.append(lista);
+    }
    }else if(g.tipo==='CARROSSEL'){
     // Clique num cartao do carrossel: todos os cartoes levam o MESMO rotulo de
     // botao, entao o numero do cartao e' o que distingue um do outro.
@@ -2431,6 +2466,12 @@ let appsInstalados=null;
 function appsDoAparelho(){if(appsInstalados)return appsInstalados;if(!window.FluxosBridge||!window.FluxosBridge.appsInstalados)return[];try{const x=JSON.parse(window.FluxosBridge.appsInstalados());appsInstalados=Array.isArray(x)?x:[]}catch(e){appsInstalados=[]}return appsInstalados}
 function acessoNotificacaoLiberado(){return !!(window.FluxosBridge&&window.FluxosBridge.permissaoNotificacoes&&window.FluxosBridge.permissaoNotificacoes())}
 function abrirAcessoNotificacao(){if(window.FluxosBridge&&window.FluxosBridge.abrirPermissaoNotificacoes)window.FluxosBridge.abrirPermissaoNotificacoes()}
+// Os ultimos avisos que o ouvinte entregou ao motor (ate 12, no aparelho). Leitura
+// barata: e' uma preferencia, nao uma consulta ao sistema.
+function avisosDoOuvinte(){try{if(window.FluxosBridge&&window.FluxosBridge.avisosRecentes)return JSON.parse(String(window.FluxosBridge.avisosRecentes()||'[]'))||[]}catch(erro){}return[]}
+function ouvinteConectado(){return !!(window.FluxosBridge&&window.FluxosBridge.ouvinteNotificacoesConectado&&window.FluxosBridge.ouvinteNotificacoesConectado())}
+const ROTULOS_AVISO=[['EXECUTOU','EXECUTOU'],['NADA_FEITO','NADA EXECUTOU'],['SEM_PERFIL_CORRESPONDENTE','NÃO CASOU COM NENHUM PERFIL'],['DUPLICADO','JÁ RODOU ANTES'],['ERRO_PROCESSAMENTO','ERRO NO WCA'],['INDISPONIVEL','WCA INDISPONÍVEL'],['FILA_CHEIA','WCA OCUPADO']];
+function rotuloAviso(codigo){const par=ROTULOS_AVISO.find(x=>String(codigo||'').indexOf(x[0])===0);return par?tr(par[1]):String(codigo||'')}
 /**
  * O seletor de aplicativo do aparelho (16/12).
  *
