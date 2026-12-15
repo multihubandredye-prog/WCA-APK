@@ -35,11 +35,27 @@ object NotificacoesApp {
     val CAMPOS = listOf("pacote", "app", "titulo", "texto", "subtexto", "linhas", "categoria",
         "carimbo", "hora", "data", "data_hora", "nao_lidas")
 
-    /** As variáveis que a pessoa escreve na tarefa: {notif_titulo}, {notif_app}... */
+    /** As variáveis que a pessoa escreve na tarefa: {notif_title}, {notif_app}... */
+    /**
+     * Os nomes em portugues que foram os unicos ate o 1.1.121.
+     *
+     * O nome canonico agora e' ingles, como em todo o resto do aplicativo ({time}, {date},
+     * {caption}, {group_name}), mas cartao escrito antes disso nao pode virar texto literal na
+     * tela: {notif_titulo} continua trocando, do mesmo jeito que {hora} e {data} continuam
+     * valendo ao lado de {time} e {date} em VariaveisEvento.apelido. Ficam aqui, e nao na
+     * janela nem na guia -- a pessoa so' ve o nome ingles.
+     */
+    private val ANTIGAS = mapOf(
+        "notif_pacote" to "pacote", "notif_titulo" to "titulo", "notif_texto" to "texto",
+        "notif_linhas" to "linhas", "notif_categoria" to "categoria", "notif_grupo" to "grupo",
+        "notif_nao_lidas" to "nao_lidas", "notif_hora" to "hora", "notif_data" to "data",
+        "notif_data_hora" to "data_hora",
+    )
+
     val VARIAVEIS = mapOf(
-        "notif_app" to "app", "notif_pacote" to "pacote", "notif_titulo" to "titulo",
-        "notif_texto" to "texto", "notif_sub" to "subtexto", "notif_linhas" to "linhas",
-        "notif_categoria" to "categoria", "notif_grupo" to "grupo",
+        "notif_app" to "app", "notif_package" to "pacote", "notif_title" to "titulo",
+        "notif_text" to "texto", "notif_sub" to "subtexto", "notif_lines" to "linhas",
+        "notif_category" to "categoria", "notif_group" to "grupo",
         // O nome promete uma hora, e e' o que a pessoa vai ver: `carimbo` e' o
         // postTime em milissegundos (serve ao banco e a trilha), mas num texto de tarefa
         // 13 digitos nao servem para nada. As tres formas seguem a regra da casa
@@ -47,17 +63,9 @@ object NotificacoesApp {
         // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
         // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
         // dentro do titulo saiu do titulo e passou a ter nome proprio.
-        "notif_nao_lidas" to "nao_lidas",
-        // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
-        // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
-        // dentro do titulo saiu do titulo e passou a ter nome proprio.
-        "notif_nao_lidas" to "nao_lidas",
-        // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
-        // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
-        // dentro do titulo saiu do titulo e passou a ter nome proprio.
-        "notif_nao_lidas" to "nao_lidas",
-        "notif_hora" to "hora", "notif_data" to "data", "notif_data_hora" to "data_hora",
-    )
+        "notif_unread" to "nao_lidas",
+        "notif_time" to "hora", "notif_date" to "data", "notif_datetime" to "data_hora",
+    ) + ANTIGAS
 
     /** O acesso às notificações está liberado para este aplicativo? */
     fun acessoLiberado(c: Context): Boolean = runCatching {
@@ -126,7 +134,7 @@ object NotificacoesApp {
         val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }.getOrDefault(false), titulo, corpo)
         return mapOf(
             "pacote" to pacote, "app" to texto(app, 120),
-            "titulo" to titulo, "nao_lidas" to naoLidas, "nao_lidas" to naoLidas, "nao_lidas" to naoLidas,
+            "titulo" to titulo, "nao_lidas" to naoLidas,
             "texto" to corpo,
             "subtexto" to texto(ex?.get(Notification.EXTRA_SUB_TEXT), 400),
             "linhas" to texto(linhas, 1200),

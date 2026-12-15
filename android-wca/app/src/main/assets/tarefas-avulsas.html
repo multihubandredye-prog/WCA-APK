@@ -754,17 +754,17 @@ const VARIAVEIS_DO_EVENTO=[
  */
 const VARIAVEIS_DO_AVISO=[
  ['notif_app',tr('Aplicativo que postou o aviso'),'aviso'],
- ['notif_pacote',tr('Pacote do aplicativo'),'aviso'],
- ['notif_titulo',tr('Título da notificação'),'aviso'],
- ['notif_texto',tr('Texto da notificação'),'aviso'],
+ ['notif_package',tr('Pacote do aplicativo'),'aviso'],
+ ['notif_title',tr('Título da notificação'),'aviso'],
+ ['notif_text',tr('Texto da notificação'),'aviso'],
  ['notif_sub',tr('Subtexto da notificação'),'aviso'],
- ['notif_grupo',tr('É resumo de grupo?'),'aviso'],
- ['notif_nao_lidas',tr('Mensagens não lidas'),'aviso'],
- ['notif_linhas',tr('Linhas da conversa'),'aviso'],
- ['notif_categoria',tr('Categoria do aviso'),'aviso'],
- ['notif_hora',tr('Hora do aviso'),'aviso'],
- ['notif_data',tr('Data do aviso'),'aviso'],
- ['notif_data_hora',tr('Data e hora do aviso'),'aviso']];
+ ['notif_group',tr('É resumo de grupo?'),'aviso'],
+ ['notif_unread',tr('Mensagens não lidas'),'aviso'],
+ ['notif_lines',tr('Linhas da conversa'),'aviso'],
+ ['notif_category',tr('Categoria do aviso'),'aviso'],
+ ['notif_time',tr('Hora do aviso'),'aviso'],
+ ['notif_date',tr('Data do aviso'),'aviso'],
+ ['notif_datetime',tr('Data e hora do aviso'),'aviso']];
 function gatilhosDoPerfil(f){if(!f)return[];const l=(Array.isArray(f.gatilhos)?f.gatilhos:[]).filter(x=>x&&x.tipo);
  if(l.length)return l;return f.tipoGatilho?[{tipo:f.tipoGatilho}]:[]}
 function perfilTemAviso(){return typeof atual!=='undefined'&&gatilhosDoPerfil(atual).some(g=>g.tipo==='NOTIFICACAO')}
@@ -2843,11 +2843,11 @@ if(atendendo){const campoNome=input(c,tr('Nome do card'),e.nome||'',v=>{e.nome=S
       // de PERFIL a pessoa quer escolher o que aparece no cartao -- exibir so' o titulo de um
       // aviso, por exemplo. Em branco, sai o cartao automatico com todos os campos do evento,
       // que e' o comportamento de sempre. O texto livre passa pelo mesmo trocacao de variaveis
-      // da mensagem, entao {notif_titulo} e {name} saem preenchidos na hora de mostrar.
+      // da mensagem, entao {notif_title} e {name} saem preenchidos na hora de mostrar.
       const campoTitulo=input(box,tr('Título do cartão (opcional)'),a.flashTitulo||'',v=>a.flashTitulo=String(v||'').slice(0,120),false);
       vincular(a,'flashTitulo',campoTitulo);
       const campoTexto=input(box,tr('Texto do cartão (opcional)'),a.flashTexto||'',v=>a.flashTexto=String(v||'').slice(0,2000),true);
-      campoTexto.placeholder=tr('Ex.: {notif_titulo}');
+      campoTexto.placeholder=tr('Ex.: {notif_title}');
       vincular(a,'flashTexto',campoTexto);
       caixaVariaveis(box);
       box.append(el('p',tr('Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.'),'muted'));

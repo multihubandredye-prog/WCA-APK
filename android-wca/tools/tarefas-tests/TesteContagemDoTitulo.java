@@ -5,7 +5,7 @@ import java.util.Arrays;
  * O contador de nao lidas que o aplicativo escreve dentro do titulo (1.1.121).
  *
  * Cobranca no aparelho (16/12, 18:43, print do cartao do Flash): a pessoa escreveu
- * {notif_titulo} e o cartao saiu "Divulgação 02 (135 mensagens): ~Diego". "a variavel ta
+ * {notif_title} e o cartao saiu "Divulgação 02 (135 mensagens): ~Diego". "a variavel ta
  * mostrando tambem as mensagens nao lidas, seria melhor colocar uma variavel separada para
  * isso". O numero alem de sobrar no texto muda a cada mensagem -- e era ele que fazia o mesmo
  * aviso parecer novidade de novo na marca de "so' notificacoes novas".

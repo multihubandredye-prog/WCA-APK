@@ -76,10 +76,12 @@ trocas = [
      '''            "titulo" to titulo, "nao_lidas" to naoLidas,'''),
 ]
 for de, para in trocas:
-    if de in k:
-        k = k.replace(de, para, 1)
-    elif para in k:
+    # a ancora nova tem de ser testada primeiro: em duas das quatro trocas o texto velho
+    # continua dentro do novo, e a pasada repetida duplicava o bloco (16/12, 19:2x)
+    if para in k and de not in k:
         continue
+    elif de in k:
+        k = k.replace(de, para, 1)
     else:
         raise SystemExit('ancara do kotlin nao bate: %r' % de[:50])
 KOT.write_text(k, encoding='utf-8')

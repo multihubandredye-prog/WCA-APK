@@ -213,7 +213,7 @@ class FlashMaleavelTest(unittest.TestCase):
         java = (JAVA / 'tarefas/VariaveisEvento.java').read_text(encoding='utf-8')
         for campo in ('flashTitulo', 'flashTexto'):
             self.assertIn('String %s = trocar(a.%s, fonte, proprias);' % (campo, campo), java,
-                          '%s nao e trocado: {notif_titulo} sairia literal no cartao' % campo)
+                          '%s nao e trocado: {notif_title} sairia literal no cartao' % campo)
         leitor = (JAVA / 'tarefas/LeitorFluxos.kt').read_text(encoding='utf-8')
         self.assertIn('o.optString("flashTitulo", "").take(120)', leitor, 'o titulo nao e lido do rascunho')
         self.assertIn('o.optString("flashTexto", "").take(2000)', leitor, 'o texto nao e lido do rascunho')
@@ -234,10 +234,10 @@ class FlashMaleavelTest(unittest.TestCase):
                           '%s perdeu o titulo automatico para quem nao escreveu nada' % funcao)
 
     def test_a_hora_do_aviso_e_de_relogio(self):
-        # {notif_hora} num texto de tarefa nao pode ser 1700000000000: o print do Tasker mostra
+        # {notif_time} num texto de tarefa nao pode ser 1700000000000: o print do Tasker mostra
         # a variavel no meio de uma frase. `carimbo` fica intacto -- e ele que deduplica.
         campos = corpo(APP, 'campos')
-        self.assertIn('"hora" to hora(sbn.postTime, "HH:mm:ss")', campos, '{notif_hora} ainda e o carimbo bruto')
+        self.assertIn('"hora" to hora(sbn.postTime, "HH:mm:ss")', campos, '{notif_time} ainda e o carimbo bruto')
         self.assertIn('"data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss")', campos, 'faltou a data e hora')
         self.assertIn('"carimbo" to sbn.postTime.toString(),', campos, 'o carimbo do banco nao pode mudar')
         contrato = APP[APP.index('val CAMPOS'):APP.index('val CAMPOS') + 300]
@@ -246,13 +246,13 @@ class FlashMaleavelTest(unittest.TestCase):
 
     def test_o_roteiro_da_tela_bate_com_o_codigo(self):
         aviso = EDITOR[EDITOR.index('const VARIAVEIS_DO_AVISO=['):EDITOR.index('const VARIAVEIS_GRUPOS=[')]
-        # a janela tem de cobrir o mapa inteiro: com {notif_nao_lidas} (16/12, 18:43) e o
-        # comentario que explica de onde ela vem, o notif_hora caiu fora dos 900 de antes
+        # a janela tem de cobrir o mapa inteiro: com {notif_unread} (16/12, 18:43) e o
+        # comentario que explica de onde ela vem, o notif_time caiu fora dos 900 de antes
         inicio = APP.index('val VARIAVEIS')
         mapa = APP[inicio:APP.index('\n    )', inicio) + 6]
-        for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
-                     'notif_linhas', 'notif_categoria', 'notif_hora', 'notif_data', 'notif_data_hora',
-                     'notif_nao_lidas'):
+        for nome in ('notif_app', 'notif_package', 'notif_title', 'notif_text', 'notif_sub',
+                     'notif_lines', 'notif_category', 'notif_time', 'notif_date', 'notif_datetime',
+                     'notif_unread'):
             self.assertIn("['%s'," % nome, aviso, '%s nao esta na janela' % nome)
             self.assertIn('"%s"' % nome, mapa, '%s nao existe no trocacao do Android' % nome)
         # o cartao do Flash da tela tem de ser o mesmo contrato que o leitor le

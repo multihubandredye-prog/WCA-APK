@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import re
 import unittest
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
@@ -193,7 +194,7 @@ class ResumoDoGrupoTest(unittest.TestCase):
         self.assertIn('"grupo" to (if (resumo) "true" else "false")', APP)
         self.assertNotIn('"grupo" to (if (runCatching { sbn.isGroup }', APP,
                       'a marca crua do Android voltou a decidir o que e resumo')
-        self.assertIn('"notif_grupo" to "grupo"', APP, 'faltou a variavel {notif_grupo}')
+        self.assertIn('"notif_group" to "grupo"', APP, 'faltou a variavel {notif_group}')
         self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'a trilha nao guarda se era resumo')
 
     def test_a_tela_mostra_o_que_a_trilha_sabia(self):
@@ -204,10 +205,10 @@ class ResumoDoGrupoTest(unittest.TestCase):
                      'function rotuloAviso(codigo)', 'function ouvinteConectado()'):
             self.assertNotIn(fora, EDITOR, 'a trilha voltou para a tela: %s' % fora)
         self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'o registro nao guarda mais o resumo')
-        self.assertIn("['notif_grupo',tr('É resumo de grupo?'),'aviso']", EDITOR)
+        self.assertIn("['notif_group',tr('É resumo de grupo?'),'aviso']", EDITOR)
         # 16/12, 18:43: o contador que vinha escrito dentro do titulo ganhou azulejo e campo proprios
-        self.assertIn("['notif_nao_lidas',tr('Mensagens não lidas'),'aviso']", EDITOR)
-        self.assertIn('"notif_nao_lidas" to "nao_lidas"', APP)
+        self.assertIn("['notif_unread',tr('Mensagens não lidas'),'aviso']", EDITOR)
+        self.assertIn('"notif_unread" to "nao_lidas"', APP)
         self.assertIn('"nao_lidas" to naoLidas', APP)
         self.assertIn('val particao = MotorFluxo.separarContagemDoTitulo(bruto)', APP)
         # 16/12, 16:45: "essa opcao deveria ser marcada por padrao". Ausente vale ligado,
@@ -222,17 +223,67 @@ class ResumoDoGrupoTest(unittest.TestCase):
 class GuiaTest(unittest.TestCase):
     """A guia de ajuda tinha de chegar onde o aplicativo chegou (1.1.113 -> 1.1.117)."""
 
+    def test_os_nomes_das_variaveis_do_aviso_sao_de_ingles(self):
+        # 16/12, 19:24, print da janela VARIÁVEIS DO AVISO: "as variaveis estao em portugues, voce
+        # deveria ter deixado todas em ingles ... elas sao fixas, mas so' em ingles". O resto do
+        # aplicativo ja seguia a regra ({time}, {date}, {caption}, {group_name}): nome em ingles,
+        # rotulo traduzido, e o nome em portugues continua valendo como apelido na troca.
+        antigos = {'notif_pacote': 'notif_package', 'notif_titulo': 'notif_title',
+                   'notif_texto': 'notif_text', 'notif_linhas': 'notif_lines',
+                   'notif_categoria': 'notif_category', 'notif_grupo': 'notif_group',
+                   'notif_nao_lidas': 'notif_unread', 'notif_hora': 'notif_time',
+                   'notif_data': 'notif_date', 'notif_data_hora': 'notif_datetime'}
+        telas = EDITOR + AVULSAS + AJUDA + '\n'.join(
+            (IDIOMAS / ('%s.json' % i)).read_text(encoding='utf-8') for i in ('pt', 'en', 'fr', 'it', 'ru'))
+        for velho in antigos:
+            self.assertNotIn(velho, telas, 'a tela voltou a ensinar %s' % velho)
+        for novo in antigos.values():
+            self.assertIn("['%s'," % novo, EDITOR, 'faltou o azulejo %s' % novo)
+            self.assertIn('<li>{%s}:' % novo, AJUDA, 'a guia nao descreve %s' % novo)
+            self.assertIn('"%s" to ' % novo, APP, '%s nao existe no trocacao do Android' % novo)
+        for nome in ('notif_app', 'notif_sub'):
+            self.assertIn("['%s'," % nome, EDITOR, 'faltou o azulejo %s' % nome)
+        # o nome antigo nao desaparece: cartao escrito antes nao pode virar texto literal
+        for velho, novo in antigos.items():
+            self.assertIn('"%s" to ' % velho, APP,
+                          'quem escreveu {%s} no cartao viu a chave literal na tela' % velho)
+        # e os apelidos vao para o mesmo campo da variavel nova
+        campos = re.findall(r'"(notif_[a-z_]+)" to "(\w+)"', APP)
+        pares = dict(campos)
+        for velho, novo in antigos.items():
+            self.assertEqual(pares.get(novo), pares.get(velho),
+                             '%s e %s apontam para campos diferentes' % (velho, novo))
+
+    def test_toda_variavel_do_aponta_para_um_campo_que_existe(self):
+        # Sem isso um nome trocado no mapa passa despercebido na tela e no APK: a variavel
+        # simplesmente nunca troca, e vira texto literal no aviso. Vale ainda mais agora que o
+        # mapa cresceu com os apelidos em portugues (16/12, 19:24).
+        mapa = re.search(r'val VARIAVEIS = mapOf\((.*?)\n    \) \+ ANTIGAS', APP, re.S)
+        self.assertTrue(mapa, 'o mapa VARIAVEIS mudou de forma')
+        pares = dict(re.findall(r'"(notif_[a-z_]+)" to "(\w+)"', mapa.group(1)))
+        self.assertEqual(12, len(pares), 'a janela tem 12 azulejos: %d' % len(pares))
+        antigas = re.search(r'private val ANTIGAS = mapOf\((.*?)\n    \)', APP, re.S)
+        self.assertTrue(antigas, 'a tabela ANTIGAS mudou de forma')
+        apelidos = dict(re.findall(r'"(notif_[a-z_]+)" to "(\w+)"', antigas.group(1)))
+        self.assertEqual(10, len(apelidos), 'sao 10 nomes antigos: %d' % len(apelidos))
+        # os campos que o campos() devolve ao motor
+        corpo = APP[APP.index('return mapOf('):]
+        corpo = corpo[:corpo.index('\n        )')]
+        campos = set(re.findall(r'"(\w+)" to ', corpo))
+        for nome, campo in sorted(list(pares.items()) + list(apelidos.items())):
+            self.assertIn(campo, campos, '{%s} aponta para "%s", que o campos() nao devolve' % (nome, campo))
+
     def test_as_variaveis_moram_na_guia_e_nao_na_tela(self):
         # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela,
         # so' na guia ... na guia deve deixar todas as instrucoes o mais detalhado possivel"
         self.assertNotIn('Nas tarefas use', EDITOR, 'a lista de variaveis voltou para o cartao')
         self.assertNotIn('Nas tarefas use', AVULSAS, 'a aba avulsa ainda mostra a lista na tela')
-        for v in ('{notif_app}', '{notif_pacote}', '{notif_titulo}', '{notif_texto}', '{notif_sub}',
-                  '{notif_linhas}', '{notif_categoria}', '{notif_grupo}', '{notif_hora}',
-                  '{notif_data}', '{notif_data_hora}', '{notif_nao_lidas}'):
+        for v in ('{notif_app}', '{notif_package}', '{notif_title}', '{notif_text}', '{notif_sub}',
+                  '{notif_lines}', '{notif_category}', '{notif_group}', '{notif_time}',
+                  '{notif_date}', '{notif_datetime}', '{notif_unread}'):
             self.assertIn('<li>%s:' % v, AJUDA, 'a guia nao descreve %s' % v)
         self.assertIn('com segundos, do tipo 16:45:07', AJUDA, 'a guia nao diz o formato da hora')
-        self.assertIn('true quando o aviso é a linha de resumo', AJUDA, 'a guia nao explica {notif_grupo}')
+        self.assertIn('true quando o aviso é a linha de resumo', AJUDA, 'a guia nao explica {notif_group}')
         self.assertIn('Na tarefa de Flash você escreve o título e o texto do cartão', AJUDA)
 
     def test_a_guia_fala_do_gatilho_de_notificacao(self):
@@ -240,7 +291,7 @@ class GuiaTest(unittest.TestCase):
         # sem marcacao dentro da frase: o portao test_guia_ajuda cobra cada pedaco nos 5 catalogos
         for trecho in ('Ajustes, Aplicativos, Acesso especial', 'Aplicativos de notificação',
                        'Ignorar o resumo do grupo', 'Só notificações novas', 'SELECIONAR APLICATIVO',
-                       '{notif_grupo}', 'não lista mais essa trilha', '7 novas mensagens'):
+                       '{notif_group}', 'não lista mais essa trilha', '7 novas mensagens'):
             self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
 
     def test_a_guia_fala_da_lista_de_perfis(self):

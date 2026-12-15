@@ -462,7 +462,7 @@ object GerenciadorFluxos {
         if (queCasa.isEmpty()) { informar("SEM_PERFIL_CORRESPONDENTE"); return }
         val dbh = banco(c)
         val db = dbh.writableDatabase
-        // As variaveis do evento: {notif_titulo}, {notif_app}... Nome que o WCA nao
+        // As variaveis do evento: {notif_title}, {notif_app}... Nome que o WCA nao
         // conhece fica intacto no texto, como em todo o resto do parser.
         val fonte = VariaveisEvento.Fonte { chave -> NotificacoesApp.VARIAVEIS[chave]?.let { campos[it] } }
         for (cfg in queCasa) {

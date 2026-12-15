@@ -307,7 +307,7 @@ atual.etapas[0].acoes=[{tipo:'FLASH',conteudo:'',alvos:[]}];render();`);
     w.eval(`abrirJanelaVariaveis(()=>document.querySelector('textarea'))`);
     let janela = (w.document.querySelector('.var-dialog').textContent || '').replace(/\s+/g, ' ');
     assert.ok(janela.includes('O aviso que chegou'), 'perfil de aviso nao ganhou o grupo do aviso');
-    for (const nome of ['notif_pacote', 'notif_linhas', 'notif_hora', 'notif_data_hora']) {
+    for (const nome of ['notif_package', 'notif_lines', 'notif_time', 'notif_datetime']) {
         assert.ok(janela.includes(nome), `${nome} continua fora da janela`);
     }
     assert.ok(!janela.includes('{name}'), 'num perfil so de aviso as variaveis do WhatsApp ficaram na frente');
@@ -345,9 +345,9 @@ atual.gatilhos=[{tipo:'NOTIFICACAO',comparacao:'IGUAL',texto:'',notificacaoApp:'
     campoTitulo.value = 'Aviso de {notif_app}';
     campoTitulo.dispatchEvent(new w.Event('input', {bubbles: true}));
     const campoTexto = [...w.document.querySelectorAll('textarea')]
-        .find(x => (x.placeholder || '').includes('notif_titulo'));
+        .find(x => (x.placeholder || '').includes('notif_title'));
     assert.ok(campoTexto, 'o texto livre do cartao nao e uma textarea com a variavel como exemplo');
-    campoTexto.value = '{notif_titulo}';
+    campoTexto.value = '{notif_title}';
     campoTexto.dispatchEvent(new w.Event('input', {bubbles: true}));
     w.eval('salvar()');
     assert.ok(enviados.length, 'perfil de aviso com uma tarefa de Flash nao salvou: '
@@ -355,14 +355,14 @@ atual.gatilhos=[{tipo:'NOTIFICACAO',comparacao:'IGUAL',texto:'',notificacaoApp:'
     const tarefa = enviados[enviados.length - 1].fluxos[0].etapas[0].acoes[0];
     assert.equal(tarefa.tipo, 'FLASH');
     assert.equal(tarefa.flashTitulo, 'Aviso de {notif_app}', 'o titulo do cartao nao foi gravado');
-    assert.equal(tarefa.flashTexto, '{notif_titulo}', 'o texto do cartao nao foi gravado');
+    assert.equal(tarefa.flashTexto, '{notif_title}', 'o texto do cartao nao foi gravado');
     // o segundos em branco e' o padrao das Configuracoes, nao tarefa vazia
     // o valor volta na caixa, nao no texto da pagina: e assim que a pessoa reabre o perfil
     w.carregar(JSON.stringify(enviados[enviados.length - 1]));
     botao(w, 'EDITAR').click();
     assert.equal(depoisDoRotulo('Título do cartão').value, 'Aviso de {notif_app}',
                  'o titulo gravado nao voltou no campo');
-    assert.ok([...w.document.querySelectorAll('textarea')].some(x => x.value === '{notif_titulo}'),
+    assert.ok([...w.document.querySelectorAll('textarea')].some(x => x.value === '{notif_title}'),
               'o texto gravado do cartao nao voltou no campo');
     w.window.close();
 }

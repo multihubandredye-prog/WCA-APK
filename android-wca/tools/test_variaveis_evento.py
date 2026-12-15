@@ -359,8 +359,8 @@ console.log('ok');"""
         pares = re.findall(r"\['([a-z_]+)',tr\('([^']+)'\),'([a-z]+)'\]", trecho)
         # 16/12: as dez variaveis do aviso entraram na janela (o grupo so aparece num
         # perfil com gatilho de notificacao, mas o rotulo tem de estar traduzido igual).
-        # {notif_grupo} e a decima primeira: com ela a pessoa ve que o aviso era resumo.
-        # 16/12, 18:43: {notif_nao_lidas} e a decima segunda, o contador que saía no título.
+        # {notif_group} e a decima primeira: com ela a pessoa ve que o aviso era resumo.
+        # 16/12, 18:43: {notif_unread} e a decima segunda, o contador que saía no título.
         self.assertEqual(33, len(pares), 'nomes amigaveis: %d' % len(pares))
         grupos = re.findall(r"\['([a-z]+)',tr\('([^']+)'\)\]", trecho)
         self.assertEqual(10, len(grupos), 'secoes da janela: %d' % len(grupos))
@@ -425,7 +425,7 @@ class CartaoDoFlashTest(unittest.TestCase):
 
     A regra de 10/12 ("o Flash nao e' caixa de texto, nao ganha o botao VARIÁVEIS") caiu
     junto com a premissa: o cartao passou a ter campo de texto, entao o painel volta a ser
-    obrigatorio nele -- sem o painel ninguem descobre {notif_titulo} e o alvo do painel,
+    obrigatorio nele -- sem o painel ninguem descobre {notif_title} e o alvo do painel,
     que hoje e' uma caixa de texto de verdade, deixa de cair no campo numerico.
     """
 
@@ -460,10 +460,10 @@ class CartaoDoFlashTest(unittest.TestCase):
     def test_o_flash_ganha_o_painel_de_variaveis(self):
         bloco = self.flash()
         self.assertIn('caixaVariaveis(box)', bloco,
-                      'o cartao do Flash voltou a negar o painel: sem ele ninguem descobre {notif_titulo}')
+                      'o cartao do Flash voltou a negar o painel: sem ele ninguem descobre {notif_title}')
         self.assertNotIn("semVariaveis='1'", bloco, 'o Flash ainda se declara sem variaveis')
         # o exemplo do placeholder tem de ser uma variavel que existe na janela
-        self.assertIn("placeholder=tr('Ex.: {notif_titulo}')", bloco,
+        self.assertIn("placeholder=tr('Ex.: {notif_title}')", bloco,
                       'o campo livre do cartao nao mostra a variavel que ele aceita')
 
     def test_o_texto_livre_e_trocado_junto_com_o_resto(self):
@@ -518,28 +518,28 @@ class CartaoDoFlashTest(unittest.TestCase):
 
     def test_a_hora_do_aviso_e_legivel(self):
         app = (BASE / "NotificacoesApp.kt").read_text(encoding='utf-8')
-        self.assertIn('"notif_hora" to "hora"', app,
-                      '{notif_hora} ainda aponta para o carimbo em milissegundos')
+        self.assertIn('"notif_time" to "hora"', app,
+                      '{notif_time} ainda aponta para o carimbo em milissegundos')
         for campo in ('"hora"', '"data"', '"data_hora"'):
             self.assertIn(campo, app.split('val CAMPOS')[1].split('\n')[0] + app,
                           'falta o campo %s no contrato dos campos' % campo)
         self.assertIn('java.text.SimpleDateFormat(molde', app, 'o carimbo nao e convertido em texto')
         for molde in ('"HH:mm:ss"', '"dd/MM/yyyy"', '"dd/MM/yyyy HH:mm:ss"'):
             self.assertIn(molde, app, 'falta o formato %s' % molde)
-        for nome in ('"notif_data"', '"notif_data_hora"', '"notif_pacote"', '"notif_linhas"',
-                     '"notif_nao_lidas"'):
+        for nome in ('"notif_date"', '"notif_datetime"', '"notif_package"', '"notif_lines"',
+                     '"notif_unread"'):
             self.assertIn(nome, app, '%s nao foi exposto ao trocacao' % nome)
 
     def test_as_variaveis_do_aviso_aparecem_na_janela(self):
         self.assertIn('const VARIAVEIS_DO_AVISO=[', self.html, 'a tabela de variaveis do aviso sumiu')
-        for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
-                     'notif_linhas', 'notif_categoria', 'notif_grupo', 'notif_hora', 'notif_data',
-                     'notif_data_hora', 'notif_nao_lidas'):
+        for nome in ('notif_app', 'notif_package', 'notif_title', 'notif_text', 'notif_sub',
+                     'notif_lines', 'notif_category', 'notif_group', 'notif_time', 'notif_date',
+                     'notif_datetime', 'notif_unread'):
             self.assertIn("['%s'," % nome, self.html, '%s nao esta na janela de variaveis' % nome)
         self.assertIn("['aviso',tr('O aviso que chegou')]", self.html, 'o grupo do aviso nao esta na ordem dos grupos')
         # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela, so' na
         # guia". A lista deixou de ser nota do formulario -- fica na janela VARIÁVEIS e na guia.
-        self.assertNotIn('{notif_pacote}', self.html, 'a lista de variaveis voltou para a tela do gatilho')
+        self.assertNotIn('{notif_package}', self.html, 'a lista de variaveis voltou para a tela do gatilho')
 
     def test_o_grupo_do_aviso_so_aparece_no_perfil_de_aviso(self):
         self.assertIn("function gatilhosDoPerfil(f){", self.html, 'sumiu a leitura dos gatilhos do perfil')
