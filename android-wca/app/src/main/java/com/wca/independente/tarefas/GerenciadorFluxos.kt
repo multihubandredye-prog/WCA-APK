@@ -13,6 +13,10 @@ object GerenciadorFluxos {
     private const val EXECUCAO_LIBERADA = true
     fun disponivel(): Boolean = EXECUCAO_LIBERADA
     private val fila=ThreadPoolExecutor(1,1,0L,TimeUnit.SECONDS,ArrayBlockingQueue(128))
+    // 16/12: "Tempo de espera" do perfil. Quem espera e' este agendador, nunca a fila --
+    // segurar a thread unica do motor durante a espera atrasaria todas as conversas.
+    private val atrasos=java.util.concurrent.Executors.newSingleThreadScheduledExecutor {
+        r -> Thread(r, "wca-atraso").apply { isDaemon = true } }
     @Volatile private var banco: BancoTarefas?=null
     /**
      * O piso de intervalo entre envios vale por CONVERSA (10/12, 14:07: "o delay na
@@ -104,7 +108,7 @@ object GerenciadorFluxos {
      * para achar a mídia do evento: o Evento já interpretado só carrega a
      * extensão, não o caminho do arquivo.
      */
-    @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null) {
+    @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null,reexecucao: Boolean = false) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
         if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
             // Chamada: o interpretador entrega a oferta como CHAMADA e o fim como
@@ -117,7 +121,9 @@ object GerenciadorFluxos {
             val now=System.currentTimeMillis()
             db.delete("eventos","recebido < ?",arrayOf((now-24*60*60_000L).toString()))
             db.delete("enviadas","criado < ?",arrayOf((now-24*60*60_000L).toString()))
-            if (!dbh.registrarEvento(db,e,now)) { db.setTransactionSuccessful();informar("DUPLICADO"); return }
+            // A reexecucao remarcada pelo tempo de espera e' o mesmo evento, nao uma entrega
+            // repetida da API -- por isso ela passa da reserva de 24h.
+            if (!reexecucao && !dbh.registrarEvento(db,e,now)) { db.setTransactionSuccessful();informar("DUPLICADO"); return }
             val ultimaAtividade=dbh.registrarAtividade(db,e)
             fun permiteBoas(f: LeitorFluxos.Config): Boolean = !f.fluxo.temBoasVindas() || ultimaAtividade==null || (e.instante>ultimaAtividade && e.instante-ultimaAtividade>=f.horasInatividade*3_600_000L)
             if (e.enviadoPorMim) { val motivo=dbh.motivoEco(db,e);if(motivo!=null) { db.setTransactionSuccessful();informar(motivo); return } }
@@ -151,6 +157,18 @@ object GerenciadorFluxos {
                 if (matches.size==1) { cfg=matches[0].first;decisao=matches[0].second } else if(matches.size>1) { db.setTransactionSuccessful();informar("PERFIS_CONFLITANTES");return }
             }
             val config=cfg;val next=decisao
+            // O tempo de espera do perfil: casou, marca para rodar depois e devolve a thread
+            // para as outras conversas. A sessao nao e' gravada nesta passada (gravada, a
+            // reexecucao se veria como conversa em atendimento e caia em CONVERSA_BLOQUEADA).
+            if (!reexecucao && config!=null && next!=null && config.atrasoSegundos>0) {
+                db.setTransactionSuccessful(); informar("ADIADO")
+                adiar(config.atrasoSegundos*1000L) {
+                    try { fila.execute { runCatching { processar(c,e,transporte,intervaloMs,diagnostico,registro,true) }
+                        .onFailure { runCatching { diagnostico("ERRO_PROCESSAMENTO") } } } }
+                    catch (_: java.util.concurrent.RejectedExecutionException) { runCatching { diagnostico("FILA_CHEIA") } }
+                }
+                return
+            }
             if (config!=null && next!=null) dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,"","EXECUTANDO")
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
@@ -451,11 +469,39 @@ object GerenciadorFluxos {
             if (!runCatching { dbh.reservarOcorrencia(cfg.fluxo.id, cfg.revisao, quando) }.getOrDefault(false)) { informar("DUPLICADO"); continue }
             // O resumo da execucao acompanha o aviso na trilha do cartao: sem isso a
             // pessoa nao sabe se o perfil casou e nao fez nada, ou se nem casou.
-            val resumo=mutableListOf<String>()
-            executarOcorrencia(c, cfg, quando, real, 2000L, dbh, db, fonte, campos) { linha -> resumo.add(linha) }
-            val fim=resumo.firstOrNull { it.startsWith("FIM") } ?: "SEM_EXECUCAO"
-            informar(if (resumo.any { it.startsWith("OK") }) "EXECUTOU|$fim" else "NADA_FEITO|$fim")
+            if (cfg.atrasoSegundos > 0) {
+                // Mesmo trato do caminho de mensagem: a ocorrencia ja' esta' reservada no
+                // banco (reservarOcorrencia), entao adiar nao pode rodar duas vezes. Val
+                // proprio da volta: a espera roda depois do laco, e o perfil dela e' o
+                // desta volta -- nao o ultimo que o laco viu.
+                val adiada = cfg
+                informar("ADIADO")
+                adiar(adiada.atrasoSegundos*1000L) {
+                    try { fila.execute { rodarOcorrencia(c, adiada, quando, campos, fonte, dbh) { codigo -> runCatching { diagnostico(codigo) } } } }
+                    catch (_: java.util.concurrent.RejectedExecutionException) { runCatching { diagnostico("FILA_CHEIA") } }
+                }
+                continue
+            }
+            // sem referencia de funcao local: a mesma coisa, escrita como lambda,
+            // vale para qualquer versao do compilador
+            rodarOcorrencia(c, cfg, quando, campos, fonte, dbh) { codigo -> runCatching { diagnostico(codigo) } }
         }
+    }
+
+    /** Roda um perfil casado com o aviso e devolve o resumo para a trilha do cartao. */
+    @Synchronized internal fun rodarOcorrencia(c: Context, cfg: LeitorFluxos.Config, quando: Long,
+                                               campos: Map<String, String>, fonte: VariaveisEvento.Fonte?,
+                                               dbh: BancoTarefas, informar: (String) -> Unit) {
+        val resumo = mutableListOf<String>()
+        executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, fonte, campos) { linha -> resumo.add(linha) }
+        val fim = resumo.firstOrNull { it.startsWith("FIM") } ?: "SEM_EXECUCAO"
+        informar(if (resumo.any { it.startsWith("OK") }) "EXECUTOU|$fim" else "NADA_FEITO|$fim")
+    }
+
+    /** Entrega `bloco` na fila do motor depois de `ms`, sem segurar ninguem ate la. */
+    private fun adiar(ms: Long, bloco: () -> Unit) {
+        try { atrasos.schedule({ try { bloco() } catch (_: Exception) { } }, ms, TimeUnit.MILLISECONDS) }
+        catch (_: java.util.concurrent.RejectedExecutionException) { }
     }
 
     /** Roda a ocorrencia inteira (ou so' o que falta, na retomada). */

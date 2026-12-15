@@ -181,7 +181,12 @@ object NotificacoesApp {
      * titulo, hora e resultado). Fica em disco de proposito: o aviso chega quando a
      * pessoa esta' em outro aplicativo, e ela so' vai abrir o editor depois.
      */
-    fun registrarAviso(c: Context, campos: Map<String, String>, resultado: String) = runCatching {
+    /**
+     * `substituir`=true atualiza a linha do mesmo aviso em vez de abrir outra. E' o caso do
+     * tempo de espera: a chegada grava "ADIADO" e o resultado real chega segundos depois --
+     * duas linhas para um aviso só fariam a trilha parecer lista de erros.
+     */
+    fun registrarAviso(c: Context, campos: Map<String, String>, resultado: String, substituir: Boolean = false) = runCatching {
         val linha = JSONObject()
             .put("pacote", campos["pacote"] ?: "")
             .put("app", texto(campos["app"] ?: "", 60))
@@ -189,7 +194,18 @@ object NotificacoesApp {
             .put("quando", campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis())
             .put("novo", campos["nova"] ?: "true")
             .put("resultado", resultado)
-        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray)
+        if (substituir) {
+            for (i in 0 until antigos.length()) {
+                val x = antigos.optJSONObject(i) ?: continue
+                if (x.optString("pacote") == linha.optString("pacote") &&
+                    x.optLong("quando") == linha.optLong("quando")) {
+                    x.put("resultado", resultado)
+                    prefsAvisos(c).edit().putString("avisos", antigos.toString()).apply()
+                    return@runCatching
+                }
+            }
+        }
         val saida = JSONArray().put(linha)
         for (i in 0 until minOf(antigos.length(), TRILHA - 1)) saida.put(antigos.get(i))
         prefsAvisos(c).edit().putString("avisos", saida.toString()).apply()

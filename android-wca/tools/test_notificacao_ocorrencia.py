@@ -108,8 +108,12 @@ class CartaoTest(unittest.TestCase):
 
 class OuvinteTest(unittest.TestCase):
     def test_o_servico_reporta_o_que_recebe(self):
-        self.assertIn('NotificacoesApp.registrarAviso(app, campos, codigo)', SERVICO,
+        self.assertIn('NotificacoesApp.registrarAviso(app, campos, codigo, substituir = adiado)', SERVICO,
                       'o servico voltou a jogar o diagnostico fora')
+        # com tempo de espera o codigo que chega primeiro e' ADIADO: a linha da espera tem de
+        # ser reescrita quando o perfil roda, nao virar duas linhas para o mesmo aviso.
+        self.assertIn('if (codigo == "ADIADO") adiado = true', SERVICO,
+                      'a trilha abriria duas linhas para o mesmo aviso depois da espera')
         self.assertIn('override fun onListenerConnected()', SERVICO)
         self.assertIn('override fun onListenerDisconnected()', SERVICO)
 
@@ -131,6 +135,9 @@ class OuvinteTest(unittest.TestCase):
         self.assertIn('TRILHA - 1', registrar, 'a trilha cresceu sem teto')
         for chave in ('pacote', 'app', 'titulo', 'quando', 'resultado'):
             self.assertIn('"%s"' % chave, registrar)
+        self.assertIn('substituir: Boolean = false', registrar,
+                      'sem reescrever a linha, a espera do perfil duplicaria o aviso na trilha')
+        self.assertIn('return@runCatching', registrar, 'achou a linha do aviso e abriu outra mesmo assim')
 
     def test_a_ponte_expoe_a_trilha(self):
         self.assertIn('fun avisosRecentes(): String', PONTE)

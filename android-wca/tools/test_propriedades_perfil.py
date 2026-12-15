@@ -1,0 +1,232 @@
+# -*- coding: utf-8 -*-
+"""Propriedades do perfil (tempo de espera) e marcacao em massa na lista.
+
+Cobranca do aparelho (16/12, print da tela "Propriedades do Perfil" do Tasker):
+
+  "quando apertar e segurar em cima ... eu consigo sair marcando varios perfis para
+   eliminar ativar ou desativar todos de uma vez"
+  "cada perfil vai ter um icone de propriedades ... para colocar um tempo parecido
+   com o Tasker ... para que esse perfil seja acionado"
+
+O que tem de ficar verdade:
+
+  1. o atraso e' do PERFIL (campo `atrasoSegundos` no rascunho, lido com teto);
+  2. ele NAO dorme na thread da fila -- a fila do motor e' uma so' e um sleep ali
+     atrasaria todas as outras conversas (foi o que a analise de hoje mostrou);
+     a execucao e' remarcada num agendador e volta pela mesma fila;
+  3. a segunda passada nao pode ser barrada como entrega repetida da API, nem como
+     conversa em atendimento -- por isso o evento so' grava a sessao quando comeca;
+  4. o caminho do aviso obedece ao mesmo tempo, e a trilha mostra a espera em vez de
+     abrir duas linhas para o mesmo aviso;
+  5. na tela: toque longo entra em marcacao, a barra tem ATIVAR / DESATIVAR / EXCLUIR,
+     excluir passa pela caixa de confirmacao e o cartao do perfil tem o relogio.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[1]
+JAVA = RAIZ / 'app/src/main/java/com/wca/independente'
+GERENCIADOR = (JAVA / 'tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8')
+LEITOR = (JAVA / 'tarefas/LeitorFluxos.kt').read_text(encoding='utf-8')
+APP = (JAVA / 'tarefas/NotificacoesApp.kt').read_text(encoding='utf-8')
+SERVICO = (JAVA / 'tarefas/ServicoNotificacoes.kt').read_text(encoding='utf-8')
+EDITOR = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
+AVULSAS = (RAIZ / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding='utf-8')
+RECEBIMENTO = (RAIZ / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
+IDIOMAS = RAIZ / 'app/src/main/assets/idiomas'
+
+
+def corpo(texto, nome):
+    """Do cabecalho `fun nome(` ate a chave que fecha o corpo."""
+    m = re.search(r'\b(?:fun|internal fun|@Synchronized internal fun)\s+' + re.escape(nome) + r'\s*\(', texto)
+    assert m, 'fun %s nao existe' % nome
+    i, abre_p, nivel = m.end() - 1, m.end() - 1, 0
+    while i < len(texto):
+        if texto[i] == '(':
+            nivel += 1
+        elif texto[i] == ')':
+            nivel -= 1
+            if nivel == 0:
+                break
+        i += 1
+    assert i > abre_p, 'fun %s sem parenteses fechados' % nome
+    abre, nivel, i = texto.index('{', i), 0, texto.index('{', i)
+    while i < len(texto):
+        if texto[i] == '{':
+            nivel += 1
+        elif texto[i] == '}':
+            nivel -= 1
+            if nivel == 0:
+                return texto[m.start():i + 1]
+        i += 1
+    raise AssertionError('fun %s sem fim' % nome)
+
+
+class LeituraTest(unittest.TestCase):
+    def test_o_atraso_mora_na_config_e_tem_teto(self):
+        self.assertIn('val atrasoSegundos: Int = 0', LEITOR, 'o tempo de espera nao virou campo do perfil')
+        self.assertIn('f.optInt("atrasoSegundos",0).coerceIn(0,3600)', LEITOR,
+                      'o rascunho nao e lido, ou o teto (uma hora) nao e aplicado')
+
+    def test_o_valor_default_nao_muda_ninguem(self):
+        # quem nao marcou tempo tem de continuar rodando na hora: 0 e' default no data class
+        # e no JSON antigo -- sem regravar os perfis que ja' existem no aparelho.
+        self.assertIn('val atrasoSegundos: Int = 0', LEITOR)
+        self.assertNotIn('atrasoSegundos', LEITOR[LEITOR.index('fun lerComplementar'):] if 'fun lerComplementar' in LEITOR else '')
+
+
+class MotorTest(unittest.TestCase):
+    def test_a_espera_nao_segura_a_fila(self):
+        """O coracao da feature: esperar N nao pode dormir a thread unica do motor."""
+        self.assertIn('ThreadPoolExecutor(1,1,0L,TimeUnit.SECONDS,ArrayBlockingQueue(128))', GERENCIADOR,
+                      'a fila deixou de ser uma thread so')
+        self.assertIn('newSingleThreadScheduledExecutor', GERENCIADOR, 'sumiu o agendador da espera')
+        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):GERENCIADOR.index('config.atrasoSegundos>0') + 900]
+        self.assertNotIn('Thread.sleep', gate, 'a espera virou sono na thread da fila: atrasaria todas as conversas')
+        self.assertIn('adiar(', gate, 'a execucao nao foi remarcarada')
+
+    def test_a_remarcacao_volta_pela_mesma_fila(self):
+        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):GERENCIADOR.index('config.atrasoSegundos>0') + 900]
+        self.assertIn('fila.execute', gate, 'a execucao adiada nao passa pela fila do motor')
+        self.assertIn('processar(c,e,transporte,intervaloMs,diagnostico,registro,true)', gate,
+                      'a segunda passada nao se identifica como reexecucao')
+
+    def test_a_segunda_passada_nao_e_tomada_por_repetida(self):
+        self.assertIn('if (!reexecucao && !dbh.registrarEvento(db,e,now))', GERENCIADOR,
+                      'a reexecucao do tempo de espera cairia em DUPLICADO e nunca rodaria')
+        self.assertIn('reexecucao: Boolean = false', GERENCIADOR, 'o sinal de reexecucao sumiu da assinatura')
+
+    def test_a_sessao_so_e_gravada_quando_comeca(self):
+        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):]
+        guardar = gate.index('dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,"","EXECUTANDO")')
+        espera = gate.index('config.atrasoSegundos>0')
+        self.assertLess(espera, guardar,
+                        'a sessao e\' gravada antes da espera: a reexecucao cairia em CONVERSA_BLOQUEADA')
+
+    def test_o_caminho_do_aviso_obedece_o_mesmo_tempo(self):
+        aviso = corpo(GERENCIADOR, 'processarNotificacao')
+        self.assertIn('cfg.atrasoSegundos > 0', aviso, 'o perfil de notificacao ignorou o tempo de espera')
+        self.assertIn('informar("ADIADO")', aviso, 'a espera do aviso nao aparece na trilha')
+        self.assertIn('continue', aviso[aviso.index('cfg.atrasoSegundos > 0'):],
+                      'o perfil adiado continuou rodando na hora')
+        self.assertIn('fila.execute { rodarOcorrencia(', aviso, 'a ocorrencia adiada nao volta pela fila')
+
+    def test_rodar_ocorrencia_e_serializada(self):
+        i = GERENCIADOR.index('internal fun rodarOcorrencia')
+        self.assertIn('@Synchronized', GERENCIADOR[i - 30:i],
+                      'a ocorrencia remarcada pode rodar junto com a agenda do sistema')
+        fun = corpo(GERENCIADOR, 'rodarOcorrencia')
+        self.assertIn('executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, fonte, campos)', fun)
+        self.assertIn('"EXECUTOU|$fim"', fun, 'o resumo da trilha mudou de lugar')
+
+    def test_a_espera_le_o_perfil_da_sua_volta(self):
+        # a espera roda depois do laco: ela carrega o perfil daquela volta, nao a
+        # variavel do for (que acabaria no ultimo perfil que casou).
+        aviso = corpo(GERENCIADOR, 'processarNotificacao')
+        self.assertIn('val adiada = cfg', aviso, 'a ocorrencia adiada capturou a variavel do laco')
+        self.assertIn('rodarOcorrencia(c, adiada, quando, campos, fonte, dbh)', aviso)
+        self.assertNotIn(', informar)', aviso + corpo(GERENCIADOR, 'rodarOcorrencia'),
+                         'funcao local passada por nome nao compila: tem de ser lambda')
+
+    def test_a_trilha_nao_se_duplica_na_espera(self):
+        self.assertIn('substituir: Boolean = false', APP, 'registrarAviso nao tem como atualizar a linha')
+        corpo_aviso = corpo(APP, 'registrarAviso')
+        self.assertIn('x.optString("pacote") == linha.optString("pacote")', corpo_aviso,
+                      'a linha nao e achada pelo mesmo aviso')
+        self.assertIn('return@runCatching', corpo_aviso, 'achou a linha e abriu outra mesmo assim')
+        self.assertIn('substituir = adiado', SERVICO, 'o chamador nao distingue a chegada da execucao')
+        self.assertIn('if (codigo == "ADIADO") adiado = true', SERVICO)
+
+    def test_a_tela_de_recebimentos_conhece_o_codigo(self):
+        self.assertIn("ADIADO:'Aguardando o tempo de espera do perfil.'", RECEBIMENTO,
+                      'o historico mostraria o codigo cru ADIADO')
+
+
+class TelaTest(unittest.TestCase):
+    def test_o_cartao_do_perfil_tem_o_relogio_de_propriedades(self):
+        self.assertIn('function janelaPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
+        self.assertIn("tr('Propriedades do perfil')", EDITOR)
+        self.assertIn("icone('relogio')", EDITOR, 'o pedido era um icone de propriedades')
+        self.assertIn("tr('Tempo de espera (segundos)')", EDITOR, 'faltou o campo do tempo')
+        self.assertIn("tr('Comentários')", EDITOR, 'faltou o campo de comentarios')
+        self.assertIn('f.atrasoSegundos=Math.min(3600,', EDITOR, 'o campo nao aplica o mesmo teto do Android')
+        self.assertIn('f.comentario=String(v||\'\').slice(0,500)', EDITOR, 'o comentario pode crescer sem limite')
+        self.assertIn('janelaPropriedades', AVULSAS, 'a aba ENVIOS nao recebeu o cartao gerado')
+
+    def test_a_marcacao_entra_por_toque_longo(self):
+        for marca in ("row.addEventListener('pointerdown',esperar)",
+                      "crono=setTimeout(()=>{crono=null;engolido=f.id;entrarSelecao(f.id)},550)",
+                      "row.addEventListener('contextmenu',ev=>{ev.preventDefault();soltarCrono()",
+                      "['pointerup','pointercancel','pointerleave'].forEach(ev=>row.addEventListener(ev,largar))"):
+            self.assertIn(marca, EDITOR, 'o toque longo da lista mudou: %s' % marca[:40])
+        self.assertIn("Math.abs((ev.clientX||0)-x0)>12", EDITOR,
+                      'arrastar a lista passou a marcar perfil por engano')
+        self.assertNotIn("row.onpointerdown", EDITOR,
+                         'toque em propriedade on* nao e' + ' disparado por todo motor de pagina')
+        self.assertIn('engolido=f.id', EDITOR, 'o toque que solta o longo marcou o perfil de novo')
+
+    def test_a_barra_tem_as_tres_acoes_e_sai(self):
+        barra = EDITOR[EDITOR.index('function barraSelecao(){'):EDITOR.index('function marcarTodos(ligar){')]
+        for rotulo in ("tr('ATIVAR')", "tr('DESATIVAR')", "tr('EXCLUIR')", "tr('SAIR')"):
+            self.assertIn(rotulo, barra, 'a barra de marcacao perdeu %s' % rotulo)
+        self.assertIn("String(selecionados.size)+' '+tr('SELECIONADOS')", barra, 'a barra nao diz quantos')
+        self.assertIn("barra.append(acoes,button(tr('SAIR'),sairSelecao,'prop-abrir'))", barra,
+                      'a barra mostra quantos mas nao tem o que fazer com eles')
+        # na marcacao os botoes por linha somem: a barra faz para todos
+        self.assertIn("if(!selecionados)actions.append(button(tr('EDITAR')", EDITOR)
+
+    def test_excluir_passa_pela_caixa_de_confirmacao(self):
+        fun = EDITOR[EDITOR.index('function excluirSelecionados(){'):][:900]
+        self.assertIn('confirmarJanela(', fun, 'exclusao em massa acontece sem confirmar')
+        self.assertIn("tr('Excluir os perfis selecionados? As mensagens do WhatsApp não serão afetadas.')", fun)
+        self.assertIn('selecionados=null', fun, 'a marcacao sobreviveu a exclusao')
+        self.assertIn('novos.fluxos=novos.fluxos.filter(', fun, 'nada foi removido do documento')
+
+    def test_um_salvar_para_o_lote(self):
+        fun = EDITOR[EDITOR.index('function marcarTodos(ligar){'):]
+        fun = fun[:900]
+        self.assertEqual(1, fun.count('FluxosBridge.salvar('), 'cada perfil marcado gravou separado')
+        self.assertIn('if(gravando)return', fun, 'dois toques na barra mandariam duas listas concorrentes')
+        self.assertIn('ligar&&!perfilTexto(x)', fun,
+                      'perfil antigo foi ligado em massa, o que o interruptor recusa um a um')
+        self.assertIn("tr('Ativação temporariamente indisponível nesta versão de testes.')", fun,
+                      'sem ponte de execucao a barra prometeu o que nao pode cumprir')
+
+    def test_o_tempo_aparece_na_lista(self):
+        self.assertIn("const espera=Number(f.atrasoSegundos)||0?' · '+tr('espera')+' '+tempoDeEsperaLegivel(f):''", EDITOR,
+                      'o resumo do perfil nao mostra a espera marcada')
+        fun = EDITOR[EDITOR.index('function tempoDeEsperaLegivel(f){'):]
+        fun = fun[:400]
+        self.assertIn("tr('h')", fun)
+        self.assertIn("tr('min')", fun)
+        self.assertIn("return s+' s'", fun, 'abaixo de um minuto faltou a unidade de segundos')
+
+    def test_o_estado_da_marcacao_fica_fora_do_rascunho(self):
+        self.assertIn('selecionados=null', EDITOR.split('let documento=')[1].split('\n')[0],
+                      'o conjunto marcado nao foi declarado junto do resto do estado da pagina')
+        self.assertNotIn('"selecionados"', EDITOR, 'a marcacao virou campo gravado no perfil')
+
+    def test_as_chaves_novas_estao_em_todos_os_catalogos(self):
+        chaves = ('Propriedades do perfil', 'Tempo de espera (segundos)', '0 = roda na hora',
+                  'Comentários', 'SELECIONADOS', 'ATIVAR', 'DESATIVAR',
+                  'Excluir os perfis selecionados? As mensagens do WhatsApp não serão afetadas.',
+                  'AGUARDANDO O TEMPO', 'Aguardando o tempo de espera do perfil.', 'espera',
+                  'O tempo aparece na lista de perfis, junto do nome.',
+                  'Só para você: fica guardado no perfil.')
+        dados = {i: json.loads((IDIOMAS / ('%s.json' % i)).read_text(encoding='utf-8')) for i in ('pt', 'en', 'fr', 'it', 'ru')}
+        for chave in chaves:
+            for idioma, d in dados.items():
+                with self.subTest(idioma=idioma, chave=chave[:30]):
+                    self.assertIn(chave, d)
+                    self.assertTrue(str(d[chave]).strip())
+        for idioma in ('en', 'fr', 'it'):
+            self.assertNotEqual(dados[idioma]['Propriedades do perfil'], 'Propriedades do perfil',
+                                '%s recebeu o portugues no lugar da traducao' % idioma)
+
+
+if __name__ == '__main__':
+    unittest.main()

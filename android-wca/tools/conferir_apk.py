@@ -346,6 +346,39 @@ def principal(v: str) -> int:
                 'O aviso que chegou' in catalogo[i] and 'Título do cartão (opcional)' in catalogo[i]
                 and 'Texto do cartão (opcional)' in catalogo[i])
 
+    # 16/12, quarta cobranca no aparelho (o print das "Propriedades do Perfil" do Tasker e a
+    # lista com dez perfis): tempo de espera por perfil e marcacao em massa por toque longo.
+    confere('o tempo de espera do perfil chega ao android',
+            tem(dex, 'atrasoSegundos') and tem(dex, 'ADIADO'))
+    confere('a espera e remarcarada sem dormir a fila do motor',
+            tem(dex, 'newSingleThreadScheduledExecutor') and tem(dex, 'adiar')
+            and tem(dex, 'rodarOcorrencia'))
+    confere('as propriedades do perfil estao nas duas paginas',
+            'janelaPropriedades' in editor and 'janelaPropriedades' in avulsas
+            and 'propriedades-do-perfil' in editor and 'propriedades-do-perfil' in avulsas)
+    confere('o cartao do perfil tem o relogio de propriedades',
+            "tr('Tempo de espera (segundos)')" in editor and "tr('Comentários')" in avulsas)
+    confere('a marcacao em massa esta nas duas paginas',
+            all(t in editor and t in avulsas for t in ('entrarSelecao', 'barraSelecao',
+                                                       'marcarTodos', 'excluirSelecionados')))
+    confere('o toque longo sai da linha do perfil',
+            "row.addEventListener('pointerdown',esperar)" in editor
+            and "row.addEventListener('pointerdown',esperar)" in avulsas)
+    confere('o tempo marcado aparece na lista',
+            "tr('espera')" in editor and 'tempoDeEsperaLegivel' in avulsas)
+    confere('o historico sabe o que e a espera', "ADIADO:'Aguardando o tempo de espera do perfil.'" in pagina)
+    for i in IDIOMAS:
+        confere('%s com as propriedades do perfil' % i,
+                'Propriedades do perfil' in catalogo[i] and 'Tempo de espera (segundos)' in catalogo[i])
+        confere('%s com a barra de marcacao' % i,
+                'SELECIONADOS' in catalogo[i] and 'ATIVAR' in catalogo[i]
+                and 'Excluir os perfis selecionados? As mensagens do WhatsApp não serão afetadas.' in catalogo[i])
+        confere('%s com a espera na trilha do cartao' % i,
+                'AGUARDANDO O TEMPO' in catalogo[i] and 'Aguardando o tempo de espera do perfil.' in catalogo[i])
+    confere('os catalogos estrangeiros nao repetem o portugues',
+            catalogo['en']['Propriedades do perfil'] != 'Propriedades do perfil'
+            and catalogo['ru']['SELECIONADOS'] != 'SELECIONADOS')
+
     for f in falhas:
         print('  FALHA:', f)
     print('resultado: %d conferencias, %d falhas -- %s'

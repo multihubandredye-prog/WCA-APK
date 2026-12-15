@@ -8,7 +8,10 @@ import java.security.MessageDigest
 /** Lê somente configurações já validadas pelo armazenamento privado. */
 object LeitorFluxos {
     data class Config(val fluxo: MotorFluxo.Fluxo, val dispositivo: String, val revisao: String,
-                      val horarioAtivo: Boolean, val inicio: String, val fim: String, val dias: Set<Int>, val origens: Set<String>, val horasInatividade: Int = 24, val intervaloFaixaMin: Int = 0, val intervaloRepeticaoMin: Int = 0) {
+                      val horarioAtivo: Boolean, val inicio: String, val fim: String, val dias: Set<Int>, val origens: Set<String>, val horasInatividade: Int = 24, val intervaloFaixaMin: Int = 0, val intervaloRepeticaoMin: Int = 0,
+                      /** Tempo de espera do perfil (cartao de PROPRIEDADES): segundos entre o
+                       *  gatilho bater e as tarefas rodarem. 0 = roda na hora, como sempre. */
+                      val atrasoSegundos: Int = 0) {
         /**
          * Tarefas que a execucao automatica do perfil sabe rodar.
          *
@@ -229,7 +232,7 @@ object LeitorFluxos {
             // para o motor; a unidade escolhida na tela so' muda a escrita do numero.
             val valorRep=f.opt("repetirGatilhoValor"); val unidadeRep=f.optString("repetirGatilhoUnidade","MIN")
             val repeticaoMin=if(f.optBoolean("repetirGatilho",false)&&valorRep is Int&&valorRep>0) (if(unidadeRep=="HORA") valorRep*60 else valorRep).coerceAtMost(10080) else 0
-            Config(fluxo,f.getString("dispositivo"),hash,f.optBoolean("horarioAtivo",false),f.optString("horarioInicio","00:00"),f.optString("horarioFim","00:00"),(0 until dias.length()).map { dias.getInt(it) }.toSet(),(0 until origens.length()).map { FiltroOrigens.normalizar(origens.getString(it)) }.toSet(),f.optInt("horasInatividade",24),f.optInt("intervaloFaixaMin",0),repeticaoMin)
+            Config(fluxo,f.getString("dispositivo"),hash,f.optBoolean("horarioAtivo",false),f.optString("horarioInicio","00:00"),f.optString("horarioFim","00:00"),(0 until dias.length()).map { dias.getInt(it) }.toSet(),(0 until origens.length()).map { FiltroOrigens.normalizar(origens.getString(it)) }.toSet(),f.optInt("horasInatividade",24),f.optInt("intervaloFaixaMin",0),repeticaoMin,f.optInt("atrasoSegundos",0).coerceIn(0,3600))
         }
     }
 }

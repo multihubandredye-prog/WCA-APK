@@ -34,11 +34,15 @@ class ServicoNotificacoes : NotificationListenerService() {
         val nova = NotificacoesApp.nova(campos)
         val enviado = if (nova) campos + mapOf("nova" to "true")
             else campos + mapOf("nova" to "false", "carimbo" to System.currentTimeMillis().toString())
+        var adiado = false
         runCatching { GerenciadorFluxos.receberNotificacao(app, enviado) { codigo ->
             // Cada aviso que chega deixa uma linha na trilha do cartao do gatilho, com a
             // resposta do motor. E' o que responde "o WCA recebeu e nao fez nada" ou
             // "o Android nao entregou nada" -- hoje as duas coisas sao iguais na tela.
-            NotificacoesApp.registrarAviso(app, campos, codigo)
+            // Com tempo de espera o primeiro codigo e' ADIADO; o que chega depois (a execucao
+            // de verdade) substitui essa linha em vez de abrir uma segunda.
+            NotificacoesApp.registrarAviso(app, campos, codigo, substituir = adiado)
+            if (codigo == "ADIADO") adiado = true
         } }
     }
 

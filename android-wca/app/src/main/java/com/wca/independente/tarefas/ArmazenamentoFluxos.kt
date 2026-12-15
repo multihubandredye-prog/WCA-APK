@@ -192,6 +192,12 @@ object ArmazenamentoFluxos {
             require(unidadeRep in setOf("MIN","HORA")) { "Unidade de repetição inválida." }
             require(!(valorRep is Int && !f.optBoolean("repetirGatilho",false))) { "O tempo de repetição só vale com o gatilho repetindo." }
             require(!(unidadeRep=="HORA" && valorRep is Int && valorRep>168)) { "Informe de 1 a 168 horas." }
+            // Propriedades do perfil (1.1.116): o tempo de espera e a nota ficam no rascunho
+            // cru -- salvar grava o JSON tal como veio --, mas o teto e' checado aqui para o
+            // arquivo do aparelho nao guardar valor fora do que a tela e o motor aceitam.
+            val espera = f.opt("atrasoSegundos")
+            require(espera == null || espera is Int && espera in 0..3600) { "Informe o tempo de espera de 0 a 3600 segundos." }
+            require(!f.has("comentario") || f.opt("comentario") is String && f.getString("comentario").length <= 500) { "A nota do perfil passa de 500 caracteres." }
             val origem = MotorFluxo.Origem.valueOf(texto(f, "origem", 20))
             val tipo = MotorFluxo.TipoEvento.valueOf(texto(f, "tipoGatilho", 30))
             val multi=f.has("gatilhos")
