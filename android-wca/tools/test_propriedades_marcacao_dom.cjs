@@ -236,7 +236,7 @@ async function principal() {
         w.window.close();
     }
 
-    // 8 -- o gatilho de aviso ganha a chave do resumo de grupo
+    // 8 -- o gatilho de aviso tem a chave do resumo de grupo, LIGADA por padrao
     {
         const {w, enviados} = abrir([perfilAviso()]);
         abrirGatilho(w);
@@ -244,13 +244,17 @@ async function principal() {
         assert.ok(rotulos.some(r => r.includes('Ignorar o resumo do grupo')), 'faltou a chave na tela do gatilho');
         const caixa = [...w.document.querySelectorAll('.option')].find(n => (n.textContent || '').includes('Ignorar o resumo do grupo'));
         const flag = caixa.querySelector('input[type=checkbox]');
-        assert.equal(flag.checked, false, 'a chave nova vem desligada (ninguem e' + ' pego de surpresa)');
-        flag.checked = true;
+        // 16/12, 16:45: "ignorar resumo do grupo deveria ser marcado por padrao" -- o cartao
+        // de um perfil salvo antes da chave existir ja' vem marcado, e desmarcar e' que grava false
+        assert.equal(flag.checked, true, 'a chave do resumo nao vem ligada por padrao');
+        assert.equal(w.eval('atual.gatilhos[0].notificacaoSemGrupo'), undefined,
+                     'a tela gravou a chave sem a pessoa mexer');
+        flag.checked = false;
         flag.dispatchEvent(new w.Event('change', {bubbles: true}));
-        assert.equal(w.eval('atual.gatilhos[0].notificacaoSemGrupo'), true, 'marcar nao foi para o rascunho');
+        assert.equal(w.eval('atual.gatilhos[0].notificacaoSemGrupo'), false, 'desmarcar nao foi para o rascunho');
         w.eval('atual.gatilhos[0].notificacaoApp="com.whatsapp";salvar()');
         const salvo = enviados[enviados.length - 1].fluxos[0];
-        assert.equal(salvo.gatilhos[0].notificacaoSemGrupo, true, 'a chave nao foi gravada no perfil');
+        assert.equal(salvo.gatilhos[0].notificacaoSemGrupo, false, 'a chave nao foi gravada no perfil');
         w.salvo(true, '');   // libera o gravando: salvar() recusa escrever por cima de um salvamento
         // sem o gatilho de aviso a chave nao existe no rascunho
         w.carregar(JSON.stringify({versao: 1, fluxos: [perfil(1, true)]}));

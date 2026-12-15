@@ -357,9 +357,23 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <p>SELECIONAR APLICATIVO abre uma grade com o ícone de cada aplicativo instalado; não é para digitar nome nem pacote. O interruptor todos os aplicativos mostra também os que só postam aviso e nunca aparecem na launcher.</p>
 <p>Onde procurar, Comparação e Texto: procure no título, no corpo ou nos dois. Texto vazio significa que qualquer notificação daquele aplicativo aciona o perfil.</p>
 <p>Só notificações novas aciona uma vez por conteúdo. O Android re-posta o mesmo aviso a cada mudança (um chat que atualiza o resumo, um download que anda); desligado, o perfil também roda nesses re-postes. É filtro de conteúdo que mudou, não é filtro de mensagem de verdade.</p>
-<p>Ignorar o resumo do grupo: o Android junta os avisos de um mesmo chat numa linha separada, do tipo Divulgação 02, 7 novas mensagens. Essa linha muda de texto a cada mensagem, então passa em Só notificações novas e acionava o perfil uma segunda vez por conversa. Ligado, o resumo fica de fora e só as mensagens acionam.</p>
+<p>Ignorar o resumo do grupo: o Android junta os avisos de um mesmo chat numa linha separada, do tipo Divulgação 02, 7 novas mensagens. Essa linha muda de texto a cada mensagem, então passa em Só notificações novas e acionava o perfil uma segunda vez por conversa. Vem ligada: o resumo fica de fora e só as mensagens acionam. Desligue se você quer que a linha de resumo também acione o perfil.</p>
 <p>AVISOS RECEBIDOS PELO WCA lista os últimos cinco avisos que o celular entregou ao WCA, com o resultado de cada um. É o que responde o WCA recebeu e não fez nada.</p>
-<p>Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_grupo}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa Flash de teste do perfil dá para escrever o título e o texto do cartão; com o texto vazio o cartão mostra a lista automática das variáveis.</p>
+<p>As variáveis do aviso podem ser escritas em qualquer tarefa de texto do perfil. O WCA troca cada uma pelo valor que chegou naquele aviso:</p>
+<ul>
+<li>{notif_app}: o nome do aplicativo que postou o aviso, igual ao que aparece no aparelho.</li>
+<li>{notif_pacote}: o identificador técnico do aplicativo, do tipo com.whatsapp.</li>
+<li>{notif_titulo}: o título do aviso. Num grupo costuma ser o nome do contato ou do grupo.</li>
+<li>{notif_texto}: o corpo do aviso, onde em geral está a mensagem. Se o aplicativo mandou texto expandido, é ele que vem aqui.</li>
+<li>{notif_sub}: a linha curta abaixo do título, quando o aplicativo usa uma.</li>
+<li>{notif_linhas}: as linhas extras do aviso, uma por linha (de um e-mail ou de um pedido, por exemplo).</li>
+<li>{notif_categoria}: o canal do aviso dentro do aplicativo, como msg, call ou other.</li>
+<li>{notif_grupo}: true quando o aviso é a linha de resumo que o Android junta do chat, false quando é um aviso individual.</li>
+<li>{notif_hora}: a hora do aviso no relógio do aparelho, com segundos, do tipo 16:45:07.</li>
+<li>{notif_data}: a data do aviso, do tipo 15/12/2026.</li>
+<li>{notif_data_hora}: a data e a hora juntas, do tipo 15/12/2026 16:45:07.</li>
+</ul>
+<p>Na tarefa de Flash você escreve o título e o texto do cartão com essas variáveis. Com o texto em branco o cartão mostra sozinho todos os campos que chegaram.</p>
 </div></details>
 </section>
 

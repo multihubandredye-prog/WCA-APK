@@ -1553,7 +1553,7 @@ const problemas=auditarProblemas(atual);if(problemas.length){$('status').textCon
   // gatilho de encerramento o tipo e' descartado: o aviso da API nao traz audio/video,
   // entao filtrar por ali nunca casaria.
   // Na aba ENVIOS o gatilho de aviso nao existe: la quem aciona e' a fila da API.
-  const not=!window.abaAvulsa&&g.tipo==='NOTIFICACAO';g.notificacaoApp=not?String(g.notificacaoApp||'').trim().slice(0,200):'';g.notificacaoCampo=not&&['TITULO','TEXTO','AMBOS'].includes(g.notificacaoCampo)?g.notificacaoCampo:'AMBOS';g.notificacaoNovos=not?g.notificacaoNovos!==false:true;g.notificacaoSemGrupo=not?g.notificacaoSemGrupo===true:false;if(!not){delete g.notificacaoApp;delete g.notificacaoCampo;delete g.notificacaoNovos;delete g.notificacaoSemGrupo}delete g.notificacaoBusca;delete g.notificacaoEscolhido;
+  const not=!window.abaAvulsa&&g.tipo==='NOTIFICACAO';g.notificacaoApp=not?String(g.notificacaoApp||'').trim().slice(0,200):'';g.notificacaoCampo=not&&['TITULO','TEXTO','AMBOS'].includes(g.notificacaoCampo)?g.notificacaoCampo:'AMBOS';g.notificacaoNovos=not?g.notificacaoNovos!==false:true;g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;if(!not){delete g.notificacaoApp;delete g.notificacaoCampo;delete g.notificacaoNovos;delete g.notificacaoSemGrupo}delete g.notificacaoBusca;delete g.notificacaoEscolhido;
   const cha=['CHAMADA','CHAMADA_RECUSADA','CHAMADA_ENCERRADA'].includes(g.tipo);  if(cha){g.chamadaTipo=(g.tipo!=='CHAMADA_ENCERRADA'&&['audio','video'].includes(g.chamadaTipo))?g.chamadaTipo:'';   delete g.chamadaNumeros;if(!g.chamadaTipo)delete g.chamadaTipo;}  else{delete g.chamadaTipo;delete g.chamadaNumeros}g.cartao=g.tipo==='CARROSSEL'?(Number(g.cartao)||0):0;g.comparacao=(g.tipo==='TEXTO'||g.tipo==='NOTIFICACAO')?(g.comparacao||(g.tipo==='TEXTO'?'IGUAL':'CONTEM')):'IGUAL';g.formatos=['IMAGEM','AUDIO','VIDEO','DOCUMENTO','MIDIA'].includes(g.tipo)?[...new Set((g.formatos||[]).map(canonicoExt))]:[]}}let copia=JSON.parse(JSON.stringify(documento)),n=copia.fluxos.findIndex(f=>f.id===atual.id);if(n<0)copia.fluxos.push(atual);else copia.fluxos[n]=atual;if(!window.FluxosBridge)throw Error(tr('Armazenamento do aplicativo ainda não conectado.'));gravando=JSON.parse(JSON.stringify(copia));$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(gravando));}catch(e){gravando=null;$('app').classList.remove('busy');$('status').textContent='';if(!mostrarErroCampo(e))$('status').textContent=e.message}}
 function salvo(ok,msg){$('status').textContent=ok?(cartoesSilenciosos.length?tr('Perfil salvo. Ainda sem função:')+' '+cartoesSilenciosos.join(', '):''):(msg||tr('Não foi possível salvar.'));alternando=false;if(ok&&gravando){documento=gravando;atual=null;if(typeof window.editorInicial==='string'&&window.FluxosBridge&&window.FluxosBridge.fecharEditor)window.FluxosBridge.fecharEditor(true);else render()}gravando=null;$('app').classList.remove('busy')}
 function alternarPerfil(f){if(gravando)return;if(!window.FluxosBridge||!window.FluxosBridge.execucaoDisponivel||!window.FluxosBridge.execucaoDisponivel()){$('status').textContent=tr('Ativação temporariamente indisponível nesta versão de testes.');return;}if(!f.ativo&&!perfilTexto(f)){$('status').textContent=tr('Este perfil antigo contém recursos indisponíveis nesta prévia.');return}const novo=JSON.parse(JSON.stringify(documento));const item=novo.fluxos.find(x=>x.id===f.id);if(!item)return;item.ativo=!item.ativo;alternando=true;gravando=novo;$('app').classList.add('busy');window.FluxosBridge.salvar(JSON.stringify(novo))}
@@ -2350,14 +2350,14 @@ function renderGatilhos(base,f){
     // resumo muda de texto a cada mensagem, entao passa em "so' notificacoes novas" e
     // disparava de novo -- aqui ele tem chave propria.
     const semGrupo=el('label',undefined,'option');const cg=el('input');cg.type='checkbox';cg.style.width='auto';
-    cg.checked=g.notificacaoSemGrupo===true;
+    cg.checked=g.notificacaoSemGrupo!==false;
     cg.onchange=()=>{g.notificacaoSemGrupo=cg.checked;render()};
     semGrupo.append(cg,document.createTextNode(' '+tr('Ignorar o resumo do grupo')));caixa.append(semGrupo);
     ajudaAo(caixa,semGrupo,tr('O Android junta os avisos do mesmo chat numa linha só ("7 novas mensagens"). Ligado, essa linha não aciona o perfil — só as mensagens de verdade.'));
     caixa.append(el('p',tr('Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.'),'muted'));
-    // 16/12: a frase anterior listava 4 das 8 variaveis, e a janela de variaveis nao tinha
-    // nenhuma. A lista completa sai aqui e entra na janela, no grupo do aviso.
-    caixa.append(el('p',tr('Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_grupo}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.'),'muted'));
+    // 16/12, print do cartao: "essas informacoes aqui nao sao necesarias na tela, so' na guia".
+    // A lista de variaveis saiu do formulario: mora s6 na GUIA, com o detalhe de cada uma.
+    // O que fica no cartao e' o que muda o perfil (aplicativo, campo, comparacao, texto, filtros).
     if(!acessoNotificacaoLiberado()){
       // 16/12: o acesso as notificacoes e' permissao do aparelho, e pede-se no mesmo lugar
       // das outras (a tela inicial lista "PERMISSOES NECESSARIAS" quando algum perfil
@@ -2541,7 +2541,7 @@ function adicionarGatilho(t){
  const g={tipo:t,comparacao:t==='NOTIFICACAO'?'CONTEM':'IGUAL',texto:'',formatos:[],cartao:0};
  // Notificacao comeca com o filtro cheio de nada: qualquer app, os dois campos e "so' as
  // novas", que e' o que nao faz o perfil disparar em toda repostagem de um mesmo aviso.
- if(t==='NOTIFICACAO'){g.notificacaoApp='';g.notificacaoCampo='AMBOS';g.notificacaoNovos=true;g.notificacaoSemGrupo=false;}
+ if(t==='NOTIFICACAO'){g.notificacaoApp='';g.notificacaoCampo='AMBOS';g.notificacaoNovos=true;g.notificacaoSemGrupo=true;}
  f.gatilhos.push(g);gatilhosExpandidos.add(g);
  if(t==='BOAS_VINDAS'&&!f.horasInatividade)f.horasInatividade=24;
  fecharCatalogo();$('status').textContent='';render();

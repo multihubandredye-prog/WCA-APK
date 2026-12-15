@@ -180,7 +180,7 @@ class ResumoDoGrupoTest(unittest.TestCase):
         self.assertIn('public final boolean notificacaoSemGrupo;', MOTOR)
         self.assertIn('this.notificacaoSemGrupo = deNotificacao && notificacaoSemGrupo;', MOTOR)
         self.assertIn('if (g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))) return false;', MOTOR)
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', LEITOR)
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', LEITOR)
         self.assertIn('require(!g.has("notificacaoSemGrupo") || g.opt("notificacaoSemGrupo") is Boolean)', ARMAZ)
 
     def test_o_aviso_sabe_se_e_resumo(self):
@@ -193,12 +193,30 @@ class ResumoDoGrupoTest(unittest.TestCase):
         self.assertIn("av.grupo==='true'?tr('resumo'):tr('reposta')", EDITOR,
                       'sem a marca a pessoa nao entende por que "nao casou"')
         self.assertIn("['notif_grupo',tr('É resumo de grupo?'),'aviso']", EDITOR)
-        self.assertIn('g.notificacaoSemGrupo=not?g.notificacaoSemGrupo===true:false;', EDITOR)
+        # 16/12, 16:45: "essa opcao deveria ser marcada por padrao". Ausente vale ligado,
+        # entao perfil guardado antes da chave existir tambem passa a ignorar o resumo.
+        self.assertIn('g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;', EDITOR)
+        self.assertIn('cg.checked=g.notificacaoSemGrupo!==false;', EDITOR)
+        self.assertIn('g.notificacaoNovos=true;g.notificacaoSemGrupo=true;', EDITOR)
+        self.assertNotIn('g.notificacaoSemGrupo=false;', EDITOR, 'o gatilho novo nasceu sem o filtro')
         self.assertIn('delete g.notificacaoSemGrupo', EDITOR)
 
 
 class GuiaTest(unittest.TestCase):
     """A guia de ajuda tinha de chegar onde o aplicativo chegou (1.1.113 -> 1.1.117)."""
+
+    def test_as_variaveis_moram_na_guia_e_nao_na_tela(self):
+        # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela,
+        # so' na guia ... na guia deve deixar todas as instrucoes o mais detalhado possivel"
+        self.assertNotIn('Nas tarefas use', EDITOR, 'a lista de variaveis voltou para o cartao')
+        self.assertNotIn('Nas tarefas use', AVULSAS, 'a aba avulsa ainda mostra a lista na tela')
+        for v in ('{notif_app}', '{notif_pacote}', '{notif_titulo}', '{notif_texto}', '{notif_sub}',
+                  '{notif_linhas}', '{notif_categoria}', '{notif_grupo}', '{notif_hora}',
+                  '{notif_data}', '{notif_data_hora}'):
+            self.assertIn('<li>%s:' % v, AJUDA, 'a guia nao descreve %s' % v)
+        self.assertIn('com segundos, do tipo 16:45:07', AJUDA, 'a guia nao diz o formato da hora')
+        self.assertIn('true quando o aviso é a linha de resumo', AJUDA, 'a guia nao explica {notif_grupo}')
+        self.assertIn('Na tarefa de Flash você escreve o título e o texto do cartão', AJUDA)
 
     def test_a_guia_fala_do_gatilho_de_notificacao(self):
         self.assertIn('<span class="tag">NOTIFICACAO</span>', AJUDA)
@@ -424,5 +442,5 @@ class AridadeDasChamadasTest(unittest.TestCase):
     def test_a_chamada_do_validador_passa_o_resumo_do_grupo(self):
         # nao basta a aridade: o validador tem de ler a chave nova, senao o rascunho com o
         # filtro ligado passa na conferencia e o filtro se perde na volta
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', ARMAZ)
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', LEITOR)
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', ARMAZ)
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', LEITOR)

@@ -531,11 +531,13 @@ class CartaoDoFlashTest(unittest.TestCase):
     def test_as_variaveis_do_aviso_aparecem_na_janela(self):
         self.assertIn('const VARIAVEIS_DO_AVISO=[', self.html, 'a tabela de variaveis do aviso sumiu')
         for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
-                     'notif_linhas', 'notif_categoria', 'notif_hora', 'notif_data', 'notif_data_hora'):
+                     'notif_linhas', 'notif_categoria', 'notif_grupo', 'notif_hora', 'notif_data',
+                     'notif_data_hora'):
             self.assertIn("['%s'," % nome, self.html, '%s nao esta na janela de variaveis' % nome)
         self.assertIn("['aviso',tr('O aviso que chegou')]", self.html, 'o grupo do aviso nao esta na ordem dos grupos')
-        # a lista completa sai no cartao do gatilho: a frase antiga citava 4 das 8
-        self.assertIn('{notif_pacote}', self.html, 'a nota do gatilho ainda lista variaveis pela metade')
+        # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela, so' na
+        # guia". A lista deixou de ser nota do formulario -- fica na janela VARIÁVEIS e na guia.
+        self.assertNotIn('{notif_pacote}', self.html, 'a lista de variaveis voltou para a tela do gatilho')
 
     def test_o_grupo_do_aviso_so_aparece_no_perfil_de_aviso(self):
         self.assertIn("function gatilhosDoPerfil(f){", self.html, 'sumiu a leitura dos gatilhos do perfil')
