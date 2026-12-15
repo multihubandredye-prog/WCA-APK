@@ -158,6 +158,13 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertLess(gerente.index('if (gerencia) {'), gerente.index('dbh.reservarEnvio(db,e.conta,destino)'),
                         'o ramo de perfil precisa executar antes da reserva de envio')
         self.assertIn('ArmazenamentoFluxos.trocarAtivos(c, alvos, acao.conteudo)', gerente)
+        # 5b) depois de mudar o estado, o que pode falhar passa a ser o envio das outras
+        # tarefas -- nao esta mudanca. Sem isso, um perfil que se desligou e falhou na
+        # tarefa seguinte seria anunciado como "perfis nao alterados".
+        ramo = gerente[gerente.index('if (gerencia) {'):gerente.index('} else if (flash) {')]
+        self.assertLess(ramo.index('houvePerfil = true'), ramo.index('fase="ENVIO"'),
+                        'a fase precisa voltar ao caminho de envio depois da mudanca')
+        self.assertIn('"PERFIS_JA_IGUAIS"', gerente, 'mudanca nenhuma nao pode virar "alterado"')
         # 6) sucesso so e anunciado depois da relida, e nao como "envio confirmado"
         self.assertIn('require(trocados.confirmados.size == alvos.size)', gerente)
         self.assertIn('"PERFIS_ALTERADOS"', gerente)

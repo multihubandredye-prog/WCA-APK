@@ -329,6 +329,10 @@ object GerenciadorFluxos {
                         mudouPerfil = trocados.mudados.isNotEmpty()
                         // Perfil desligado nao deve continuar acordado na agenda do sistema.
                         if (mudouPerfil) runCatching { AgendaAndroid.replanejar(c) }
+                        // Daqui pra frente o que pode falhar e o envio das outras tarefas, nao
+                        // esta mudanca: sem isto um perfil que se desligou e falhou na tarefa
+                        // seguinte seria anunciado como "perfis nao alterados".
+                        fase="ENVIO"
                     } else if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
