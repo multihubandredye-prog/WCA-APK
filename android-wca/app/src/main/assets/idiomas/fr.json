@@ -4296,4 +4296,22 @@
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "Le bouton « AJOUTER UNE TÂCHE D’ENVOI » de l’écran du profil est maintenant « + FONCTIONS ». Il contient deux groupes : « Exécuter une tâche », avec tout ce qui envoie quelque chose sur WhatsApp, et « Profils », qui est une fonction de l’application elle-même — cela n’a rien à voir avec l’envoi de messages.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "La liste des profils s’ouvre avec tous les profils, l’état de chacun (activé ou désactivé), la recherche par nom et « Ce profil » en haut.",
   "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Chaque profil choisi a son propre Activer / Désactiver / Inverser, à la manière de Tasker : dans une même tâche, tu peux en allumer un et en éteindre un autre, et le profil courant entre dans la liste avec les autres."
+,
+  "Função ": "Fonction ",
+  "Função": "Fonction",
+  "REMOVER FUNÇÃO": "SUPPRIMER LA FONCTION",
+  "Funções deste caminho": "Fonctions de ce chemin",
+  "Respostas e funções deste caminho": "Réponses et fonctions de ce chemin",
+  "sem função": "aucune fonction",
+  "Ainda sem função:": "Encore sans fonction :",
+  "Perfil salvo. Ainda sem função:": "Profil enregistré. Encore sans fonction :",
+  "Mídias da função": "Médias de la fonction",
+  "ao salvar, viram duas funções (usuários e grupos).": "à l’enregistrement, cela devient deux fonctions (utilisateurs et groupes).",
+  "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "les actions d’un bloc — envoyer un texte, une image, une liste, un Pix, créer un groupe, publier un statut, etc. Ils sont 32, tous expliqués à partir de la section 6.",
+  "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Les fonctions s’exécutent à la suite. Le menu est ce qui permet de discuter : l’utilisateur choisit et la conversation continue dans un autre bloc.",
+  "Funções do bloco:": "Fonctions du bloc :",
+  "As funções de grupo trabalham na": "Les fonctions de groupe agissent sur le"
+,
+  "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "La liste des profils de la carte fonctions a une hauteur limitée : cinq profils restent visibles et le reste défile dans son propre cadre. Avec 50 profils, tu ne fais plus défiler tout l’écran pour atteindre le dernier.",
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Le cadre qui s’appelait « Tâches » s’appelle maintenant « Fonctions », et chaque carte est devenue « Fonction 1 », « Fonction 2 » : c’était le même mot que le bouton « + FONCTIONS » qui se disputait avec le titre de l’écran."
 }

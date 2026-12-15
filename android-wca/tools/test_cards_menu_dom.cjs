@@ -424,7 +424,7 @@ const novoCard = (w) => {
     'a folha nao ficou com tarefa sem submenu: ' + JSON.stringify(f.fluxos[0].etapas.map((e) => [e.opcoes.length, e.acoes.length])));
   assert.equal(f.fluxos[0].etapas[1].acoes[0].conteudo, 'Oi, segue o catálogo');
   // a trilha diz o que o card tem
-  assert(w.document.querySelector('section .branch-path').textContent.includes('Tarefas deste caminho'),
+  assert(w.document.querySelector('section .branch-path').textContent.includes('Funções deste caminho'),
     'a trilha nao descreve a folha: ' + w.document.querySelector('section .branch-path').textContent.trim());
   // o cabecalho nao pode escrever 'VOLTAR PARA AS REGRAS' duas vezes, e o formulario do perfil
   // tem de sair da frente: a tela da regra e OUTRA tela.
@@ -499,7 +499,7 @@ const novoCard = (w) => {
   assert(documento(), 'nada foi salvo com um card ainda sem resposta');
   w.eval("salvo(true)");
   const aviso = w.document.getElementById('status').textContent.trim();
-  assert(aviso.startsWith('Perfil salvo. Ainda sem tarefa:'), 'o status nao chamou os cards sem tarefa: ' + aviso);
+  assert(aviso.startsWith('Perfil salvo. Ainda sem função:'), 'o status nao chamou os cards sem tarefa: ' + aviso);
   assert(!/sem resposta/.test(aviso), 'o aviso ainda usa a palavra que saiu da interface: ' + aviso);
   assert(/Opção 1/.test(aviso), 'o aviso nao nomeou o card mudo pelo escopo: ' + aviso);
   assert(!/MENU DO RESTAURANTE/.test(aviso), 'card que ja tem submenu foi chamado de mudo: ' + aviso);

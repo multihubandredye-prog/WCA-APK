@@ -4296,4 +4296,22 @@
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "Il pulsante \"AGGIUNGI ATTIVITÀ DI INVIO\" nella schermata del profilo ora è \"+ FUNZIONI\". Dentro ci sono due gruppi: \"Esegui attività\", con tutto ciò che invia qualcosa su WhatsApp, e \"Profili\", che è una funzione dell’app stesso — non c’entra niente con l’invio di messaggi.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "L’elenco dei profili si apre con tutti i profili, lo stato di ciascuno (attivo o disattivo), la ricerca per nome e \"Questo profilo\" in cima.",
   "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Ogni profilo scelto ha il proprio Attiva / Disattiva / Inverti, alla maniera di Tasker: in una stessa attività puoi accenderne uno e spegnere un altro, e il profilo corrente entra nell’elenco insieme agli altri."
+,
+  "Função ": "Funzione ",
+  "Função": "Funzione",
+  "REMOVER FUNÇÃO": "RIMUOVERE FUNZIONE",
+  "Funções deste caminho": "Funzioni di questo percorso",
+  "Respostas e funções deste caminho": "Risposte e funzioni di questo percorso",
+  "sem função": "senza funzione",
+  "Ainda sem função:": "Ancora senza funzione:",
+  "Perfil salvo. Ainda sem função:": "Profilo salvato. Ancora senza funzione:",
+  "Mídias da função": "Media della funzione",
+  "ao salvar, viram duas funções (usuários e grupos).": "al salvataggio diventano due funzioni (utenti e gruppi).",
+  "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "le azioni di un blocco — inviare testo, immagine, lista, Pix, creare un gruppo, pubblicare uno stato e così via. Sono 32, tutti spiegati dalla sezione 6 in poi.",
+  "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Le funzioni girano in sequenza. Il menu è ciò che permette di conversare: l’utente sceglie e la conversazione continua in un altro blocco.",
+  "Funções do bloco:": "Funzioni del blocco:",
+  "As funções de grupo trabalham na": "Le funzioni di gruppo lavorano sull’"
+,
+  "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "L’elenco dei profili all’interno della scheda funzioni ha un’altezza limitata: cinque profili restano visibili e il resto scorre dentro la propria casella. Con 50 profili non trascini più tutta la schermata per arrivare all’ultimo.",
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Il riquadro che si chiamava “Attività” ora si chiama “Funzioni”, e ogni scheda è diventata “Funzione 1”, “Funzione 2”: la stessa parola del pulsante “+ FUNZIONI” litigava con il titolo della schermata."
 }

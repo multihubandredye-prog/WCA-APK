@@ -4296,4 +4296,22 @@
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "Кнопка «ДОБАВИТЬ ЗАДАЧУ ОТПРАВКИ» на экране профиля теперь «+ ФУНКЦИИ». Внутри две группы: «Выполнить задачу» — всё, что что-то отправляет в WhatsApp, и «Профили» — функция самого приложения, к отправке сообщений она не имеет отношения.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "Список профилей открывается со всеми профилями, состоянием каждого (включён или выключен), поиском по названию и «Этот профиль» наверху.",
   "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "У каждого выбранного профиля свой режим Включить / Выключить / Инвертировать, как в Tasker: в одной задаче можно один включить, а другой выключить, и текущий профиль теперь выбирается вместе с другими."
+,
+  "Função ": "Функция ",
+  "Função": "Функция",
+  "REMOVER FUNÇÃO": "УДАЛИТЬ ФУНКЦИЮ",
+  "Funções deste caminho": "Функции этого пути",
+  "Respostas e funções deste caminho": "Ответы и функции этого пути",
+  "sem função": "без функции",
+  "Ainda sem função:": "Пока без функции:",
+  "Perfil salvo. Ainda sem função:": "Профиль сохранён. Пока без функции:",
+  "Mídias da função": "Медиа функции",
+  "ao salvar, viram duas funções (usuários e grupos).": "при сохранении они становятся двумя функциями (пользователи и группы).",
+  "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "действия блока — отправить текст, картинку, список, Pix, создать группу, опубликовать статус и так далее. Их 32, все объяснены начиная с раздела 6.",
+  "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Функции идут по очереди. Меню — это то, что позволяет разговаривать: пользователь выбирает, и разговор продолжается в другом блоке.",
+  "Funções do bloco:": "Функции блока:",
+  "As funções de grupo trabalham na": "Групповые функции работают в"
+,
+  "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "Список профилей в карточке функций теперь ограничен по высоте: видно пять профилей, остальные листаются внутри своей рамки. С 50 профилями не нужно тянуть весь экран, чтобы добраться до последнего.",
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Панель, которая называлась «Задачи», теперь называется «Функции», и каждая карточка стала «Функция 1», «Функция 2» — то же слово, что и на кнопке «+ ФУНКЦИИ», спорило с заголовком экрана."
 }

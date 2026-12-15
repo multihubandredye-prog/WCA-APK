@@ -177,14 +177,14 @@ def principal(v: str) -> int:
     confere('o selo de card sem resposta nao volta para a lista',
             ",'rule-aviso'" not in editor and ",'rule-aviso'" not in avulsas)
     confere('o aviso depois de salvar cita o que falta (tarefa, nao resposta)',
-            "tr('Perfil salvo. Ainda sem tarefa:')" in editor
+            "tr('Perfil salvo. Ainda sem função:')" in editor
             and "tr('Perfil salvo. Ainda sem resposta:')" not in editor)
     confere('os toggles do perfil tem tamanho proprio', '.option{font-size:1.8rem' in editor
             and '.option{font-size:1.8rem' in avulsas)
     for texto in ('ADICIONAR REGRAS', 'EDITAR REGRAS', '+ ADICIONAR REGRAS',
                   'Abrir as regras em uma tela separada', 'Voltar para o card de cima',
                   'Toque em uma regra para ver as opções de dentro.', 'Tela do menu',
-                  'Perfil salvo. Ainda sem tarefa:'):
+                  'Perfil salvo. Ainda sem função:'):
         for i in IDIOMAS:
             confere('%s com a chave %s' % (i, texto[:22]), texto in catalogo[i])
     confere('dex com o aviso fresco do corte', tem(dex, 'avisoDoCiclo'))

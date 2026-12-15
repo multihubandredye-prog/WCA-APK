@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsdom');
 const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
-for(const m of ["galeria=null","function abrirGaleria","function fecharGaleria","function renderGaleria","function cartaoGaleria","function resumoMidias","function listaMidias","CFG_GALERIA","if(galeria)renderGaleria()",".galeria-overlay{position:fixed",".galeria-overlay>.galeria-dialog",".galeria-list{",".media-manage-row","'Gerenciar mídias'","'Mídias da tarefa'","'Nenhuma mídia selecionada.'"])assert(html.includes(m),m);
+for(const m of ["galeria=null","function abrirGaleria","function fecharGaleria","function renderGaleria","function cartaoGaleria","function resumoMidias","function listaMidias","CFG_GALERIA","if(galeria)renderGaleria()",".galeria-overlay{position:fixed",".galeria-overlay>.galeria-dialog",".galeria-list{",".media-manage-row","'Gerenciar mídias'","'Mídias da função'","'Nenhuma mídia selecionada.'"])assert(html.includes(m),m);
 function boot(){
   let kind='';
   const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.FluxosBridge={carregar(){},salvar(){},escolherMidia(k){kind=k},miniatura(){}}}}),w=d.window;

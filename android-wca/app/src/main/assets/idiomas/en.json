@@ -4296,4 +4296,22 @@
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "The \"ADD SENDING TASK\" button on the profile screen is now \"+ FUNCTIONS\". Inside there are two groups: \"Run task\", with everything that sends something on WhatsApp, and \"Profiles\", which is a function of the app itself — it has nothing to do with sending a message.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "The profile list opens with every profile, each one’s state (on or off), a name search and \"This profile\" at the top.",
   "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Each profile you pick has its own Enable / Disable / Invert, Tasker-style: one can turn on and another turn off in the same task, and the current profile joins the list instead of blocking it."
+,
+  "Função ": "Function ",
+  "Função": "Function",
+  "REMOVER FUNÇÃO": "REMOVE FUNCTION",
+  "Funções deste caminho": "Functions in this path",
+  "Respostas e funções deste caminho": "Replies and functions in this path",
+  "sem função": "no function",
+  "Ainda sem função:": "Still without a function:",
+  "Perfil salvo. Ainda sem função:": "Profile saved. Still without a function:",
+  "Mídias da função": "Function media",
+  "ao salvar, viram duas funções (usuários e grupos).": "on saving, they become two functions (users and groups).",
+  "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "the actions of a block — send text, image, list, Pix, create a group, publish a status and so on. There are 32 of them, all explained from section 6 on.",
+  "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Functions run in sequence. The menu is what lets you talk: the user chooses and the conversation continues in another block.",
+  "Funções do bloco:": "Block functions:",
+  "As funções de grupo trabalham na": "The group functions work on"
+,
+  "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "The profile list inside the function card now has a height limit: five profiles stay visible and the rest scrolls inside its own box. With 50 profiles you no longer drag the whole screen to reach the last one.",
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "The panel that was called \"Tasks\" is now \"Functions\", and each card became \"Function 1\", \"Function 2\" — the button said \"+ FUNCTIONS\" while the title kept arguing with it."
 }

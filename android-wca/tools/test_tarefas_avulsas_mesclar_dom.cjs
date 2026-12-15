@@ -15,7 +15,7 @@ w.carregarContas(JSON.stringify([{conta:'558197573129',dispositivo:'d1',nome:'P'
 const cartoes=[...doc.querySelectorAll('#app .card')];
 assert(cartoes.length>=3,'a aba deve ter cartões');
 assert(cartoes.every(c=>c.classList.contains('avulso-entra')),'todo cartão entra animando');
-assert(cartoes.some(c=>/Tarefas/.test(c.textContent)),'o cartão de Tarefas também entra animando');
+assert(cartoes.some(c=>/Funções/.test(c.textContent)),'o cartão de Funções também entra animando');
 // Redesenhar (o ciclo de contas) não pode duplicar cartões nem reanimar.
 const antes=[...doc.querySelectorAll('#app .card')].length;
 w.eval('desenharAvulso()');

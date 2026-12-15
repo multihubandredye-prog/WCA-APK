@@ -252,4 +252,45 @@ const digitar = (w, texto) => {
     }
     w.close();
 }
+
+// ── 11) cinquenta perfis nao viram cinquenta telas, e a tela fala "funcao" ──
+{
+    const muitos = [perfil('promo', 'Promo', true)];
+    for (let i = 0; i < 49; i++) muitos.push(perfil('p' + i, 'Perfil ' + (i + 1), i % 3 === 0));
+    const d = new JSDOM(editor, {runScripts: 'dangerously', beforeParse(w) {
+        w.scrollTo = () => {}; w.confirm = () => true;
+        w.FluxosBridge = {carregar() {}, salvar() {}, execucaoDisponivel() { return true }, execucaoAutorizada() { return false },
+            definirExecucao() { return true }, variaveisProprias() { return '{"variaveis":[]}' }};
+    }});
+    const w = d.window;
+    w.carregar(JSON.stringify({versao: 1, fluxos: muitos}));
+    [...w.document.querySelectorAll('button')].find(b => b.textContent === 'EDITAR').click();
+    // nomenclatura: o botao diz FUNCOES, entao o titulo do quadro e o cartao dizem a mesma coisa
+    const h2 = [...w.document.querySelectorAll('h2')].map(x => x.textContent.trim());
+    assert(h2.includes('Funções'), 'o quadro de tarefas continua se chamando "Tarefas": ' + h2.join('/'));
+    assert(!h2.includes('Tarefas'), '"Tarefas" voltou a aparecer ao lado do botao "+ FUNÇÕES"');
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    assert.equal(w.document.querySelector('.task-panel summary strong').textContent, 'Função 1',
+      'o cartao ainda se anuncia como "Tarefa"');
+    assert([...w.document.querySelectorAll('button')].some(b => b.textContent === 'REMOVER FUNÇÃO'),
+      'o botao de remover ainda diz REMOVER TAREFA');
+    // a lista tem teto: cinco linhas a mostra, o resto anda dentro do proprio quadro
+    const linhas = w.document.querySelectorAll('.perfil-item');
+    assert.equal(linhas.length, 50, 'a lista deveria trazer todos os perfis: ' + linhas.length);
+    const quadro = w.document.querySelector('.perfil-escolha');
+    const cs = w.getComputedStyle(quadro);
+    assert(cs.overflowY === 'auto', 'a lista de perfis não rola sozinha (overflow-y: ' + cs.overflowY + ')');
+    assert(cs.overscrollBehavior === 'contain', 'rolar a lista arrasta a pagina inteira junto');
+    const max = parseFloat(cs.maxHeight);
+    assert(cs.maxHeight !== 'none' && max > 0, 'a lista não tem altura máxima: ' + cs.maxHeight);
+    const alturaLinha = 8.84;   // .perfil-item: recheio + nome + fileira de modos (rem)
+    assert(max / alturaLinha <= 6, 'a lista mostra ' + Math.round(max / alturaLinha) + ' perfis de uma vez; o pedido era ~5');
+    // a busca continua sendo o caminho curto: 50 viram 1 sem arrastar nada
+    digitar(w, 'perfil 47');
+    assert.deepEqual([...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent), ['Perfil 47'],
+      'a busca não encurtou a lista longa');
+    console.log('OK lista com teto e nomenclatura de funções');
+    w.close();
+}
+
 console.log('Função de perfis: FUNÇÕES, grupos, busca, modo por perfil, rascunho antigo e arquivo OK');

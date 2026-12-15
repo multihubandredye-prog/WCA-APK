@@ -110,7 +110,7 @@ MUTACOES = [
      "if(!e.acoes.length&&!e.opcoes.length)cartoesSilenciosos.push(rotuloCard(f,e));",
      "if(!e.acoes.length&&!e.opcoes.length)erroCampo(tr('O card de dentro precisa de resposta.'),e,'adicionar',e);"),
     ('o aviso depois de salvar volta a chamar de "sem resposta" o card que so nao tem tarefa',
-     "tr('Perfil salvo. Ainda sem tarefa:')",
+     "tr('Perfil salvo. Ainda sem função:')",
      "tr('Perfil salvo. Ainda sem resposta:')"),
     ('o badge de card sem resposta volta para a lista',
      "const seta=el('span',undefined,'rule-seta');seta.append(icone('chevron-baixo'));acoes.append(seta);",
@@ -148,8 +148,8 @@ MUTACOES = [
      "const voltar=button('',()=>voltarRegra(),'btn-voltar');",
      "const voltar=button(tr('VOLTAR PARA AS REGRAS'),()=>voltarRegra(),'btn-voltar');"),
     ('a trilha para de descrever o que o card tem (volta a olhar o modo)',
-     "el('span','· '+tr(!e.opcoes.length?'Tarefas deste caminho':e.acoes.length?'Respostas e tarefas deste caminho':'Respostas deste caminho'))",
-     "el('span','· '+tr(e.modoRamo==='REGRA'?'Respostas deste caminho':'Tarefas deste caminho'))"),
+     "el('span','· '+tr(!e.opcoes.length?'Funções deste caminho':e.acoes.length?'Respostas e funções deste caminho':'Respostas deste caminho'))",
+     "el('span','· '+tr(e.modoRamo==='REGRA'?'Respostas deste caminho':'Funções deste caminho'))"),
     # 11/12, 18:05 (print): 'nao to' vendo o botao para ir para a tela de menu' -- a porta morava
     # so dentro da tela do card. Ela agora esta' no card da lista, no cabecalho quando ha uma
     # regra so', e continua sendo o painel de verdade (o mesmo, mudado de lugar).

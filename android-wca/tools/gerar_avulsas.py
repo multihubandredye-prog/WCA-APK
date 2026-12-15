@@ -32,9 +32,9 @@ PATCHES = [
         # O 'if(false)' existe so para manter o trecho original valido aqui: o ramo de
         # verdade continua no editor e precisa enxergar os tipos novos da agenda.
         "cabecalho da tarefa: tipo em destaque e resumo no lugar do destino",
-        "resumo.append(el('strong',tr('Tarefa ')+(n+1)),el('span',a.tipo==='TEXTO'?",
-        "resumo.append(el('strong',tr('Tarefa ')+(n+1)),el('b',ROTULO_TIPO[a.tipo]?tr(ROTULO_TIPO[a.tipo]):tr('Tarefa'),'task-type'),el('span',resumoTarefa(a),'muted'));"
-        "if(false)resumo.append(el('strong',tr('Tarefa ')+(n+1)),el('span',a.tipo==='TEXTO'?",
+        "resumo.append(el('strong',tr('Função ')+(n+1)),el('span',a.tipo==='TEXTO'?",
+        "resumo.append(el('strong',tr('Função ')+(n+1)),el('b',ROTULO_TIPO[a.tipo]?tr(ROTULO_TIPO[a.tipo]):tr('Função'),'task-type'),el('span',resumoTarefa(a),'muted'));"
+        "if(false)resumo.append(el('strong',tr('Função ')+(n+1)),el('span',a.tipo==='TEXTO'?",
     ),
     (
         # O aviso "Tarefa antiga" do editor de perfis aparecia no fim da cadeia de

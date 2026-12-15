@@ -125,8 +125,8 @@ const profundo = (w) => w.eval(`
     w.eval(`atual.etapas.push({id:'e9',nome:'Mudo',acoes:[],opcoes:[]});render();salvar()`);
     const aviso = w.document.querySelector('.problemas-aviso');
     assert(aviso, 'sumiu a nota de card sem tarefa');
-    assert.match(aviso.textContent, /Ainda sem tarefa:.*Mudo/, 'a nota nao cita o card: ' + aviso.textContent);
-    assert(!itens(w).some((t) => /sem tarefa/i.test(t)), 'o card mudo entrou como bloqueio: ' + itens(w).join('|'));
+    assert.match(aviso.textContent, /Ainda sem função:.*Mudo/, 'a nota nao cita o card: ' + aviso.textContent);
+    assert(!itens(w).some((t) => /sem função/i.test(t)), 'o card mudo entrou como bloqueio: ' + itens(w).join('|'));
     assert(!/Raiz/.test(aviso.textContent), 'a nota chamou de sem tarefa um card que tem tarefa: ' + aviso.textContent);
   });
 
