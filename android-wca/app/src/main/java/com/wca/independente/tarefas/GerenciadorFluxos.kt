@@ -500,7 +500,9 @@ object GerenciadorFluxos {
 
     /** Entrega `bloco` na fila do motor depois de `ms`, sem segurar ninguem ate la. */
     private fun adiar(ms: Long, bloco: () -> Unit) {
-        try { atrasos.schedule({ try { bloco() } catch (_: Exception) { } }, ms, TimeUnit.MILLISECONDS) }
+        // Runnable explicito: schedule() tem tambem a versao Callable e o compilador
+        // nao decidiria sozinho.
+        try { atrasos.schedule(Runnable { try { bloco() } catch (_: Exception) { } }, ms, TimeUnit.MILLISECONDS) }
         catch (_: java.util.concurrent.RejectedExecutionException) { }
     }
 

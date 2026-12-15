@@ -76,7 +76,18 @@ class LeituraTest(unittest.TestCase):
         # quem nao marcou tempo tem de continuar rodando na hora: 0 e' default no data class
         # e no JSON antigo -- sem regravar os perfis que ja' existem no aparelho.
         self.assertIn('val atrasoSegundos: Int = 0', LEITOR)
-        self.assertNotIn('atrasoSegundos', LEITOR[LEITOR.index('fun lerComplementar'):] if 'fun lerComplementar' in LEITOR else '')
+        self.assertEqual(1, LEITOR.count('f.optInt("atrasoSegundos",0)'),
+                         'o tempo e lido em mais de um lugar: um deles pode escapar do teto')
+        self.assertEqual(1, LEITOR.count('Config(fluxo,'), 'ha mais de um construtor de perfil para ajustar')
+
+    def test_a_nao_escreve_nao_e_revisao_nova(self):
+        # O hash do perfil diz ao motor "mudou, esquece o que estava marcado". Uma nota nao
+        # muda nada no que o perfil faz: tem de ficar fora do hash.
+        i = LEITOR.index('val hash=MessageDigest')
+        antes = LEITOR[LEITOR.rindex('\n', 0, i - 1) + 1:i]
+        self.assertIn('paraHash.remove("comentario")', LEITOR[max(0, i - 500):i],
+                      'a nota do perfil entrou na revisao: escrever uma nota cancelaria os envios marcados')
+        self.assertIn('canonical(paraHash)', LEITOR[i:i + 200], 'o hash ainda e' + ' calculado sobre o perfil cru')
 
 
 class MotorTest(unittest.TestCase):

@@ -194,7 +194,7 @@ object NotificacoesApp {
             .put("quando", campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis())
             .put("novo", campos["nova"] ?: "true")
             .put("resultado", resultado)
-        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray)
+        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray())
         if (substituir) {
             for (i in 0 until antigos.length()) {
                 val x = antigos.optJSONObject(i) ?: continue

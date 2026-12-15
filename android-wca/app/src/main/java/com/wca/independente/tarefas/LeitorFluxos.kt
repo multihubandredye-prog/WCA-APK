@@ -225,7 +225,11 @@ object LeitorFluxos {
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
                 else MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OU")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
             } else MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.valueOf(f.getString("tipoGatilho")),MotorFluxo.Comparacao.valueOf(f.getString("comparacao")),f.getString("gatilho"),f.getString("inicio"),etapas, f.optBoolean("incluirProprias",false), f.optBoolean("repetirGatilho",false))
-            val hash=MessageDigest.getInstance("SHA-256").digest(canonical(f).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+            // A revisao e' o que diz "este perfil e' outro". A nota do cartao de PROPRIEDADES
+            // nao muda nada do que o perfil faz, entao fica fora do hash: marcar uma nota nao
+            // pode invalidar os envios ja' marcados para rodar neste perfil ('Fluxo alterado').
+            val paraHash = JSONObject(f.toString()); paraHash.remove("comentario")
+            val hash=MessageDigest.getInstance("SHA-256").digest(canonical(paraHash).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
             val dias=f.optJSONArray("diasAtivos") ?: JSONArray()
             val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
             // Tempo de repeticao do gatilho durante o atendimento, sempre em minutos
