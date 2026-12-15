@@ -220,7 +220,7 @@ object LeitorFluxos {
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(g.getString("tipo")),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),(0 until formatos.length()).map { formatos.getString(it) },g.optInt("cartao",0),
                         g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),(0 until opcoesEnq.length()).map { opcoesEnq.getString(it) },
                         g.optString("chamadaTipo",""),g.optString("notificacaoApp",""),g.optString("notificacaoCampo","AMBOS"),
-                        g.optBoolean("notificacaoNovos",true))
+                        g.optBoolean("notificacaoNovos",true),g.optBoolean("notificacaoSemGrupo",false))
                 }
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
                 else MotorFluxo.Fluxo(f.getString("id"),f.getString("conta"),f.getBoolean("ativo"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OU")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))

@@ -238,6 +238,7 @@ object ArmazenamentoFluxos {
                     // booleano. Campo ausente = os padroes (qualquer app, AMBOS, novos).
                     require(!g.has("notificacaoApp") || g.opt("notificacaoApp") is String) { "Aplicativo da notificação inválido." }
                     require(!g.has("notificacaoCampo") || g.opt("notificacaoCampo") is String) { "Campo da notificação inválido." }
+                    require(!g.has("notificacaoSemGrupo") || g.opt("notificacaoSemGrupo") is Boolean) { "O filtro de resumo do grupo precisa ser sim ou não." }
                     require(!g.has("notificacaoNovos") || g.opt("notificacaoNovos") is Boolean) { "O filtro de notificações novas precisa ser sim ou não." }
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
                         g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""),

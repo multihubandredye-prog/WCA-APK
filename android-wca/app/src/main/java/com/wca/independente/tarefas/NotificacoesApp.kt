@@ -39,7 +39,7 @@ object NotificacoesApp {
     val VARIAVEIS = mapOf(
         "notif_app" to "app", "notif_pacote" to "pacote", "notif_titulo" to "titulo",
         "notif_texto" to "texto", "notif_sub" to "subtexto", "notif_linhas" to "linhas",
-        "notif_categoria" to "categoria",
+        "notif_categoria" to "categoria", "notif_grupo" to "grupo",
         // O nome promete uma hora, e e' o que a pessoa vai ver: `carimbo` e' o
         // postTime em milissegundos (serve ao banco e a trilha), mas num texto de tarefa
         // 13 digitos nao servem para nada. As tres formas seguem a regra da casa
@@ -112,6 +112,9 @@ object NotificacoesApp {
             "hora" to hora(sbn.postTime, "HH:mm:ss"), "data" to hora(sbn.postTime, "dd/MM/yyyy"),
             "data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss"),
             "tag" to (sbn.tag ?: ""), "id" to sbn.id.toString(),
+            // A linha que junta os avisos do mesmo chat. sbn.isGroup e' API 24 e e' publico:
+            // o que o Tasker mostra como "Group Summary" -- aqui vira filtro de gatilho.
+            "grupo" to (if (runCatching { sbn.isGroup }.getOrDefault(false)) "true" else "false"),
         )
     }
 
@@ -193,6 +196,7 @@ object NotificacoesApp {
             .put("titulo", texto(campos["titulo"] ?: "", 90))
             .put("quando", campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis())
             .put("novo", campos["nova"] ?: "true")
+            .put("grupo", campos["grupo"] ?: "false")
             .put("resultado", resultado)
         val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray())
         if (substituir) {

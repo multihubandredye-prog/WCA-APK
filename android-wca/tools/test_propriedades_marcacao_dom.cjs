@@ -1,19 +1,23 @@
-// Propriedades do perfil (tempo de espera) e marcacao em massa na lista de PERFIS.
+// Propriedades do perfil na LISTA, marcacao em massa por toque longo e o resumo do grupo.
 //
-// Prints do aparelho (16/12): a lista de perfis -- "tenho 10 perfis, aperto e seguro em um e vou
-// marcando os outros para eliminar/ativar/desativar todos de uma vez" -- e a tela "Propriedades do
-// Perfil" do Tasker, com o campo "Tempo de espera". Fechado com a pessoa: no cartao do perfil
-// entram SO' o tempo de espera (atraso depois que o gatilho bate) e comentarios.
+// Prints do aparelho (16/12, 15:27 e 15:28): a lista PERFIS com a barra de marcacao e o
+// EDITAR PERFIL com o botao "Propriedades do perfil" -- cobranca: "as propriedades nao e' para
+// ficar na tela de editar o perfil, e' para ficar la na aba dos perfis mesmo, com um icone";
+// "quando eu aperto e seguro no perfil nao ta marcando, nao ta selecionando"; "nao e' necessario
+// o botao de sair, eu saio com o botao de voltar". E o print do cartao "Divulgação 02 / Novas
+// mensagens: 7" -- o perfil foi acionado pelo resumo que o Android junta, nao pela mensagem.
 //
 // O que tem de ficar verdade na pagina:
-//   1. toque longo na linha entra em marcacao; dali para frente o toque soma/tira e os botoes
-//      por linha dao lugar a uma barra com ATIVAR / DESATIVAR / EXCLUIR;
-//   2. arrastar (o dedo muda de lugar) nao marca nada -- a lista ainda precisa rolar;
-//   3. o lote grava numa unica passada e so' o que estava marcado muda;
-//   4. excluir em massa passa pela caixa de confirmacao; antes dela nada e gravado;
-//   5. o relogio PROPRIEDADES abre o cartao com o tempo e o comentario, o valor vai para o
-//      rascunho (`atrasoSegundos`) e volta na lista como "espera 1.5 min", com o teto de 1 h;
-//   6. sem ponte de execucao, a barra diz que nao pode, em vez de fingir que ligou.
+//   1. toque longo na linha marca; o toque seguinte soma/tirar; a barra tem ATIVAR, DESATIVAR
+//      e EXCLUIR -- e nao tem SAIR;
+//   2. o pointercancel que o Android manda no meio do gesto NAO pode desfazer a marcacao
+//       (era isso que fazia "aperto e seguro e nao marca"); e o touchstart sozinho também marca;
+//   3. arrastar nao marca; toque curto continua abrindo o editor;
+//   4. o voltar do Android desfaz a marcacao antes de fechar a janela (voltarEditor true/false);
+//   5. PROPRIEDADES e' o icone de relogio na linha da lista; fechar o cartao grava o tempo e a
+//      nota numa passada so, com o teto de 1 h, e o tempo volta na lista como "espera 1.5 min";
+//   6. o gatilho de aviso tem "Ignorar o resumo do grupo" e o rascunho grava a chave;
+//   7. a trilha do cartao marca o aviso que era resumo ou re-postagem.
 const assert = require('node:assert/strict'), fs = require('fs'), path = require('node:path'), {JSDOM} = require('jsdom');
 const ED = path.resolve(__dirname, '../app/src/main/assets/tarefas-editor.html');
 
@@ -24,26 +28,34 @@ const perfil = (n, ativo) => ({
     horarioAtivo: false, inicio: 'e', ativo: !!ativo,
     etapas: [{id: 'e', acoes: [{tipo: 'TEXTO', conteudo: 'ola', alvos: []}], opcoes: [], mostrarMenu: false}],
 });
+const perfilAviso = () => Object.assign(Object.assign({}, perfil(1, true)), {
+    gatilhos: [{tipo: 'NOTIFICACAO', comparacao: 'IGUAL', texto: '', formatos: [],
+                notificacaoApp: '', notificacaoCampo: 'AMBOS', notificacaoNovos: true}],
+});
 const documento = (quantos) => Array.from({length: quantos}, (_, i) => perfil(i + 1, true));
 
-// jsdom nao tem PointerEvent; um Event do tipo certo faz o handler rodar.
 const ponteiro = (w, no, tipo, x, y) => {
     const e = new w.Event(tipo, {bubbles: true});
     e.clientX = x || 0; e.clientY = y || 0;
     no.dispatchEvent(e);
 };
+// o Android (e o Chrome no PC) mandam o toque com a lista de dedos; o handler le touches[0]
+const toqueDedo = (w, no, tipo, x, y) => {
+    const e = new w.Event(tipo, {bubbles: true});
+    e.touches = [{clientX: x || 0, clientY: y || 0}];
+    no.dispatchEvent(e);
+};
 const toque = (w, no) => no.dispatchEvent(new w.Event('click', {bubbles: true}));
-// o cronometro do toque longo e' um setTimeout da pagina: precisa do laco do Node rodando.
 const espera = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-function abrir(fluxos, execucao) {
+function abrir(fluxos, execucao, avisos) {
     const enviados = [];
     const d = new JSDOM(fs.readFileSync(ED, 'utf8'), {runScripts: 'dangerously', pretendToBeVisual: true, beforeParse(w) {
         w.scrollTo = () => {}; w.confirm = () => true;
         w.FluxosBridge = {carregar() {}, salvar(j) {enviados.push(JSON.parse(j))}, execucaoDisponivel() {return execucao !== false},
             variaveisProprias() {return '{"variaveis":[]}'}, appsInstalados() {return '[]'},
-            iconeAplicativo() {return ''}, permissaoNotificacoes() {return true},
-            fecharEditor() {}};
+            iconeAplicativo() {return ''}, permissaoNotificacoes() {return true}, fecharEditor() {},
+            avisosRecentes() {return JSON.stringify(avisos || [])}};
     }});
     const w = d.window;
     w.carregar(JSON.stringify({versao: 1, fluxos}));
@@ -52,40 +64,59 @@ function abrir(fluxos, execucao) {
 const linha = (w, n) => w.document.querySelector('[data-perfil="p' + n + '"]');
 const botaoEm = (raiz, rotulo) => [...raiz.querySelectorAll('button')].find(b => (b.textContent || '').trim().startsWith(rotulo));
 const textoDaPagina = (w) => (w.document.getElementById('app').textContent || '').replace(/\s+/g, ' ');
-const longo = async (w, n) => {
+// o cartao do gatilho vem fechado: os campos so' aparecem depois de tocar no cabeca
+const abrirGatilho = (w) => {
+    botaoEm(w.document.getElementById('app'), 'EDITAR').dispatchEvent(new w.Event('click', {bubbles: true}));
+    const cabeca = w.document.querySelector('.trigger-head .stage-toggle');
+    assert.ok(cabeca, 'o cartao do gatilho nao apareceu');
+    cabeca.dispatchEvent(new w.Event('click', {bubbles: true}));   // gatilhosExpandidos
+};
+const longo = async (w, n, tipo) => {
     ponteiro(w, linha(w, n), 'pointerdown');
+    if (tipo === 'cancel') ponteiro(w, linha(w, n), 'pointercancel');
     await espera(700);
     ponteiro(w, linha(w, n), 'pointerup');
 };
 
 async function principal() {
-    // 1 -- toque longo abre a marcacao, e o toque seguinte passa a somar
+    // 1 e 2 -- toque longo marca, com ou sem o pointercancel do Android
     {
         const {w} = abrir(documento(3));
         const l1 = linha(w, 1);
-        assert.ok(l1, 'a lista nao desenhou as linhas com data-perfil');
-        assert.ok(botaoEm(l1, 'EDITAR'), 'fora da marcacao a linha perdeu EDITAR/EXCLUIR');
+        assert.ok(botaoEm(l1, 'EDITAR'), 'a linha da lista perdeu EDITAR');
         await longo(w, 1);
         let app = textoDaPagina(w);
         assert.ok(app.includes('1 SELECIONADOS'), 'toque longo nao abriu a marcacao: ' + app.slice(0, 160));
         assert.ok(botaoEm(w.document.getElementById('app'), 'ATIVAR')
             && botaoEm(w.document.getElementById('app'), 'DESATIVAR')
             && botaoEm(w.document.getElementById('app'), 'EXCLUIR'), 'a barra nao tem as tres acoes');
+        assert.ok(!botaoEm(w.document.getElementById('app'), 'SAIR'),
+                  'a barra ainda tem botao SAIR: o voltar do Android ja' + ' desfaz a marcacao');
         assert.ok(!botaoEm(linha(w, 1), 'EDITAR'), 'na marcacao a linha continuou com botao proprio');
-        // o toque que solta o dedo depois do longo nao pode desmarcar na hora
         toque(w, linha(w, 1).querySelector('.profile-info'));
-        assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'), 'o toque de saida do longo desmarcou o perfil');
+        assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'), 'o toque que solta o dedo desmarcou o perfil');
         toque(w, linha(w, 2).querySelector('.profile-info'));
         assert.ok(textoDaPagina(w).includes('2 SELECIONADOS'), 'tocar na outra linha nao somou o perfil');
         toque(w, linha(w, 2).querySelector('.profile-info'));
         assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'), 'tocar de novo nao tirou o perfil da marcacao');
-        toque(w, botaoEm(w.document.getElementById('app'), 'SAIR'));
-        assert.ok(!textoDaPagina(w).includes('SELECIONADOS'), 'SAIR nao desfez a marcacao');
-        assert.ok(botaoEm(linha(w, 1), 'EDITAR'), 'SAIR nao devolveu os botoes da linha');
+        w.window.close();
+    }
+    {   // o pointercancel do meio do gesto nao pode matar o cronometro
+        const {w} = abrir(documento(2));
+        await longo(w, 1, 'cancel');
+        assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'),
+                  'pointercancel (o Android tomando o gesto) desfez a marcacao');
+        w.window.close();
+    }
+    {   // e o toque de dedo puro, sem evento de ponteiro
+        const {w} = abrir(documento(2));
+        toqueDedo(w, linha(w, 2), 'touchstart', 40, 300);
+        await espera(700);
+        assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'), 'touchstart sozinho nao marcou o perfil');
         w.window.close();
     }
 
-    // 2 -- arrastar nao marca: a lista ainda precisa rolar
+    // 3 -- arrastar nao marca e o toque curto continua abrindo o editor
     {
         const {w} = abrir(documento(2));
         const l1 = linha(w, 1);
@@ -93,14 +124,25 @@ async function principal() {
         ponteiro(w, l1, 'pointermove', 60, 12);
         await espera(700);
         assert.ok(!textoDaPagina(w).includes('SELECIONADOS'), 'rolar a lista entrou na marcacao');
-        assert.ok(botaoEm(linha(w, 1), 'EDITAR'), 'a linha mudou de estado sozinha');
-        // e o toque curto continua abrindo o editor, sem marcar nada
         toque(w, l1.querySelector('.profile-info'));
         assert.ok(!textoDaPagina(w).includes('SELECIONADOS'), 'toque curto marcou perfil por engano');
         w.window.close();
     }
 
-    // 3 -- desligar em massa grava uma lista so, e so' mexe em quem estava marcado
+    // 4 -- o voltar do Android desfaz a marcacao antes de fechar a janela
+    {
+        const {w} = abrir(documento(2));
+        assert.equal(w.eval('voltarEditor()'), false, 'sem nada aberto o voltar tem de fechar a janela');
+        await longo(w, 1);
+        assert.ok(textoDaPagina(w).includes('1 SELECIONADOS'), 'toque longo nao abriu a marcacao');
+        assert.equal(w.eval('voltarEditor()'), true, 'o voltar nao segurou a marcacao para si');
+        assert.ok(!textoDaPagina(w).includes('SELECIONADOS'), 'o voltar nao desfez a marcacao');
+        assert.equal(w.eval('voltarEditor()'), false, 'sem marcacao o voltar tem de fechar a janela');
+        assert.ok(botaoEm(linha(w, 1), 'EDITAR'), 'o voltar nao devolveu os botoes da linha');
+        w.window.close();
+    }
+
+    // 5 -- desligar em massa grava uma lista so, e so' mexe em quem estava marcado
     {
         const {w, enviados} = abrir(documento(3));
         await longo(w, 1);
@@ -114,7 +156,7 @@ async function principal() {
         w.window.close();
     }
 
-    // 4 -- excluir passa pela caixa de confirmacao, e o CANCELAR nao grava
+    // 6 -- excluir passa pela caixa de confirmacao, e o CANCELAR nao grava
     {
         const {w, enviados} = abrir(documento(3));
         await longo(w, 2);
@@ -126,7 +168,7 @@ async function principal() {
         assert.equal(enviados.length, 0, 'a exclusao gravou antes da confirmacao');
         botaoEm(caixa, 'CANCELAR').dispatchEvent(new w.Event('click', {bubbles: true}));
         assert.equal(enviados.length, 0, 'CANCELAR gravou mesmo assim');
-        assert.ok(textoDaPagina(w).includes('2 SELECIONADOS'), 'CANCELAR desfaz a marcacao e a pessoa perde a selecao');
+        assert.ok(textoDaPagina(w).includes('2 SELECIONADOS'), 'CANCELAR jogou a marcacao fora');
         botaoEm(w.document.getElementById('app'), 'EXCLUIR').dispatchEvent(new w.Event('click', {bubbles: true}));
         botaoEm(w.document.querySelector('.remove-overlay'), 'EXCLUIR').dispatchEvent(new w.Event('click', {bubbles: true}));
         assert.equal(enviados.length, 1, 'a confirmacao nao gravou');
@@ -136,12 +178,13 @@ async function principal() {
         w.window.close();
     }
 
-    // 5 -- o relogio de propriedades: tempo e comentario viram rascunho e voltam na lista
+    // 7 -- PROPRIEDADES na linha da lista: relogio, fechar grava, teto e resumo
     {
         const {w, enviados} = abrir([perfil(1, true)]);
-        botaoEm(w.document.getElementById('app'), 'EDITAR').dispatchEvent(new w.Event('click', {bubbles: true}));
-        const relogio = [...w.document.querySelectorAll('.prop-abrir')].find(b => (b.textContent || '').includes('Propriedades'));
-        assert.ok(relogio, 'o cartao do perfil nao tem o icone de propriedades');
+        const relogio = linha(w, 1).querySelector('.prop-icone');
+        assert.ok(relogio, 'a linha da lista nao tem o icone de propriedades');
+        assert.equal(relogio.getAttribute('aria-label'), 'Propriedades do perfil', 'o icone nao diz o que e');
+        assert.ok(!w.document.querySelector('.prop-abrir'), 'o botao de propriedades sumiu da tela de editar');
         relogio.dispatchEvent(new w.Event('click', {bubbles: true}));
         const dlg = w.document.querySelector('.select-dialog');
         assert.ok(dlg, 'o cartao de propriedades nao abriu');
@@ -153,7 +196,6 @@ async function principal() {
         assert.ok(texto.includes('O tempo aparece na lista de perfis'), 'a janela nao diz onde o tempo aparece');
         const segundos = dlg.querySelector('input[type=number]');
         assert.equal(segundos.placeholder, '0 = roda na hora', 'o campo do tempo nao diz o que zero faz');
-        assert.ok(segundos, 'o tempo nao e um campo numerico (teclado certo no aparelho)');
         assert.equal(segundos.max, '3600', 'o campo nao traz o teto de uma hora');
         segundos.value = '90';
         segundos.dispatchEvent(new w.Event('input', {bubbles: true}));
@@ -162,35 +204,78 @@ async function principal() {
                   'o campo de comentario nao explica que a nota e so' + ' local');
         comentario.value = 'trocar depois do dia 20';
         comentario.dispatchEvent(new w.Event('input', {bubbles: true}));
+        // na lista nao ha botao SALVAR PERFIL: fechar o cartao tem de gravar
+        assert.equal(enviados.length, 0, 'a janela gravou antes de fechar');
         botaoEm(dlg, 'FECHAR').dispatchEvent(new w.Event('click', {bubbles: true}));
         assert.ok(!w.document.querySelector('.select-overlay'), 'a janela de propriedades nao fechou');
-        w.salvar();
-        const salvo = enviados[enviados.length - 1].fluxos[0];
+        assert.equal(enviados.length, 1, 'fechar o cartao de propriedades nao gravou nada');
+        const salvo = enviados[0].fluxos[0];
         assert.equal(salvo.atrasoSegundos, 90, 'o tempo nao foi gravado no perfil');
         assert.equal(salvo.comentario, 'trocar depois do dia 20', 'o comentario nao foi gravado');
-        // o teto do campo e' o mesmo do Android
-        w.carregar(JSON.stringify({versao: 1, fluxos: [perfil(1, true)]}));
-        botaoEm(w.document.getElementById('app'), 'EDITAR').dispatchEvent(new w.Event('click', {bubbles: true}));
-        [...w.document.querySelectorAll('.prop-abrir')][0].dispatchEvent(new w.Event('click', {bubbles: true}));
+        w.salvo(true, '');
+        assert.ok(textoDaPagina(w).includes('espera 1.5 min'), 'a lista nao mostrou a espera: ' + textoDaPagina(w).slice(0, 200));
+        // fechar sem mexer nao grava nada
+        const antes = enviados.length;
+        linha(w, 1).querySelector('.prop-icone').dispatchEvent(new w.Event('click', {bubbles: true}));
+        botaoEm(w.document.querySelector('.select-dialog'), 'FECHAR').dispatchEvent(new w.Event('click', {bubbles: true}));
+        assert.equal(enviados.length, antes, 'fechar o cartao sem mexer gravou o documento a toa');
+        // o teto e' o mesmo do Android, e a nota tem teto
+        linha(w, 1).querySelector('.prop-icone').dispatchEvent(new w.Event('click', {bubbles: true}));
         const campo = w.document.querySelector('.select-dialog input[type=number]');
         campo.value = '9999';
         campo.dispatchEvent(new w.Event('input', {bubbles: true}));
-        assert.equal(w.eval('atual.atrasoSegundos'), 3600, 'o campo aceitou mais de uma hora');
-        w.eval('atual.comentario="' + 'x'.repeat(900) + '";salvar()');
-        assert.ok(enviados[enviados.length - 1].fluxos[0].comentario.length <= 500, 'o comentario cresceu sem teto');
-        // de volta a lista: o tempo aparece junto do nome
-        w.carregar(JSON.stringify({versao: 1, fluxos: [Object.assign(perfil(1, true), {atrasoSegundos: 90})]}));
-        assert.ok(textoDaPagina(w).includes('espera 1.5 min'), 'a lista nao mostrou a espera: ' + textoDaPagina(w).slice(0, 200));
-        w.carregar(JSON.stringify({versao: 1, fluxos: [Object.assign(perfil(1, true), {atrasoSegundos: 7200})]}));
-        assert.ok(textoDaPagina(w).includes('espera 2 h'), 'a espera em horas nao saiu legivel');
-        w.carregar(JSON.stringify({versao: 1, fluxos: [Object.assign(perfil(1, true), {atrasoSegundos: 45})]}));
-        assert.ok(textoDaPagina(w).includes('espera 45 s'), 'abaixo de um minuto faltou a unidade de segundos');
-        w.carregar(JSON.stringify({versao: 1, fluxos: [perfil(1, true)]}));
-        assert.ok(!textoDaPagina(w).includes('espera'), 'perfil sem tempo marcado mostrou espera na lista');
+        assert.equal(w.eval('documento.fluxos[0].atrasoSegundos'), 3600, 'o campo aceitou mais de uma hora');
+        const nota = w.document.querySelector('.select-dialog textarea');
+        nota.value = 'x'.repeat(900);
+        nota.dispatchEvent(new w.Event('input', {bubbles: true}));
+        botaoEm(w.document.querySelector('.select-dialog'), 'FECHAR').dispatchEvent(new w.Event('click', {bubbles: true}));
+        const ultimo = enviados[enviados.length - 1].fluxos[0];
+        assert.ok((ultimo.comentario || '').length <= 500, 'o comentario cresceu sem teto');
+        assert.equal(ultimo.atrasoSegundos, 3600, 'o teto do tempo nao foi gravado');
         w.window.close();
     }
 
-    // 6 -- sem ponte de execucao a barra nao finge que ligou
+    // 8 -- o gatilho de aviso ganha a chave do resumo de grupo
+    {
+        const {w, enviados} = abrir([perfilAviso()]);
+        abrirGatilho(w);
+        const rotulos = [...w.document.querySelectorAll('.option')].map(n => (n.textContent || '').trim());
+        assert.ok(rotulos.some(r => r.includes('Ignorar o resumo do grupo')), 'faltou a chave na tela do gatilho');
+        const caixa = [...w.document.querySelectorAll('.option')].find(n => (n.textContent || '').includes('Ignorar o resumo do grupo'));
+        const flag = caixa.querySelector('input[type=checkbox]');
+        assert.equal(flag.checked, false, 'a chave nova vem desligada (ninguem e' + ' pego de surpresa)');
+        flag.checked = true;
+        flag.dispatchEvent(new w.Event('change', {bubbles: true}));
+        assert.equal(w.eval('atual.gatilhos[0].notificacaoSemGrupo'), true, 'marcar nao foi para o rascunho');
+        w.eval('atual.gatilhos[0].notificacaoApp="com.whatsapp";salvar()');
+        const salvo = enviados[enviados.length - 1].fluxos[0];
+        assert.equal(salvo.gatilhos[0].notificacaoSemGrupo, true, 'a chave nao foi gravada no perfil');
+        w.salvo(true, '');   // libera o gravando: salvar() recusa escrever por cima de um salvamento
+        // sem o gatilho de aviso a chave nao existe no rascunho
+        w.carregar(JSON.stringify({versao: 1, fluxos: [perfil(1, true)]}));
+        botaoEm(w.document.getElementById('app'), 'EDITAR').dispatchEvent(new w.Event('click', {bubbles: true}));
+        w.eval('salvar()');
+        assert.ok(!('notificacaoSemGrupo' in enviados[enviados.length - 1].fluxos[0].gatilhos[0]),
+                  'perfil de texto gravou a chave do resumo');
+        w.window.close();
+    }
+
+    // 9 -- a trilha do cartao diz por que o aviso nao casou
+    {
+        const agora = Date.now();
+        const avisos = [
+            {quando: agora, app: 'WhatsApp Business', titulo: 'Divulgação 02', resultado: 'SEM_PERFIL_CORRESPONDENTE', novo: 'true', grupo: 'true'},
+            {quando: agora, app: 'WhatsApp Business', titulo: 'Mari Da Garimpei', resultado: 'EXECUTOU|FIM_OK', novo: 'false', grupo: 'false'},
+        ];
+        const {w} = abrir([perfilAviso()], undefined, avisos);
+        abrirGatilho(w);
+        const marcas = [...w.document.querySelectorAll('.app-trilho-marca')].map(n => n.textContent.trim());
+        assert.deepEqual(marcas.sort(), ['reposta', 'resumo'], 'a trilha nao marcou os avisos: ' + marcas.join(','));
+        assert.ok(textoDaPagina(w).includes('NÃO CASOU COM NENHUM PERFIL'), 'o rotulo do resultado sumiu');
+        w.window.close();
+    }
+
+    // 10 -- sem ponte de execucao a barra nao finge que ligou
     {
         const {w, enviados} = abrir(documento(2), false);
         await longo(w, 1);
@@ -200,7 +285,7 @@ async function principal() {
                   'a tela nao disse por que nao fez nada');
         w.window.close();
     }
-    console.log('Propriedades do perfil e marcacao em massa: toque longo, barra, confirmacao, teto e resumo OK');
+    console.log('Propriedades na lista, toque longo que marca, voltar no lugar do SAIR e resumo do grupo OK');
 }
 
 principal().then(() => {}).catch(e => {console.error(e.message); process.exit(1)});

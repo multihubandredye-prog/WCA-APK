@@ -40,6 +40,19 @@ class MotorFluxoTest(unittest.TestCase):
    subprocess.run(["javac","-encoding","UTF-8","-d",out,str(source),str(test)],check=True,capture_output=True)
    subprocess.run(["java","-cp",out,"TesteJanelaHorario"],check=True,capture_output=True)
  @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_resumo_de_grupo_do_android(self):
+  # 16/12, print do cartao "Divulgação 02 / Novas mensagens: 7": o perfil foi acionado pelo
+  # resumo que o proprio Android junta, nao pela mensagem de alguem. Medido na JVM.
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteResumoGrupo.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"MotorFluxo.java"),str(base/"TarefaTexto.java"),
+                   str(base/"FiltroOrigens.java"),str(test)],check=True,capture_output=True)
+   r=subprocess.run(["java","-cp",out,"TesteResumoGrupo"],check=True,capture_output=True,text=True)
+   self.assertIn("RESUMO DE GRUPO OK",r.stdout)
+   self.assertNotIn("FALHOU",r.stdout)
+
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
  def test_filtro_origens(self):
   with tempfile.TemporaryDirectory() as out:
    base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"

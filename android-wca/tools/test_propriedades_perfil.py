@@ -34,9 +34,13 @@ GERENCIADOR = (JAVA / 'tarefas/GerenciadorFluxos.kt').read_text(encoding='utf-8'
 LEITOR = (JAVA / 'tarefas/LeitorFluxos.kt').read_text(encoding='utf-8')
 APP = (JAVA / 'tarefas/NotificacoesApp.kt').read_text(encoding='utf-8')
 SERVICO = (JAVA / 'tarefas/ServicoNotificacoes.kt').read_text(encoding='utf-8')
+ARMAZ = (JAVA / 'tarefas/ArmazenamentoFluxos.kt').read_text(encoding='utf-8')
 EDITOR = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
 AVULSAS = (RAIZ / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding='utf-8')
 RECEBIMENTO = (RAIZ / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
+MOTOR = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
+ATIVIDADE = (RAIZ / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+AJUDA = (RAIZ / 'app/src/main/assets/ajuda-wca.html').read_text(encoding='utf-8')
 IDIOMAS = RAIZ / 'app/src/main/assets/idiomas'
 
 
@@ -157,8 +161,87 @@ class MotorTest(unittest.TestCase):
                       'o historico mostraria o codigo cru ADIADO')
 
 
+class VoltarTest(unittest.TestCase):
+    def test_o_volver_desfaz_a_marcacao_antes_de_fechar(self):
+        self.assertIn('function voltarEditor(){if(selecionados){sairSelecao();return true}', EDITOR,
+                      'o voltar fechou a janela por cima da marcacao')
+        # e a janela da lista tem de perguntar a pagina antes de se fechar
+        i = ATIVIDADE.index('val perfis = dialogoListaPerfis')
+        bloco = ATIVIDADE[i:i + 700]
+        self.assertIn('tela.voltar { perfis.dismiss() }', bloco,
+                      'o voltar da lista voltou a fechar a janela sem passar pela pagina')
+        self.assertNotIn('nao tem camada interna', bloco)
+
+
+class ResumoDoGrupoTest(unittest.TestCase):
+    """O resumo que o Android junta ('7 novas mensagens') -- print do cartao 16/12, 15:35."""
+
+    def test_o_gatilho_conhece_a_chave(self):
+        self.assertIn('public final boolean notificacaoSemGrupo;', MOTOR)
+        self.assertIn('this.notificacaoSemGrupo = deNotificacao && notificacaoSemGrupo;', MOTOR)
+        self.assertIn('if (g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))) return false;', MOTOR)
+        self.assertIn('g.optBoolean("notificacaoSemGrupo",false)', LEITOR)
+        self.assertIn('require(!g.has("notificacaoSemGrupo") || g.opt("notificacaoSemGrupo") is Boolean)', ARMAZ)
+
+    def test_o_aviso_sabe_se_e_resumo(self):
+        self.assertIn('"grupo" to (if (runCatching { sbn.isGroup }.getOrDefault(false)) "true" else "false")', APP)
+        self.assertIn('"notif_grupo" to "grupo"', APP, 'faltou a variavel {notif_grupo}')
+        self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'a trilha nao guarda se era resumo')
+
+    def test_a_tela_mostra_o_que_a_trilha_sabia(self):
+        self.assertIn("tr('Ignorar o resumo do grupo')", EDITOR)
+        self.assertIn("av.grupo==='true'?tr('resumo'):tr('reposta')", EDITOR,
+                      'sem a marca a pessoa nao entende por que "nao casou"')
+        self.assertIn("['notif_grupo',tr('É resumo de grupo?'),'aviso']", EDITOR)
+        self.assertIn('g.notificacaoSemGrupo=not?g.notificacaoSemGrupo===true:false;', EDITOR)
+        self.assertIn('delete g.notificacaoSemGrupo', EDITOR)
+
+
+class GuiaTest(unittest.TestCase):
+    """A guia de ajuda tinha de chegar onde o aplicativo chegou (1.1.113 -> 1.1.117)."""
+
+    def test_a_guia_fala_do_gatilho_de_notificacao(self):
+        self.assertIn('<span class="tag">NOTIFICACAO</span>', AJUDA)
+        # sem marcacao dentro da frase: o portao test_guia_ajuda cobra cada pedaco nos 5 catalogos
+        for trecho in ('Ajustes, Aplicativos, Acesso especial', 'Aplicativos de notificação',
+                       'Ignorar o resumo do grupo', 'Só notificações novas', 'SELECIONAR APLICATIVO',
+                       '{notif_grupo}', 'AVISOS RECEBIDOS PELO WCA', '7 novas mensagens'):
+            self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
+
+    def test_a_guia_fala_da_lista_de_perfis(self):
+        for trecho in ('Marcar vários perfis de uma vez',
+                       'segure o dedo sobre um deles por cerca de meio segundo',
+                       'os botões de EDITAR e EXCLUIR somem',
+                       'Para sair da marcação use o botão voltar do Android',
+                       'Propriedades do perfil: tempo de espera e comentários',
+                       'o ícone de relógio', 'não do aplicativo', 'Fechar o cartão grava',
+                       'Tempo de espera (segundos)', 'espera 45 s', 'AGUARDANDO O TEMPO',
+                       'Comentários é uma nota sua'):
+            self.assertIn(trecho, AJUDA, 'a guia nao cobre: %s' % trecho[:40])
+
+    def test_a_guia_explica_o_nao_casou(self):
+        self.assertIn('NÃO CASOU COM NENHUM PERFIL na tela de recebimentos', AJUDA)
+        self.assertIn('JÁ RODOU ANTES', AJUDA)
+        self.assertIn('NADA EXECUTOU', AJUDA)
+        self.assertIn('WCA OCUPADO', AJUDA)
+        self.assertIn('resumo (era a linha do grupo)', AJUDA)
+        self.assertIn('reposta (o mesmo conteúdo outra vez)', AJUDA)
+        self.assertEqual(AJUDA.count('<details>'), AJUDA.count('</details>'), 'a guia desbalanceou')
+
+
 class TelaTest(unittest.TestCase):
-    def test_o_cartao_do_perfil_tem_o_relogio_de_propriedades(self):
+    def test_as_propriedades_moram_na_lista_dos_perfis(self):
+        # 16/12, cobranca no aparelho: "e' para ficar la na aba dos perfis mesmo, com um icone"
+        self.assertIn("button('',()=>janelaPropriedades(f),'prop-icone')", EDITOR,
+                      'a linha da lista nao tem o icone de propriedades')
+        self.assertIn("relogio.append(icone('relogio'))", EDITOR)
+        self.assertIn('actions.append(relogio,button(tr(\'EDITAR\')', EDITOR)
+        self.assertNotIn('cabProp', EDITOR, 'o botao voltou para dentro de EDITAR PERFIL')
+        # na lista nao ha SALVAR PERFIL: fechar o cartao grava
+        self.assertIn("function fechar(){document.removeEventListener('keydown',escape);fecharJanela(fundo);gravar()}", EDITOR)
+        self.assertIn('if(gravando||!mudou)return;', EDITOR, 'fechar sem mexer gravaria o documento a toa')
+
+    def test_o_cartao_de_propriedades(self):
         self.assertIn('function janelaPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
         self.assertIn("tr('Propriedades do perfil')", EDITOR)
         self.assertIn("icone('relogio')", EDITOR, 'o pedido era um icone de propriedades')
@@ -169,26 +252,39 @@ class TelaTest(unittest.TestCase):
         self.assertIn('janelaPropriedades', AVULSAS, 'a aba ENVIOS nao recebeu o cartao gerado')
 
     def test_a_marcacao_entra_por_toque_longo(self):
+        # 16/12, cobranca no aparelho: "aperto e seguro no perfil e nao ta marcando". No
+        # Android o gesto e' do sistema: ele toma o toque, manda pointercancel e o
+        # cronometro morria. As tres mudancas ficam presas aqui.
         for marca in ("row.addEventListener('pointerdown',esperar)",
-                      "crono=setTimeout(()=>{crono=null;engolido=f.id;entrarSelecao(f.id)},550)",
-                      "row.addEventListener('contextmenu',ev=>{ev.preventDefault();soltarCrono()",
-                      "['pointerup','pointercancel','pointerleave'].forEach(ev=>row.addEventListener(ev,largar))"):
-            self.assertIn(marca, EDITOR, 'o toque longo da lista mudou: %s' % marca[:40])
-        self.assertIn("Math.abs((ev.clientX||0)-x0)>12", EDITOR,
+                      "row.addEventListener('touchstart',esperar,{passive:true})",
+                      "crono=setTimeout(reconhecer,420)",
+                      "const reconhecer=()=>{if(mudo)return;mudo=f.id;soltarCrono();engolido=f.id;entrarSelecao(f.id)}",
+                      "['pointerup','pointerleave'].forEach(ev=>row.addEventListener(ev,largar))"):
+            self.assertIn(marca, EDITOR, 'o toque longo da lista mudou: %s' % marca[:44])
+        bloco = EDITOR[EDITOR.index('let crono=null'):EDITOR.index('let crono=null') + 1600]
+        self.assertNotIn("row.addEventListener('pointercancel'", bloco,
+                         'o pointercancel do Android voltou a desfazer a marcacao no meio do gesto')
+        self.assertIn("Math.abs((p.clientX||0)-x0)>12", bloco,
                       'arrastar a lista passou a marcar perfil por engano')
-        self.assertNotIn("row.onpointerdown", EDITOR,
-                         'toque em propriedade on* nao e' + ' disparado por todo motor de pagina')
-        self.assertIn('engolido=f.id', EDITOR, 'o toque que solta o longo marcou o perfil de novo')
+        self.assertIn("row.addEventListener('contextmenu',ev=>{ev.preventDefault()", bloco,
+                      'sem preventDefault o toque longo abre o menu do WebView')
+        self.assertIn('-webkit-touch-callout:none', EDITOR,
+                      'sem isto o toque longo vira selecao de texto no WebView')
+        self.assertIn('.profile-row,.profile-row *{-webkit-user-select:none', EDITOR)
 
-    def test_a_barra_tem_as_tres_acoes_e_sai(self):
+    def test_a_barra_tem_as_tres_acoes_sem_o_sair(self):
+        # 16/12, cobranca no aparelho: "nao e' necessario o botao de sair, eu saio com o
+        # botao de voltar" -- a barra fica com as tres acoes e o voltar trata a marcacao.
         barra = EDITOR[EDITOR.index('function barraSelecao(){'):EDITOR.index('function marcarTodos(ligar){')]
-        for rotulo in ("tr('ATIVAR')", "tr('DESATIVAR')", "tr('EXCLUIR')", "tr('SAIR')"):
+        for rotulo in ("tr('ATIVAR')", "tr('DESATIVAR')", "tr('EXCLUIR')"):
             self.assertIn(rotulo, barra, 'a barra de marcacao perdeu %s' % rotulo)
+        self.assertNotIn("tr('SAIR')", barra, 'a barra voltou a ter botao SAIR')
+        self.assertIn('barra.append(acoes);return barra}', barra)
         self.assertIn("String(selecionados.size)+' '+tr('SELECIONADOS')", barra, 'a barra nao diz quantos')
-        self.assertIn("barra.append(acoes,button(tr('SAIR'),sairSelecao,'prop-abrir'))", barra,
-                      'a barra mostra quantos mas nao tem o que fazer com eles')
+        self.assertIn("barra.append(el('strong',String(selecionados.size)+' '+tr('SELECIONADOS'))", barra,
+                      'a barra nao mostra quantos estao marcados')
         # na marcacao os botoes por linha somem: a barra faz para todos
-        self.assertIn("if(!selecionados)actions.append(button(tr('EDITAR')", EDITOR)
+        self.assertIn("actions.append(relogio,button(tr('EDITAR')", EDITOR)
 
     def test_excluir_passa_pela_caixa_de_confirmacao(self):
         fun = EDITOR[EDITOR.index('function excluirSelecionados(){'):][:900]

@@ -727,6 +727,13 @@ public final class MotorFluxo {
          */
         public final String notificacaoApp, notificacaoCampo;
         public final boolean notificacaoNovos;
+        /**
+         * Ignora o resumo de grupo: a linha que o proprio Android monta juntando os avisos
+         * de um chat ("Divulgação 02", "7 novas mensagens"). Nao e' mensagem de ninguem --
+         * e' a soma delas -- e muda de texto a cada mensagem nova, entao passa no filtro de
+         * "so' notificacoes novas" e acionava o perfil uma segunda vez por conversa.
+         */
+        public final boolean notificacaoSemGrupo;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
             this(tipo, comparacao, texto, formatos, 0);
         }
@@ -741,13 +748,13 @@ public final class MotorFluxo {
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
                        String chamadaTipo) {
             this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes,
-                 chamadaTipo, "", "AMBOS", true);
+                 chamadaTipo, "", "AMBOS", true, false);
         }
         /** Construtor completo: alem do audio/video da chamada, os filtros da notificacao. */
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
                        String chamadaTipo, String notificacaoApp, String notificacaoCampo,
-                       boolean notificacaoNovos) {
+                       boolean notificacaoNovos, boolean notificacaoSemGrupo) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -792,6 +799,10 @@ public final class MotorFluxo {
             this.notificacaoApp = deNotificacao ? appNot : "";
             this.notificacaoCampo = deNotificacao ? campoNot : "AMBOS";
             this.notificacaoNovos = !deNotificacao || notificacaoNovos;
+            // Fora do gatilho de notificacao o valor neutro e' o da casa: nao ignorar
+            // nada. (notificacaoNovos fica true por contrato antigo, testado em
+            // TesteNotificacaoMotor -- aqui o campo nunca e' consultado de todo.)
+            this.notificacaoSemGrupo = deNotificacao && notificacaoSemGrupo;
             if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
@@ -1232,6 +1243,9 @@ public final class MotorFluxo {
         // aciona os perfis com a chave ligada. O ouvinte marca o aviso com nova=false; sem a
         // marca (teste, leitura antiga) o aviso vale como novo.
         if (g.notificacaoNovos && "false".equals(campo(campos, "nova"))) return false;
+        // O resumo de grupo nao e' mensagem de ninguem: com a chave ligada ele fica de fora.
+        // Sem a marca no mapa (leitura antiga, teste) o aviso vale como individual.
+        if (g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))) return false;
         if (g.texto.isEmpty()) return true;
         String titulo = campo(campos, "titulo"), texto = campo(campos, "texto");
         String alvo;

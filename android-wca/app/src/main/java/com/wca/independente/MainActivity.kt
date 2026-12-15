@@ -2034,9 +2034,13 @@ class MainActivity : Activity() {
         // Lista de perfis: nao tem camada interna, o voltar fecha a janela.
         val perfis = dialogoListaPerfis
         if (perfis != null && perfis.isShowing) {
-            // A lista de perfis nao tem camada interna: o voltar fecha a janela,
-            // mas a trava so vale se de fato fechamos alguma coisa.
-            perfis.dismiss();return true
+            // 16/12, cobranca no aparelho: "nao precisa do botao sair, eu saio com o voltar".
+            // A lista ganhou uma camada interna (a marcacao por toque longo), entao o voltar
+            // pergunta a pagina primeiro: marcado alguma coisa, ele desfaz a marcacao; sem
+            // marcacao (e sem janela por cima) voltarEditor devolve false e a janela fecha.
+            val tela = telaTarefas
+            if (tela != null) tela.voltar { perfis.dismiss() } else perfis.dismiss()
+            return true
         }
         voltarEmAndamento = false
         return false

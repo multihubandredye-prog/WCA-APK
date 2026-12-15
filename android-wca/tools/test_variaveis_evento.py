@@ -359,7 +359,8 @@ console.log('ok');"""
         pares = re.findall(r"\['([a-z_]+)',tr\('([^']+)'\),'([a-z]+)'\]", trecho)
         # 16/12: as dez variaveis do aviso entraram na janela (o grupo so aparece num
         # perfil com gatilho de notificacao, mas o rotulo tem de estar traduzido igual).
-        self.assertEqual(31, len(pares), 'nomes amigaveis: %d' % len(pares))
+        # {notif_grupo} e a decima primeira: com ela a pessoa ve que o aviso era resumo.
+        self.assertEqual(32, len(pares), 'nomes amigaveis: %d' % len(pares))
         grupos = re.findall(r"\['([a-z]+)',tr\('([^']+)'\)\]", trecho)
         self.assertEqual(10, len(grupos), 'secoes da janela: %d' % len(grupos))
         declarados = {g[0] for g in grupos}
