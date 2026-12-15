@@ -373,7 +373,10 @@ class PreviaDeMidiaTest(unittest.TestCase):
         # 10/12: o texto sai de `enviada` (a copia com as variaveis do evento ja'
         # trocadas), nao de `acao` -- senao o cartao do Flash mostraria "{name}" cru.
         # Quando a tarefa nao tem variavel nenhuma, `enviada` e' o proprio `acao`.
-        self.assertIn('mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro)', gerenciador)
+        # 16/12: a acao leva tambem o titulo e o texto livres que a pessoa escreveu na tarefa
+        # de Flash do perfil -- sem passar isso o cartao sairia com os campos automaticos.
+        self.assertIn('mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro,'
+                      'enviada.flashTitulo,enviada.flashTexto)', gerenciador)
 
     def test_miniatura_vem_do_mesmo_diretorio_do_recebimentos(self):
         trecho = self.flash[self.flash.index('fun miniatura'):]
