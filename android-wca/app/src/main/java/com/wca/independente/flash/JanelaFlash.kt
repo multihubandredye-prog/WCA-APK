@@ -224,7 +224,8 @@ object JanelaFlash {
         }
         for ((rotulo, valor) in cartao.linhas) {
             corpo.addView(TextView(c).apply {
-                text = "$rotulo: $valor"
+                // rotulo vazio = texto livre da tarefa, sem prefixo
+                text = if (rotulo.isEmpty()) valor else "$rotulo: $valor"
                 textSize = 12.5f
                 setTextColor(corTexto)
                 setPadding(0, dp(2), 0, dp(2))

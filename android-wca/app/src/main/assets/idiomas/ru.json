@@ -4273,8 +4273,7 @@
   "Quando o gatilho do perfil chega, esta tarefa liga, desliga ou inverte o estado dos perfis que você escolher, inclusive o próprio. É o mesmo caminho da tarefa de envio: o gatilho aciona, a tarefa executa.": "Когда срабатывает триггер профиля, эта задача включает, выключает или инвертирует состояние выбранных профилей, включая собственный. Это тот же путь, что и у задачи отправки: триггер срабатывает, задача выполняется.",
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "Состояние записывается в файл профилей на устройстве и проверяется повторным чтением: задача завершается только тогда, когда приложение видит записанное новое состояние.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Ничего не отправляется в WhatsApp и уведомления не появляются. Выключенный профиль не выполняет свой триггер: чтобы кого-то включить, используйте профиль, который включён.",
-  "O aparelho não confirmou o estado dos perfis.": "Устройство не подтвердило состояние профилей."
-,
+  "O aparelho não confirmou o estado dos perfis.": "Устройство не подтвердило состояние профилей.",
   "+ FUNÇÕES": "+ ФУНКЦИИ",
   "Funções": "Функции",
   "Executar tarefa": "Выполнить задачу",
@@ -4291,12 +4290,10 @@
   "abre o painel das tarefas e do grupo Perfis.": "открывает панель задач и группу Профили.",
   "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Когда срабатывает триггер профиля, эта функция включает, выключает или переключает каждый выбранный профиль — свой режим для каждого, ровно как отмечено в списке. Это не задача отправки: она не шлёт сообщений.",
   "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "В списке есть поиск по названию и видно, какой профиль включён или выключен. «Этот профиль» — тот, что выполняет задачу.",
-  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "Список открывается со всеми профилями и поиском по названию; режим Включить / Выключить / Инвертировать находится в строке каждого профиля, поэтому один включается, пока другой выключается."
-,
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "Список открывается со всеми профилями и поиском по названию; режим Включить / Выключить / Инвертировать находится в строке каждого профиля, поэтому один включается, пока другой выключается.",
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "Кнопка «ДОБАВИТЬ ЗАДАЧУ ОТПРАВКИ» на экране профиля теперь «+ ФУНКЦИИ». Внутри две группы: «Выполнить задачу» — всё, что что-то отправляет в WhatsApp, и «Профили» — функция самого приложения, к отправке сообщений она не имеет отношения.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "Список профилей открывается со всеми профилями, состоянием каждого (включён или выключен), поиском по названию и «Этот профиль» наверху.",
-  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "У каждого выбранного профиля свой режим Включить / Выключить / Инвертировать, как в Tasker: в одной задаче можно один включить, а другой выключить, и текущий профиль теперь выбирается вместе с другими."
-,
+  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "У каждого выбранного профиля свой режим Включить / Выключить / Инвертировать, как в Tasker: в одной задаче можно один включить, а другой выключить, и текущий профиль теперь выбирается вместе с другими.",
   "Função ": "Функция ",
   "Função": "Функция",
   "REMOVER FUNÇÃO": "УДАЛИТЬ ФУНКЦИЮ",
@@ -4310,17 +4307,13 @@
   "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "действия блока — отправить текст, картинку, список, Pix, создать группу, опубликовать статус и так далее. Их 32, все объяснены начиная с раздела 6.",
   "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Функции идут по очереди. Меню — это то, что позволяет разговаривать: пользователь выбирает, и разговор продолжается в другом блоке.",
   "Funções do bloco:": "Функции блока:",
-  "As funções de grupo trabalham na": "Групповые функции работают в"
-,
+  "As funções de grupo trabalham na": "Групповые функции работают в",
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "Список профилей в карточке функций теперь ограничен по высоте: видно пять профилей, остальные листаются внутри своей рамки. С 50 профилями не нужно тянуть весь экран, чтобы добраться до последнего.",
-  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Панель, которая называлась «Задачи», теперь называется «Функции», и каждая карточка стала «Функция 1», «Функция 2» — то же слово, что и на кнопке «+ ФУНКЦИИ», спорило с заголовком экрана."
-,
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Панель, которая называлась «Задачи», теперь называется «Функции», и каждая карточка стала «Функция 1», «Функция 2» — то же слово, что и на кнопке «+ ФУНКЦИИ», спорило с заголовком экрана.",
   "função": "функция",
   "funções": "функции",
-  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Изменить путь? Функции и ответы на этом пути будут удалены."
-,
-  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Счётчик под каждым профилем в списке и предупреждение о смене пути теперь считают функции: \"→ 2 функции\", \"Функции и ответы на этом пути будут удалены.\""
-,
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Изменить путь? Функции и ответы на этом пути будут удалены.",
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Счётчик под каждым профилем в списке и предупреждение о смене пути теперь считают функции: \"→ 2 функции\", \"Функции и ответы на этом пути будут удалены.\"",
   "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "Окно ПРОФИЛИ показывает, как профиль включается и выключается сразу: когда функция меняет состояние профиля, список обновляется сам, без закрытия и повторного открытия приложения.",
   "Notificação de aplicativo": "Уведомление приложения",
   "Quando algum aplicativo do aparelho posta uma notificação": "Когда любое приложение на устройстве публикует уведомление",
@@ -4381,5 +4374,23 @@
   "WCA OCUPADO": "WCA ЗАНЯТ",
   "Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.": "С тех пор как приложение открылось, ни одно уведомление не дошло до WCA. Получите уведомление выбранного приложения с закрытым WhatsApp и нажмите ОБНОВИТЬ.",
   "O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.": "Доступ включён в настройках, но WCA сейчас не подключён к системе. Выключите и снова включите доступ: Настройки > Приложения > Особый доступ > Приложения уведомлений, либо заново откройте WCA — после обновления Android обычно перестаёт передавать уведомления.",
-  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "Триггер «Уведомление приложения» теперь запускает Flash профиля: экранная задача не попадала в расписание выполнений, поэтому профиль останавливался, ничего не показав и не предупредив. В карточке триггера теперь видны последние уведомления, дошедшие до WCA, с ответом движка — после обновления APK Android обычно перестаёт передавать уведомления, даже если доступ включён в настройках, а приложение само запрашивает переподключение слушателя."
+  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "Триггер «Уведомление приложения» теперь запускает Flash профиля: экранная задача не попадала в расписание выполнений, поэтому профиль останавливался, ничего не показав и не предупредив. В карточке триггера теперь видны последние уведомления, дошедшие до WCA, с ответом движка — после обновления APK Android обычно перестаёт передавать уведомления, даже если доступ включён в настройках, а приложение само запрашивает переподключение слушателя.",
+  "O aviso que chegou": "Пришедшее уведомление",
+  "Aplicativo que postou o aviso": "Приложение, опубликовавшее уведомление",
+  "Pacote do aplicativo": "Пакет приложения",
+  "Título da notificação": "Заголовок уведомления",
+  "Texto da notificação": "Текст уведомления",
+  "Subtexto da notificação": "Подзаголовок уведомления",
+  "Linhas da conversa": "Строки переписки",
+  "Categoria do aviso": "Категория уведомления",
+  "Hora do aviso": "Время уведомления",
+  "Data do aviso": "Дата уведомления",
+  "Data e hora do aviso": "Дата и время уведомления",
+  "Título do cartão (opcional)": "Заголовок карточки (необязательно)",
+  "Texto do cartão (opcional)": "Текст карточки (необязательно)",
+  "Ex.: {notif_titulo}": "Напр.: {notif_titulo}",
+  "Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.": "Оставьте пустым, чтобы показать все данные события. С текстом карточка покажет только написанное вами, а переменные подставятся сразу.",
+  "Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.": "Если текст пуст, любое уведомление этого приложения запускает профиль.",
+  "Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.": "В задачах используйте {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} и {notif_data_hora}. В задаче Flash можно написать только то, что хотите увидеть.",
+  "O Flash do perfil agora mostra o que você escrever: a tarefa de Flash ganhou Título e Texto próprios, com as variáveis trocadas na hora, então dá para exibir só o título de um aviso em vez de todos os campos. Em branco, o cartão continua automático com tudo. As variáveis do aviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) entraram na janela VARIÁVEIS do editor, no grupo \"O aviso que chegou\", e aparecem só em perfil com gatilho de notificação. {notif_hora} deixou de ser o carimbo em milissegundos: agora é hora, data ou as duas.": "Flash профиля теперь показывает написанное вами: задача Flash получила собственные Заголовок и Текст с подстановкой переменных на лету, поэтому можно вывести только заголовок уведомления, а не все поля. Если оставить пустыми, карточка по-прежнему показывает всё автоматически. Переменные уведомления ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) добавлены в окно VARIÁVEIS редактора в группу «Пришедшее уведомление» и появляются только в профилях с триггером уведомления. {notif_hora} больше не отметка в миллисекундах: теперь это время, дата или оба значения."
 }

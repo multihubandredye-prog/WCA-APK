@@ -57,6 +57,17 @@ object LeitorFluxos {
         null, JSONObject.NULL -> "null"
         else -> v.toString()
     }
+    /**
+     * Titulo e texto livres do Flash do perfil (16/12).
+     *
+     * O corte de tamanho e' o mesmo da tela: o que passar disso seria cortado na hora
+     * de desenhar o cartao, entao corta-se ja' na leitura e o perfil salvo e' o que roda.
+     */
+    private fun aplicarFlash(a: MotorFluxo.Acao, o: JSONObject) {
+        a.flashTitulo = o.optString("flashTitulo", "").take(120)
+        a.flashTexto = o.optString("flashTexto", "").take(2000)
+    }
+
     fun lerTarefaTexto(a: JSONObject): TarefaTexto? {
         if (!a.has("tarefaTexto")) return null
         // Consultas (031/032) nao tem mensagem: so um numero ou nada.
@@ -187,6 +198,9 @@ object LeitorFluxos {
                             lerPix(copia).first,lerPix(copia).second,lerMencoes(copia),
                             copia.optString("carrosselImagens",""),copia.optString("carrosselBotao",""),lerCarrosselTitulos(copia),
                             copia.optInt("chamadaDuracao",0),copia.optString("chamadaAudioUrl","")))
+                        // So' o ramo sem midia: um Flash nunca tem lista de imagens, entao o
+                        // ultimo item da lista e' justamente a acao que acabou de entrar.
+                        aplicarFlash(acoes[acoes.size - 1], copia)
                     }
                 }
                 // `regra` e o grupo de respostas do card; sem ele o MotorFluxo ajuntava todas as

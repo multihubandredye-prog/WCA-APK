@@ -4273,8 +4273,7 @@
   "Quando o gatilho do perfil chega, esta tarefa liga, desliga ou inverte o estado dos perfis que você escolher, inclusive o próprio. É o mesmo caminho da tarefa de envio: o gatilho aciona, a tarefa executa.": "Quando il trigger del profilo scatta, questa attività attiva, disattiva o inverte lo stato dei profili scelti, incluso il proprio. È lo stesso percorso dell'attività di invio: il trigger scatta, l'attività viene eseguita.",
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "Lo stato viene scritto nel file dei profili sul dispositivo e verificato rileggendolo: l'attività termina solo quando l'app vede il nuovo stato scritto.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Non viene inviato nulla su WhatsApp e non appare alcun avviso. Un profilo disattivo non esegue il suo trigger: per riaccendere qualcuno, usa un profilo attivo.",
-  "O aparelho não confirmou o estado dos perfis.": "Il dispositivo non ha confermato lo stato dei profili."
-,
+  "O aparelho não confirmou o estado dos perfis.": "Il dispositivo non ha confermato lo stato dei profili.",
   "+ FUNÇÕES": "+ FUNZIONI",
   "Funções": "Funzioni",
   "Executar tarefa": "Esegui attività",
@@ -4291,12 +4290,10 @@
   "abre o painel das tarefas e do grupo Perfis.": "apre il pannello delle attività e del gruppo Profili.",
   "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Quando il trigger del profilo scatta, questa funzione attiva, disattiva o inverte ogni profilo scelto — una modalità per profilo, esattamente come indicato nell’elenco. Non è un’attività di invio: non manda messaggi.",
   "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "L’elenco ha una ricerca per nome e mostra se ogni profilo è attivo o disattivo. \"Questo profilo\" è quello che esegue l’attività.",
-  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "L’elenco si apre con tutti i profili e la ricerca per nome; la modalità Attiva / Disattiva / Inverti sta dentro la riga di ogni profilo, così uno si attiva mentre un altro si disattiva."
-,
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "L’elenco si apre con tutti i profili e la ricerca per nome; la modalità Attiva / Disattiva / Inverti sta dentro la riga di ogni profilo, così uno si attiva mentre un altro si disattiva.",
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "Il pulsante \"AGGIUNGI ATTIVITÀ DI INVIO\" nella schermata del profilo ora è \"+ FUNZIONI\". Dentro ci sono due gruppi: \"Esegui attività\", con tutto ciò che invia qualcosa su WhatsApp, e \"Profili\", che è una funzione dell’app stesso — non c’entra niente con l’invio di messaggi.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "L’elenco dei profili si apre con tutti i profili, lo stato di ciascuno (attivo o disattivo), la ricerca per nome e \"Questo profilo\" in cima.",
-  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Ogni profilo scelto ha il proprio Attiva / Disattiva / Inverti, alla maniera di Tasker: in una stessa attività puoi accenderne uno e spegnere un altro, e il profilo corrente entra nell’elenco insieme agli altri."
-,
+  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Ogni profilo scelto ha il proprio Attiva / Disattiva / Inverti, alla maniera di Tasker: in una stessa attività puoi accenderne uno e spegnere un altro, e il profilo corrente entra nell’elenco insieme agli altri.",
   "Função ": "Funzione ",
   "Função": "Funzione",
   "REMOVER FUNÇÃO": "RIMUOVERE FUNZIONE",
@@ -4310,17 +4307,13 @@
   "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "le azioni di un blocco — inviare testo, immagine, lista, Pix, creare un gruppo, pubblicare uno stato e così via. Sono 32, tutti spiegati dalla sezione 6 in poi.",
   "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Le funzioni girano in sequenza. Il menu è ciò che permette di conversare: l’utente sceglie e la conversazione continua in un altro blocco.",
   "Funções do bloco:": "Funzioni del blocco:",
-  "As funções de grupo trabalham na": "Le funzioni di gruppo lavorano sull’"
-,
+  "As funções de grupo trabalham na": "Le funzioni di gruppo lavorano sull’",
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "L’elenco dei profili all’interno della scheda funzioni ha un’altezza limitata: cinque profili restano visibili e il resto scorre dentro la propria casella. Con 50 profili non trascini più tutta la schermata per arrivare all’ultimo.",
-  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Il riquadro che si chiamava “Attività” ora si chiama “Funzioni”, e ogni scheda è diventata “Funzione 1”, “Funzione 2”: la stessa parola del pulsante “+ FUNZIONI” litigava con il titolo della schermata."
-,
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Il riquadro che si chiamava “Attività” ora si chiama “Funzioni”, e ogni scheda è diventata “Funzione 1”, “Funzione 2”: la stessa parola del pulsante “+ FUNZIONI” litigava con il titolo della schermata.",
   "função": "funzione",
   "funções": "funzioni",
-  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Modificare il percorso? Le funzioni e le risposte di questo percorso verranno rimosse."
-,
-  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Il contatore sotto ogni profilo nell’elenco e l’avviso di cambio percorso ora contano funzioni: \"→ 2 funzioni\", \"Le funzioni e le risposte di questo percorso verranno rimosse.\""
-,
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Modificare il percorso? Le funzioni e le risposte di questo percorso verranno rimosse.",
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Il contatore sotto ogni profilo nell’elenco e l’avviso di cambio percorso ora contano funzioni: \"→ 2 funzioni\", \"Le funzioni e le risposte di questo percorso verranno rimosse.\"",
   "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "La finestra PROFILI mostra il profilo che si accende e si spegne sul momento: quando un’attività cambia lo stato di un profilo, l’elenco si rifà da solo, senza chiudere e riaprire l’app.",
   "Notificação de aplicativo": "Notifica dell'app",
   "Quando algum aplicativo do aparelho posta uma notificação": "Quando un'app del dispositivo pubblica una notifica",
@@ -4381,5 +4374,23 @@
   "WCA OCUPADO": "WCA OCCUPATO",
   "Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.": "Nessun avviso è arrivato al WCA da quando l’app è aperta. Ricevi una notifica dell’app scelta con WhatsApp chiuso e tocca AGGIORNA.",
   "O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.": "L’accesso è attivo nelle Impostazioni, ma il WCA ora non è collegato al sistema. Spegni e riaccendi l’accesso in Impostazioni > App > Accesso speciale > App di notifica, oppure riapri il WCA: dopo un aggiornamento Android smette di consegnare gli avvisi.",
-  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "Il trigger \"Notifica dell'app\" ora esegue il Flash del profilo: il task a schermo era restato fuori dall’agenda delle esecuzioni, quindi il profilo si fermava prima di mostrare qualsiasi cosa e senza avvisare. La scheda del trigger ora elenca gli ultimi avvisi arrivati al WCA, con la risposta del motore — dopo un aggiornamento APK Android smette di consegnare gli avvisi anche con l’accesso attivo nelle Impostazioni, e l’app ora chiede da sola la riconnessione dell’ascoltatore."
+  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "Il trigger \"Notifica dell'app\" ora esegue il Flash del profilo: il task a schermo era restato fuori dall’agenda delle esecuzioni, quindi il profilo si fermava prima di mostrare qualsiasi cosa e senza avvisare. La scheda del trigger ora elenca gli ultimi avvisi arrivati al WCA, con la risposta del motore — dopo un aggiornamento APK Android smette di consegnare gli avvisi anche con l’accesso attivo nelle Impostazioni, e l’app ora chiede da sola la riconnessione dell’ascoltatore.",
+  "O aviso que chegou": "L'avviso arrivato",
+  "Aplicativo que postou o aviso": "App che ha pubblicato l’avviso",
+  "Pacote do aplicativo": "Pacchetto dell’app",
+  "Título da notificação": "Titolo della notifica",
+  "Texto da notificação": "Testo della notifica",
+  "Subtexto da notificação": "Subtesto della notifica",
+  "Linhas da conversa": "Righe della conversazione",
+  "Categoria do aviso": "Categoria dell’avviso",
+  "Hora do aviso": "Ora dell’avviso",
+  "Data do aviso": "Data dell’avviso",
+  "Data e hora do aviso": "Data e ora dell’avviso",
+  "Título do cartão (opcional)": "Titolo della scheda (facoltativo)",
+  "Texto do cartão (opcional)": "Testo della scheda (facoltativo)",
+  "Ex.: {notif_titulo}": "Es.: {notif_titulo}",
+  "Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.": "Lascia in bianco per mostrare tutti i dati dell’evento. Con del testo, la scheda mostra solo quello che scrivi e le variabili vengono sostituite al momento.",
+  "Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.": "Con il testo vuoto, qualsiasi notifica di quell’app attiva il profilo.",
+  "Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.": "Nelle attività usa {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. In un’attività Flash scrivi solo quello che vuoi vedere.",
+  "O Flash do perfil agora mostra o que você escrever: a tarefa de Flash ganhou Título e Texto próprios, com as variáveis trocadas na hora, então dá para exibir só o título de um aviso em vez de todos os campos. Em branco, o cartão continua automático com tudo. As variáveis do aviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) entraram na janela VARIÁVEIS do editor, no grupo \"O aviso que chegou\", e aparecem só em perfil com gatilho de notificação. {notif_hora} deixou de ser o carimbo em milissegundos: agora é hora, data ou as duas.": "Il Flash del profilo ora mostra quello che scrivi: l’attività Flash ha Titolo e Testo propri, con le variabili sostituite al momento, quindi puoi mostrare solo il titolo di un avviso invece di tutti i campi. In bianco, la scheda resta automatica con tutto. Le variabili dell’avviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) sono nella finestra VARIÁVEIS dell’editor, nel gruppo “L’avviso arrivato”, e compaiono solo nei profili con trigger di notifica. {notif_hora} non è più il timbro in millisecondi: ora è l’ora, la data o entrambe."
 }

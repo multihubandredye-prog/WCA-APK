@@ -314,7 +314,8 @@ object FlashEventos {
      * `segundos` vazio usa o padrão; `aparencia` traz "cor=#RRGGBB" e
      * "texto=#RRGGBB" (a mesma lista que transporta contatos/grupos).
      */
-    fun mostrarDoEvento(c: Context, e: MotorFluxo.Evento, segundos: String, aparencia: List<String>, registro: JSONObject? = null) {
+    fun mostrarDoEvento(c: Context, e: MotorFluxo.Evento, segundos: String, aparencia: List<String>, registro: JSONObject? = null,
+                       flashTitulo: String = "", flashTexto: String = "") {
         val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
         val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
         val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
@@ -329,7 +330,8 @@ object FlashEventos {
                 texto.ifBlank { textoGlobal(c) },
                 fundo.ifBlank { fundoGlobal(c) },
                 imagem = midia?.first.orEmpty(),
-                midia = midia?.second.orEmpty()
+                midia = midia?.second.orEmpty(),
+                tituloLivre = flashTitulo, textoLivre = flashTexto
             )
         )
     }
@@ -348,16 +350,18 @@ object FlashEventos {
      * pacote, titulo, texto, subtexto, linhas e categoria -- para a pessoa ajustar a
      * comparacao olhando o que de fato chegou, e o JSON continua copiavel.
      */
-    fun mostrarDoAviso(c: Context, campos: Map<String, String>, segundos: String, aparencia: List<String>) {
+    fun mostrarDoAviso(c: Context, campos: Map<String, String>, segundos: String, aparencia: List<String>,
+                       flashTitulo: String = "", flashTexto: String = "") {
         val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
         val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
         val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
         val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
         enfileirar(c, montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, texto.ifBlank { textoGlobal(c) },
-            fundo.ifBlank { fundoGlobal(c) }))
+            fundo.ifBlank { fundoGlobal(c) }, flashTitulo, flashTexto))
     }
 
-    fun montarDoAviso(campos: Map<String, String>, segundos: Int, cor: String, texto: String, fundo: String): Cartao {
+    fun montarDoAviso(campos: Map<String, String>, segundos: Int, cor: String, texto: String, fundo: String,
+                      tituloLivre: String = "", textoLivre: String = ""): Cartao {
         val app = campos["app"].orEmpty().ifBlank { campos["pacote"].orEmpty() }
         val linhas = mutableListOf<Pair<String, String>>()
         linhas += "Aplicativo" to app
@@ -374,10 +378,11 @@ object FlashEventos {
             for ((chave, valor) in campos) o.put(chave, valor)
             o.toString(2)
         }.getOrDefault("{}")
+        val corpo = textoLivre.trim()
         return Cartao(
             tipo = "NOTIFICACAO",
-            titulo = "Aviso: " + app,
-            linhas = linhas,
+            titulo = tituloLivre.trim().ifBlank { "Aviso: " + app },
+            linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo),
             segundos = segundos,
             cor = cor,
             texto = texto,
@@ -579,7 +584,7 @@ object FlashEventos {
      * conversa, remetente, identificador e o texto/ID clicado.
      */
     fun montar(e: MotorFluxo.Evento, segundos: Int, cor: String, texto: String, fundo: String,
-               imagem: String = "", midia: String = ""): Cartao {
+               imagem: String = "", midia: String = "", tituloLivre: String = "", textoLivre: String = ""): Cartao {
         val linhas = mutableListOf<Pair<String, String>>()
         linhas += "Tipo" to tipoLegivel(e.tipo.name)
         linhas += "Conta" to e.conta
@@ -610,10 +615,13 @@ object FlashEventos {
         if (e.chamadaMotivo.isNotBlank()) linhas += "Motivo do fim" to e.chamadaMotivo
         linhas += "Identificador" to e.id
         linhas += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(e.instante))
+        val corpo = textoLivre.trim()
         return Cartao(
             tipo = e.tipo.name,
-            titulo = "Evento: " + tipoLegivel(e.tipo.name),
-            linhas = linhas,
+            titulo = tituloLivre.trim().ifBlank { "Evento: " + tipoLegivel(e.tipo.name) },
+            // Rotulo vazio = linha solta no cartao (MainActivity e JanelaFlash desenham
+            // "rotulo: valor"; sem isto sairia ": meu texto"). O texto livre e' o pedido.
+            linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo),
             segundos = segundos,
             cor = cor,
             texto = texto,
@@ -818,7 +826,7 @@ object FlashEventos {
     /** Devolve false quando o aviso não pôde ser publicado (permissão/canal). */
     private fun notificar(c: Context, cartao: Cartao, aoFechar: () -> Unit): Boolean {
         val gerenciador = c.getSystemService(NotificationManager::class.java) ?: return false
-        val resumo = cartao.linhas.joinToString("\n") { "${it.first}: ${it.second}" }.take(3500)
+        val resumo = cartao.linhas.joinToString("\n") { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.take(3500)
         // Tocar no aviso abre a janela flutuante sem passar pela tela do WCA:
         // com o app fechado, abrir a Activity a partir do segundo plano é
         // bloqueado no Android 10+; o serviço não sofre essa restrição.
@@ -836,7 +844,7 @@ object FlashEventos {
         val notificacao = construtor
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(cartao.titulo)
-            .setContentText(cartao.linhas.firstOrNull()?.let { "${it.first}: ${it.second}" }.orEmpty())
+            .setContentText(cartao.linhas.firstOrNull()?.let { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.orEmpty())
             .setStyle(android.app.Notification.BigTextStyle().bigText(resumo))
             .setContentIntent(pendente)
             .setAutoCancel(true)

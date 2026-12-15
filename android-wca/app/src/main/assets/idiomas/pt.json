@@ -4273,8 +4273,7 @@
   "Quando o gatilho do perfil chega, esta tarefa liga, desliga ou inverte o estado dos perfis que você escolher, inclusive o próprio. É o mesmo caminho da tarefa de envio: o gatilho aciona, a tarefa executa.": "Quando o gatilho do perfil chega, esta tarefa liga, desliga ou inverte o estado dos perfis que você escolher, inclusive o próprio. É o mesmo caminho da tarefa de envio: o gatilho aciona, a tarefa executa.",
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.",
-  "O aparelho não confirmou o estado dos perfis.": "O aparelho não confirmou o estado dos perfis."
-,
+  "O aparelho não confirmou o estado dos perfis.": "O aparelho não confirmou o estado dos perfis.",
   "+ FUNÇÕES": "+ FUNÇÕES",
   "Funções": "Funções",
   "Executar tarefa": "Executar tarefa",
@@ -4291,12 +4290,10 @@
   "abre o painel das tarefas e do grupo Perfis.": "abre o painel das tarefas e do grupo Perfis.",
   "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.",
   "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.",
-  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga."
-,
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.",
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.",
-  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros."
-,
+  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.",
   "Função ": "Função ",
   "Função": "Função",
   "REMOVER FUNÇÃO": "REMOVER FUNÇÃO",
@@ -4310,17 +4307,13 @@
   "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.",
   "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.",
   "Funções do bloco:": "Funções do bloco:",
-  "As funções de grupo trabalham na": "As funções de grupo trabalham na"
-,
+  "As funções de grupo trabalham na": "As funções de grupo trabalham na",
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.",
-  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela."
-,
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.",
   "função": "função",
   "funções": "funções",
-  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Alterar o caminho? As funções e respostas deste caminho serão removidas."
-,
-  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\""
-,
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Alterar o caminho? As funções e respostas deste caminho serão removidas.",
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"",
   "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.",
   "Notificação de aplicativo": "Notificação de aplicativo",
   "Quando algum aplicativo do aparelho posta uma notificação": "Quando algum aplicativo do aparelho posta uma notificação",
@@ -4381,5 +4374,23 @@
   "WCA OCUPADO": "WCA OCUPADO",
   "Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.": "Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.",
   "O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.": "O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.",
-  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho."
+  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.",
+  "O aviso que chegou": "O aviso que chegou",
+  "Aplicativo que postou o aviso": "Aplicativo que postou o aviso",
+  "Pacote do aplicativo": "Pacote do aplicativo",
+  "Título da notificação": "Título da notificação",
+  "Texto da notificação": "Texto da notificação",
+  "Subtexto da notificação": "Subtexto da notificação",
+  "Linhas da conversa": "Linhas da conversa",
+  "Categoria do aviso": "Categoria do aviso",
+  "Hora do aviso": "Hora do aviso",
+  "Data do aviso": "Data do aviso",
+  "Data e hora do aviso": "Data e hora do aviso",
+  "Título do cartão (opcional)": "Título do cartão (opcional)",
+  "Texto do cartão (opcional)": "Texto do cartão (opcional)",
+  "Ex.: {notif_titulo}": "Ex.: {notif_titulo}",
+  "Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.": "Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.",
+  "Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.": "Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.",
+  "Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.": "Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.",
+  "O Flash do perfil agora mostra o que você escrever: a tarefa de Flash ganhou Título e Texto próprios, com as variáveis trocadas na hora, então dá para exibir só o título de um aviso em vez de todos os campos. Em branco, o cartão continua automático com tudo. As variáveis do aviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) entraram na janela VARIÁVEIS do editor, no grupo \"O aviso que chegou\", e aparecem só em perfil com gatilho de notificação. {notif_hora} deixou de ser o carimbo em milissegundos: agora é hora, data ou as duas.": "O Flash do perfil agora mostra o que você escrever: a tarefa de Flash ganhou Título e Texto próprios, com as variáveis trocadas na hora, então dá para exibir só o título de um aviso em vez de todos os campos. Em branco, o cartão continua automático com tudo. As variáveis do aviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) entraram na janela VARIÁVEIS do editor, no grupo \"O aviso que chegou\", e aparecem só em perfil com gatilho de notificação. {notif_hora} deixou de ser o carimbo em milissegundos: agora é hora, data ou as duas."
 }

@@ -339,7 +339,7 @@ object GerenciadorFluxos {
                     } else if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
-                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro) }
+                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro,enviada.flashTitulo,enviada.flashTexto) }
                     } else if (consulta) {
                         // Mesmo caminho do "enviar", mas sem chat: o resultado e o JSON.
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado
@@ -492,7 +492,7 @@ object GerenciadorFluxos {
             for((posicao,acao) in tela){
                 if (feito.contains("$posicao|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
                 val preenchida=VariaveisEvento.preencher(acao, fonteEvento, proprias)
-                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.conteudo, preenchida.alvos) }
+                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.conteudo, preenchida.alvos, preenchida.flashTitulo, preenchida.flashTexto) }
                     .onSuccess {
                         // Destino vazio e' como o caminho de mensagem marca o flash: a retomada
                         // de uma ocorrencia cortada nao mostra o mesmo cartao duas vezes.

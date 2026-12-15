@@ -935,7 +935,8 @@ class MainActivity : Activity() {
         }
         for ((rotulo, valor) in cartao.linhas) {
             val linha = TextView(this).apply {
-                text = "$rotulo: $valor"
+                // rotulo vazio = texto livre da tarefa, sem prefixo (16/12)
+                text = if (rotulo.isEmpty()) valor else "$rotulo: $valor"
                 textSize = 13f
                 setTextColor(corTexto)
                 setTextIsSelectable(true) // dá para copiar o ID do evento no teste

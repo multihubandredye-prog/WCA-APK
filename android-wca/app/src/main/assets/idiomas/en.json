@@ -4273,8 +4273,7 @@
   "Quando o gatilho do perfil chega, esta tarefa liga, desliga ou inverte o estado dos perfis que você escolher, inclusive o próprio. É o mesmo caminho da tarefa de envio: o gatilho aciona, a tarefa executa.": "When the profile's trigger fires, this task turns on, turns off or inverts the state of the profiles you choose, including its own. It is the same path as the sending task: the trigger fires, the task runs.",
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "The state is written to the profiles file on the device and checked by reading it back: the task only finishes when the app sees the new state written.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Nothing is sent on WhatsApp and no notice appears. A profile that is turned off does not run its trigger: to switch someone back on, use a profile that is on.",
-  "O aparelho não confirmou o estado dos perfis.": "The device did not confirm the profiles' state."
-,
+  "O aparelho não confirmou o estado dos perfis.": "The device did not confirm the profiles' state.",
   "+ FUNÇÕES": "+ FUNCTIONS",
   "Funções": "Functions",
   "Executar tarefa": "Run task",
@@ -4291,12 +4290,10 @@
   "abre o painel das tarefas e do grupo Perfis.": "opens the task panel and the Profiles group.",
   "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "When the profile trigger fires, this function turns on, turns off or inverts each profile you picked — one mode per profile, exactly as marked in the list. It is not a sending task: it sends no message.",
   "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "The list has a name search and shows whether each profile is on or off. \"This profile\" is the one running the task.",
-  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "The list opens with every profile and a name search; the Enable / Disable / Invert mode sits inside each profile row, so one can turn on while another turns off."
-,
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "The list opens with every profile and a name search; the Enable / Disable / Invert mode sits inside each profile row, so one can turn on while another turns off.",
   "O botão \"ADICIONAR TAREFA DE ENVIO\" da tela do perfil agora é \"+ FUNÇÕES\". Dentro dele tem dois grupos: \"Executar tarefa\", com tudo que manda alguma coisa no WhatsApp, e \"Perfis\", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.": "The \"ADD SENDING TASK\" button on the profile screen is now \"+ FUNCTIONS\". Inside there are two groups: \"Run task\", with everything that sends something on WhatsApp, and \"Profiles\", which is a function of the app itself — it has nothing to do with sending a message.",
   "A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e \"Este perfil\" no topo.": "The profile list opens with every profile, each one’s state (on or off), a name search and \"This profile\" at the top.",
-  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Each profile you pick has its own Enable / Disable / Invert, Tasker-style: one can turn on and another turn off in the same task, and the current profile joins the list instead of blocking it."
-,
+  "Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.": "Each profile you pick has its own Enable / Disable / Invert, Tasker-style: one can turn on and another turn off in the same task, and the current profile joins the list instead of blocking it.",
   "Função ": "Function ",
   "Função": "Function",
   "REMOVER FUNÇÃO": "REMOVE FUNCTION",
@@ -4310,17 +4307,13 @@
   "as ações de um bloco — enviar texto, imagem, lista, Pix, criar grupo, publicar status e assim por diante. São 32 tipos, todos explicados na seção 6 em diante.": "the actions of a block — send text, image, list, Pix, create a group, publish a status and so on. There are 32 of them, all explained from section 6 on.",
   "As funções rodam em sequência. Menu é o que permite conversar: o usuário escolhe e a conversa continua em outro bloco.": "Functions run in sequence. The menu is what lets you talk: the user chooses and the conversation continues in another block.",
   "Funções do bloco:": "Block functions:",
-  "As funções de grupo trabalham na": "The group functions work on"
-,
+  "As funções de grupo trabalham na": "The group functions work on",
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "The profile list inside the function card now has a height limit: five profiles stay visible and the rest scrolls inside its own box. With 50 profiles you no longer drag the whole screen to reach the last one.",
-  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "The panel that was called \"Tasks\" is now \"Functions\", and each card became \"Function 1\", \"Function 2\" — the button said \"+ FUNCTIONS\" while the title kept arguing with it."
-,
+  "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "The panel that was called \"Tasks\" is now \"Functions\", and each card became \"Function 1\", \"Function 2\" — the button said \"+ FUNCTIONS\" while the title kept arguing with it.",
   "função": "function",
   "funções": "functions",
-  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Change the route? The functions and answers on this route will be removed."
-,
-  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "The counter under each profile in the list and the route-change warning now count functions: \"→ 2 functions\", \"The functions and answers on this route will be removed.\""
-,
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Change the route? The functions and answers on this route will be removed.",
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "The counter under each profile in the list and the route-change warning now count functions: \"→ 2 functions\", \"The functions and answers on this route will be removed.\"",
   "A janela PERFIS mostra o perfil ligando e desligando na hora: quando uma tarefa muda o estado de um perfil, a lista se refaz sozinha, sem fechar e abrir o aplicativo.": "The PROFILES window shows a profile turning on and off as it happens: when a task changes a profile state, the list rebuilds itself, without closing and reopening the app.",
   "Notificação de aplicativo": "App notification",
   "Quando algum aplicativo do aparelho posta uma notificação": "When any app on the device posts a notification",
@@ -4381,5 +4374,23 @@
   "WCA OCUPADO": "WCA BUSY",
   "Nenhum aviso chegou ao WCA desde que o aplicativo abriu. Receba uma notificação do aplicativo escolhido com o WhatsApp fechado e toque em ATUALIZAR.": "No notice reached the WCA since the app opened. Receive a notification from the chosen app with WhatsApp closed, then tap REFRESH.",
   "O acesso está ligado nos Ajustes, mas o WCA não está conectado ao sistema agora. Desligue e ligue o acesso em Ajustes > Aplicativos > Acesso especial > Aplicativos de notificação, ou reabra o WCA: depois de uma atualização o Android costuma parar de entregar os avisos.": "Access is on in Settings, but the WCA is not connected to the system right now. Turn the access off and on in Settings > Apps > Special app access > Notification access, or reopen the WCA: after an update Android usually stops delivering notices.",
-  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "The \"App notification\" trigger now runs the profile's Flash: the on-screen task was left out of the occurrence schedule, so the profile aborted before showing anything and without telling you. The trigger card now lists the last notices that reached the WCA, with the engine's answer — after an APK update Android usually stops delivering notices even with access enabled in Settings, and the app now asks the listener to reconnect by itself."
+  "O gatilho \"Notificação de aplicativo\" agora executa o Flash do perfil: a tarefa de tela estava fora da agenda de execuções e o perfil abortava antes de mostrar qualquer coisa, sem avisar. O cartão do gatilho passou a listar os últimos avisos que chegaram ao WCA, com a resposta do motor — depois de atualizar o APK o Android costuma parar de entregar os avisos mesmo com o acesso ligado nos Ajustes, e o aplicativo agora pede a reconexão do ouvinte sozinho.": "The \"App notification\" trigger now runs the profile's Flash: the on-screen task was left out of the occurrence schedule, so the profile aborted before showing anything and without telling you. The trigger card now lists the last notices that reached the WCA, with the engine's answer — after an APK update Android usually stops delivering notices even with access enabled in Settings, and the app now asks the listener to reconnect by itself.",
+  "O aviso que chegou": "The notice that arrived",
+  "Aplicativo que postou o aviso": "App that posted the notice",
+  "Pacote do aplicativo": "App package",
+  "Título da notificação": "Notification title",
+  "Texto da notificação": "Notification text",
+  "Subtexto da notificação": "Notification subtext",
+  "Linhas da conversa": "Conversation lines",
+  "Categoria do aviso": "Notice category",
+  "Hora do aviso": "Notice time",
+  "Data do aviso": "Notice date",
+  "Data e hora do aviso": "Notice date and time",
+  "Título do cartão (opcional)": "Card title (optional)",
+  "Texto do cartão (opcional)": "Card text (optional)",
+  "Ex.: {notif_titulo}": "E.g.: {notif_titulo}",
+  "Deixe em branco para mostrar todos os dados do evento. Com texto, o cartão mostra só o que você escrever, e as variáveis saem trocadas na hora.": "Leave it blank to show every field of the event. With text, the card shows only what you write, and the variables are substituted on the spot.",
+  "Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil.": "With the text empty, any notification from that app triggers the profile.",
+  "Nas tarefas use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} e {notif_data_hora}. Na tarefa de Flash dá para escrever só o que você quer ver.": "In tasks use {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data} and {notif_data_hora}. In a Flash task you can write only what you want to see.",
+  "O Flash do perfil agora mostra o que você escrever: a tarefa de Flash ganhou Título e Texto próprios, com as variáveis trocadas na hora, então dá para exibir só o título de um aviso em vez de todos os campos. Em branco, o cartão continua automático com tudo. As variáveis do aviso ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) entraram na janela VARIÁVEIS do editor, no grupo \"O aviso que chegou\", e aparecem só em perfil com gatilho de notificação. {notif_hora} deixou de ser o carimbo em milissegundos: agora é hora, data ou as duas.": "The profile Flash now shows what you write: the Flash task got its own Title and Text, with the variables substituted on the spot, so you can display only the title of a notice instead of every field. Left blank, the card stays automatic with everything. The notice variables ({notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria}, {notif_hora}, {notif_data}, {notif_data_hora}) joined the editor’s VARIÁVEIS window under “The notice that arrived”, and only show up in a profile with a notification trigger. {notif_hora} stopped being the millisecond stamp: it is now the time, the date or both."
 }

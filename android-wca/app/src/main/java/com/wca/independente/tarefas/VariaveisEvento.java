@@ -343,6 +343,10 @@ public final class VariaveisEvento {
     public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte, Fonte proprias) {
         if (a == null || (fonte == null && proprias == null)) return a;
         String conteudo = trocar(a.conteudo, fonte, proprias);
+        // O flash do perfil nao tem mensagem de envio: o que a pessoa escreve fica
+        // nestes dois campos, e eles passam pelo MESMO trocacao do resto da tarefa.
+        String flashTitulo = trocar(a.flashTitulo, fonte, proprias);
+        String flashTexto = trocar(a.flashTexto, fonte, proprias);
         List<String> opcoes = new ArrayList<>(a.opcoes.size());
         for (String o : a.opcoes) opcoes.add(trocar(o, fonte, proprias));
         String titulo = trocar(a.tituloBotoes, fonte, proprias);
@@ -372,11 +376,15 @@ public final class VariaveisEvento {
             || !java.util.Objects.equals(titular, a.pixTitular)
             || !java.util.Objects.equals(tipoChave, a.pixTipoChave)
             || !titulos.equals(a.carrosselTitulos) || !java.util.Objects.equals(legenda, legendaOriginal)
-            || texto != a.tarefaTexto;
+            || texto != a.tarefaTexto
+            || !java.util.Objects.equals(flashTitulo, a.flashTitulo)
+            || !java.util.Objects.equals(flashTexto, a.flashTexto);
         if (!mexeu) return a;
-        return new MotorFluxo.Acao(a.tipo, conteudo, opcoes, texto, a.respostaId, imagem,
+        MotorFluxo.Acao saida = new MotorFluxo.Acao(a.tipo, conteudo, opcoes, texto, a.respostaId, imagem,
             a.encerramentoMinutos, a.tarefaLocalizacao, a.idStatus, a.alvos, a.imagemBotoes, titulo, rodape,
             titular, tipoChave, a.mencoes, a.carrosselImagens, botao, titulos, a.chamadaDuracao, a.chamadaAudioUrl);
+        saida.flashTitulo = flashTitulo; saida.flashTexto = flashTexto;
+        return saida;
     }
 
     private VariaveisEvento() { }

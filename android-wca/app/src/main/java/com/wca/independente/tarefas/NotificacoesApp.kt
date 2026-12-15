@@ -32,13 +32,19 @@ import org.json.JSONObject
 object NotificacoesApp {
 
     /** Os campos que chegam ao motor. Nomes curtos e estáveis: são o contrato. */
-    val CAMPOS = listOf("pacote", "app", "titulo", "texto", "subtexto", "linhas", "categoria", "carimbo")
+    val CAMPOS = listOf("pacote", "app", "titulo", "texto", "subtexto", "linhas", "categoria",
+        "carimbo", "hora", "data", "data_hora")
 
     /** As variáveis que a pessoa escreve na tarefa: {notif_titulo}, {notif_app}... */
     val VARIAVEIS = mapOf(
         "notif_app" to "app", "notif_pacote" to "pacote", "notif_titulo" to "titulo",
         "notif_texto" to "texto", "notif_sub" to "subtexto", "notif_linhas" to "linhas",
-        "notif_categoria" to "categoria", "notif_hora" to "carimbo",
+        "notif_categoria" to "categoria",
+        // O nome promete uma hora, e e' o que a pessoa vai ver: `carimbo` e' o
+        // postTime em milissegundos (serve ao banco e a trilha), mas num texto de tarefa
+        // 13 digitos nao servem para nada. As tres formas seguem a regra da casa
+        // (VariaveisEvento: {time}, {date}, {datetime}).
+        "notif_hora" to "hora", "notif_data" to "data", "notif_data_hora" to "data_hora",
     )
 
     /** O acesso às notificações está liberado para este aplicativo? */
@@ -57,6 +63,11 @@ object NotificacoesApp {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     }.getOrDefault(false)
+
+    /** O carimbo do aviso em texto, nos tres formatos que a pessoa pode pedir. */
+    private fun hora(millis: Long, molde: String): String = runCatching {
+        java.text.SimpleDateFormat(molde, java.util.Locale.getDefault()).format(java.util.Date(millis))
+    }.getOrDefault(millis.toString())
 
     /** Texto de um extra: nunca null, sempre cortado (vai para a tela e para o rascunho). */
     private fun texto(extra: Any?, limite: Int): String {
@@ -98,6 +109,8 @@ object NotificacoesApp {
             "linhas" to texto(linhas, 1200),
             "categoria" to texto(n.category, 60),
             "carimbo" to sbn.postTime.toString(),
+            "hora" to hora(sbn.postTime, "HH:mm:ss"), "data" to hora(sbn.postTime, "dd/MM/yyyy"),
+            "data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss"),
             "tag" to (sbn.tag ?: ""), "id" to sbn.id.toString(),
         )
     }

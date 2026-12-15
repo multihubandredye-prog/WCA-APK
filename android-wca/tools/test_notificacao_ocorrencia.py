@@ -171,5 +171,77 @@ class CartaoDoGatilhoTest(unittest.TestCase):
             self.assertFalse(faltando, '%s sem: %s' % (idioma, ', '.join(faltando[:4])))
 
 
+class FlashMaleavelTest(unittest.TestCase):
+    """O Flash do perfil mostra o que a pessoa escreveu (16/12, print da 'Caixa de Diálogo').
+
+    O cartao automatico nao deixava escolher: um aviso do WhatsApp entrava com sete linhas
+    (aplicativo, pacote, titulo, texto, subtexto, linhas, categoria, recebido) quando o
+    interesse era uma só. Agora a tarefa de Flash tem título e texto próprios, trocados pelas
+    variáveis do perfil -- e o automaticos continuam quando se deixa em branco.
+    """
+
+    def test_a_acao_carrega_os_campos_livres(self):
+        motor = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
+        self.assertIn('public String flashTitulo = "", flashTexto = "";', motor,
+                      'a acao nao onde guardar o texto do cartao')
+        java = (JAVA / 'tarefas/VariaveisEvento.java').read_text(encoding='utf-8')
+        for campo in ('flashTitulo', 'flashTexto'):
+            self.assertIn('String %s = trocar(a.%s, fonte, proprias);' % (campo, campo), java,
+                          '%s nao e trocado: {notif_titulo} sairia literal no cartao' % campo)
+        leitor = (JAVA / 'tarefas/LeitorFluxos.kt').read_text(encoding='utf-8')
+        self.assertIn('o.optString("flashTitulo", "").take(120)', leitor, 'o titulo nao e lido do rascunho')
+        self.assertIn('o.optString("flashTexto", "").take(2000)', leitor, 'o texto nao e lido do rascunho')
+
+    def test_a_ocorrencia_passa_o_texto_para_o_cartao(self):
+        self.assertIn('montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, texto.ifBlank { textoGlobal(c) },', corpo(FLASH, 'mostrarDoAviso'))
+        self.assertIn('flashTitulo, flashTexto', corpo(FLASH, 'mostrarDoAviso'),
+                      'a ocorrencia chama o cartao sem o texto do perfil')
+        self.assertIn('preenchida.flashTitulo, preenchida.flashTexto', GERENCIADOR,
+                      'o motor jogou fora o texto da tarefa na hora de mostrar')
+
+    def test_o_texto_livre_manda_no_cartao(self):
+        for funcao in ('montar', 'montarDoAviso'):
+            corpo_fn = corpo(FLASH, funcao)
+            self.assertIn('linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo)', corpo_fn,
+                          '%s ignorou o texto escrito: o cartao sai com tudo de novo' % funcao)
+            self.assertIn('tituloLivre.trim().ifBlank {', corpo_fn,
+                          '%s perdeu o titulo automatico para quem nao escreveu nada' % funcao)
+
+    def test_a_hora_do_aviso_e_de_relogio(self):
+        # {notif_hora} num texto de tarefa nao pode ser 1700000000000: o print do Tasker mostra
+        # a variavel no meio de uma frase. `carimbo` fica intacto -- e ele que deduplica.
+        campos = corpo(APP, 'campos')
+        self.assertIn('"hora" to hora(sbn.postTime, "HH:mm:ss")', campos, '{notif_hora} ainda e o carimbo bruto')
+        self.assertIn('"data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss")', campos, 'faltou a data e hora')
+        self.assertIn('"carimbo" to sbn.postTime.toString(),', campos, 'o carimbo do banco nao pode mudar')
+        contrato = APP[APP.index('val CAMPOS'):APP.index('val CAMPOS') + 300]
+        for campo in ('"hora"', '"data"', '"data_hora"'):
+            self.assertIn(campo, contrato, 'o campo %s nao esta no contrato' % campo)
+
+    def test_o_roteiro_da_tela_bate_com_o_codigo(self):
+        aviso = EDITOR[EDITOR.index('const VARIAVEIS_DO_AVISO=['):EDITOR.index('const VARIAVEIS_GRUPOS=[')]
+        mapa = APP[APP.index('val VARIAVEIS'):APP.index('val VARIAVEIS') + 900]
+        for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
+                     'notif_linhas', 'notif_categoria', 'notif_hora', 'notif_data', 'notif_data_hora'):
+            self.assertIn("['%s'," % nome, aviso, '%s nao esta na janela' % nome)
+            self.assertIn('"%s"' % nome, mapa, '%s nao existe no trocacao do Android' % nome)
+        # o cartao do Flash da tela tem de ser o mesmo contrato que o leitor le
+        for campo in ("tr('Título do cartão (opcional)')", "tr('Texto do cartão (opcional)')"):
+            self.assertIn(campo, EDITOR, 'faltou o campo %s no editor' % campo)
+        for avulsa in ('tarefas-avulsas.html',):
+            gerada = (RAIZ / 'app/src/main/assets' / avulsa).read_text(encoding='utf-8')
+            self.assertIn('a.flashTitulo', gerada, '%s nao recebeu o flash maleavel' % avulsa)
+
+    def test_o_flash_de_segundos_em_branco_salva(self):
+        # 16/12: a prova de tela pegou um perfil de aviso com uma tarefa de Flash sem conseguir
+        # gravar -- a regra de conteudo obrigatorio nao isentava o Flash, e "Preencha todas as
+        # tarefas." aparecia para quem deixou os segundos em branco (o cartao diz que em branco
+        # usa o padrao das Configuracoes). Sem isto o texto livre do cartao era inutil.
+        regra = EDITOR[EDITOR.index("if(!String(a.conteudo||'').trim()"):][:800]
+        self.assertIn("a.tipo!=='FLASH'", regra, 'o Flash voltou a ser barrado por conteudo vazio')
+        for tipo in ("'LOCALIZACAO'", "'MARCAR_LIDA'"):
+            self.assertIn("a.tipo!==%s" % tipo, regra, 'a lista de isencao encolheu: %s' % tipo)
+
+
 if __name__ == '__main__':
     unittest.main()

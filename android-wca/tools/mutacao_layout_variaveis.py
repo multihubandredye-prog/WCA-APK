@@ -103,9 +103,11 @@ MUTACOES = [
         "tools/test_variaveis_evento.py"),
     ("voltar pega o de baixo no empate de z-index", lambda t: troca(
         t, "if(nota>=z){topo=no;z=nota}", "if(nota>z){topo=no;z=nota}"), "tools/test_variaveis_evento.py"),
-    # 10/12, 16:35: o botao de variaveis invadiu o cartao do Flash e o alvo do painel
-    # era por exclusao (pegava campo numerico e radio de cor).
-    ("flash voltou a ganhar o botao de variaveis", lambda t: cortar(t, "box.dataset.semVariaveis='1';"),
+    # 10/12, 16:35: o alvo do painel era por exclusao (pegava campo numerico e radio de cor).
+    # 16/12: o Flash do perfil ganhou campo de texto livre (a 'Caixa de Diálogo' do Tasker),
+    # entao a ancora que protege o cartao passou a ser o vinculo dos campos novos -- tirar o
+    # vinculo desliga o campo do rascunho salvo, que e' exatamente o erro de 10/12 de novo.
+    ("o campo livre do flash saiu do vinculo do rascunho", lambda t: cortar(t, "vincular(a,'flashTitulo',campoTitulo);"),
      "tools/test_variaveis_evento.py"),
     ("alvo do painel por exclusao de novo", lambda t: troca(
         # 1.1.95: a janela ganhou campo de busca (type=search) dentro do cartao, entao o seletor

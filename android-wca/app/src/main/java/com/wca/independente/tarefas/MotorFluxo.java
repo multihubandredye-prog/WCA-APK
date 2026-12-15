@@ -149,6 +149,19 @@ public final class MotorFluxo {
         public final String carrosselImagens, carrosselBotao;
         public final java.util.List<String> carrosselTitulos;
         /**
+         * Flash do PERFIL (16/12, cobrado com o print da 'Caixa de Diálogo' do Tasker):
+         * titulo e texto que a pessoa escreve, com as variaveis trocadas na hora.
+         *
+         * Vazios, o cartao e' o automatico de sempre -- todos os campos do evento. O
+         * pedido e' poder exibir so' o que interessa (apenas o titulo de um aviso, por
+         * exemplo), entao o texto livre substitui a lista de campos quando existe.
+         *
+         * Vao como campos atribuidos depois do construtor, e nao parametros dele: a
+         * classe tem 35 chamadas ao construtor no projeto e nenhuma outra tarefa tem
+         * a ver com o flash.
+         */
+        public String flashTitulo = "", flashTexto = "";
+        /**
          * Chamada (POST /send/call): duracao maxima em segundos e a URL publica do
          * audio que deve tocar quando a pessoa atender.
          *

@@ -220,8 +220,10 @@ class ChamadasTest(unittest.TestCase):
         self.assertNotIn("window.abaAvulsa", corpo,
                          "caixaVariaveis esconde o botao na aba avulsa de novo")
         janela = funcao("abrirJanelaVariaveis").replace(" ", "")
+        # 16/12: o bloco do evento passou a olhar tambem o perfil (soAviso), mas a porta de
+        # entrada continua sendo !naAvulsa -- na aba ENVIOS nada do evento entra.
         for alvo in ("naAvulsa?'minhas':'evento'", "if(id==='evento'&&naAvulsa)return",
-                     "if(!naAvulsa)VARIAVEIS_GRUPOS.forEach", "if(!naAvulsa){"):
+                     "if(!naAvulsa)VARIAVEIS_GRUPOS.forEach", "if(!naAvulsa&&!soAviso){"):
             self.assertIn(alvo, janela, "a janela oferece variavel do evento na aba ENVIOS: " + alvo)
 
     def test_a_linha_sozinha_nao_se_repete_no_cartao(self):

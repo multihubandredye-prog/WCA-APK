@@ -291,5 +291,82 @@ function cartaoAviso(w) {
     nu.window.close();
     w.window.close();
 }
+// 9 -- 16/12, com o print da "Caixa de Diálogo" do Tasker (%evtprm1..8 no texto): o Flash do
+// perfil precisa ser maleavel, e as variaveis do aviso so fazem sentido onde ha aviso.
+{
+    const {w, enviados} = abrir(ED, false, true);
+    botao(w, 'EDITAR').click();
+    w.eval(`atual.tipoGatilho='NOTIFICACAO';
+atual.gatilhos=[{tipo:'NOTIFICACAO',comparacao:'IGUAL',texto:'',notificacaoApp:'com.whatsapp',notificacaoCampo:'TITULO'}];
+atual.etapas[0].acoes=[{tipo:'FLASH',conteudo:'',alvos:[]}];render();`);
+    const corpo = tela(w);
+    assert.ok(corpo.includes('Título do cartão') && corpo.includes('Texto do cartão'),
+              'o Flash do perfil nao deu os campos livres: ' + corpo.slice(0, 240));
+    assert.ok(corpo.includes('VARIÁVEIS { }'), 'o cartao do Flash voltou a negar o painel de variaveis');
+    assert.ok(corpo.includes('Deixe em branco para mostrar todos os dados do evento'),
+              'ninguem sabe que deixar em branco e o cartao de sempre');
+    // o grupo do aviso entra no perfil de notificacao...
+    w.eval(`abrirJanelaVariaveis(()=>document.querySelector('textarea'))`);
+    let janela = (w.document.querySelector('.var-dialog').textContent || '').replace(/\s+/g, ' ');
+    assert.ok(janela.includes('O aviso que chegou'), 'perfil de aviso nao ganhou o grupo do aviso');
+    for (const nome of ['notif_pacote', 'notif_linhas', 'notif_hora', 'notif_data_hora']) {
+        assert.ok(janela.includes(nome), `${nome} continua fora da janela`);
+    }
+    assert.ok(!janela.includes('{name}'), 'num perfil so de aviso as variaveis do WhatsApp ficaram na frente');
+    w.eval(`document.querySelector('.var-fechar').click()`);
+    // ...e nao entra num perfil de mensagem
+    w.eval(`atual.tipoGatilho='PALAVRA';
+atual.gatilhos=[{tipo:'TEXTO',comparacao:'IGUAL',texto:'oi',formatos:[]}];render();
+abrirJanelaVariaveis(()=>document.querySelector('textarea'));`);
+    janela = (w.document.querySelector('.var-dialog').textContent || '').replace(/\s+/g, ' ');
+    assert.ok(!janela.includes('O aviso que chegou'),
+              'perfil de mensagem ganhou variavel de aviso que nunca teria valor');
+    assert.ok(janela.includes('Quem enviou') && janela.includes('{name}'),
+              'sumiu o grupo de sempre do perfil de mensagem');
+    // a busca nao pode estourar num grupo que a janela nao montou neste perfil
+    w.eval(`const b=document.querySelector('.var-busca');
+if(!b) throw new Error('a janela perdeu a caixa de busca');
+b.value='notificacao';b.dispatchEvent(new Event('input',{bubbles:true}));`);
+    assert.ok(w.document.querySelector('.var-dialog'), 'a busca fechou a janela de variaveis');
+    assert.ok(!(w.document.querySelector('.var-dialog').textContent || '').includes('O aviso que chegou'),
+              'a busca fez o grupo do aviso voltar num perfil de mensagem');
+    w.eval(`document.querySelector('.var-fechar').click()`);
+    // escrever nos dois campos e salvar tem de levar os dois para o rascunho. depois do
+    // salvar o editor volta para a lista (atual=null), entao isto e' a ultima coisa do bloco.
+    w.eval(`atual.tipoGatilho='NOTIFICACAO';
+atual.gatilhos=[{tipo:'NOTIFICACAO',comparacao:'IGUAL',texto:'',notificacaoApp:'com.whatsapp',notificacaoCampo:'TITULO'}];render();`);
+    // o painel de variaveis entra na linha do campo (label, var-linha, input), entao o
+    // irmao do rotulo e o painel -- o campo vem depois dele.
+    const depoisDoRotulo = (rotulo) => {
+        let n = [...w.document.querySelectorAll('label')].find(x => (x.textContent || '').includes(rotulo));
+        while (n && n.tagName !== 'INPUT') n = n.nextElementSibling;
+        return n;
+    };
+    const campoTitulo = depoisDoRotulo('Título do cartão');
+    assert.ok(campoTitulo, 'o campo do titulo nao e uma caixa de texto');
+    campoTitulo.value = 'Aviso de {notif_app}';
+    campoTitulo.dispatchEvent(new w.Event('input', {bubbles: true}));
+    const campoTexto = [...w.document.querySelectorAll('textarea')]
+        .find(x => (x.placeholder || '').includes('notif_titulo'));
+    assert.ok(campoTexto, 'o texto livre do cartao nao e uma textarea com a variavel como exemplo');
+    campoTexto.value = '{notif_titulo}';
+    campoTexto.dispatchEvent(new w.Event('input', {bubbles: true}));
+    w.eval('salvar()');
+    assert.ok(enviados.length, 'perfil de aviso com uma tarefa de Flash nao salvou: '
+        + (w.document.querySelector('.problemas-overlay') || {textContent: ''}).textContent.replace(/\s+/g, ' ').slice(0, 200));
+    const tarefa = enviados[enviados.length - 1].fluxos[0].etapas[0].acoes[0];
+    assert.equal(tarefa.tipo, 'FLASH');
+    assert.equal(tarefa.flashTitulo, 'Aviso de {notif_app}', 'o titulo do cartao nao foi gravado');
+    assert.equal(tarefa.flashTexto, '{notif_titulo}', 'o texto do cartao nao foi gravado');
+    // o segundos em branco e' o padrao das Configuracoes, nao tarefa vazia
+    // o valor volta na caixa, nao no texto da pagina: e assim que a pessoa reabre o perfil
+    w.carregar(JSON.stringify(enviados[enviados.length - 1]));
+    botao(w, 'EDITAR').click();
+    assert.equal(depoisDoRotulo('Título do cartão').value, 'Aviso de {notif_app}',
+                 'o titulo gravado nao voltou no campo');
+    assert.ok([...w.document.querySelectorAll('textarea')].some(x => x.value === '{notif_titulo}'),
+              'o texto gravado do cartao nao voltou no campo');
+    w.window.close();
+}
 console.log('Notificação de aplicativo: seletor com ícone e busca, permissão na tela inicial, rascunho limpo, resumo e trilha de avisos OK');
 
