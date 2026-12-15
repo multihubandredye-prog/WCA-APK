@@ -4,7 +4,6 @@ import android.app.Notification
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.os.Build
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -44,12 +43,12 @@ object NotificacoesApp {
 
     /** O acesso às notificações está liberado para este aplicativo? */
     fun acessoLiberado(c: Context): Boolean = runCatching {
-        if (Build.VERSION.SDK_INT >= 25) {
-            androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
-        } else {
-            val salvos = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: ""
-            salvos.contains(c.packageName)
-        }
+        // O ajuste seguro e' a fonte da verdade do proprio sistema (e o que
+        // NotificationManagerCompat consulta por dentro -- este projeto nao tem
+        // dependencia do androidx, entao a leitura aqui e' a unica caminho honesto).
+        // Cada entrada vem como "pacote/.Classe" ou "pacote/classe completa".
+        val salvos = Settings.Secure.getString(c.contentResolver, "enabled_notification_listeners") ?: ""
+        salvos.split(":").any { it.substringBefore('/').trim() == c.packageName }
     }.getOrDefault(false)
 
     /** Leva a pessoa até a tela do Android onde o acesso é ligado. */
@@ -84,7 +83,9 @@ object NotificacoesApp {
         }.getOrDefault(pacote)
         val grande = texto(ex?.get(Notification.EXTRA_BIG_TEXT), 2000)
         val curto = texto(ex?.get(Notification.EXTRA_TEXT), 2000)
-        val info = texto(ex?.get(Notification.EXTRA_INFO_LINE), 600)
+        // EXTRA_INFO_LINE e' escondido no SDK (nao compila); o que existe publico e'
+        // o texto de info do cartao -- e' a mesma linha curta que a pessoa ve.
+        val info = texto(ex?.get(Notification.EXTRA_INFO_TEXT), 600)
         val linhas = runCatching {
             val pilha = ex?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             if (pilha != null && pilha.isNotEmpty()) pilha.joinToString("\n") { it.toString() } else info
