@@ -228,8 +228,14 @@ object ArmazenamentoFluxos {
                     // de conversas do topo -- um filtro so'. Um JSON antigo com
                     // "chamadaNumeros" e' lido e esquecido, nunca rejeitado.
                     require(!g.has("chamadaTipo") || g.opt("chamadaTipo") is String) { "Tipo de chamada inválido." }
+                    // Notificacao de app: pacote e campo tem de ser texto, "novos" tem de ser
+                    // booleano. Campo ausente = os padroes (qualquer app, AMBOS, novos).
+                    require(!g.has("notificacaoApp") || g.opt("notificacaoApp") is String) { "Aplicativo da notificação inválido." }
+                    require(!g.has("notificacaoCampo") || g.opt("notificacaoCampo") is String) { "Campo da notificação inválido." }
+                    require(!g.has("notificacaoNovos") || g.opt("notificacaoNovos") is Boolean) { "O filtro de notificações novas precisa ser sim ou não." }
                     MotorFluxo.Gatilho(MotorFluxo.TipoEvento.valueOf(texto(g,"tipo",30)),MotorFluxo.Comparacao.valueOf(g.optString("comparacao","IGUAL")),g.optString("texto",""),lista,g.optInt("cartao",0),
-                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""))
+                        g.optString("enquetePergunta",""),g.optString("enqueteTitulo",""),listaEnq,g.optString("chamadaTipo",""),
+                        g.optString("notificacaoApp",""),g.optString("notificacaoCampo","AMBOS"),g.optBoolean("notificacaoNovos",true))
                 }.also { gs ->
                     if(op=="E") {
                         val grupo={ t: MotorFluxo.TipoEvento -> if(t in setOf(MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO)) MotorFluxo.TipoEvento.MIDIA else t }

@@ -161,6 +161,17 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
         @JavascriptInterface fun abrirConfiguracaoLocalizacao() {
             main.post { if (!encerrada && !activity.isDestroyed) localizacao("configurar") { ok -> js("permissaoLocalizacaoResposta($ok)") } }
         }
+        /**
+         * Apps instalados, acesso às notificações e a tela do Android onde ele é ligado
+         * (gatilho NOTIFICACAO). A lista vem do PackageManager do aparelho; a tela filtra
+         * pelo nome digitado, entao a busca nao precisa de network nem de worker.
+         */
+        @JavascriptInterface fun appsInstalados(): String =
+            runCatching { com.wca.independente.tarefas.NotificacoesApp.instalados(activity.applicationContext) }.getOrDefault("[]")
+        @JavascriptInterface fun permissaoNotificacoes(): Boolean =
+            com.wca.independente.tarefas.NotificacoesApp.acessoLiberado(activity.applicationContext)
+        @JavascriptInterface fun abrirPermissaoNotificacoes(): Boolean =
+            com.wca.independente.tarefas.NotificacoesApp.abrirAcesso(activity)
         @JavascriptInterface fun permissaoAlarme(): Boolean = AgendaAndroid.permitido(activity.applicationContext)
         @JavascriptInterface fun abrirPermissaoAlarme() {
             main.post { if (android.os.Build.VERSION.SDK_INT>=31) runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+activity.packageName))) } }

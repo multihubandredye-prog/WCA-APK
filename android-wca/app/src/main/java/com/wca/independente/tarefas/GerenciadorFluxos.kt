@@ -411,9 +411,52 @@ object GerenciadorFluxos {
         executarOcorrencia(c,cfg,quando,transporte,intervaloMs,dbh,db)
     }
 
+
+    /**
+     * Notificação postada no aparelho (gatilho NOTIFICACAO, 15/12).
+     *
+     * Não passa pelo caminho do evento de WhatsApp: ali tudo depende de conta, conversa
+     * e remetente, e uma notificação não tem nenhum dos três. Entra pelo mesmo caminho do
+     * horário marcado -- a OCCORRENCIA --, que já exige destinatário explícito em cada
+     * tarefa. Assim o perfil avisado por notificação faz exatamente o que o perfil de
+     * horário faz, e nenhuma mensagem pode sair "para a conversa do evento".
+     *
+     * O carimbo da notificação é o instante da ocorrência: re-postagem do mesmo aviso cai
+     * na reserva do banco e não roda duas vezes, e o que já rodou não some com um erro de
+     * outro destino (mesma regra do agendamento).
+     */
+    fun receberNotificacao(c: Context, campos: Map<String, String>, diagnostico: (String) -> Unit = {}) {
+        if (!EXECUCAO_LIBERADA) { runCatching { diagnostico("INDISPONIVEL") }; return }
+        try {
+            fila.execute { runCatching { processarNotificacao(c.applicationContext, campos, diagnostico) }
+                .onFailure { runCatching { diagnostico("ERRO_PROCESSAMENTO") } } }
+        } catch (_: Exception) { runCatching { diagnostico("FILA_CHEIA") } }
+    }
+
+    @Synchronized internal fun processarNotificacao(c: Context, campos: Map<String, String>, diagnostico: (String) -> Unit = {}) {
+        fun informar(codigo: String) { runCatching { diagnostico(codigo) } }
+        val quando = campos["carimbo"]?.toLongOrNull()?.takeIf { it > 0 } ?: System.currentTimeMillis()
+        val pacote = campos["pacote"].orEmpty()
+        val queCasa = LeitorFluxos.lerComCache(c).filter {
+            it.fluxo.ativo && it.textoSomente() && it.horarioPermite(quando) &&
+                it.fluxo.gatilhos.any { g -> MotorFluxo.notificacaoCasa(g, pacote, campos) }
+        }
+        if (queCasa.isEmpty()) { informar("SEM_PERFIL_CORRESPONDENTE"); return }
+        val dbh = banco(c)
+        val db = dbh.writableDatabase
+        // As variaveis do evento: {notif_titulo}, {notif_app}... Nome que o WCA nao
+        // conhece fica intacto no texto, como em todo o resto do parser.
+        val fonte = VariaveisEvento.Fonte { chave -> NotificacoesApp.VARIAVEIS[chave]?.let { campos[it] } }
+        for (cfg in queCasa) {
+            if (!runCatching { dbh.reservarOcorrencia(cfg.fluxo.id, cfg.revisao, quando) }.getOrDefault(false)) { informar("DUPLICADO"); continue }
+            executarOcorrencia(c, cfg, quando, real, 2000L, dbh, db, fonte) {}
+        }
+    }
+
     /** Roda a ocorrencia inteira (ou so' o que falta, na retomada). */
     internal fun executarOcorrencia(c:Context,cfg:LeitorFluxos.Config,quando:Long,transporte:Transporte,intervaloMs:Long,
-                                    dbh:BancoTarefas,db:android.database.sqlite.SQLiteDatabase,avisar:(String)->Unit={}) {
+                                    dbh:BancoTarefas,db:android.database.sqlite.SQLiteDatabase,
+                                    fonteEvento:VariaveisEvento.Fonte?=null,avisar:(String)->Unit={}) {
         val id=cfg.fluxo.id; val rev=cfg.revisao
         var sucesso=false
         var enviados=0
@@ -440,7 +483,7 @@ object GerenciadorFluxos {
                 val espera=esperaDe(destino,intervaloMs);if(espera>0)Thread.sleep(espera)
                 try {
                     dbh.reservarEnvio(db,cfg.fluxo.conta,destino)
-                    val msg=transporte.enviar(c,cfg,destino,VariaveisEvento.preencher(acao, null, proprias),conferirConta=false);marcado(destino)
+                    val msg=transporte.enviar(c,cfg,destino,VariaveisEvento.preencher(acao, fonteEvento, proprias),conferirConta=false);marcado(destino)
                     dbh.confirmarEnvio(db,cfg.fluxo.conta,destino,msg)
                     dbh.marcarDestinoFeito(id,rev,quando,posicao,destino,msg)
                     if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.conta,destino,cfg.fluxo.id,msg)

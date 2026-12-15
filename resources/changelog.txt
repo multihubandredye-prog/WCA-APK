@@ -1,4 +1,9 @@
 [15/12/2026]
+➪ Entrou o gatilho "Notificação de aplicativo": um perfil agora aciona quando qualquer aplicativo do aparelho posta um aviso. Você escolhe o aplicativo numa lista que vem do próprio aparelho (busca pelo nome ou pelo pacote), onde procurar — só no título, só no texto ou nos dois —, como comparar e que texto procurar. Com o texto vazio, qualquer aviso daquele aplicativo aciona o perfil.
+➪ Nas tarefas você escreve o que chegou com {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria} e {notif_hora}.
+➪ A chave "Só notificações novas" vem ligada: quando um aplicativo apenas atualiza o aviso que já estava na tela, o perfil não é acionado de novo. Desligada, a atualização vale como aviso novo.
+➪ Sem o acesso liberado no Android, a própria janela do gatilho diz isso e tem o botão ABRIR AJUSTES. O acesso é do sistema e nada sai do aparelho: os campos da notificação existem só dentro do perfil que casou com eles.
+➪ Notificação não tem conversa para responder, então o perfil roda pelo mesmo caminho do horário marcado: toda tarefa diz para quem enviar, e o mesmo aviso não é contado duas vezes — repostagem não duplica o envio.
 ➪ A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.
 ➪ O quadro que se chamava "Tarefas" passou a se chamar "Funções", e cada cartão virou "Função 1", "Função 2" — era a mesma palavra do botão "+ FUNÇÕES" brigando com o título da tela.
 ➪ O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: "→ 2 funções", "As funções e respostas deste caminho serão removidas."

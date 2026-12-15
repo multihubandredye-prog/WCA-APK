@@ -23,7 +23,16 @@ public final class MotorFluxo {
      */
     CHAMADA_RECUSADA,
     /** Chamada encerrada (webhook `call.terminate`). O payload nao traz o tipo. */
-    CHAMADA_ENCERRADA }
+    CHAMADA_ENCERRADA,
+    /**
+     * Notificacao postada por um aplicativo do aparelho (15/12, pedido do usuario).
+     *
+     * Nao e' evento de WhatsApp: quem entrega e o ServicoNotificacoes (acesso de
+     * notificacao), e o perfil roda pelo caminho da ocorrencia -- o mesmo do horario
+     * marcado, porque ali ja' existe a regra "sem conversa de origem, destinatario
+     * explicito em cada tarefa".
+     */
+    NOTIFICACAO }
     public enum TipoAcao { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCALIZACAO, APAGAR,
                            APAGAR_STATUS, APAGAR_STATUS_ID, STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO, RESPONDER_STATUS,
                            /** Tarefas que nao enviam mensagem: foto do numero e fotos da agenda. */
@@ -695,6 +704,16 @@ public final class MotorFluxo {
          * perfil (FiltroOrigens.permiteChamada), a mesma que vale para os outros gatilhos.
          */
         public final String chamadaTipo;
+        /**
+         * Filtros do gatilho de notificacao (so' NOTIFICACAO): o pacote do aplicativo
+         * ("com.whatsapp"), o campo onde a pessoa quer procurar ("TITULO", "TEXTO" ou
+         * "AMBOS") e se vale s6 o que e' novo (o Tasker chama de "Novos somente").
+         *
+         * Fora deste gatilho os tres sao zerados, como o filtro de audio da chamada: a
+         * tela pode guardar o que estava marcado antes de trocar de tipo.
+         */
+        public final String notificacaoApp, notificacaoCampo;
+        public final boolean notificacaoNovos;
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
             this(tipo, comparacao, texto, formatos, 0);
         }
@@ -705,10 +724,17 @@ public final class MotorFluxo {
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
             this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes, "");
         }
-        /** Construtor completo: o filtro de audio/video (so' os tres gatilhos de CHAMADA o usam). */
         public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
                        String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
                        String chamadaTipo) {
+            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes,
+                 chamadaTipo, "", "AMBOS", true);
+        }
+        /** Construtor completo: alem do audio/video da chamada, os filtros da notificacao. */
+        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
+                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
+                       String chamadaTipo, String notificacaoApp, String notificacaoCampo,
+                       boolean notificacaoNovos) {
             this.tipo = Objects.requireNonNull(tipo);
             this.comparacao = Objects.requireNonNull(comparacao);
             this.texto = Objects.requireNonNull(texto).trim();
@@ -741,6 +767,18 @@ public final class MotorFluxo {
             if (!tipoChamada.isEmpty() && !tipoChamada.equals("audio") && !tipoChamada.equals("video"))
                 throw new IllegalArgumentException("Tipo de chamada inválido");
             this.chamadaTipo = deChamada ? tipoChamada : "";
+            // Notificacao: pacote, campo e "novos somente". Zerados fora do gatilho.
+            boolean deNotificacao = tipo == TipoEvento.NOTIFICACAO;
+            String appNot = notificacaoApp == null ? "" : notificacaoApp.trim();
+            if (!appNot.isEmpty() && !appNot.matches("[A-Za-z0-9._+-]{1,200}"))
+                throw new IllegalArgumentException("Aplicativo da notificação inválido");
+            String campoNot = notificacaoCampo == null || notificacaoCampo.trim().isEmpty()
+                ? "AMBOS" : notificacaoCampo.trim().toUpperCase(Locale.ROOT);
+            if (!campoNot.equals("TITULO") && !campoNot.equals("TEXTO") && !campoNot.equals("AMBOS"))
+                throw new IllegalArgumentException("Campo da notificação inválido");
+            this.notificacaoApp = deNotificacao ? appNot : "";
+            this.notificacaoCampo = deNotificacao ? campoNot : "AMBOS";
+            this.notificacaoNovos = !deNotificacao || notificacaoNovos;
             if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
             switch (tipo) {
                 case TEXTO:
@@ -761,6 +799,12 @@ public final class MotorFluxo {
                     break;
                 case DOCUMENTO:
                     if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    break;
+                case NOTIFICACAO:
+                    // Filtro de texto opcional (vazio = qualquer notificacao do app), com o
+                    // mesmo teto de 1000 do gatilho de texto. Formato de midia nao faz sentido aqui.
+                    if (this.texto.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (!fs.isEmpty()) throw new IllegalArgumentException("Notificação não usa formatos");
                     break;
                 case MIDIA:
                     if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
@@ -1155,6 +1199,40 @@ public final class MotorFluxo {
         else if (g.tipo==TipoEvento.CHAMADA_RECUSADA) { if (evento.tipo!=TipoEvento.CHAMADA || !evento.chamadaRecusada) return false; }
         else return false;
         return g.chamadaTipo.isEmpty() || g.chamadaTipo.equals(evento.chamadaTipo);
+    }
+    /**
+     * A notificacao postada casa com os filtros do gatilho de notificacao.
+     *
+     * O pacote e' comparecido sem caixa (o Android devolve "com.whatsapp", mas a
+     * pessoa pode colar de outro lugar). O texto procurado depende do campo
+     * escolhido: so' o titulo, so' o corpo, ou os quatro campos juntos -- no
+     * "AMBOS" o que importa e' a pessoa achar o que quer sem precisar saber onde
+     * o aplicativo da origem escondeu o valor.
+     *
+     * Campo vazio no gatilho = qualquer notificacao daquele app.
+     */
+    public static boolean notificacaoCasa(Gatilho g, String pacote, java.util.Map<String, String> campos) {
+        if (g == null || g.tipo != TipoEvento.NOTIFICACAO) return false;
+        if (!g.notificacaoApp.isEmpty() && !g.notificacaoApp.equalsIgnoreCase(pacote == null ? "" : pacote.trim()))
+            return false;
+        // "So' notificacoes novas": quem posta de novo um aviso que ja estava na tela nao
+        // aciona os perfis com a chave ligada. O ouvinte marca o aviso com nova=false; sem a
+        // marca (teste, leitura antiga) o aviso vale como novo.
+        if (g.notificacaoNovos && "false".equals(campo(campos, "nova"))) return false;
+        if (g.texto.isEmpty()) return true;
+        String titulo = campo(campos, "titulo"), texto = campo(campos, "texto");
+        String alvo;
+        if (g.notificacaoCampo.equals("TITULO")) alvo = titulo;
+        else if (g.notificacaoCampo.equals("TEXTO")) alvo = texto;
+        else alvo = (titulo + " " + texto + " " + campo(campos, "subtexto") + " " + campo(campos, "linhas")).trim();
+        if (alvo.trim().isEmpty()) return false;
+        return compara(alvo.trim(), g.texto, g.comparacao);
+    }
+    /** Campo da notificacao; ausente e' texto vazio, nunca null. */
+    public static String campo(java.util.Map<String, String> campos, String chave) {
+        if (campos == null) return "";
+        String v = campos.get(chave);
+        return v == null ? "" : v;
     }
     /** Somente os digitos de um JID ou de um numero escrito com pontuacao. */
     public static String soDigitos(String valor) {

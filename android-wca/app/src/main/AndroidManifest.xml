@@ -10,6 +10,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Gatilho "Notificação de aplicativo" (15/12): a lista de apps instalados no
+         seletor do editor vem daqui. O acesso às próprias notificações não é permissão
+         de manifest — é o BIND do serviço abaixo, liberado pela pessoa na tela do Android. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Flash de teste: janela sobre outros aplicativos (o usuário libera nas Configurações). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -46,6 +50,15 @@
         </receiver>
         <service android:name=".tarefas.ServicoAgenda" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Executa mensagens agendadas pelo usuário" />
+        </service>
+        <!-- Quem entrega as notificacoes ao WCA. O Android so' chama este servico depois
+             que a pessoa libera Ajustes > Aplicativos > Acesso especial > Aplicativos de
+             notificacao, e nada aqui envia ou guarda: so' aciona o perfil. -->
+        <service android:name=".tarefas.ServicoNotificacoes" android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
         </service>
         <service android:name=".MonitorLicencaJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <!-- Flash de teste: mantém o cartão flutuante na tela e conta o tempo. -->
