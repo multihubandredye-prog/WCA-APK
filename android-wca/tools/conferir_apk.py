@@ -328,10 +328,23 @@ def principal(v: str) -> int:
             tem(dex, 'requestRebind') and tem(dex, 'onListenerDisconnected'))
     confere('as variaveis do aviso estao nas duas paginas',
             '{notif_titulo}' in editor and '{notif_titulo}' in avulsas)
+    # 16/12, terceira cobranca no aparelho (o print da "Caixa de Diálogo" do Tasker): o Flash
+    # do perfil passou a ter titulo e texto proprios, e as variaveis do aviso entraram na janela.
+    confere('o flash do perfil carrega o texto livre',
+            tem(dex, 'flashTitulo') and tem(dex, 'flashTexto')
+            and "a.flashTitulo" in editor and "a.flashTitulo" in avulsas)
+    confere('a janela de variaveis conhece o aviso',
+            'VARIAVEIS_DO_AVISO' in editor and 'VARIAVEIS_DO_AVISO' in avulsas
+            and "g.tipo==='NOTIFICACAO'" in editor)
+    confere('{notif_hora} virou hora de relogio', tem(dex, 'notif_data_hora') and 'notif_data_hora' in editor)
+    confere('o flash de segundos em branco salva', "a.tipo!=='FLASH'" in editor)
     for i in IDIOMAS:
         confere('%s com o rotulo do gatilho de notificacao' % i, 'Notificação de aplicativo' in catalogo[i])
         confere('%s com a nota do acesso as notificacoes' % i,
                 'Onde procurar' in catalogo[i] and 'Só notificações novas' in catalogo[i])
+        confere('%s com o cartao maleavel do flash' % i,
+                'O aviso que chegou' in catalogo[i] and 'Título do cartão (opcional)' in catalogo[i]
+                and 'Texto do cartão (opcional)' in catalogo[i])
 
     for f in falhas:
         print('  FALHA:', f)
