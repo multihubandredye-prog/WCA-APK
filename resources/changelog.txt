@@ -1,6 +1,8 @@
 [15/12/2026]
 ➪ A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.
 ➪ O quadro que se chamava "Tarefas" passou a se chamar "Funções", e cada cartão virou "Função 1", "Função 2" — era a mesma palavra do botão "+ FUNÇÕES" brigando com o título da tela.
+➪ O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: "→ 2 funções", "As funções e respostas deste caminho serão removidas."
+
 [14/12/2026]
 ➪ Entrou a tarefa "Ativar ou desligar perfis": quando o gatilho chega, ela liga, desliga ou inverte o estado dos perfis que você escolher — inclusive o próprio. Nada é enviado no WhatsApp e nenhum aviso aparece: a mudança é confirmada relendo o arquivo do aparelho, e uma tarefa só com ela não anuncia envio confirmado.
 ➪ Saiu a chave "Perfil ativo" que eu tinha posto dentro do formulário do perfil: ela também não era o pedido. O que você quer é uma tarefa — quando o gatilho chega, ela liga ou desliga o perfil, igual a tarefa de envio faz quando manda mensagem. É isso que entra na próxima versão.

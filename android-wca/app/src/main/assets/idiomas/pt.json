@@ -4314,4 +4314,8 @@
 ,
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.",
   "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela."
+,
+  "função": "função",
+  "funções": "funções",
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Alterar o caminho? As funções e respostas deste caminho serão removidas."
 }

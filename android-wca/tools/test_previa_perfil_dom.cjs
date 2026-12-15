@@ -10,9 +10,9 @@ w.carregar(JSON.stringify({versao:1,fluxos:[
 ]}));
 const prev=[...w.document.querySelectorAll('.profile-preview')].map(x=>x.textContent);
 assert.equal(prev.length,3);
-assert.equal(prev[0],'Texto específico = oi · Faixa de horário 09:00–18:00 · Qui Sex · a cada 1 h → 2 tarefas');
-assert.equal(prev[1],'Horário marcado 08:00 → 1 tarefa');
-assert.equal(prev[2],'Escolha ao menos um gatilho. → 0 tarefas');
+assert.equal(prev[0],'Texto específico = oi · Faixa de horário 09:00–18:00 · Qui Sex · a cada 1 h → 2 funções');
+assert.equal(prev[1],'Horário marcado 08:00 → 1 função');
+assert.equal(prev[2],'Escolha ao menos um gatilho. → 0 funções');
 const filhos=[...w.document.querySelector('.profile-info').children].map(x=>x.tagName+'.'+x.className);
 assert.deepEqual(filhos,['STRONG.','SMALL.profile-preview','SMALL.']);
-d.window.close();console.log('Prévia: gatilho, faixa, horário e tarefas na lista OK');
+d.window.close();console.log('Prévia: gatilho, faixa, horário e funções na lista OK');

@@ -4314,4 +4314,8 @@
 ,
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "Список профилей в карточке функций теперь ограничен по высоте: видно пять профилей, остальные листаются внутри своей рамки. С 50 профилями не нужно тянуть весь экран, чтобы добраться до последнего.",
   "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Панель, которая называлась «Задачи», теперь называется «Функции», и каждая карточка стала «Функция 1», «Функция 2» — то же слово, что и на кнопке «+ ФУНКЦИИ», спорило с заголовком экрана."
+,
+  "função": "функция",
+  "funções": "функции",
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Изменить путь? Функции и ответы на этом пути будут удалены."
 }

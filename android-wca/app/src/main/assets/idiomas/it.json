@@ -4314,4 +4314,8 @@
 ,
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "L’elenco dei profili all’interno della scheda funzioni ha un’altezza limitata: cinque profili restano visibili e il resto scorre dentro la propria casella. Con 50 profili non trascini più tutta la schermata per arrivare all’ultimo.",
   "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Il riquadro che si chiamava “Attività” ora si chiama “Funzioni”, e ogni scheda è diventata “Funzione 1”, “Funzione 2”: la stessa parola del pulsante “+ FUNZIONI” litigava con il titolo della schermata."
+,
+  "função": "funzione",
+  "funções": "funzioni",
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Modificare il percorso? Le funzioni e le risposte di questo percorso verranno rimosse."
 }

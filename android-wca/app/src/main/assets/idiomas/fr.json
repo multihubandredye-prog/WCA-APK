@@ -4314,4 +4314,8 @@
 ,
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "La liste des profils de la carte fonctions a une hauteur limitée : cinq profils restent visibles et le reste défile dans son propre cadre. Avec 50 profils, tu ne fais plus défiler tout l’écran pour atteindre le dernier.",
   "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "Le cadre qui s’appelait « Tâches » s’appelle maintenant « Fonctions », et chaque carte est devenue « Fonction 1 », « Fonction 2 » : c’était le même mot que le bouton « + FONCTIONS » qui se disputait avec le titre de l’écran."
+,
+  "função": "fonction",
+  "funções": "fonctions",
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Changer le chemin ? Les fonctions et les réponses de ce chemin seront supprimées."
 }

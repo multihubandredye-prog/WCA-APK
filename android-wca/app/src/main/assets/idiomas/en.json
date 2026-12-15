@@ -4314,4 +4314,8 @@
 ,
   "A lista de perfis do cartão de funções tem altura limitada: cinco perfis ficam visíveis e o resto anda dentro da própria caixa. Com 50 perfis você não arrasta mais a tela inteira para chegar ao último.": "The profile list inside the function card now has a height limit: five profiles stay visible and the rest scrolls inside its own box. With 50 profiles you no longer drag the whole screen to reach the last one.",
   "O quadro que se chamava \"Tarefas\" passou a se chamar \"Funções\", e cada cartão virou \"Função 1\", \"Função 2\" — era a mesma palavra do botão \"+ FUNÇÕES\" brigando com o título da tela.": "The panel that was called \"Tasks\" is now \"Functions\", and each card became \"Function 1\", \"Function 2\" — the button said \"+ FUNCTIONS\" while the title kept arguing with it."
+,
+  "função": "function",
+  "funções": "functions",
+  "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Change the route? The functions and answers on this route will be removed."
 }

@@ -160,7 +160,7 @@ class SegurancaTarefasTest(unittest.TestCase):
   self.assertIn('Na faixa de horário, ative o A cada, use Início = Fim ou adicione um gatilho.',pt)
  def test_previa_do_perfil_na_lista(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in ('previaPerfil','profile-preview','→',"tr(n===1?'tarefa':'tarefas')"):
+  for v in ('previaPerfil','profile-preview','→',"tr(n===1?'função':'funções')"):
    self.assertIn(v,editor)
  def test_aba_integrada_e_catalogo_restrito(self):
   main=(ROOT/"java/com/wca/independente/MainActivity.kt").read_text()
