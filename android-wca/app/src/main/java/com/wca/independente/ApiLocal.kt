@@ -356,11 +356,28 @@ object ApiLocal {
         null
     }.getOrNull()
     fun status(context: Context): String = synchronized(lock) {
-        val p = process ?: return@synchronized (
-            if (startupCode != null || startupCause != null) falhaInicial(context)
-            else (lastStartupFailure?.let { IdiomaWca.t(context, it) } ?: "API OFFLINE — ainda não iniciada pelo aplicativo.")
-        )
-        if (!p.isAlive) { process = null; return@synchronized "API OFFLINE — processo encerrado." }
+        val p = process
+        if (p != null && !p.isAlive) { process = null; return@synchronized "API OFFLINE — processo encerrado." }
+        if (p == null) {
+            // 16/12, 20:31, print da tela inicial: "fiz umas vezes instalacao do aplicativo e
+            // quando fui tentar instalar tudo de novo nao ta iniciando a api por algum motivo".
+            // Era a licenca vencida (11/12/2026) barrando o inicio(), mas isso a tela nao dizia:
+            // o relogio da pagina chama status(), que nao sabia de bloqueio e escrevia "ainda nao
+            // iniciada pelo aplicativo" por cima do motivo. Um bloqueio que a pessoa tem de
+            // resolver tem de continuar escrito enquanto existir -- e' o mesmo texto que o
+            // ServicoApi poe na notificacao persistente.
+            val bloqueio = runCatching { ControleLicenca.motivo(context) }.getOrNull()
+            if (bloqueio != null) return@synchronized IdiomaWca.t(context, "API OFFLINE — $bloqueio")
+            // O motivo da ultima tentativa tambem fica na tela: porta em uso, arquivo que nao foi
+            // preparado, binario que este Android nao deixa rodar. So' a morte do processo
+            // sobrevivia ao toque.
+            val ultima = ultimoMotivo ?: lastStartupFailure
+            return@synchronized when {
+                startupCode != null || startupCause != null -> falhaInicial(context)
+                ultima != null -> IdiomaWca.t(context, ultima)
+                else -> "API OFFLINE — ainda não iniciada pelo aplicativo."
+            }
+        }
         if (responding(context)) "API ONLINE — processo local respondeu autenticado."
         else "API INICIANDO ou indisponível — aguardando resposta."
     }
@@ -500,9 +517,24 @@ object ApiLocal {
             android.graphics.BitmapFactory.decodeByteArray(out.toByteArray(), 0, out.size()) ?: error("Imagem de QR inválida.")
         } finally { c.disconnect() }
     }
+    /**
+     * O motivo (em portugues, como o resto do estado guardado) da ultima tentativa que nao
+     * conseguiu subir a API. Limpa quando a API fica online.
+     */
+    private var ultimoMotivo: String? = null
+
     fun iniciar(context: Context, report: (String) -> Unit): String = synchronized(lock) {
+        val saida = tentarIniciar(context, report)
+        // status() usa essa frase para nao deixar a tela trocar o motivo real por "ainda nao
+        // iniciada pelo aplicativo" um segundo depois do toque (16/12, 20:31).
+        ultimoMotivo = if (saida.startsWith("API ONLINE")) null else saida
+        saida
+    }
+    private fun tentarIniciar(context: Context, report: (String) -> Unit): String = synchronized(lock) {
         val bloqueio = ControleLicenca.motivo(context)
-        if (bloqueio != null) return@synchronized "API OFFLINE — $bloqueio"
+        // A linha inteira e' chave de catalogo nos cinco idiomas: traduzir so' o motivo deixaria
+        // "API OFFLINE —" solto em portugues numa tela em ingles.
+        if (bloqueio != null) return@synchronized IdiomaWca.t(context, "API OFFLINE — $bloqueio")
         val existing = process
         if (existing != null && existing.isAlive) return@synchronized status(context)
         process = null

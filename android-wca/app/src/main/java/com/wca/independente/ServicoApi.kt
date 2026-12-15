@@ -40,7 +40,7 @@ class ServicoApi : Service() {
         try {
             val bloqueio = ControleLicenca.aplicar(applicationContext)
             if (bloqueio != null) {
-                getSystemService(NotificationManager::class.java).notify(3001, notificacao(bloqueio))
+                getSystemService(NotificationManager::class.java).notify(3001, notificacao(IdiomaWca.t(applicationContext, bloqueio)))
                 return
             }
             var estado = ApiLocal.status(applicationContext)

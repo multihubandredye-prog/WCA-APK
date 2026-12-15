@@ -25,6 +25,18 @@ ORG = 'multihubandredye-prog'
 REPO = 'WCA-APK'
 API = 'https://api.github.com/repos/%s/%s' % (ORG, REPO)
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
+# 16/12, 20:31: com o teste vencido o botao INICIAR API estava barrado, mas a tela dizia
+# "ainda nao iniciada pelo aplicativo". As quatro linhas abaixo sao o motivo em cada caso.
+LINHAS_BLOQUEIO = (
+    'API OFFLINE — Período de teste expirado. Ative o Premium para continuar.',
+    'API OFFLINE — Assinatura Premium expirada. Renove para voltar a utilizar o WCA.',
+    'API OFFLINE — Assinatura Premium cancelada. Renove para voltar a utilizar o WCA.',
+    'API OFFLINE — Não foi possível verificar a licença local.',
+)
+GUIA_BLOQUEIO = (
+    'Reinstalar o aplicativo não reativa o período de teste',
+    'não inicia a API',
+)
 IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
 
 
@@ -388,6 +400,9 @@ def principal(v: str) -> int:
                 ('notif_package', 'notif_title', 'notif_text', 'notif_lines', 'notif_category',
                  'notif_group', 'notif_unread', 'notif_time', 'notif_date', 'notif_datetime',
                  'notif_app', 'notif_sub')))
+    confere('o bloqueio da licenca aparece na tela',
+            all(linha in catalogo[i] for i in IDIOMAS for linha in LINHAS_BLOQUEIO)
+            and tem(dex, 'ultimoMotivo') and all(frase in ajuda for frase in GUIA_BLOQUEIO))
     confere('o flash de segundos em branco salva', "a.tipo!=='FLASH'" in editor)
     # 16/12, quarta cobranca no aparelho: tempo de espera e nota por perfil, propriedades na
     # lista (nao dentro de EDITAR PERFIL) e a marcacao por toque longo que nao pegava.
