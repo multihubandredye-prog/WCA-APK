@@ -4318,4 +4318,6 @@
   "função": "функция",
   "funções": "функции",
   "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Изменить путь? Функции и ответы на этом пути будут удалены."
+,
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Счётчик под каждым профилем в списке и предупреждение о смене пути теперь считают функции: \"→ 2 функции\", \"Функции и ответы на этом пути будут удалены.\""
 }

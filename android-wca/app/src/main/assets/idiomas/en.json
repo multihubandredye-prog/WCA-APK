@@ -4318,4 +4318,6 @@
   "função": "function",
   "funções": "functions",
   "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Change the route? The functions and answers on this route will be removed."
+,
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "The counter under each profile in the list and the route-change warning now count functions: \"→ 2 functions\", \"The functions and answers on this route will be removed.\""
 }

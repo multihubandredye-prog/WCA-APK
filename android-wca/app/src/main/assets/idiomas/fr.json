@@ -4318,4 +4318,6 @@
   "função": "fonction",
   "funções": "fonctions",
   "Alterar o caminho? As funções e respostas deste caminho serão removidas.": "Changer le chemin ? Les fonctions et les réponses de ce chemin seront supprimées."
+,
+  "O contador embaixo de cada perfil na lista e o aviso de troca de caminho agora contam funções: \"→ 2 funções\", \"As funções e respostas deste caminho serão removidas.\"": "Le compteur sous chaque profil de la liste et l’avertissement de changement de chemin comptent désormais des fonctions : « → 2 fonctions », « Les fonctions et les réponses de ce chemin seront supprimées. »"
 }
