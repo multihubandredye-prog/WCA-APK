@@ -1,6 +1,5 @@
 [14/12/2026]
-➪ A seleção em massa de perfis saiu da lista: ela respondia a um pedido que não foi feito. O que você pediu está no formulário do perfil — a chave "Perfil ativo" junto do nome, com o aviso "aplica ao salvar".
-➪ Editar um perfil agora tem o próprio "Perfil ativo": a chave fica no formulário, ao lado do nome, e avisa "aplica ao salvar" enquanto o que está na tela discorda do aparelho. Quem cria o perfil decide ali se ele roda, sem voltar à lista para procurar o interruptor.
+➪ Saiu a chave "Perfil ativo" que eu tinha posto dentro do formulário do perfil: ela também não era o pedido. O que você quer é uma tarefa — quando o gatilho chega, ela liga ou desliga o perfil, igual a tarefa de envio faz quando manda mensagem. É isso que entra na próxima versão.
 ➪ Aprovou uma renovação no painel e a tela continuou mostrando o prazo velho? Isso mudou. O cartão do pedido percebe que a solicitação foi atendida e aplica na hora a data que veio naquela mesma resposta — antes ele só desaparecia, e o "Válido até" mudava quando você tocasse em VERIFICAR PREMIUM ou até seis horas depois, no ciclo automático.
 ➪ Nada de consulta a mais para isso: a data nova é a que o aplicativo já tinha acabado de receber, então a abertura e o cartão continuam fazendo exatamente o mesmo número de requisições de antes.
 [16/09/2026]
