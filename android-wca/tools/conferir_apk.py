@@ -30,6 +30,12 @@ IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
 
 CHAVE_ENGENAGEM = ('Cada linha da lista de perfis tem o ícone de engrenagem: são as propriedades '
                'daquele perfil, não do aplicativo. Fechar o cartão grava o que foi marcado.')
+CHAVE_GRUPO = ('{notif_grupo}: true quando o aviso é a linha de resumo que o Android junta do chat, '
+               'false quando é um aviso individual.')
+CHAVE_FILTROS = ('Se o WCA recebeu e não fez nada, o motivo está nos filtros do perfil: aplicativo, '
+                 'onde procurar, texto, dias e horários, Só notificações novas e Ignorar o resumo do '
+                 'grupo. Os avisos que chegam continuam registrados no aparelho (os últimos cinco, com '
+                 'o resultado de cada um), mas o cartão do gatilho não lista mais essa trilha.')
 
 
 def token() -> str:
@@ -408,7 +414,7 @@ def principal(v: str) -> int:
     confere('as variaveis do aviso moram na guia',
             'Nas tarefas use' not in editor and 'Nas tarefas use' not in avulsas
             and '{notif_grupo}' in ajuda and '{notif_data_hora}' in ajuda
-            and all('{notif_grupo}' in catalogo[i] for i in IDIOMAS))
+            and all(CHAVE_GRUPO in catalogo[i] for i in IDIOMAS))
     # 16/12, print das duas telas: o icone de propriedades era uma bolinha preta e o cartão
     # de propriedades ficava atras do teclado.
     confere('o icone de propriedades e uma engrenagem desenhada',
@@ -440,7 +446,7 @@ def principal(v: str) -> int:
                 and CHAVE_ENGENAGEM in catalogo[i]
                 and 'Ignorar o resumo do grupo' in catalogo[i]
                 and '0 = roda na hora' in catalogo[i]
-                and 'não lista mais essa trilha' in catalogo[i])
+                and CHAVE_FILTROS in catalogo[i])
     # cada frase da guia e uma chave do catalogo: o portao corta a guia em todo tag
     frases = [k for k in catalogo['pt'] if 'resumo do grupo' in k or 'botão voltar do Android' in k
               or k.startswith('Marcar vários perfis') or k.startswith('Propriedades do perfil:')]
