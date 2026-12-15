@@ -28,6 +28,10 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
 
 
+CHAVE_ENGENAGEM = ('Cada linha da lista de perfis tem o ícone de engrenagem: são as propriedades '
+               'daquele perfil, não do aplicativo. Fechar o cartão grava o que foi marcado.')
+
+
 def token() -> str:
     p = pathlib.Path('/home/user/uploads/Token.txt')
     return p.read_text().strip() if p.is_file() else ''
@@ -417,7 +421,7 @@ def principal(v: str) -> int:
         confere('%s com a espera, a nota e a engrenagem da lista' % i,
                 'Tempo de espera (segundos)' in catalogo[i] and 'Comentários' in catalogo[i]
                 and 'Propriedades do perfil' in catalogo[i]
-                and 'o ícone de engrenagem' in catalogo[i]
+                and CHAVE_ENGENAGEM in catalogo[i]
                 and 'Ignorar o resumo do grupo' in catalogo[i]
                 and '0 = roda na hora' in catalogo[i]
                 and 'resumo' in catalogo[i] and 'reposta' in catalogo[i])
