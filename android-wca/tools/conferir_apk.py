@@ -83,6 +83,7 @@ def principal(v: str) -> int:
     nomes = set(z.namelist())
     dex = dex_blob(z)
     pagina = z.read('assets/receiver-eventos.html').decode('utf-8')
+    recebimento = pagina   # 'pagina' e' reusada pelos lacos das duas abas abaixo
     catalogo = {i: json.loads(z.read('assets/idiomas/%s.json' % i).decode('utf-8')) for i in IDIOMAS}
     linhas = (RAIZ.parent / 'resources/changelog.txt').read_text(encoding='utf-8').splitlines()
     nota_topo = next(l[2:].strip() for l in linhas if l.startswith('\u27aa '))
@@ -354,8 +355,7 @@ def principal(v: str) -> int:
             tem(dex, 'newSingleThreadScheduledExecutor') and tem(dex, 'adiar')
             and tem(dex, 'rodarOcorrencia'))
     confere('as propriedades do perfil estao nas duas paginas',
-            'janelaPropriedades' in editor and 'janelaPropriedades' in avulsas
-            and 'propriedades-do-perfil' in editor and 'propriedades-do-perfil' in avulsas)
+            all(t in editor and t in avulsas for t in ('janelaPropriedades', 'prop-abrir', 'prop-cab')))
     confere('o cartao do perfil tem o relogio de propriedades',
             "tr('Tempo de espera (segundos)')" in editor and "tr('Comentários')" in avulsas)
     confere('a marcacao em massa esta nas duas paginas',
@@ -366,7 +366,7 @@ def principal(v: str) -> int:
             and "row.addEventListener('pointerdown',esperar)" in avulsas)
     confere('o tempo marcado aparece na lista',
             "tr('espera')" in editor and 'tempoDeEsperaLegivel' in avulsas)
-    confere('o historico sabe o que e a espera', "ADIADO:'Aguardando o tempo de espera do perfil.'" in pagina)
+    confere('o historico sabe o que e a espera', "ADIADO:'Aguardando o tempo de espera do perfil.'" in recebimento)
     for i in IDIOMAS:
         confere('%s com as propriedades do perfil' % i,
                 'Propriedades do perfil' in catalogo[i] and 'Tempo de espera (segundos)' in catalogo[i])
