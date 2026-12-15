@@ -53,6 +53,21 @@ class MotorFluxoTest(unittest.TestCase):
    self.assertNotIn("FALHOU",r.stdout)
 
  @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
+ def test_a_contagem_de_nao_lidas_sai_do_titulo(self):
+  # 16/12, 18:43, print do cartao do Flash: "a variavel ta mostrando tambem as mensagens nao
+  # lidas, seria melhor colocar uma variavel separada para isso". Medido na JVM, porque o
+  # que decide aqui e' o nucleo java -- e nao o texto da fonte.
+  with tempfile.TemporaryDirectory() as out:
+   base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"
+   test=ROOT/"android-wca/tools/tarefas-tests/TesteContagemDoTitulo.java"
+   subprocess.run(["javac","-encoding","UTF-8","-d",out,str(base/"MotorFluxo.java"),str(base/"TarefaTexto.java"),
+                   str(base/"FiltroOrigens.java"),str(test)],check=True,capture_output=True)
+   r=subprocess.run(["java","-Dfile.encoding=UTF-8","-cp",out,"TesteContagemDoTitulo"],check=True,capture_output=True,text=True)
+   self.assertIn("CONTAGEM DO TITULO OK",r.stdout)
+   self.assertNotIn("FALHOU",r.stdout)
+
+
+ @unittest.skipUnless(shutil.which("javac") and shutil.which("java"), "JDK necessário")
  def test_filtro_origens(self):
   with tempfile.TemporaryDirectory() as out:
    base=ROOT/"android-wca/app/src/main/java/com/wca/independente/tarefas"

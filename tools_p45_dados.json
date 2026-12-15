@@ -1,0 +1,31 @@
+{
+  "tile": {
+    "pt": "Mensagens não lidas",
+    "en": "Unread messages",
+    "fr": "Messages non lus",
+    "it": "Messaggi non letti",
+    "ru": "Непрочитанные сообщения"
+  },
+  "li_nova": {
+    "pt": "{notif_nao_lidas}: o número de mensagens que o aplicativo deixou marcado dentro do título, entre parênteses — o 135 de “Divulgação 02 (135 mensagens)”. Fica vazio quando o aviso não traz contagem nenhuma.",
+    "en": "{notif_nao_lidas}: the number of messages the app left marked inside the title, in parentheses — the 135 in “Divulgação 02 (135 messages)”. Empty when the alert brings no count.",
+    "fr": "{notif_nao_lidas} : le nombre de messages que l’application a laissé marqué dans le titre, entre parenthèses — le 135 de « Divulgação 02 (135 messages) ». Vide quand l’avis n’apporte aucun comptage.",
+    "it": "{notif_nao_lidas}: il numero di messaggi che l’app ha lasciato scritto nel titolo, tra parentesi — il 135 di “Divulgação 02 (135 messaggi)”. Vuoto quando l’avviso non porta contatura.",
+    "ru": "{notif_nao_lidas}: число сообщений, которое приложение оставило в скобках внутри заголовка, — 135 в “Divulgação 02 (135 сообщений)”. Пусто, если в уведомлении нет счёта."
+  },
+  "li_titulo_velha": "{notif_titulo}: o título do aviso. Num grupo costuma ser o nome do contato ou do grupo.",
+  "li_titulo": {
+    "pt": "{notif_titulo}: o título do aviso, já sem a contagem de mensagens não lidas que alguns aplicativos escrevem entre parênteses. Num grupo costuma ser o nome do contato ou do grupo.",
+    "en": "{notif_titulo}: the alert’s title, already without the unread-message count that some apps write in parentheses. In a group it is usually the contact’s or the group’s name.",
+    "fr": "{notif_titulo}: le titre de l’avis, déjà sans le comptage de messages non lus que certaines applications écrivent entre parenthèses. Dans un groupe c’est en général le nom du contact ou du groupe.",
+    "it": "{notif_titulo}: il titolo dell’avviso, già senza la contatura di messaggi non letti che alcune app scrivono tra parentesi. In un gruppo di solito è il nome del contatto o del gruppo.",
+    "ru": "{notif_titulo}: заголовок уведомления, уже без счёта непрочитанных сообщений, который некоторые приложения пишут в скобках. В группе это обычно имя контакта или название группы."
+  },
+  "nota": {
+    "pt": "A contagem de mensagens não lidas saiu do {notif_titulo} e ganhou variável própria, {notif_nao_lidas}. O WhatsApp escreve o contador dentro do título — \"Divulgação 02 (135 mensagens): ~Diego\" — e esse número muda a cada mensagem, então ele entrava no cartão e fazia o mesmo aviso parecer novidade outra vez. O título chega limpo (\"Divulgação 02: ~Diego\") e quem quiser o número usa {notif_nao_lidas}.",
+    "en": "The unread-message count left {notif_titulo} and got its own variable, {notif_nao_lidas}. WhatsApp writes the counter inside the title — \"Divulgação 02 (135 messages): ~Diego\" — and that number changes with every message, so it came into the card and made the same alert look new again. The title arrives clean (\"Divulgação 02: ~Diego\") and whoever wants the number uses {notif_nao_lidas}.",
+    "fr": "Le comptage de messages non lus est sorti de {notif_titulo} et a sa propre variable, {notif_nao_lidas}. WhatsApp écrit le compteur dans le titre — « Divulgação 02 (135 messages) : ~Diego » — et ce nombre change à chaque message, donc il entrait dans la carte et faisait le même avis paraître nouveau une autre fois. Le titre arrive propre (« Divulgação 02 : ~Diego ») et qui veut le nombre utilise {notif_nao_lidas}.",
+    "it": "La contatura di messaggi non letti è uscita da {notif_titulo} e ha una variabile sua, {notif_nao_lidas}. Il WhatsApp scrive il contatore dentro il titolo — “Divulgação 02 (135 messaggi): ~Diego” — e quel numero cambia a ogni messaggio, quindi entrava nel cartao e faceva lo stesso avviso sembrare novità un’altra volta. Il titolo arriva pulito (“Divulgação 02: ~Diego”) e chi vuole il numero usa {notif_nao_lidas}.",
+    "ru": "Счёт непрочитанных сообщений вышел из {notif_titulo} и получил свою переменную — {notif_nao_lidas}. WhatsApp пишет счётчик внутри заголовка — «Divulgação 02 (135 сообщений): ~Diego» — и это число меняется с каждым сообщением, поэтому оно попадало в карточку и делало то же уведомление похожим на новое. Заголовок приходит чистым («Divulgação 02: ~Diego»), а кто хочет число, использует {notif_nao_lidas}."
+  }
+}

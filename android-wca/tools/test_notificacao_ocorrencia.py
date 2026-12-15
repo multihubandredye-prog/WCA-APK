@@ -246,9 +246,13 @@ class FlashMaleavelTest(unittest.TestCase):
 
     def test_o_roteiro_da_tela_bate_com_o_codigo(self):
         aviso = EDITOR[EDITOR.index('const VARIAVEIS_DO_AVISO=['):EDITOR.index('const VARIAVEIS_GRUPOS=[')]
-        mapa = APP[APP.index('val VARIAVEIS'):APP.index('val VARIAVEIS') + 900]
+        # a janela tem de cobrir o mapa inteiro: com {notif_nao_lidas} (16/12, 18:43) e o
+        # comentario que explica de onde ela vem, o notif_hora caiu fora dos 900 de antes
+        inicio = APP.index('val VARIAVEIS')
+        mapa = APP[inicio:APP.index('\n    )', inicio) + 6]
         for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
-                     'notif_linhas', 'notif_categoria', 'notif_hora', 'notif_data', 'notif_data_hora'):
+                     'notif_linhas', 'notif_categoria', 'notif_hora', 'notif_data', 'notif_data_hora',
+                     'notif_nao_lidas'):
             self.assertIn("['%s'," % nome, aviso, '%s nao esta na janela' % nome)
             self.assertIn('"%s"' % nome, mapa, '%s nao existe no trocacao do Android' % nome)
         # o cartao do Flash da tela tem de ser o mesmo contrato que o leitor le

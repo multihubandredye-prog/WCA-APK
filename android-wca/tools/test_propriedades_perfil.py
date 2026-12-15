@@ -205,6 +205,11 @@ class ResumoDoGrupoTest(unittest.TestCase):
             self.assertNotIn(fora, EDITOR, 'a trilha voltou para a tela: %s' % fora)
         self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'o registro nao guarda mais o resumo')
         self.assertIn("['notif_grupo',tr('É resumo de grupo?'),'aviso']", EDITOR)
+        # 16/12, 18:43: o contador que vinha escrito dentro do titulo ganhou azulejo e campo proprios
+        self.assertIn("['notif_nao_lidas',tr('Mensagens não lidas'),'aviso']", EDITOR)
+        self.assertIn('"notif_nao_lidas" to "nao_lidas"', APP)
+        self.assertIn('"nao_lidas" to naoLidas', APP)
+        self.assertIn('val particao = MotorFluxo.separarContagemDoTitulo(bruto)', APP)
         # 16/12, 16:45: "essa opcao deveria ser marcada por padrao". Ausente vale ligado,
         # entao perfil guardado antes da chave existir tambem passa a ignorar o resumo.
         self.assertIn('g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;', EDITOR)
@@ -224,7 +229,7 @@ class GuiaTest(unittest.TestCase):
         self.assertNotIn('Nas tarefas use', AVULSAS, 'a aba avulsa ainda mostra a lista na tela')
         for v in ('{notif_app}', '{notif_pacote}', '{notif_titulo}', '{notif_texto}', '{notif_sub}',
                   '{notif_linhas}', '{notif_categoria}', '{notif_grupo}', '{notif_hora}',
-                  '{notif_data}', '{notif_data_hora}'):
+                  '{notif_data}', '{notif_data_hora}', '{notif_nao_lidas}'):
             self.assertIn('<li>%s:' % v, AJUDA, 'a guia nao descreve %s' % v)
         self.assertIn('com segundos, do tipo 16:45:07', AJUDA, 'a guia nao diz o formato da hora')
         self.assertIn('true quando o aviso é a linha de resumo', AJUDA, 'a guia nao explica {notif_grupo}')

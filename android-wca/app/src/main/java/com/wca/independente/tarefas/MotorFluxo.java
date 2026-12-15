@@ -1293,6 +1293,38 @@ public final class MotorFluxo {
     }
 
     /**
+     * O titulo de um chat chega com o contador de nao lidas escrevido dentro dele:
+     * "Divulgação 02 (135 mensagens): ~Diego" (16/12, 18:43, print do cartao do Flash).
+     *
+     * A contagem nao e' titulo de nada: e' o badge que o aplicativo mantem ali, e ele muda a
+     * cada mensagem nova -- entrava no cartao que a pessoa escreveu e fazia o mesmo aviso
+     * parecer novidade outra vez na marca de "so' notificacoes novas". Entao o campo titulo
+     * sai limpo e o numero ganha campo proprio ("nao_lidas"), vazio quando o aviso nao traz
+     * contagem nenhuma.
+     *
+     * Cai apenas o parentese que e' contagem: "(3 paradas)", "(2019)" ou um "(oi)" no nome do
+     * grupo ficam onde estao, porque nao tem palavra de mensagem dentro.
+     *
+     * @return [titulo sem o contador, contador] -- contador vazio quando nao havia nenhum
+     */
+    public static String[] separarContagemDoTitulo(String titulo) {
+        String bruto = titulo == null ? "" : titulo;
+        java.util.regex.Matcher m = CONTAGEM_DO_TITULO.matcher(bruto);
+        if (!m.find()) return new String[]{bruto.trim(), ""};
+        String limpo = (bruto.substring(0, m.start()) + bruto.substring(m.end())).trim();
+        limpo = limpo.replaceAll(" +:", ":").replaceAll(" {2,}", " ").trim();
+        return new String[]{limpo, m.group(1)};
+    }
+
+    /** O parentese com numero e palavra de mensagem: a unica forma que e' contador. */
+    private static final java.util.regex.Pattern CONTAGEM_DO_TITULO = java.util.regex.Pattern.compile(
+            " *[(\\[] *([0-9]{1,4})[- ]*(?:(?:novas?|new|neue|nuovi|nuove|nouvelles?|nouveaux|"
+            + "новых?|nowych|de|do|der)[- ]*)?(?:mensagens?|messages?|mensajes|mesajes|messaggi|"
+            + "nachrichten|notifica[cç][oõ]es?|notifications?|avisos?|recados?|"
+            + "сообщени(?:й|я|е)|msgs?)[ -]*[)\\]]",
+            java.util.regex.Pattern.CASE_INSENSITIVE | java.util.regex.Pattern.UNICODE_CASE);
+
+    /**
      * A notificacao postada casa com os filtros do gatilho de notificacao.
      *
      * O pacote e' comparecido sem caixa (o Android devolve "com.whatsapp", mas a

@@ -33,7 +33,7 @@ object NotificacoesApp {
 
     /** Os campos que chegam ao motor. Nomes curtos e estáveis: são o contrato. */
     val CAMPOS = listOf("pacote", "app", "titulo", "texto", "subtexto", "linhas", "categoria",
-        "carimbo", "hora", "data", "data_hora")
+        "carimbo", "hora", "data", "data_hora", "nao_lidas")
 
     /** As variáveis que a pessoa escreve na tarefa: {notif_titulo}, {notif_app}... */
     val VARIAVEIS = mapOf(
@@ -44,6 +44,18 @@ object NotificacoesApp {
         // postTime em milissegundos (serve ao banco e a trilha), mas num texto de tarefa
         // 13 digitos nao servem para nada. As tres formas seguem a regra da casa
         // (VariaveisEvento: {time}, {date}, {datetime}).
+        // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
+        // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
+        // dentro do titulo saiu do titulo e passou a ter nome proprio.
+        "notif_nao_lidas" to "nao_lidas",
+        // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
+        // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
+        // dentro do titulo saiu do titulo e passou a ter nome proprio.
+        "notif_nao_lidas" to "nao_lidas",
+        // 16/12, 18:43, print do cartao: "a variavel ta mostrando tambem as mensagens nao lidas,
+        // seria melhor colocar uma variavel separada para isso". O contador que o WhatsApp escreve
+        // dentro do titulo saiu do titulo e passou a ter nome proprio.
+        "notif_nao_lidas" to "nao_lidas",
         "notif_hora" to "hora", "notif_data" to "data", "notif_data_hora" to "data_hora",
     )
 
@@ -101,7 +113,11 @@ object NotificacoesApp {
             val pilha = ex?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             if (pilha != null && pilha.isNotEmpty()) pilha.joinToString("\n") { it.toString() } else info
         }.getOrDefault(info)
-        val titulo = texto(ex?.get(Notification.EXTRA_TITLE), 400)
+        val bruto = texto(ex?.get(Notification.EXTRA_TITLE), 400)
+        // "Divulgação 02 (135 mensagens): ~Diego" -> titulo "Divulgação 02: ~Diego", contador "135"
+        val particao = MotorFluxo.separarContagemDoTitulo(bruto)
+        val titulo = particao[0]
+        val naoLidas = particao[1]
         val corpo = if (grande.isNotEmpty()) grande else curto
         // 16/12, 18:08: a marca do Android sozinha nao diz que e' resumo. No aparelho com
         // agrupamento por conversa todo aviso de chat vem marcado, e a chave ligada comia
@@ -110,7 +126,7 @@ object NotificacoesApp {
         val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }.getOrDefault(false), titulo, corpo)
         return mapOf(
             "pacote" to pacote, "app" to texto(app, 120),
-            "titulo" to titulo,
+            "titulo" to titulo, "nao_lidas" to naoLidas, "nao_lidas" to naoLidas, "nao_lidas" to naoLidas,
             "texto" to corpo,
             "subtexto" to texto(ex?.get(Notification.EXTRA_SUB_TEXT), 400),
             "linhas" to texto(linhas, 1200),

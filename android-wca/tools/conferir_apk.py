@@ -30,6 +30,15 @@ IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
 
 CHAVE_ENGENAGEM = ('Cada linha da lista de perfis tem o ícone de engrenagem: são as propriedades '
                'daquele perfil, não do aplicativo. Fechar o cartão grava o que foi marcado.')
+# a frase da guia que apresenta {notif_nao_lidas} (16/12, 18:43). Literal de proposito:
+# o cheque roda contra o apk, nao contra a arvore.
+D_CHAVE_CONTAGEM = (
+    "{notif_nao_lidas}: o número de mensagens que o aplicativo deixou "
+    "marcado dentro do título, entre parênteses — o 135 de “Divulgação "
+    "02 (135 mensagens)”. Fica vazio quando o aviso não traz contagem "
+    "nenhuma."
+)
+
 CHAVE_GRUPO = ('{notif_grupo}: true quando o aviso é a linha de resumo que o Android junta do chat, '
                'false quando é um aviso individual.')
 # A frase da guia que explica como o resumo passou a ser reconhecido (16/12, 18:08).
@@ -361,6 +370,11 @@ def principal(v: str) -> int:
             'VARIAVEIS_DO_AVISO' in editor and 'VARIAVEIS_DO_AVISO' in avulsas
             and "g.tipo==='NOTIFICACAO'" in editor)
     confere('{notif_hora} virou hora de relogio', tem(dex, 'notif_data_hora') and 'notif_data_hora' in editor)
+    # 16/12, 18:43: o contador de nao lidas saiu do titulo e virou variavel
+    confere('{notif_nao_lidas} sai do titulo e tem campo proprio',
+            tem(dex, 'separarContagemDoTitulo') and tem(dex, 'notif_nao_lidas')
+            and 'notif_nao_lidas' in editor and 'notif_nao_lidas' in avulsas
+            and D_CHAVE_CONTAGEM in ajuda and D_CHAVE_CONTAGEM in catalogo['pt'])
     confere('o flash de segundos em branco salva', "a.tipo!=='FLASH'" in editor)
     # 16/12, quarta cobranca no aparelho: tempo de espera e nota por perfil, propriedades na
     # lista (nao dentro de EDITAR PERFIL) e a marcacao por toque longo que nao pegava.

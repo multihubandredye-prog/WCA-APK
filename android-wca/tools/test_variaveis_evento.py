@@ -360,7 +360,8 @@ console.log('ok');"""
         # 16/12: as dez variaveis do aviso entraram na janela (o grupo so aparece num
         # perfil com gatilho de notificacao, mas o rotulo tem de estar traduzido igual).
         # {notif_grupo} e a decima primeira: com ela a pessoa ve que o aviso era resumo.
-        self.assertEqual(32, len(pares), 'nomes amigaveis: %d' % len(pares))
+        # 16/12, 18:43: {notif_nao_lidas} e a decima segunda, o contador que saía no título.
+        self.assertEqual(33, len(pares), 'nomes amigaveis: %d' % len(pares))
         grupos = re.findall(r"\['([a-z]+)',tr\('([^']+)'\)\]", trecho)
         self.assertEqual(10, len(grupos), 'secoes da janela: %d' % len(grupos))
         declarados = {g[0] for g in grupos}
@@ -525,14 +526,15 @@ class CartaoDoFlashTest(unittest.TestCase):
         self.assertIn('java.text.SimpleDateFormat(molde', app, 'o carimbo nao e convertido em texto')
         for molde in ('"HH:mm:ss"', '"dd/MM/yyyy"', '"dd/MM/yyyy HH:mm:ss"'):
             self.assertIn(molde, app, 'falta o formato %s' % molde)
-        for nome in ('"notif_data"', '"notif_data_hora"', '"notif_pacote"', '"notif_linhas"'):
+        for nome in ('"notif_data"', '"notif_data_hora"', '"notif_pacote"', '"notif_linhas"',
+                     '"notif_nao_lidas"'):
             self.assertIn(nome, app, '%s nao foi exposto ao trocacao' % nome)
 
     def test_as_variaveis_do_aviso_aparecem_na_janela(self):
         self.assertIn('const VARIAVEIS_DO_AVISO=[', self.html, 'a tabela de variaveis do aviso sumiu')
         for nome in ('notif_app', 'notif_pacote', 'notif_titulo', 'notif_texto', 'notif_sub',
                      'notif_linhas', 'notif_categoria', 'notif_grupo', 'notif_hora', 'notif_data',
-                     'notif_data_hora'):
+                     'notif_data_hora', 'notif_nao_lidas'):
             self.assertIn("['%s'," % nome, self.html, '%s nao esta na janela de variaveis' % nome)
         self.assertIn("['aviso',tr('O aviso que chegou')]", self.html, 'o grupo do aviso nao esta na ordem dos grupos')
         # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela, so' na
