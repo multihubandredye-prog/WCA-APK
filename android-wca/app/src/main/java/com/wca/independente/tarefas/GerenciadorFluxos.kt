@@ -490,7 +490,7 @@ object GerenciadorFluxos {
             // Saem pela mesma contabilidade da fila (marcarDestinoFeito com destino vazio,
             // que e' como o caminho de mensagem trata o flash), entao a retomada nao repete.
             for((posicao,acao) in tela){
-                if (feito.contains(posicao+"|")) continue
+                if (feito.contains("$posicao|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
                 val preenchida=VariaveisEvento.preencher(acao, fonteEvento, proprias)
                 runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.conteudo, preenchida.alvos) }
                     .onSuccess {
