@@ -4351,5 +4351,11 @@
   "Nas tarefas você escreve o que chegou com {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria} e {notif_hora}.": "In the tasks you write what arrived with {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria} and {notif_hora}.",
   "A chave \"Só notificações novas\" vem ligada: quando um aplicativo apenas atualiza o aviso que já estava na tela, o perfil não é acionado de novo. Desligada, a atualização vale como aviso novo.": "The \"New notifications only\" switch comes on: when an app merely updates the notice already on screen, the profile is not triggered again. Turned off, an update counts as a new notice.",
   "Sem o acesso liberado no Android, a própria janela do gatilho diz isso e tem o botão ABRIR AJUSTES. O acesso é do sistema e nada sai do aparelho: os campos da notificação existem só dentro do perfil que casou com eles.": "Without the Android access granted, the trigger window itself says so and has an OPEN SETTINGS button. The access is a system one and nothing leaves the device: the notification fields exist only inside the profile that matched them.",
-  "Notificação não tem conversa para responder, então o perfil roda pelo mesmo caminho do horário marcado: toda tarefa diz para quem enviar, e o mesmo aviso não é contado duas vezes — repostagem não duplica o envio.": "A notification has no conversation to answer, so the profile runs the same path as the scheduled time: every task says who to send to, and the same notice is not counted twice — a repost does not duplicate the send."
+  "Notificação não tem conversa para responder, então o perfil roda pelo mesmo caminho do horário marcado: toda tarefa diz para quem enviar, e o mesmo aviso não é contado duas vezes — repostagem não duplica o envio.": "A notification has no conversation to answer, so the profile runs the same path as the scheduled time: every task says who to send to, and the same notice is not counted twice — a repost does not duplicate the send.",
+  "Aplicativo da notificação inválido": "Invalid notification application",
+  "Aplicativo da notificação inválido.": "Invalid notification application.",
+  "Campo da notificação inválido": "Invalid notification field",
+  "Campo da notificação inválido.": "Invalid notification field.",
+  "Notificação não usa formatos": "Notifications do not use media formats",
+  "O filtro de notificações novas precisa ser sim ou não.": "The new-notifications filter must be yes or no."
 }

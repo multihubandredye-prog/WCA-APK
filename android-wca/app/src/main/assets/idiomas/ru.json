@@ -4351,5 +4351,11 @@
   "Nas tarefas você escreve o que chegou com {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria} e {notif_hora}.": "В задачах содержимое доступно через {notif_app}, {notif_pacote}, {notif_titulo}, {notif_texto}, {notif_sub}, {notif_linhas}, {notif_categoria} и {notif_hora}.",
   "A chave \"Só notificações novas\" vem ligada: quando um aplicativo apenas atualiza o aviso que já estava na tela, o perfil não é acionado de novo. Desligada, a atualização vale como aviso novo.": "Переключатель «Только новые уведомления» включён: если приложение лишь обновляет уже видимое уведомление, профиль не срабатывает снова. Выключенный — обновление считается новым уведомлением.",
   "Sem o acesso liberado no Android, a própria janela do gatilho diz isso e tem o botão ABRIR AJUSTES. O acesso é do sistema e nada sai do aparelho: os campos da notificação existem só dentro do perfil que casou com eles.": "Без разрешённого доступа в Android само окно триггера об этом говорит и показывает кнопку ОТКРЫТЬ НАСТРОЙКИ. Доступ системный, наружу ничего не уходит: поля уведомления существуют только внутри подошедшего профиля.",
-  "Notificação não tem conversa para responder, então o perfil roda pelo mesmo caminho do horário marcado: toda tarefa diz para quem enviar, e o mesmo aviso não é contado duas vezes — repostagem não duplica o envio.": "Уведомление не имеет диалога для ответа, поэтому профиль идёт тем же путём, что и назначенное время: каждая задача указывает получателя, и одно уведомление не считается дважды — перепубликация не удваивает отправку."
+  "Notificação não tem conversa para responder, então o perfil roda pelo mesmo caminho do horário marcado: toda tarefa diz para quem enviar, e o mesmo aviso não é contado duas vezes — repostagem não duplica o envio.": "Уведомление не имеет диалога для ответа, поэтому профиль идёт тем же путём, что и назначенное время: каждая задача указывает получателя, и одно уведомление не считается дважды — перепубликация не удваивает отправку.",
+  "Aplicativo da notificação inválido": "Недопустимое приложение уведомления",
+  "Aplicativo da notificação inválido.": "Недопустимое приложение уведомления.",
+  "Campo da notificação inválido": "Недопустимое поле уведомления",
+  "Campo da notificação inválido.": "Недопустимое поле уведомления.",
+  "Notificação não usa formatos": "Уведомление не использует форматы",
+  "O filtro de notificações novas precisa ser sim ou não.": "Переключатель новых уведомлений должен быть «да» или «нет»."
 }

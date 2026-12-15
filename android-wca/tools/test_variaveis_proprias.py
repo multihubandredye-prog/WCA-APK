@@ -217,8 +217,13 @@ class FiosDoApp(unittest.TestCase):
     def test_a_avulsa_e_a_agenda_trocam_as_variaveis_criadas(self):
         # Decisao do usuario para a 1.1.95: a variavel tem que valer na tarefa avulsa/agendada.
         # Os dois caminhos nao tem aviso, entao vao com a fonte do evento nula e a do aparelho.
-        self.assertIn('VariaveisEvento.preencher(acao, null, proprias)', self.fluxos,
+        # 15/12: a ocorrencia passou a aceitar a fonte do aviso (notificacao). O valor
+        # continua nulo no caminho do horario -- a assinatura e' que garante -- e a lista
+        # do aparelho segue entrando no preencher, que e' o que esta guarda mede.
+        self.assertIn('VariaveisEvento.preencher(acao, fonteEvento, proprias)', self.fluxos,
                       'a agenda voltou a mandar o texto cru')
+        self.assertIn('fonteEvento:VariaveisEvento.Fonte?=null', self.fluxos,
+                      'a ocorrencia sem aviso deixou de ter fonte de evento nula')
         avulso = AVULSO_EXEC.read_text(encoding='utf-8')
         self.assertIn('VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.fonte(c, null))',
                       avulso, 'a aba ENVIOS voltou a mandar {nome} cru para o WhatsApp')

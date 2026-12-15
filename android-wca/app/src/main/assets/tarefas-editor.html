@@ -1977,7 +1977,7 @@ function renderGatilhos(base,f){
     vincular(g,'texto',input(caixa,tr('Texto da notificação (opcional)'),g.texto||'',v=>g.texto=v,true));
     const novos=el('label',undefined,'option');const cn=el('input');cn.type='checkbox';cn.style.width='auto';cn.checked=g.notificacaoNovos!==false;
     cn.onchange=()=>{g.notificacaoNovos=cn.checked;render()};
-    novos.append(cn,document.createTextNode(tr(' Só notificações novas')));caixa.append(novos);
+    novos.append(cn,document.createTextNode(' '+tr('Só notificações novas')));caixa.append(novos);
     ajudaAo(caixa,novos,tr('Desligado, o perfil também aciona quando um aplicativo atualiza a mesma notificação já na tela (repostagem).'));
     caixa.append(el('p',tr('Com o texto vazio, qualquer notificação daquele aplicativo aciona o perfil. Nas tarefas você pode usar {notif_app}, {notif_titulo}, {notif_texto} e {notif_sub}.'),'muted'));
     if(!acessoNotificacaoLiberado()){
