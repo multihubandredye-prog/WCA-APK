@@ -3,6 +3,9 @@
 ➪ Saiu a chave "Perfil ativo" que eu tinha posto dentro do formulário do perfil: ela também não era o pedido. O que você quer é uma tarefa — quando o gatilho chega, ela liga ou desliga o perfil, igual a tarefa de envio faz quando manda mensagem. É isso que entra na próxima versão.
 ➪ Aprovou uma renovação no painel e a tela continuou mostrando o prazo velho? Isso mudou. O cartão do pedido percebe que a solicitação foi atendida e aplica na hora a data que veio naquela mesma resposta — antes ele só desaparecia, e o "Válido até" mudava quando você tocasse em VERIFICAR PREMIUM ou até seis horas depois, no ciclo automático.
 ➪ Nada de consulta a mais para isso: a data nova é a que o aplicativo já tinha acabado de receber, então a abertura e o cartão continuam fazendo exatamente o mesmo número de requisições de antes.
+➪ O botão "ADICIONAR TAREFA DE ENVIO" da tela do perfil agora é "+ FUNÇÕES". Dentro dele tem dois grupos: "Executar tarefa", com tudo que manda alguma coisa no WhatsApp, e "Perfis", que é função do próprio aplicativo — não tem nada a ver com enviar mensagem.
+➪ A lista de perfis abre com todos os perfis, o estado de cada um (ligado ou desligado), busca pelo nome e "Este perfil" no topo.
+➪ Cada perfil escolhido tem o próprio Ativar / Desativar / Inverter, do jeito do Tasker: dá para ligar um e desligar outro na mesma tarefa, e o próprio perfil entra junto dos outros.
 [16/09/2026]
 ➪ A caixa postal mudou de endereço: é item do menu, logo abaixo de "Configurações da API", e abre direto a janela das chamadas de áudio — antes ela morava dentro da tela das Configurações da API, então tocar nela dependia de aquela tela já estar aberta.
 ➪ Saiu o atalho GERENCIAR CAIXA POSTAL de dentro das Configurações da API, e saiu junto a ponte JavaScript que ele chamava: a tela voltou a falar só da API, e a guia de ajuda agora aponta o menu.
