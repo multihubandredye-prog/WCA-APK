@@ -4274,4 +4274,22 @@
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "L'état est écrit dans le fichier des profils sur l'appareil et vérifié par une relecture : la tâche ne se termine que lorsque l'application voit le nouvel état écrit.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Rien n'est envoyé sur WhatsApp et aucune alerte n'apparaît. Un profil désactivé n'exécute pas son déclencheur : pour en rallumer un, utilisez un profil activé.",
   "O aparelho não confirmou o estado dos perfis.": "L'appareil n'a pas confirmé l'état des profils."
+,
+  "+ FUNÇÕES": "+ FONCTIONS",
+  "Funções": "Fonctions",
+  "Executar tarefa": "Exécuter une tâche",
+  "Escolha o que deve acontecer quando o gatilho chega.": "Choisissez ce qui doit se produire quand le déclencheur arrive.",
+  "Cada perfil escolhido liga, desliga ou inverte o próprio estado": "Chaque profil choisi s’active, se désactive ou inverse son propre état",
+  "Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.": "Choisissez les profils et le mode de chacun. Rien n’est envoyé sur WhatsApp.",
+  "Este perfil": "Ce profil",
+  "Buscar pelo nome": "Rechercher par nom",
+  "Buscar perfil pelo nome": "Rechercher un profil par nom",
+  "Nenhum perfil com esse nome.": "Aucun profil avec ce nom.",
+  "Modo de cada perfil": "Mode de chaque profil",
+  "O mesmo perfil não pode aparecer duas vezes.": "Le même profil ne peut pas apparaître deux fois.",
+  "Funções:": "Fonctions :",
+  "abre o painel das tarefas e do grupo Perfis.": "ouvre le panneau des tâches et du groupe Profils.",
+  "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Quand le déclencheur du profil se déclenche, cette fonction active, désactive ou inverse chaque profil choisi — un mode par profil, tel qu’indiqué dans la liste. Ce n’est pas une tâche d’envoi : elle n’envoie aucun message.",
+  "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "La liste a une recherche par nom et indique si chaque profil est activé ou désactivé. « Ce profil » est celui qui exécute la tâche.",
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "La liste s’ouvre avec tous les profils et la recherche par nom ; le mode Activer / Désactiver / Inverser se trouve dans la ligne de chaque profil, donc l’un peut s’activer pendant que l’autre se désactive."
 }

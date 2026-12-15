@@ -138,10 +138,16 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('GERENCIAR_PERFIL', re.search(r'enum TipoAcao \{([^}]*)\}', motor).group(1),
                       'GERENCIAR_PERFIL ausente do enum TipoAcao')
         self.assertIn('public boolean gerenciaPerfil() { return tipo==TipoAcao.GERENCIAR_PERFIL; }', motor)
-        # 2) as regras do motor: modo em `conteudo`, alvos em `opcoes`, teto igual ao do arquivo
-        self.assertIn('if (!this.conteudo.equals("ATIVAR") && !this.conteudo.equals("DESATIVAR") '
-                      '&& !this.conteudo.equals("INVERTER"))', motor)
+        # 2) as regras do motor: um item por perfil em `opcoes` com o modo na frente
+        # ("DESATIVAR:vip"), `conteudo` so' o padrao do rascunho antigo, teto igual ao arquivo.
+        self.assertIn('if (!ehModoPerfil(this.conteudo))', motor)
+        self.assertIn('if (sep >= 0 && !ehModoPerfil(alvo.substring(0, sep)))', motor,
+                      'o modo por perfil precisa ser conferido item a item')
+        self.assertIn('public String perfilDoAlvo(String alvo)', motor)
+        self.assertIn('public String modoDoAlvo(String alvo)', motor)
         self.assertIn('this.opcoes.size() > MAX_PERFIS', motor)
+        self.assertIn('require(lista.map { it.substring(it.indexOf(\':\') + 1) }.distinct().size == lista.size)',
+                      self.armazenamento, 'o arquivo precisa recusar o perfil repetido')
         self.assertIn('require(escolhas.length() in 1..20)', self.armazenamento,
                       'o teto do editor e do arquivo precisam ser o mesmo')
         # 3) a whitelist que governa se o perfil executa
@@ -157,7 +163,9 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertIn('if(flash || gerencia) listOf("")', gerente, 'a tarefa de perfil precisa de destino vazio')
         self.assertLess(gerente.index('if (gerencia) {'), gerente.index('dbh.reservarEnvio(db,e.conta,destino)'),
                         'o ramo de perfil precisa executar antes da reserva de envio')
-        self.assertIn('ArmazenamentoFluxos.trocarAtivos(c, alvos, acao.conteudo)', gerente)
+        # o modo viaja com cada alvo, nao mais um modo unico para a lista inteira
+        self.assertIn('ArmazenamentoFluxos.trocarAtivos(c, alvos.map { Pair(it, modoDe[it] ?: acao.conteudo) })', gerente)
+        self.assertIn('alvo.indexOf(\':\')', motor)
         # 5b) depois de mudar o estado, o que pode falhar passa a ser o envio das outras
         # tarefas -- nao esta mudanca. Sem isso, um perfil que se desligou e falhou na
         # tarefa seguinte seria anunciado como "perfis nao alterados".

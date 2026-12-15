@@ -6,7 +6,7 @@ const tocarFalta=(w,re)=>{if(!w.document.querySelector('.problemas-overlay'))ret
   const it=[...w.document.querySelectorAll('.problemas-item')].find((x)=>!re||re.test(x.textContent));
   if(!it)return '';const txt=it.textContent;it.click();return txt};
 const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s);
-w.iniciar();assert(w.document.querySelector('.catalog-icon svg'));assert.equal(b('CRIAR PERFIL').disabled,true);[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();assert.equal(b('CRIAR PERFIL').disabled,false);b('CRIAR PERFIL').click();assert(w.document.querySelector('.trigger-icon svg'));assert(b('+ ADICIONAR GATILHO').classList.contains('btn-gatilho'));assert(b('+ ADICIONAR TAREFA DE ENVIO').classList.contains('btn-tarefa'));
+w.iniciar();assert(w.document.querySelector('.catalog-icon svg'));assert.equal(b('CRIAR PERFIL').disabled,true);[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();assert.equal(b('CRIAR PERFIL').disabled,false);b('CRIAR PERFIL').click();assert(w.document.querySelector('.trigger-icon svg'));assert(b('+ ADICIONAR GATILHO').classList.contains('btn-gatilho'));assert(b('+ FUNÇÕES').classList.contains('btn-tarefa'));
 // sem os 4 separados no catálogo; adiciona mídias e escolhe formatos
 b('+ ADICIONAR GATILHO').click();
 assert(![...w.document.querySelectorAll('.catalog-item strong')].some(x=>['Imagem','Áudio','Vídeo','Documento ou arquivo'].includes(x.textContent)));

@@ -2,14 +2,14 @@ const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsd
 const d=new JSDOM(fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8'),{runScripts:'dangerously',beforeParse(w){w.FluxosBridge={carregar(){},salvar(x){saved=JSON.parse(x)}};w.confirm=()=>true}}),w=d.window;
 const $=(q)=>w.document.querySelector(q),all=(q)=>[...w.document.querySelectorAll(q)];
 const botao=t=>all('button').find(x=>x.textContent===t);
-function tarefa(tipo){botao('+ ADICIONAR TAREFA DE ENVIO').click();const tile=all('.task-picker-tile').find(x=>x.querySelector('strong').textContent===tipo);assert(tile,'tile '+tipo);tile.click()}
+function tarefa(tipo){botao('+ FUNÇÕES').click();const tile=all('.task-picker-tile').find(x=>x.querySelector('strong').textContent===tipo);assert(tile,'tile '+tipo);tile.click()}
 function campo(rotulo){const rotulo_=[...w.document.querySelectorAll('.task-panel label, .task-panel .campo')];return null}
 w.iniciar();w.eval("atual.conta='5511999999999';atual.dispositivo='d';atual.gatilhos[0].texto='oi';render()");
 
 // 1) os dois tiles existem no seletor, ao lado das tarefas classicas
-botao('+ ADICIONAR TAREFA DE ENVIO').click();
+botao('+ FUNÇÕES').click();
 const tiles=all('.task-picker-tile').map(x=>x.querySelector('strong').textContent);
-assert.deepEqual(tiles,['Texto','Texto com citação','Imagem','Vídeo','Áudio','Arquivo','Botões interativos','Lista de opções','Cartão Pix','Menção fantasma','Carrossel de imagens','Flash de teste','Link','Localização','Apagar mensagem','Apagar todos os status','Apagar status por ID','Status de texto','Status com imagem','Status com vídeo','Responder ao status','Enquete','Realizar chamada','Encerrar chamada','Obter avatares','Alterar nome do perfil','Marcar como lida','Fixar conversa','Mensagens temporárias','Ativar ou desligar perfis','Restrição do grupo','Tópico do grupo']);
+assert.deepEqual(tiles,['Texto','Texto com citação','Imagem','Vídeo','Áudio','Arquivo','Botões interativos','Lista de opções','Cartão Pix','Menção fantasma','Carrossel de imagens','Flash de teste','Link','Localização','Apagar mensagem','Apagar todos os status','Apagar status por ID','Status de texto','Status com imagem','Status com vídeo','Responder ao status','Enquete','Realizar chamada','Encerrar chamada','Obter avatares','Alterar nome do perfil','Marcar como lida','Fixar conversa','Mensagens temporárias','Restrição do grupo','Tópico do grupo','Ativar ou desligar perfis']);
 assert($('.task-picker-tile .task-picker-icon svg'));
 all('.task-picker-tile').find(x=>x.querySelector('strong').textContent==='Enquete').click();
 

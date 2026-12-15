@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('fs'),{JSDOM}=require('jsd
 let sent=[],confirmed=true;const html=fs.readFileSync('android-wca/app/src/main/assets/tarefas-editor.html','utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>confirmed;w.FluxosBridge={carregar(){},salvar(s){sent.push(JSON.parse(s))},execucaoDisponivel(){return true},execucaoAutorizada(){return false},definirExecucao(){return true}};}});
 const w=dom.window,find=t=>[...w.document.querySelectorAll('button')].find(b=>b.textContent===t);
-w.iniciar();w.voltarEditor();find('+ ADICIONAR TAREFA DE ENVIO').click();w.document.querySelectorAll('.task-picker-tile')[0].click();find('+ ADICIONAR TAREFA DE ENVIO').click();w.document.querySelectorAll('.task-picker-tile')[1].click();
+w.iniciar();w.voltarEditor();find('+ FUNÇÕES').click();w.document.querySelectorAll('.task-picker-tile')[0].click();find('+ FUNÇÕES').click();w.document.querySelectorAll('.task-picker-tile')[1].click();
 assert.equal(w.eval('atual.etapas[0].acoes[0].tarefaTexto.categoria'),'');assert.equal(w.eval('atual.etapas[0].acoes[1].tarefaTexto.citarMensagem'),true);
 assert(![...w.document.querySelectorAll('select')].some(s=>[...s.options].some(o=>o.value==='IMAGEM') && [...s.options].some(o=>o.value==='TEXTO') && [...s.options].every(o=>['IMAGEM','TEXTO','AUDIO','VIDEO','ENQUETE'].includes(o.value))));
 const forwarded=[...w.document.querySelectorAll('.forward-option input')];assert.equal(forwarded.length,2);forwarded[0].click();forwarded[1].click();assert.equal(w.eval('atual.etapas[0].acoes[0].tarefaTexto.encaminhada'),true);assert.equal(w.eval('atual.etapas[0].acoes[1].tarefaTexto.encaminhada'),true);

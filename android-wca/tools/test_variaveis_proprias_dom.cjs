@@ -213,7 +213,7 @@ caso('na aba ENVIOS de verdade a tarefa ganha o botao',()=>{
  const w=d.window;w.iniciar();w.eval('render()');
  const doc=w.document;
  assert.equal(w.abaAvulsa,true,'a tela derivada nao se marcou como aba ENVIOS');
- const mais=[...doc.querySelectorAll('button')].find(b=>b.textContent.includes('+ ADICIONAR TAREFA DE ENVIO'));
+ const mais=[...doc.querySelectorAll('button')].find(b=>b.textContent.includes('+ FUNÇÕES'));
  assert(mais,'sumiu o + de tarefa de envio');
  mais.click();
  const escolha=[...doc.querySelectorAll('.task-picker-overlay button')].find(b=>/^Texto/.test(b.textContent.trim()));

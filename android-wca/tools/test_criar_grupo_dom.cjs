@@ -11,7 +11,7 @@ const tile=s=>[...doc.querySelectorAll('.task-picker-tile')].find(x=>x.textConte
 w.carregarContas([{conta:'558197573129',dispositivo:'d1',nome:'Principal',estado:'CONECTADO',principal:true}]);
 
 // 1) o seletor de tarefas da aba mostra os dois tipos novos
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 assert(tile('Criar grupo'),'tile Criar grupo ausente');
 assert(tile('Tornar administradores'),'tile Tornar administradores ausente');
 console.log('OK os dois tiles aparecem na aba ENVIOS');
@@ -67,7 +67,7 @@ assert.deepEqual(env.opcoes,['ADMIN:5581999999999']);
 console.log('OK enviado:',JSON.stringify({tipo:env.tipo,conteudo:env.conteudo,alvos:env.alvos,opcoes:env.opcoes}));
 
 // 6) tornar administradores: grupo escolhido + pessoas
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 assert(tile('Tornar administradores'),'tile Tornar administradores sumiu');
 tile('Tornar administradores').click();
 const acoes=w.eval('JSON.stringify(atual.etapas[0].acoes)');

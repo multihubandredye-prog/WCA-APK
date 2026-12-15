@@ -204,6 +204,12 @@ public final class MotorFluxo {
         /** Mesma regra de ArmazenamentoFluxos.array(a,"opcoes",20): acima disso o
          *  arquivo inteiro e recusado, entao o editor e o motor usam este teto. */
         public static final int MAX_PERFIS = 20;
+        /** Os tres modos da funcao de perfis; o editor e o arquivo usam exatamente estes. */
+        public static boolean ehModoPerfil(String v) { return "ATIVAR".equals(v) || "DESATIVAR".equals(v) || "INVERTER".equals(v); }
+        /** O perfil-alvo de um item de opcoes: "INVERTER:vip" -> "vip"; "vip" -> "vip". */
+        public String perfilDoAlvo(String alvo) { int i = alvo.indexOf(':'); return i < 0 ? alvo : alvo.substring(i + 1); }
+        /** O modo de um item de opcoes; sem prefixo vale o modo da tarefa (rascunho antigo). */
+        public String modoDoAlvo(String alvo) { int i = alvo.indexOf(':'); return i < 0 ? conteudo : alvo.substring(0, i); }
         public Acao(TipoAcao tipo, String conteudo, List<String> opcoes) {
             this(tipo,conteudo,opcoes,null);
         }
@@ -595,19 +601,26 @@ public final class MotorFluxo {
                 throw new IllegalArgumentException("Opção do avatar inválida");
             if ((tipo == TipoAcao.ADICIONAR_AVATAR_AGENDA || tipo == TipoAcao.REMOVER_AVATAR_AGENDA) && !this.opcoes.isEmpty())
                 throw new IllegalArgumentException("Opções inesperadas");
-            // GERENCIAR_PERFIL guarda o modo em `conteudo` e os alvos em `opcoes`: acrescentar
-            // um Tarefa* novo exigiria tocar dezenas de chamadas do construtor de Acao, que tem
-            // vinte parametros posicionais. "PROPRIO" nao se combina com ids de outros perfis.
+            // GERENCIAR_PERFIL guarda um item por perfil-alvo em `opcoes`, cada um com o modo
+            // do proprio na frente ("DESATIVAR:vip") -- e' o desenho do Tasker, que o pedido de
+            // 14/12 copiou: um perfil pode ligar enquanto outro desliga. Sem prefixo vale
+            // `conteudo`, o modo unico que a versao 1.1.107 gravava, entao rascunho velho
+            // continua executando igual. Acrescentar um campo Tarefa* novo exigiria tocar
+            // dezenas de chamadas do construtor de Acao, que tem vinte parametros posicionais.
             if (tipo == TipoAcao.GERENCIAR_PERFIL) {
-                if (!this.conteudo.equals("ATIVAR") && !this.conteudo.equals("DESATIVAR") && !this.conteudo.equals("INVERTER"))
+                if (!ehModoPerfil(this.conteudo))
                     throw new IllegalArgumentException("Modo do perfil inválido.");
                 if (this.opcoes.isEmpty() || this.opcoes.size() > MAX_PERFIS)
                     throw new IllegalArgumentException("Escolha de um a vinte perfis.");
-                if (this.opcoes.contains("PROPRIO") && this.opcoes.size() > 1)
-                    throw new IllegalArgumentException("O próprio perfil não se combina com outros perfis.");
-                for (String alvo : this.opcoes)
-                    if (!alvo.equals("PROPRIO") && !alvo.matches("[0-9A-Za-z_.:-]{1,80}"))
+                java.util.Set<String> vistos = new java.util.HashSet<>();
+                for (String alvo : this.opcoes) {
+                    int sep = alvo.indexOf(':');
+                    if (sep >= 0 && !ehModoPerfil(alvo.substring(0, sep)))
+                        throw new IllegalArgumentException("Modo do perfil inválido.");
+                    String perfil = perfilDoAlvo(alvo);
+                    if (!perfil.matches("[0-9A-Za-z_.-]{1,80}") || !vistos.add(perfil))
                         throw new IllegalArgumentException("Identificador de perfil inválido.");
+                }
                 if (this.imagem != null || this.tarefaTexto != null || this.tarefaLocalizacao != null)
                     throw new IllegalArgumentException("Gerenciar perfil não usa mídia nem mensagem.");
             }

@@ -6,7 +6,7 @@ function boot(){
   const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.FluxosBridge={carregar(){},salvar(){},escolherMidia(k){kind=k},miniatura(){}}}}),w=d.window;
   const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s);
   w.iniciar();[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();b('CRIAR PERFIL').click();
-  b('+ ADICIONAR TAREFA DE ENVIO').click();
+  b('+ FUNÇÕES').click();
   return {d,w,b,kind:()=>kind};
 }
 // IMAGEM: cartão compacto, estrutura, comum, adicionar pela galeria, re-render, guarda dupla
@@ -75,7 +75,7 @@ function boot(){
   assert.equal(ov.querySelectorAll('.image-preview-card svg').length,2);
   assert.equal(ov.querySelectorAll('.image-preview-card textarea').length,2);
   assert(w.voltarEditor());
-  b('+ ADICIONAR TAREFA DE ENVIO').click();
+  b('+ FUNÇÕES').click();
   [...w.document.querySelectorAll('.task-picker-tile')][5].click();
   w.eval('abrirGaleria(atual.etapas[0].acoes[1])');
   const ov2=w.document.querySelector('.galeria-overlay');

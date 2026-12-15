@@ -5,7 +5,7 @@ const minis=[];let kind='';
 const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.FluxosBridge={carregar(){},salvar(){},escolherMidia(k){kind=k},miniatura(t){minis.push(t)}}}}),w=d.window;
 const b=s=>[...w.document.querySelectorAll('button')].find(x=>x.textContent===s);
 w.iniciar();[...w.document.querySelectorAll('.catalog-item')].find(x=>x.querySelector('strong').textContent==='Texto específico').click();b('CRIAR PERFIL').click();
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 const tiles=[...w.document.querySelectorAll('.task-picker-tile')];
 assert.equal(tiles.length,32);assert.equal(tiles[3].querySelector('strong').textContent,'Vídeo');
 assert(tiles[3].querySelector('.task-picker-icon svg'));

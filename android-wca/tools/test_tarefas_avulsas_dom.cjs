@@ -43,7 +43,7 @@ const finais=w.eval('JSON.stringify(destinosFinais())');
 console.log('lista final:',finais);
 assert.equal(w.eval('destinosFinais().length'),4,'Fulano nao entrou na lista');
 // 3) adiciona uma tarefa de texto pelo seletor do editor
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 const tiles=[...doc.querySelectorAll('.task-picker-tile strong')].map(x=>x.textContent);
 console.log('tiles na aba avulsa:',tiles.length,tiles.slice(0,3));
 [...doc.querySelectorAll('.task-picker-tile')].find(x=>x.querySelector('strong').textContent==='Texto').click();

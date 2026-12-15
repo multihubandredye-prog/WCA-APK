@@ -4274,4 +4274,22 @@
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.",
   "O aparelho não confirmou o estado dos perfis.": "O aparelho não confirmou o estado dos perfis."
+,
+  "+ FUNÇÕES": "+ FUNÇÕES",
+  "Funções": "Funções",
+  "Executar tarefa": "Executar tarefa",
+  "Escolha o que deve acontecer quando o gatilho chega.": "Escolha o que deve acontecer quando o gatilho chega.",
+  "Cada perfil escolhido liga, desliga ou inverte o próprio estado": "Cada perfil escolhido liga, desliga ou inverte o próprio estado",
+  "Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.": "Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.",
+  "Este perfil": "Este perfil",
+  "Buscar pelo nome": "Buscar pelo nome",
+  "Buscar perfil pelo nome": "Buscar perfil pelo nome",
+  "Nenhum perfil com esse nome.": "Nenhum perfil com esse nome.",
+  "Modo de cada perfil": "Modo de cada perfil",
+  "O mesmo perfil não pode aparecer duas vezes.": "O mesmo perfil não pode aparecer duas vezes.",
+  "Funções:": "Funções:",
+  "abre o painel das tarefas e do grupo Perfis.": "abre o painel das tarefas e do grupo Perfis.",
+  "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.",
+  "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.",
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga."
 }

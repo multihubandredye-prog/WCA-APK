@@ -11,7 +11,7 @@ const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{
 const w=d.window,doc=w.document;
 w.carregarContas(JSON.stringify([{conta:'558197573129',dispositivo:'d1',nome:'Andredye',estado:'CONECTADO',principal:true}]));
 // abre o seletor de tarefas e escolhe as quatro de mídia
-const abrir=()=>[...doc.querySelectorAll('button')].find(b=>b.textContent.includes('+ ADICIONAR TAREFA DE ENVIO'));
+const abrir=()=>[...doc.querySelectorAll('button')].find(b=>b.textContent.includes('+ FUNÇÕES'));
 const escolherTarefa=(nome)=>{
   abrir().click();
   const tile=[...doc.querySelectorAll('.task-picker-tile')].find(x=>x.textContent.trim().startsWith(nome));

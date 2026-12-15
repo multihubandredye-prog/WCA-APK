@@ -15,7 +15,7 @@ const b=t=>all('button').find(x=>x.textContent===t);
 w.iniciar();
 // 1) os dois tiles aparecem no seletor de tarefas
 w.eval("atual.tipoGatilho='TEXTO'");b('CRIAR PERFIL').click();
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 const tiles=all('.task-picker-tile').map(x=>x.querySelector('strong').textContent);
 assert.equal(tiles.filter(t=>t==='Localização').length,1,'tile de localização');
 assert.equal(tiles.filter(t=>t==='Apagar mensagem').length,1,'tile de apagar');
@@ -53,7 +53,7 @@ w.eval("atual.etapas[0].acoes[0].localizacao.latitude='-23,5505'");
 // 5) apagar mensagem: as tres opcoes e o identificador
 w.eval("atual=null");w.iniciar();w.eval("atual.tipoGatilho='TEXTO'");
 b('CRIAR PERFIL').click();
-b('+ ADICIONAR TAREFA DE ENVIO').click();
+b('+ FUNÇÕES').click();
 all('.task-picker-tile').find(x=>x.textContent.includes('Apagar mensagem')).click();
 const ap=w.eval('atual.etapas[0].acoes[0]');
 assert.equal(ap.tipo,'APAGAR');assert.equal(ap.conteudo,'EVENTO');

@@ -11,12 +11,12 @@ const d=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.scrollTo=()=>{
 const b=s=>[...doc.querySelectorAll('button')].find(x=>x.textContent.trim()===s);
 const tile=s=>[...doc.querySelectorAll('.task-picker-tile')].find(x=>x.textContent.includes(s));
 const acao=()=>JSON.parse(w.eval('JSON.stringify(atual.etapas[0].acoes[0])'));
-const add=s=>{b('+ ADICIONAR TAREFA DE ENVIO').click();assert(tile(s),'tile ausente: '+s);tile(s).click()};
+const add=s=>{b('+ FUNÇÕES').click();assert(tile(s),'tile ausente: '+s);tile(s).click()};
 w.carregarContas([{conta:'558197573129',dispositivo:'d1',nome:'Principal',estado:'CONECTADO',principal:true}]);
 
 // 1) os quatro tiles existem e so na aba ENVIOS
 for(const t of ['Alterar avatar do grupo','Alterar nome do grupo','Modo anúncio do grupo','Eliminar grupos']){
-  b('+ ADICIONAR TAREFA DE ENVIO').click();assert(tile(t),'tile ausente: '+t);
+  b('+ FUNÇÕES').click();assert(tile(t),'tile ausente: '+t);
 }
 b('CANCELAR').click();
 console.log('OK os quatro tiles aparecem na aba ENVIOS');

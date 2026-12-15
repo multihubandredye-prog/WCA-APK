@@ -4274,4 +4274,22 @@
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "The state is written to the profiles file on the device and checked by reading it back: the task only finishes when the app sees the new state written.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Nothing is sent on WhatsApp and no notice appears. A profile that is turned off does not run its trigger: to switch someone back on, use a profile that is on.",
   "O aparelho não confirmou o estado dos perfis.": "The device did not confirm the profiles' state."
+,
+  "+ FUNÇÕES": "+ FUNCTIONS",
+  "Funções": "Functions",
+  "Executar tarefa": "Run task",
+  "Escolha o que deve acontecer quando o gatilho chega.": "Choose what should happen when the trigger fires.",
+  "Cada perfil escolhido liga, desliga ou inverte o próprio estado": "Each profile you pick turns on, turns off or toggles its own state",
+  "Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.": "Choose the profiles and the mode for each one. Nothing is sent on WhatsApp.",
+  "Este perfil": "This profile",
+  "Buscar pelo nome": "Search by name",
+  "Buscar perfil pelo nome": "Search profile by name",
+  "Nenhum perfil com esse nome.": "No profile with that name.",
+  "Modo de cada perfil": "Mode for each profile",
+  "O mesmo perfil não pode aparecer duas vezes.": "The same profile cannot appear twice.",
+  "Funções:": "Functions:",
+  "abre o painel das tarefas e do grupo Perfis.": "opens the task panel and the Profiles group.",
+  "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "When the profile trigger fires, this function turns on, turns off or inverts each profile you picked — one mode per profile, exactly as marked in the list. It is not a sending task: it sends no message.",
+  "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "The list has a name search and shows whether each profile is on or off. \"This profile\" is the one running the task.",
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "The list opens with every profile and a name search; the Enable / Disable / Invert mode sits inside each profile row, so one can turn on while another turns off."
 }

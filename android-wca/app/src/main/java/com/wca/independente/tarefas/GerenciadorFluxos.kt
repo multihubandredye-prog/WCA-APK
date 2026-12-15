@@ -318,8 +318,11 @@ object GerenciadorFluxos {
                         // "PROPRIO" e o perfil que esta rodando a tarefa. Guardar o id real no
                         // rascunho quebraria um perfil duplicado: apontaria para o original.
                         fase="PERFIL"
-                        val alvos = acao.opcoes.map { if (it == "PROPRIO") config.fluxo.id else it }.distinct()
-                        val trocados = ArmazenamentoFluxos.trocarAtivos(c, alvos, acao.conteudo)
+                        val alvosPedidos = acao.opcoes.map { Pair(acao.perfilDoAlvo(it), acao.modoDoAlvo(it)) }
+                        val alvos = alvosPedidos.map { (id, _) -> if (id == "PROPRIO") config.fluxo.id else id }.distinct()
+                        val modoDe = HashMap<String, String>()
+                        alvosPedidos.forEach { (id, m) -> modoDe[if (id == "PROPRIO") config.fluxo.id else id] = m }
+                        val trocados = ArmazenamentoFluxos.trocarAtivos(c, alvos.map { Pair(it, modoDe[it] ?: acao.conteudo) })
                         // Perfil que nao esta na lista nao pode virar sucesso silencioso.
                         require(trocados.faltando.isEmpty()) { "Perfil não encontrado: " + trocados.faltando.joinToString(", ") }
                         // Sem confirmacao do aparelho nao ha o que anunciar: a falha sobe para

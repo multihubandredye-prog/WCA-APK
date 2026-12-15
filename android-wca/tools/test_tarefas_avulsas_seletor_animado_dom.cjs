@@ -74,7 +74,7 @@ function abrir() {
 // 4) as duas tarefas novas aparecem no seletor de tarefas da aba
 {
   const w = abrir(), doc = w.document;
-  doc.querySelector('.task-picker-tile') || [...doc.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
+  doc.querySelector('.task-picker-tile') || [...doc.querySelectorAll('button')].find(b => /FUNÇÕES|ADICIONAR TAREFA/.test(b.textContent)).click();
   const titulos = [...doc.querySelectorAll('.task-picker-tile strong')].map(x => x.textContent);
   // Uma tarefa so para foto: os modos de agenda saem dentro do painel, nao como tiles
   // separados (mesma decisao de test_tarefas_consulta_avatar_grupos.py).

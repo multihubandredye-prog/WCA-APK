@@ -131,7 +131,12 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 /* Cartoes da tarefa "Ativar ou desligar perfis": o estado de cada perfil aparece
    ao lado do nome para a pessoa saber o que vai inverter antes de marcar. */
 .perfil-escolha{display:flex;flex-direction:column;gap:.55rem;margin:.9rem 0 .4rem}
-.perfil-item{display:flex;align-items:center;gap:.95rem;width:100%;padding:.95rem 1.1rem;border:.14rem solid #285464;border-radius:1.05rem;background:#0a1a24;color:#d9f0f4;font-size:1.55rem;text-align:left}
+.perfil-item{display:flex;flex-direction:column;gap:.6rem;width:100%;padding:.95rem 1.1rem;border:.14rem solid #285464;border-radius:1.05rem;background:#0a1a24;color:#d9f0f4;font-size:1.55rem;text-align:left}
+.perfil-ligue{display:flex;align-items:center;gap:.95rem;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.perfil-modos{display:flex;flex-wrap:wrap;gap:.5rem}
+.perfil-modo{flex:1 1 6.5rem;min-height:4.2rem;margin:0;padding:.5rem .6rem;font-size:1.35rem;border-color:#37596a;background:#132b33;color:#d9f0f4}
+.perfil-modo.on{border-color:#2fd3c8;background:#2fd3c8;color:#03181d;font-weight:700}
+.perfil-modo:disabled{opacity:.4}
 .perfil-item strong{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 .perfil-item .estado{font-size:1.3rem;color:#8fb4bb}
 .perfil-item .marca{display:inline-flex;align-items:center;justify-content:center;width:2.4rem;height:2.4rem;min-width:2.4rem;border:.14rem solid #3d7286;border-radius:.6rem;color:transparent;font-size:1.5rem}
@@ -139,6 +144,8 @@ body.editing{padding-bottom:12rem}#editor-footer:not([hidden]){position:fixed;z-
 .perfil-item.on .marca{background:#2fd3c8;border-color:#2fd3c8}
 .perfil-item.on .marca::after{content:'';display:block;width:1rem;height:.5rem;border-left:.22rem solid #03181d;border-bottom:.22rem solid #03181d;transform:rotate(-45deg)}
 .perfil-item:disabled{opacity:.45}
+.task-picker-grupo{margin:1.5rem .2rem .6rem;padding-bottom:.4rem;border-bottom:.12rem solid #214956;color:#2fd3c8;font-size:1.25rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.task-picker-corpo>.task-picker-grupo:first-child{margin-top:.2rem}
 
 /* A lista rola dentro da janela: a barra deslizante (scrollbar) fica desenhada
    aqui, nos dois lados, e nao invade mais a segunda coluna dos cartoes (ela
@@ -1306,14 +1313,19 @@ if(a.tipo==='CRIAR_GRUPO'){
 if(a.tipo==='GERENCIAR_PERFIL'){
   // As mesmas regras de MotorFluxo.Acao e ArmazenamentoFluxos.validar: o Android recusa o
   // perfil inteiro quando uma tarefa esta errada, entao a tela tem de avisar antes de gravar.
+  // Cada item e' "MODO:id" desde 14/12 -- o "este perfil" deixou de ser exclusivo porque
+  // agora cada alvo tem o proprio modo (ligar a si mesmo e desligar outro e' um pedido só).
   const modos=['ATIVAR','DESATIVAR','INVERTER'];
+  const idDe=x=>{const t=String(x==null?'':x),i=t.indexOf(':');return i<0?t:t.slice(i+1)};
+  const modoDe=x=>{const t=String(x==null?'':x),i=t.indexOf(':');return i<0?a.conteudo:t.slice(0,i)};
   if(modos.indexOf(a.conteudo)<0)erroCampo('Escolha ativar, desativar ou inverter.',a,'conteudo',e,a);
   const marc=(a.opcoes||[]).filter(Boolean);
   if(!marc.length)erroCampo('Escolha ao menos um perfil.',a,'opcoes',e,a);
   if(marc.length>20)erroCampo('São no máximo 20 perfis por tarefa.',a,'opcoes',e,a);
-  if(marc.indexOf('PROPRIO')>=0&&marc.length>1)erroCampo('O próprio perfil não se combina com outros perfis.',a,'opcoes',e,a);
+  if(marc.some(x=>modos.indexOf(modoDe(x))<0))erroCampo('Cada perfil precisa de um modo: ativar, desativar ou inverter.',a,'opcoes',e,a);
+  if(marc.map(idDe).filter((v,i,x)=>x.indexOf(v)!==i).length)erroCampo('O mesmo perfil não pode aparecer duas vezes.',a,'opcoes',e,a);
   const gravados=((typeof documento!=='undefined'&&documento&&documento.fluxos)||[]).map(f=>f&&f.id).filter(Boolean);
-  if(marc.some(x=>x!=='PROPRIO'&&gravados.indexOf(x)<0))erroCampo('Um perfil escolhido não está mais na lista. Remova-o e escolha de novo.',a,'opcoes',e,a);
+  if(marc.some(x=>idDe(x)!=='PROPRIO'&&gravados.indexOf(idDe(x))<0))erroCampo('Um perfil escolhido não está mais na lista. Remova-o e escolha de novo.',a,'opcoes',e,a);
   if((a.alvos||[]).length)erroCampo('Esta tarefa não envia mensagem: tire os destinatários.',a,'alvos',e,a);
 }
 if(a.tipo==='GRUPO_IMAGEM'||a.tipo==='GRUPO_NOME'||a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'||a.tipo==='GRUPO_RESTRICAO'||a.tipo==='GRUPO_TOPICO'){
@@ -1495,16 +1507,20 @@ function cartaoGaleria(pai,a,md,item,ix,cfg,itens){
  * projeto conferem a lista de tipos oferecidos e a regra de exibicao
  * (window.abaAvulsa, tipoGatilho HORARIO) nao mudou.
  */
+// texto digitado na busca de perfis, por tarefa (14/12)
+const perfilBusca=new WeakMap();
 function abrirSeletorTarefa(e){
   if(!e||document.querySelector('.task-picker-overlay'))return;
   setTimeout(encaixarJanelas,0);
   seletorTarefa=e;
   const fundo=el('div',undefined,'task-picker-overlay'),card=el('div',undefined,'task-picker-dialog');
   card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
-  card.setAttribute('aria-label',tr('Adicionar tarefa de envio'));
+  card.setAttribute('aria-label',tr('Funções'));
   const secoes=[];
   // Abre uma secao e devolve a lista onde as opcoes seguintes entram.
-  function secao(nome){const s={nome,itens:[]};secoes.push(s);return s}
+  // O grupo e' o degrau acima: "Executar tarefa" e tudo que manda mensagem no WhatsApp,
+  // "Perfis" e a funcao que mexe no estado dos perfis do aplicativo (14/12, pedido).
+  function secao(nome,grupo){const s={nome,grupo:grupo||'Executar tarefa',itens:[]};secoes.push(s);return s}
   let bloco=secao('Mensagens');
   function opcao(titulo,chaveIcone,tipo,descricao){
     bloco.itens.push({titulo,chaveIcone,tipo,descricao});
@@ -1547,11 +1563,6 @@ function abrirSeletorTarefa(e){
   // 047/048 da referencia Tasker: agem nas conversas escolhidas, sem enviar nada.
   opcao('Fixar conversa','pin','FIXAR_CONVERSA','Fixar ou desafixar contatos e grupos no topo da lista');
   opcao('Mensagens temporárias','relogio','MENSAGEM_TEMPORARIA','Definir a duração das mensagens que desaparecem');
-  bloco=secao('Perfis');
-  // Liga/desliga perfis do proprio aplicativo. Nao aparece na aba ENVIOS de proposito:
-  // o contrato das tarefas avulsas e' compartilhado com a API, e ela nao mexe no estado
-  // dos perfis. A tarefa tambem nao precisa de conversa: o gatilho ja e' o pedido.
-  if(!window.abaAvulsa)opcao('Ativar ou desligar perfis','perfil','GERENCIAR_PERFIL','Liga, desliga ou inverte o estado dos perfis escolhidos');
   bloco=secao('Grupos');
   // Grupo nao tem gatilho: as duas so aparecem na aba ENVIOS, com disparo manual.
   // (A condicao fica junto de cada opcao: os testes do projeto procuram por ela.)
@@ -1564,11 +1575,18 @@ function abrirSeletorTarefa(e){
   opcao('Restrição do grupo','grupo','GRUPO_RESTRICAO','Bloquear ou liberar a edição do grupo');
   opcao('Tópico do grupo','correio','GRUPO_TOPICO','Definir ou remover a descrição');
   if(window.abaAvulsa)opcao('Eliminar grupos','lixeira','GRUPO_SAIR','Sair de um ou de vários grupos');
+  // Grupo a parte, do lado de fora das tarefas de envio: e' uma funcao do proprio
+  // aplicativo, nao uma mensagem. Nao aparece na aba ENVIOS de proposito -- o contrato
+  // das tarefas avulsas e' compartilhado com a API, e ela nao mexe no estado dos perfis.
+  bloco=secao('Ativar ou desligar perfis','Perfis');
+  if(!window.abaAvulsa)opcao('Ativar ou desligar perfis','perfil','GERENCIAR_PERFIL','Cada perfil escolhido liga, desliga ou inverte o próprio estado');
 
   // --- desenho ---
   const corpo=el('div',undefined,'task-picker-corpo');
+  let ultimoGrupo=null;
   for(const s of secoes){
     if(!s.itens.length)continue;
+    if(s.grupo!==ultimoGrupo){ultimoGrupo=s.grupo;corpo.append(el('p',tr(s.grupo),'task-picker-grupo'));}
     corpo.append(el('h3',tr(s.nome),'task-picker-secao'));
     const grade=el('div',undefined,'task-picker-grid');
     if(s.itens.length===1)grade.classList.add('unico');   // 1 item: linha inteira
@@ -1587,8 +1605,8 @@ function abrirSeletorTarefa(e){
     }
     corpo.append(grade);
   }
-  const titulo=el('h2',tr('Adicionar tarefa'));
-  const dica=el('p',tr('Escolha o que essa tarefa vai fazer.'),'task-picker-sub');
+  const titulo=el('h2',tr('Funções'));
+  const dica=el('p',tr('Escolha o que deve acontecer quando o gatilho chega.'),'task-picker-sub');
   const rodape=el('div',undefined,'task-picker-actions');
   rodape.append(button(tr('CANCELAR'),()=>fecharSeletorTarefa()));
   card.append(titulo,dica,corpo,rodape);
@@ -2336,55 +2354,75 @@ if(usandoAtendimento){const campoNome=input(c,tr('Nome do card'),e.nome||'',v=>{
     }
 
     if(a.tipo==='GERENCIAR_PERFIL'){
-      // Estado dos perfis do proprio aplicativo: sem envio, sem aviso na tela, sem rede.
-      box.append(el('p',tr('Quando o gatilho chega, os perfis escolhidos são ligados ou desligados no aplicativo. Nada é enviado no WhatsApp. Se o gatilho for de um perfil desligado, ele não roda: use um perfil ligado para mandar ligar ou desligar os outros.'),'muted'));
+      // Funcao dos perfis (14/12, o desenho e' do Tasker): a lista traz TODOS os perfis com o
+      // estado de cada um, tem busca por nome, e cada perfil escolhido recebe o proprio modo.
+      // Nada e' enviado no WhatsApp e nenhum aviso aparece na tela quando o gatilho chega.
+      box.append(el('p',tr('Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.'),'muted'));
       if(!Array.isArray(a.opcoes))a.opcoes=[];
       if(!Array.isArray(a.alvos))a.alvos=[];
       a.alvos=[];
-      if(['ATIVAR','DESATIVAR','INVERTER'].indexOf(a.conteudo)<0)a.conteudo='ATIVAR';
+      const MODOS=['ATIVAR','DESATIVAR','INVERTER'];
+      if(MODOS.indexOf(a.conteudo)<0)a.conteudo='ATIVAR';
       delete a.tarefaTexto;
-      const secao=el('div',undefined,'loc-modo');
-      [['ATIVAR',tr('Ativar')],['DESATIVAR',tr('Desativar')],['INVERTER',tr('Inverter')]].forEach(function(par){
-        const b=button(par[1],()=>{a.conteudo=par[0];render()},a.conteudo===par[0]?'primary':'');
-        b.setAttribute('aria-pressed',String(a.conteudo===par[0]));
-        secao.append(b);
-      });
-      box.append(secao);
-      // Os perfis vem da lista que o aplicativo ja entregou (documento.fluxos). O proprio
-      // perfil e' gravado como 'PROPRIO', nao como o id dele: duplicando o perfil, a tarefa
-      // continua apontando para si mesma em vez de apontar para o original.
-      const grade=el('div',undefined,'perfil-escolha');
+      // Contrato do arquivo: um item por alvo, escrito "MODO:id". O rascunho do 1.1.107 gravava
+      // so' o id com um modo unico na tarefa -- nesse caso vale `conteudo`, e o primeiro toque
+      // ja grava o prefixo. O id gerado pelo editor e' em base 36, nunca tem ':'.
+      const idDe=x=>{const t=String(x==null?'':x),i=t.indexOf(':');return i<0?t:t.slice(i+1)};
+      const modoDe=x=>{const t=String(x==null?'':x),i=t.indexOf(':'),m=i<0?'':t.slice(0,i);return MODOS.indexOf(m)>=0?m:a.conteudo};
+      const NOMES={ATIVAR:tr('Ativar'),DESATIVAR:tr('Desativar'),INVERTER:tr('Inverter')};
+      const escolha=id=>(a.opcoes||[]).find(x=>idDe(x)===id);
       const todos=((typeof documento!=='undefined'&&documento&&documento.fluxos)||[]).filter(f=>f&&f.id);
-      const meus=[{id:'PROPRIO',nome:tr('O próprio perfil'),estado:!!(atual&&atual.ativo)}].concat(
+      const meus=[{id:'PROPRIO',nome:tr('Este perfil'),estado:!!(atual&&atual.ativo)}].concat(
         todos.filter(f=>f.id!==(atual&&atual.id)).map(f=>({id:f.id,nome:f.nome||f.id,estado:!!f.ativo})));
-      const fora=(a.opcoes||[]).filter(x=>x&&x!=='PROPRIO'&&meus.every(m=>m.id!==x));
-      fora.forEach(function(id){meus.push({id:id,nome:tr('Perfil removido da lista'),estado:null});});
-      const marca=el('p','','muted');
+      // Perfil que saiu da lista continua na tela com o modo dele: sumir da lista sem avisar
+      // deixaria a tarefa gravando num id que nao existe mais.
+      (a.opcoes||[]).map(idDe).filter((id,i,x)=>id&&id!=='PROPRIO'&&meus.every(m=>m.id!==id)&&x.indexOf(id)===i)
+        .forEach(function(id){meus.push({id:id,nome:tr('Perfil removido da lista'),estado:null});});
+      const grade=el('div',undefined,'perfil-escolha'),marca=el('p','','muted');
+      // A busca vive fora do rascunho: chave nova no objeto da tarefa iria para o arquivo e
+      // o Android recusaria o perfil inteiro. Digitar so' redesenha a lista, senao o teclado
+      // fecha a cada letra.
+      input(box,tr('Buscar pelo nome'),perfilBusca.get(a)||'',v=>{perfilBusca.set(a,String(v||''));pinta()},false,'search')
+        .setAttribute('autocomplete','off');
+      const escolhidos=()=>(a.opcoes||[]).filter(Boolean).length;
+      const grava=(id,modo)=>{
+        const velho=(a.opcoes||[]).findIndex(y=>y&&idDe(y)===id);
+        const x=(a.opcoes||[]).filter(y=>y&&idDe(y)!==id);
+        // trocar o modo nao reordena a lista: entra na mesma posicao de antes
+        if(modo)(velho>=0?x.splice(Math.min(velho,x.length),0,modo+':'+id):x.push(modo+':'+id));
+        a.opcoes=x;pinta();
+      };
       const pinta=()=>{
         grade.textContent='';
-        const marc=a.opcoes||[];
-        meus.forEach(function(it){
-          const on=marc.indexOf(it.id)>=0;
-          const b=el('button',undefined,'perfil-item'+(on?' on':''));b.type='button';
-          b.setAttribute('aria-pressed',String(on));
-          b.append(el('span','','marca'));
-          b.append(el('strong',it.nome));
-          b.append(el('span',it.estado===null?tr('não encontrado'):tr(it.estado?'ligado':'desligado'),'estado'));
-          if(!on&&!it.estado&&marc.length>=20)b.disabled=true;
-          b.onclick=()=>{
-            let q=(a.opcoes||[]).slice();
-            if(q.indexOf(it.id)>=0)q=q.filter(x=>x!==it.id);
-            else if(it.id==='PROPRIO')q=['PROPRIO'];
-            else q=q.filter(x=>x!=='PROPRIO').concat([it.id]);
-            a.opcoes=q;pinta();
-          };
-          grade.append(b);
+        const q=buscaNormalizada(String(perfilBusca.get(a)||'').trim());
+        const vistos=meus.filter(it=>!q||buscaNormalizada(it.nome).indexOf(q)>=0);
+        if(!vistos.length)grade.append(el('p',tr('Nenhum perfil com esse nome.'),'muted'));
+        vistos.forEach(function(it){
+          const pega=escolha(it.id),on=!!pega,modo=on?modoDe(pega):'';
+          const cheio=!on&&escolhidos()>=20;   // o mesmo teto do arquivo e do motor
+          const linha=el('div',undefined,'perfil-item'+(on?' on':''));
+          const cab=el('button',undefined,'perfil-ligue');cab.type='button';
+          cab.setAttribute('aria-pressed',String(on));
+          cab.append(el('span','','marca'),el('strong',it.nome),
+            el('span',it.estado===null?tr('não encontrado'):tr(it.estado?'ligado':'desligado'),'estado'));
+          // tocar no nome liga com o modo da tarefa; tocar de novo tira da lista.
+          cab.onclick=()=>{if(!cab.disabled)grava(it.id,on?'':(modo||a.conteudo))};
+          if(cheio)cab.disabled=true;
+          const fileira=el('div',undefined,'perfil-modos');
+          fileira.setAttribute('role','group');fileira.setAttribute('aria-label',tr('Modo de cada perfil'));
+          MODOS.forEach(function(m){
+            const b=button(NOMES[m],()=>{if(!b.disabled)grava(it.id,on?(m===modo?'':m):m)},
+              'perfil-modo'+((on&&modo===m)?' on':''));b.type='button';   // escolher o modo ja mete
+            b.setAttribute('aria-pressed',String(on&&modo===m));         // o perfil na lista
+            if(cheio)b.disabled=true;   // tocar no modo marcado de novo tira o perfil
+            fileira.append(b);
+          });
+          linha.append(cab,fileira);grade.append(linha);
         });
-        const q=(a.opcoes||[]).filter(Boolean);
+        const q2=(a.opcoes||[]).filter(Boolean);
         // Um e dois tem de ler certo em portugues: a frase muda com a conta.
-        const rotulo=q.length===1?tr('perfil escolhido'):tr('perfis escolhidos');
-        marca.textContent=q.length?q.length+' '+rotulo:tr('Nenhum perfil escolhido ainda.');
-        if(!window.abaAvulsa&&atual&&!atual.ativo&&q.length)marca.textContent+=' · '+tr('Este perfil está desligado: o gatilho dele não roda.');
+        marca.textContent=q2.length?q2.length+' '+(q2.length===1?tr('perfil escolhido'):tr('perfis escolhidos')):tr('Nenhum perfil escolhido ainda.');
+        if(!window.abaAvulsa&&atual&&!atual.ativo&&q2.length)marca.textContent+=' · '+tr('Este perfil está desligado: o gatilho dele não roda.');
       };
       box.append(grade,marca);pinta();
     }
@@ -2748,7 +2786,7 @@ box.append(el('p',tr('Os status somem para todos os contatos, como no WhatsApp.'
  }const fw=el('label',undefined,'forward-option');const cbf=el('input');cbf.type='checkbox';cbf.style.width='auto';cbf.checked=t.encaminhada;cbf.onchange=()=>t.encaminhada=cbf.checked;fw.append(cbf,document.createTextNode(tr('Marcar mensagem como encaminhada')));box.append(fw);
  if(a.tipo!=='ENQUETE'&&a.tipo!=='LINK'){select(box,tr('Expiração da mensagem'),String(t.duracao),[['0',tr('Sem expiração')],['86400',tr('1 dia')],['604800',tr('7 dias')],['7776000',tr('90 dias')]],v=>t.duracao=Number(v));}select(box,tr(a.tipo==='AUDIO'?'Mostrar gravando antes de enviar':'Mostrar digitando antes de enviar'),String(t.digitando),[['0',tr('Desativado')],...Array.from({length:30},(_,i)=>[String(i+1),String(i+1)+' s'])],v=>t.digitando=Number(v))}}caixaVariaveis(box);
 if(n>0){const sobeTarefa=button(tr('SUBIR'),()=>{[e.acoes[n-1],e.acoes[n]]=[e.acoes[n],e.acoes[n-1]];render()},'task-move');sobeTarefa.prepend(icone('chevron-cima'));box.append(sobeTarefa)}if(n<e.acoes.length-1){const desceTarefa=button(tr('DESCER'),()=>{[e.acoes[n+1],e.acoes[n]]=[e.acoes[n],e.acoes[n+1]];render()},'task-move');desceTarefa.prepend(icone('chevron-baixo'));box.append(desceTarefa)}box.append(button(tr('REMOVER TAREFA'),()=>{animarPainel(painel,false,()=>{if(Number.isInteger(e.posicaoMenu)&&n<e.posicaoMenu)e.posicaoMenu--;e.acoes.splice(n,1);render()})},'danger'))});
- c.append(vincular(e,'adicionar',button(tr('+ ADICIONAR TAREFA DE ENVIO'),()=>abrirSeletorTarefa(e),'btn-tarefa')));
+ c.append(vincular(e,'adicionar',button(tr('+ FUNÇÕES'),()=>abrirSeletorTarefa(e),'btn-tarefa')));
  if(usandoAtendimento&&e.modoRamo!=='TAREFAS'){
  if(!e.interno)ordemDoBloco(e,c);
  const menu=el('label');const check=el('input');check.type='checkbox';check.style.width='auto';check.checked=!!e.mostrarMenu;check.onchange=()=>e.mostrarMenu=check.checked;menu.append(check,document.createTextNode(tr(' Enviar lista das opções como menu')));c.append(menu);

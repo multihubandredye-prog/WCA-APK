@@ -1,14 +1,16 @@
-// A tarefa "Ativar ou desligar perfis" (GERENCIAR_PERFIL) no editor da lista de perfis.
+// A função "Ativar ou desligar perfis" (GERENCIAR_PERFIL) no editor da lista de perfis.
 //
-// O pedido: quando o gatilho chega, a tarefa liga ou desliga perfis -- do mesmo jeito que a
-// tarefa de envio manda mensagem quando o gatilho chega. Regras conferidas aqui:
-//   1. o cartão existe só na lista de perfis (a aba ENVIOS fala o contrato da API, que não
-//      mexe no estado dos perfis), com os três modos num cartão só;
-//   2. "O próprio perfil" é exclusivo -- marcar ele limpa os outros, e vice-versa;
-//   3. o que vai para o arquivo é {tipo, conteudo: modo, opcoes: alvos} SEM tarefa de envio:
-//      com `tarefaTexto` no rascunho o LeitorFluxos recusava o perfil inteiro;
-//   4. sem perfil escolhido o salvar recusa (o Android recusaria o perfil calado);
-//   5. um perfil que saiu da lista continua visível para poder ser removido.
+// O desenho de 14/12 (o pedido é explícito: "não tem nada a ver com executar tarefa", e o
+// modo é POR PERFIL, como no Tasker):
+//   1. o botão é "+ FUNÇÕES" e a janela tem dois grupos: "Executar tarefa" e "Perfis";
+//   2. o cartão só existe na lista de perfis -- a aba ENVIOS fala o contrato da API, que
+//      não mexe no estado dos perfis;
+//   3. a lista traz todos os perfis com o estado de cada um, "Este perfil" no topo, e tem
+//      busca por nome (sem acento, como no catálogo de gatilhos);
+//   4. cada perfil escolhido carrega o próprio modo: tocar em Ativar/Desativar/Inverter da
+//      linha escolhe o perfil com aquele modo; tocar no modo marcado de novo tira o perfil;
+//   5. o arquivo guarda "MODO:id" em opcoes. Rascunho do 1.1.107 (id solto, um modo único
+//      na tarefa) continua valendo: o modo ali é o `conteudo` da tarefa.
 const assert = require('node:assert/strict'), fs = require('fs'), {JSDOM} = require('jsdom');
 const ED = 'android-wca/app/src/main/assets/tarefas-editor.html';
 const AV = 'android-wca/app/src/main/assets/tarefas-avulsas.html';
@@ -29,121 +31,205 @@ function abrirLista() {
             execucaoAutorizada() { return false }, definirExecucao() { return true }, variaveisProprias() { return '{"variaveis":[]}' }};
     }});
     const w = d.window;
-    w.carregar(JSON.stringify({versao: 1, fluxos: [perfil('promo', 'Promo', true), perfil('suporte', 'Suporte', false)]}));
-    // abre o perfil "promo"
+    w.carregar(JSON.stringify({versao: 1, fluxos: [
+        perfil('promo', 'Promo', true), perfil('suporte', 'Suporte', false), perfil('cafe', 'Café', true)]}));
     [...w.document.querySelectorAll('button')].find(b => b.textContent === 'EDITAR').click();
     return {w, sent};
 }
 const lero = (w, expr) => JSON.parse(JSON.stringify(w.eval(expr)));   // objeto do outro realm
-const cartao = (w, rotulo) => [...w.document.querySelectorAll('.task-picker-tile')].find(b => (b.getAttribute('aria-label') || '').startsWith(rotulo));
-const item = (w, nome) => [...w.document.querySelectorAll('.perfil-item')].find(b => b.querySelector('strong').textContent === nome);
+const azulejo = (w, rotulo) => [...w.document.querySelectorAll('.task-picker-tile')].find(b => (b.getAttribute('aria-label') || '').startsWith(rotulo));
+const linha = (w, nome) => [...w.document.querySelectorAll('.perfil-item')].find(x => x.querySelector('strong').textContent === nome);
+const modo = (w, nome, rotulo) => [...linha(w, nome).querySelectorAll('.perfil-modo')].find(b => b.textContent === rotulo);
 const achado = (w, texto) => w.document.body.textContent.includes(texto);
+// O script do editor esta DENTRO do body: achar a frase no body nao prova nada -- a recusa
+// tem de estar na lista "O QUE FALTA PARA SALVAR", que so' existe depois do salvar recusado.
+const recusa = (w, frase) => [...w.document.querySelectorAll('.problemas-item')].some(x => x.textContent.includes(frase));
+const funcoes = w => [...w.document.querySelectorAll('button')].find(b => /\+ FUNÇÕES/.test(b.textContent));
+const digitar = (w, texto) => {
+    const campo = [...w.document.querySelectorAll('input[type=search]')].pop();
+    campo.value = texto; campo.dispatchEvent(new w.Event('input'));
+    return campo;
+};
 
-// ── 1) o cartão aparece na lista de perfis, dentro de uma seção própria ──
+// ── 1) o botão é FUNÇÕES e a janela tem os dois grupos ──
 {
     const {w} = abrirLista();
-    [...w.document.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
-    const secoes = [...w.document.querySelectorAll('.task-picker-secao')].map(x => x.textContent);
-    assert(secoes.includes('Perfis'), 'a seção "Perfis" não apareceu no seletor: ' + secoes.join('/'));
-    const azulejo = cartao(w, 'Ativar ou desligar perfis');
-    assert(azulejo, 'o cartão "Ativar ou desligar perfis" não está no seletor');
-    assert.equal(azulejo.dataset.tipo, 'GERENCIAR_PERFIL');
-    // as tarefas que não enviam nada ficam no seletor mesmo com gatilho de horário
-    azulejo.click();
+    assert(funcoes(w), 'o botão "+ FUNÇÕES" não apareceu na tela do perfil');
+    assert(!achado(w, 'ADICIONAR TAREFA DE ENVIO'), 'o seletor ainda se chama "tarefa de envio"');
+    funcoes(w).click();
+    const grupos = [...w.document.querySelectorAll('.task-picker-grupo')].map(x => x.textContent);
+    assert.deepEqual(grupos, ['Executar tarefa', 'Perfis'], 'grupos do seletor: ' + grupos.join('/'));
+    const az = azulejo(w, 'Ativar ou desligar perfis');
+    assert(az && az.dataset.tipo === 'GERENCIAR_PERFIL', 'o cartão de perfis sumiu do grupo Perfis');
+    // o cartão fica DEPOIS das tarefas de envio: é outro grupo, não mais uma linha da Conta
+    const tiles = [...w.document.querySelectorAll('.task-picker-tile')].map(b => b.dataset.tipo);
+    assert(tiles.indexOf('GERENCIAR_PERFIL') > tiles.indexOf('MENSAGEM_TEMPORARIA'),
+      'perfis deveria fechar a janela, depois das tarefas de envio');
+    az.click();
     const a = lero(w, 'atual.etapas[0].acoes[0]');
     assert.equal(a.tipo, 'GERENCIAR_PERFIL');
     assert.equal(a.conteudo, 'ATIVAR', 'o modo padrão deveria ser ATIVAR');
-    assert.deepEqual(a.alvos, [], 'a tarefa não pode herdar destinatários');
+    assert.deepEqual(a.alvos, [], 'a função não pode herdar destinatários');
     assert.deepEqual(a.opcoes, []);
     assert(!('tarefaTexto' in a) || a.tarefaTexto == null, 'tarefaTexto no rascunho recusa o perfil no Android');
-    w.document.close && 0;
-    console.log('OK cartão, modo padrão e rascunho sem tarefa de envio');
+    console.log('OK botão FUNÇÕES, grupos e rascunho');
 }
 
-// ── 2) os três modos num cartão só, e os perfis com o estado de cada um ──
+// ── 2) todos os perfis, com estado, e o próprio no topo ──
 {
     const {w} = abrirLista();
-    [...w.document.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
-    cartao(w, 'Ativar ou desligar perfis').click();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
     const nomes = [...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent);
-    assert.deepEqual(nomes, ['O próprio perfil', 'Suporte'], 'os perfis mostrados: ' + nomes.join('/'));
+    assert.deepEqual(nomes, ['Este perfil', 'Suporte', 'Café'], 'a lista de perfis: ' + nomes.join('/'));
     const estados = [...w.document.querySelectorAll('.perfil-item .estado')].map(x => x.textContent);
-    assert.deepEqual(estados, ['ligado', 'desligado'], 'o estado de cada perfil: ' + estados.join('/'));
-    ['Ativar', 'Desativar', 'Inverter'].forEach(r => assert(item(w, r) || [...w.document.querySelectorAll('button')].some(b => b.textContent === r),
-        'faltou o modo ' + r));
-    [...w.document.querySelectorAll('button')].find(b => b.textContent === 'Desativar').click();
-    assert.equal(w.eval('atual.etapas[0].acoes[0].conteudo'), 'DESATIVAR');
-    [...w.document.querySelectorAll('button')].find(b => b.textContent === 'Inverter').click();
-    assert.equal(w.eval('atual.etapas[0].acoes[0].conteudo'), 'INVERTER');
-    console.log('OK três modos e a lista de perfis com estado');
+    assert.deepEqual(estados, ['ligado', 'desligado', 'ligado'], 'o estado de cada perfil: ' + estados.join('/'));
+    // cada linha traz os três modos DELA, e não existe mais um seletor de modo único no topo
+    const linhas = [...w.document.querySelectorAll('.perfil-item')];
+    assert.equal(linhas.filter(x => x.querySelectorAll('.perfil-modo').length === 3).length, 3, 'linha sem os três modos');
+    assert(!linhas.some(x => /MENSAGEM_TEMPORARIA/.test(x.className)), 'sobrou classe estranha na linha');
+    const fileiras = [...w.document.querySelectorAll('.perfil-modos')];
+    assert(fileiras.every(x => x.getAttribute('aria-label') === 'Modo de cada perfil'), 'fileira de modos sem rótulo');
+    console.log('OK lista com estado e um modo por perfil');
 }
 
-// ── 3) "O próprio perfil" é exclusivo ──
+// ── 3) o modo é do perfil: três alvos, três modos ──
 {
     const {w} = abrirLista();
-    [...w.document.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
-    cartao(w, 'Ativar ou desligar perfis').click();
-    item(w, 'Suporte').click();
-    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['suporte']);
-    item(w, 'O próprio perfil').click();
-    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['PROPRIO'], 'marcar o próprio perfil tinha de limpar os outros');
-    item(w, 'O próprio perfil').click();
-    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), []);
-    item(w, 'O próprio perfil').click();
-    item(w, 'Suporte').click();
-    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['suporte'], 'escolher outro perfil tinha de tirar o próprio');
-    assert(achado(w, '1'), 'a contagem de perfis não apareceu');
-    console.log('OK exclusividade do próprio perfil');
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    modo(w, 'Suporte', 'Desativar').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['DESATIVAR:suporte']);
+    modo(w, 'Café', 'Inverter').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['DESATIVAR:suporte', 'INVERTER:cafe'],
+      'cada perfil deveria guardar o próprio modo');
+    assert.equal(modo(w, 'Suporte', 'Desativar').getAttribute('aria-pressed'), 'true');
+    assert.equal(modo(w, 'Suporte', 'Ativar').getAttribute('aria-pressed'), 'false');
+    // trocar o modo do mesmo perfil não duplica a linha
+    modo(w, 'Suporte', 'Ativar').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['ATIVAR:suporte', 'INVERTER:cafe']);
+    // tocar no modo marcado de novo tira o perfil da lista
+    modo(w, 'Suporte', 'Ativar').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['INVERTER:cafe']);
+    console.log('OK modo por perfil, troca e desmarcar');
 }
 
-// ── 4) salvar: o que chega ao arquivo, e a recusa sem perfil ──
+// ── 4) "Este perfil" entrou na jogada: agora ele convive com os outros ──
+{
+    const {w} = abrirLista();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    modo(w, 'Este perfil', 'Inverter').click();
+    modo(w, 'Suporte', 'Desativar').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['INVERTER:PROPRIO', 'DESATIVAR:suporte'],
+      'ligar a si mesmo e desligar outro é um pedido só (era proibido no 1.1.107)');
+    assert(achado(w, '2 perfis escolhidos'), 'a contagem não apareceu');
+    // tocar no nome escolhe com o modo padrão e tocar de novo tira
+    linha(w, 'Café').querySelector('.perfil-ligue').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'),
+      ['INVERTER:PROPRIO', 'DESATIVAR:suporte', 'ATIVAR:cafe']);
+    linha(w, 'Café').querySelector('.perfil-ligue').click();
+    assert.equal(lero(w, 'atual.etapas[0].acoes[0].opcoes').length, 2);
+    console.log('OK este perfil junto dos outros, com o modo de cada um');
+}
+
+// ── 5) busca por nome ──
+{
+    const {w} = abrirLista();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    assert(digitar(w, 'sup') !== undefined, 'não havia campo de busca');
+    let nomes = [...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent);
+    assert.deepEqual(nomes, ['Suporte'], 'busca "sup": ' + nomes.join('/'));
+    // sem acento, como no catálogo de gatilhos: "cafe" acha "Café"
+    digitar(w, 'cafe');
+    nomes = [...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent);
+    assert.deepEqual(nomes, ['Café'], 'busca "cafe": ' + nomes.join('/'));
+    // o que já foi escolhido não desaparece da lista quando a busca aperta
+    digitar(w, 'zzz');
+    assert(achado(w, 'Nenhum perfil com esse nome.'), 'a busca vazia não avisou');
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), [], 'a busca não pode mexer na escolha');
+    digitar(w, '');
+    nomes = [...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent);
+    assert.equal(nomes.length, 3, 'limpar a busca não devolveu a lista');
+    console.log('OK busca por nome (sem acento)');
+}
+
+// ── 6) rascunho do 1.1.107: id solto, modo único na tarefa ──
+{
+    const {w} = abrirLista();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    w.eval("atual.etapas[0].acoes[0].conteudo='DESATIVAR';atual.etapas[0].acoes[0].opcoes=['suporte'];render();");
+    assert.equal(modo(w, 'Suporte', 'Desativar').getAttribute('aria-pressed'), 'true',
+      'o rascunho antigo deveria mostrar o modo da tarefa na linha do perfil');
+    assert.equal(linha(w, 'Suporte').className.includes('on'), true, 'a linha antiga não aparece marcada');
+    // mexer ali grava no formato novo, sem perder o outro alvo
+    modo(w, 'Suporte', 'Inverter').click();
+    assert.deepEqual(lero(w, 'atual.etapas[0].acoes[0].opcoes'), ['INVERTER:suporte']);
+    console.log('OK rascunho do 1.1.107 lido e regravado');
+}
+
+// ── 7) o teto de 20 vale por linha e o salvar grava "MODO:id" ──
 {
     const {w, sent} = abrirLista();
-    [...w.document.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
-    cartao(w, 'Ativar ou desligar perfis').click();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
     w.eval("salvar()");
     assert.equal(sent.length, 0, 'salvou sem escolher perfil: o Android recusaria o perfil inteiro');
-    assert(achado(w, 'Escolha ao menos um perfil'), 'a recusa não disse o que falta');
-    item(w, 'Suporte').click();
-    [...w.document.querySelectorAll('button')].find(b => b.textContent === 'Desativar').click();
-    // Rascunho salvo por versao antiga do editor pode chegar com tarefaTexto: o cartao
-    // tem de jogar fora, senao ArmazenamentoFluxos recusa o perfil inteiro ("Gerenciar
-    // perfil não usa tarefa de envio.").
+    assert(recusa(w, 'Escolha ao menos um perfil'), 'a recusa não disse o que falta');
+    modo(w, 'Suporte', 'Desativar').click();
+    modo(w, 'Este perfil', 'Inverter').click();
+    // sobra de rascunho antigo: com tarefaTexto no objeto, ArmazenamentoFluxos recusaria tudo
     w.eval("atual.etapas[0].acoes[0].tarefaTexto={mensagem:'sobra de rascunho'}");
     w.eval('render()');
-    assert(!('tarefaTexto' in lero(w, 'atual.etapas[0].acoes[0]')), 'o cartao deixou tarefaTexto no rascunho');
+    assert(!('tarefaTexto' in lero(w, 'atual.etapas[0].acoes[0]')), 'o cartão deixou tarefaTexto no rascunho');
     w.eval("salvar()");
     assert.equal(sent.length, 1, 'o salvar não foi aceito: ' + w.document.querySelector('#status').textContent);
     const gravado = sent[0].fluxos.find(f => f.id === 'promo').etapas[0].acoes[0];
     assert.equal(gravado.tipo, 'GERENCIAR_PERFIL');
-    assert.equal(gravado.conteudo, 'DESATIVAR');
-    assert.deepEqual(gravado.opcoes, ['suporte']);
+    assert.deepEqual(gravado.opcoes, ['DESATIVAR:suporte', 'INVERTER:PROPRIO'], 'o arquivo: ' + JSON.stringify(gravado.opcoes));
     assert.deepEqual(gravado.alvos, []);
     assert(!('tarefaTexto' in gravado), 'o arquivo não pode levar tarefaTexto nesta tarefa');
     assert(!('imagem' in gravado), 'o arquivo não pode levar imagem nesta tarefa');
-    console.log('OK recusa sem perfil e JSON gravado sem tarefa de envio');
+    console.log('OK recusa sem perfil e JSON gravado com o modo de cada alvo');
 }
 
-// ── 5) perfil que saiu da lista continua visível para ser removido ──
+// ── 8) recusas: repetido, modo torto, perfil que saiu da lista, teto ──
 {
     const {w, sent} = abrirLista();
-    [...w.document.querySelectorAll('button')].find(b => /ADICIONAR TAREFA/.test(b.textContent)).click();
-    cartao(w, 'Ativar ou desligar perfis').click();
-    w.eval("atual.etapas[0].acoes[0].opcoes=['fantasma']");
-    w.eval('render()');
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    w.eval("atual.etapas[0].acoes[0].opcoes=['ATIVAR:vip','DESATIVAR:vip'];render();");
+    w.eval("salvar()");
+    assert.equal(sent.length, 0, 'salvou com o perfil repetido');
+    assert(recusa(w, 'O mesmo perfil não pode aparecer duas vezes.'), 'a recusa de repetido não apareceu');
+    w.eval("atual.etapas[0].acoes[0].opcoes=['VOAR:vip'];render();salvar();");
+    assert(recusa(w, 'Cada perfil precisa de um modo'), 'a recusa de modo não apareceu: ' + w.document.querySelector('#status').textContent);
+    w.eval("atual.etapas[0].acoes[0].opcoes=['fantasma'];render();salvar();");
+    assert(recusa(w, 'não está mais na lista'), 'a recusa do perfil sumido não apareceu');
     const nomes = [...w.document.querySelectorAll('.perfil-item strong')].map(x => x.textContent);
     assert(nomes.includes('Perfil removido da lista'), 'o perfil sumido não apareceu: ' + nomes.join('/'));
+    w.eval("atual.etapas[0].acoes[0].opcoes=Array.from({length:20},(_,i)=>'ATIVAR:p'+i);render();");
     w.eval("salvar()");
-    assert.equal(sent.length, 0, 'salvou com perfil que não existe mais');
-    assert(achado(w, 'não está mais na lista'), 'a recusa não disse qual perfil sumiu');
-    console.log('OK perfil removido da lista fica visível e recusado');
+    assert(recusa(w, 'não está mais na lista'), '20 perfis inventados passaram sem aviso');
+    w.eval("atual.etapas[0].acoes[0].opcoes=Array.from({length:21},(_,i)=>'ATIVAR:p'+i);render();salvar();");
+    assert(achado(w, 'São no máximo 20 perfis por tarefa.'), 'o teto de 20 não foi conferido');
+    console.log('OK recusas de repetido, modo, perfil sumido e teto');
 }
 
-// ── 6) a aba ENVIOS nao ganha o cartão (contrato das tarefas avulsas é da API) ──
+// ── 9) o teto de 20 também trava a tela, não só o salvar ──
 {
-    assert.equal((editor.match(/if\(!window\.abaAvulsa\)opcao\('Ativar ou desligar perfis'/g) || []).length, 1, 'a trava sumiu do editor');
-    assert.equal((avulso.match(/if\(!window\.abaAvulsa\)opcao\('Ativar ou desligar perfis'/g) || []).length, 1, 'a trava sumiu do avulso');
-    assert.equal(avulso.includes('window.abaAvulsa=true'), true, 'o avulso precisa continuar marcando a própria aba');
+    const {w} = abrirLista();
+    funcoes(w).click(); azulejo(w, 'Ativar ou desligar perfis').click();
+    // 19 perfis sumidos + o Suporte escolhido = 20: a linha livre tem de travar, a escolhida nao
+    w.eval("atual.etapas[0].acoes[0].opcoes=Array.from({length:19},(_,i)=>'ATIVAR:q'+i).concat(['DESATIVAR:suporte']);render();");
+    const naoEscolhida = linha(w, 'Café');
+    assert(naoEscolhida.querySelector('.perfil-ligue').disabled, 'a linha deveria travar com 20 escolhidos');
+    assert(naoEscolhida.querySelectorAll('.perfil-modo:disabled').length === 3, 'os modos deveriam travar com 20 escolhidos');
+    assert(!linha(w, 'Suporte').querySelector('.perfil-ligue').disabled, 'perfil já escolhido não pode travar');
+    console.log('OK teto de 20 trava a tela');
+}
+
+// ── 10) a aba ENVIOS não ganha o grupo Perfis ──
+{
+    const porta = "if(!window.abaAvulsa)opcao('Ativar ou desligar perfis'";
+    assert.equal(editor.split(porta).length - 1, 1, 'a trava sumiu do editor');
+    assert(avulso.includes(porta), 'o avulso perdeu a trava da aba ENVIOS');
+    assert(avulso.includes('window.abaAvulsa=true'), 'o avulso precisa continuar marcando a própria aba');
     const d = new JSDOM(avulso, {runScripts: 'dangerously', beforeParse(w) {
         w.scrollTo = () => {}; w.confirm = () => true;
         w.AvulsoBridge = {carregarContas() {}, buscarCatalogo() {}, enviar() {}, salvarEnvio() {}, listarEnvios() {},
@@ -156,13 +242,14 @@ const achado = (w, texto) => w.document.body.textContent.includes(texto);
     if (abriu) {
         const tipos = [...w.document.querySelectorAll('.task-picker-tile')].map(b => b.dataset.tipo);
         assert(tipos.length > 3, 'o seletor da aba ENVIOS não abriu de verdade');
-        assert(!tipos.includes('GERENCIAR_PERFIL'), 'a aba ENVIOS ofereceu a tarefa de perfis');
-        const secoes = [...w.document.querySelectorAll('.task-picker-secao')].map(x => x.textContent);
-        assert(!secoes.some(s => /Perfil/i.test(s) && !/nome/i.test(s)), 'a seção "Perfis" apareceu na aba ENVIOS');
-        console.log('OK aba ENVIOS sem o cartão de perfis');
+        assert(!tipos.includes('GERENCIAR_PERFIL'), 'a aba ENVIOS ofereceu a função de perfis');
+        const grupos = [...w.document.querySelectorAll('.task-picker-grupo')].map(x => x.textContent);
+        assert(!grupos.includes('Perfis'), 'o grupo "Perfis" apareceu na aba ENVIOS: ' + grupos.join('/'));
+        assert.deepEqual([...new Set(grupos)], ['Executar tarefa'], 'grupos da aba ENVIOS: ' + grupos.join('/'));
+        console.log('OK aba ENVIOS sem o grupo Perfis');
     } else {
         console.log('OK aba ENVIOS protegida pela porta (seletor não abre fora do fluxo)');
     }
     w.close();
 }
-console.log('Tarefa de ligar/desligar perfis: cartão, modos, exclusividade, arquivo e aba ENVIOS OK');
+console.log('Função de perfis: FUNÇÕES, grupos, busca, modo por perfil, rascunho antigo e arquivo OK');

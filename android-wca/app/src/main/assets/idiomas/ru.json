@@ -4274,4 +4274,22 @@
   "O estado é gravado no arquivo de perfis do aparelho e conferido por uma relida: a tarefa só termina quando o aplicativo vê o estado novo escrito.": "Состояние записывается в файл профилей на устройстве и проверяется повторным чтением: задача завершается только тогда, когда приложение видит записанное новое состояние.",
   "Nada é enviado no WhatsApp e nenhum aviso aparece. Um perfil desligado não executa o gatilho dele: para religar alguém, use um perfil que esteja ligado.": "Ничего не отправляется в WhatsApp и уведомления не появляются. Выключенный профиль не выполняет свой триггер: чтобы кого-то включить, используйте профиль, который включён.",
   "O aparelho não confirmou o estado dos perfis.": "Устройство не подтвердило состояние профилей."
+,
+  "+ FUNÇÕES": "+ ФУНКЦИИ",
+  "Funções": "Функции",
+  "Executar tarefa": "Выполнить задачу",
+  "Escolha o que deve acontecer quando o gatilho chega.": "Выберите, что должно произойти при срабатывании триггера.",
+  "Cada perfil escolhido liga, desliga ou inverte o próprio estado": "Каждый выбранный профиль включается, выключается или переключает своё состояние",
+  "Escolha os perfis e o modo de cada um. Nada é enviado no WhatsApp.": "Выберите профили и режим для каждого. Ничего не отправляется в WhatsApp.",
+  "Este perfil": "Этот профиль",
+  "Buscar pelo nome": "Поиск по названию",
+  "Buscar perfil pelo nome": "Поиск профиля по названию",
+  "Nenhum perfil com esse nome.": "Нет профиля с таким названием.",
+  "Modo de cada perfil": "Режим каждого профиля",
+  "O mesmo perfil não pode aparecer duas vezes.": "Один и тот же профиль не может встречаться дважды.",
+  "Funções:": "Функции:",
+  "abre o painel das tarefas e do grupo Perfis.": "открывает панель задач и группу Профили.",
+  "Quando o gatilho do perfil chega, esta função liga, desliga ou inverte o estado de cada perfil escolhido — cada um com o próprio modo, do jeito que você marcou na lista. Não é uma tarefa de envio: ela não manda mensagem.": "Когда срабатывает триггер профиля, эта функция включает, выключает или переключает каждый выбранный профиль — свой режим для каждого, ровно как отмечено в списке. Это не задача отправки: она не шлёт сообщений.",
+  "A lista tem busca por nome e mostra se cada perfil está ligado ou desligado. \"Este perfil\" é o que está rodando a tarefa.": "В списке есть поиск по названию и видно, какой профиль включён или выключен. «Этот профиль» — тот, что выполняет задачу.",
+  "A lista abre com todos os perfis e a busca por nome; o modo Ativar / Desativar / Inverter fica dentro da linha de cada perfil, então um pode ligar enquanto outro desliga.": "Список открывается со всеми профилями и поиском по названию; режим Включить / Выключить / Инвертировать находится в строке каждого профиля, поэтому один включается, пока другой выключается."
 }

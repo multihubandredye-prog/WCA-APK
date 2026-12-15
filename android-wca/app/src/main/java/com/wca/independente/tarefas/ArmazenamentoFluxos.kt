@@ -71,9 +71,12 @@ object ArmazenamentoFluxos {
      * das regras. O proximo evento ja le o estado novo; quem esta rodando continua com a
      * foto do momento em que foi acionado, que e o comportamento de todo o resto.
      */
-    fun trocarAtivos(c: Context, alvos: List<String>, modo: String): EstadoPerfis = synchronized(lock) {
-        val ligado = when (modo) { "ATIVAR" -> true; "DESATIVAR" -> false; "INVERTER" -> null; else -> error("Modo do perfil inválido.") }
-        val pedido = alvos.toHashSet()
+    fun trocarAtivos(c: Context, pedidos: List<Pair<String, String>>): EstadoPerfis = synchronized(lock) {
+        // Um par (id do perfil -> modo) por alvo: o mesmo perfil pode ser ligado aqui e
+        // desligado em outra tarefa. ultimo vence, mas o caminho ja entrega ids distintos.
+        require(pedidos.all { (_, modo) -> modo in setOf("ATIVAR", "DESATIVAR", "INVERTER") }) { "Modo do perfil inválido." }
+        val pedido = LinkedHashMap<String, String>()
+        for ((id, modo) in pedidos) pedido[id] = modo
         val raiz = JSONObject(listar(c))
         val fluxos = raiz.getJSONArray("fluxos")
         val gravados = ArrayList<String>()
@@ -81,10 +84,10 @@ object ArmazenamentoFluxos {
         for (i in 0 until fluxos.length()) {
             val f = fluxos.getJSONObject(i)
             val id = texto(f, "id", 80)
-            if (!pedido.contains(id)) continue
+            val modo = pedido[id] ?: continue
             gravados.add(id)
             val antes = f.optBoolean("ativo", false)
-            val depois = if (modo == "INVERTER") !antes else ligado == true
+            val depois = if (modo == "INVERTER") !antes else modo == "ATIVAR"
             if (antes == depois) continue
             f.put("ativo", depois); esperado[id] = depois
         }
@@ -100,7 +103,7 @@ object ArmazenamentoFluxos {
             val quer = esperado[alvo] ?: noEstado[alvo]
             noEstado.containsKey(alvo) && noEstado[alvo] == quer
         }
-        EstadoPerfis(confirmados, esperado.keys.filter { noEstado[it] == esperado[it] }, alvos.filter { !gravados.contains(it) })
+        EstadoPerfis(confirmados, esperado.keys.filter { noEstado[it] == esperado[it] }, pedido.keys.toList().filter { !gravados.contains(it) })
     }
 
     /** Evita flags de regex que não são suportadas pelo ICU de alguns aparelhos Android. */
@@ -476,10 +479,13 @@ object ArmazenamentoFluxos {
                         // -- sao os dois campos que todo o resto do caminho ja atravessa, e um
                         // campo novo no rascunho quebraria os perfis salvos em versoes anteriores.
                         require(!paraValidar.has("tarefaTexto") && !paraValidar.has("imagem")) { "Gerenciar perfil não usa tarefa de envio." }
+                        // `conteudo` e o modo padrao (era o unico do 1.1.107); cada item de
+                        // `opcoes` pode trazer o modo dele na frente, "DESATIVAR:vip".
                         require(conteudo in setOf("ATIVAR", "DESATIVAR", "INVERTER")) { "Modo do perfil inválido." }
                         require(escolhas.length() in 1..20) { "Escolha de um a vinte perfis." }
-                        require(lista.all { it == "PROPRIO" || it.matches(Regex("[0-9A-Za-z_.:-]{1,80}")) }) { "Identificador de perfil inválido." }
-                        require(!lista.contains("PROPRIO") || lista.size == 1) { "O próprio perfil não se combina com outros perfis." }
+                        val modosPerfil = setOf("ATIVAR", "DESATIVAR", "INVERTER")
+                        require(lista.all { val sep = it.indexOf(':'); (sep < 0 || it.substring(0, sep) in modosPerfil) && it.substring(sep + 1).matches(Regex("[0-9A-Za-z_.-]{1,80}")) }) { "Identificador de perfil inválido." }
+                        require(lista.map { it.substring(it.indexOf(':') + 1) }.distinct().size == lista.size) { "O mesmo perfil não pode aparecer duas vezes." }
                         acoes.add(MotorFluxo.Acao(tipoAcao, conteudo, lista, null, "", null, 0, null, null, listOf<String>()))
                     } else if (tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR || tipoAcao == MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || tipoAcao == MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA) {
                         // 029/030/031: sem texto de envio, sem midia, sem destinatario.

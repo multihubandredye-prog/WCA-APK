@@ -6,6 +6,6 @@ for(const lang of ['pt','en','it','fr','ru']){
  const w=d.window;w.iniciar();assert.match(w.document.body.textContent,new RegExp(dic['Nome do perfil']));
  w.eval("atual.nome='Mensagem';atual.etapas[0].acoes.push({tipo:'TEXTO',conteudo:'Sim',opcoes:[]});render()");
  assert.equal(w.document.querySelector('input').value,'Mensagem');assert.equal([...w.document.querySelectorAll('textarea')].some(x=>x.value==='Sim'),true);
- assert(w.document.body.textContent.includes(dic['+ ADICIONAR TAREFA DE ENVIO']));
+ assert(w.document.body.textContent.includes(dic['+ FUNÇÕES']));
  d.window.close();console.log('Tarefas: '+lang+' e conteúdo preservado OK');
 }
