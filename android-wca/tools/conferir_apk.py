@@ -132,6 +132,7 @@ def principal(v: str) -> int:
     dex = dex_blob(z)
     pagina = z.read('assets/receiver-eventos.html').decode('utf-8')
     recebimento = pagina   # 'pagina' e' reusada pelos lacos das duas abas abaixo
+    receiver_html = pagina   # nome fixo: 'pagina' muda de mao adiante
     catalogo = {i: json.loads(z.read('assets/idiomas/%s.json' % i).decode('utf-8')) for i in IDIOMAS}
     linhas = (RAIZ.parent / 'resources/changelog.txt').read_text(encoding='utf-8').splitlines()
     nota_topo = next(l[2:].strip() for l in linhas if l.startswith('\u27aa '))
