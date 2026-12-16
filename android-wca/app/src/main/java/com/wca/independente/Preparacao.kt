@@ -265,6 +265,35 @@ object Preparacao {
         require(total == esperado && hex(md) == a.sha) { "Falha de integridade: ${a.name}" }
         return total
     }
+    /**
+     * Versao rapida para ESCOLHER a pasta preparada ao abrir o app (16/12: a tela
+     * ficava em "Verificando arquivos locais..." enquanto tudo era rehasheado a cada
+     * abertura).
+     *
+     * Depois de uma verificacao COMPLETA ([isValid]) bem-sucedida, o marcador
+     * ".integridade" guarda o que foi conferido (manifesto + tamanho e data de cada
+     * arquivo). Se nada mudou, a verificacao anterior continua valendo; qualquer
+     * diferenca -- inclusive manifesto novo -- refaz tudo com SHA-256. A barreira de
+     * instalacao e atualizacao (check(isValid(...))) continua usando SHA-256 sempre.
+     */
+    private fun isValidRapido(dir: File): Boolean = runCatching {
+        val data = JSONObject(File(dir, "manifest.json").readText())
+        val manifesto = filenames.joinToString("\n") { name ->
+            val asset = data.getJSONObject("assets").getJSONObject(name)
+            "$name ${asset.getLong("size")} ${asset.getString("sha256")}"
+        }
+        val atuais = filenames.joinToString("\n") { name ->
+            val f = File(dir, name)
+            "$name ${if (f.isFile) f.length() else -1L} ${if (f.isFile) f.lastModified() else 0L}"
+        }
+        val assinatura = manifesto + "\n--\n" + atuais
+        val marcador = File(dir, ".integridade")
+        if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true
+        if (!isValid(dir)) return@runCatching false
+        runCatching { marcador.writeText(assinatura) }
+        true
+    }.getOrDefault(false)
+
     private fun isValid(dir: File): Boolean = runCatching {
         val data = JSONObject(File(dir, "manifest.json").readText())
         filenames.all { name ->
@@ -340,9 +369,9 @@ object Preparacao {
         // data de modificação, que pode apontar para outra release.
         if (preferred != 0L) {
             val chosen = File(parent, "release-$preferred")
-            if (chosen.isDirectory && isValid(chosen)) return@synchronized chosen
+            if (chosen.isDirectory && isValidRapido(chosen)) return@synchronized chosen
         }
-        parent.listFiles()?.filter { it.isDirectory && it.name.startsWith("release-") && isValid(it) }?.maxByOrNull { it.lastModified() }
+        parent.listFiles()?.filter { it.isDirectory && it.name.startsWith("release-") && isValidRapido(it) }?.maxByOrNull { it.lastModified() }
     }
     fun status(context: Context): String = synchronized(lock) {
         val valid = pastaPreparada(context)

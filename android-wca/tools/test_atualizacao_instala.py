@@ -143,5 +143,56 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('A API tem release própria', self.inst)
 
 
+class VerificacaoLocalRapidaTest(unittest.TestCase):
+    """16/12: "melhorar essa questao de verificar nos arquivos locais".
+
+    Duas dores: a tela ficava em "Verificando arquivos locais..." sem veredito, e
+    cada abertura rehasheava dezenas de MB. Agora o resultado fica escrito, o estado
+    do processo resolve primeiro, e a verificacao completa vale para as repeticoes
+    sem mudanca (marcador .integridade). A barreira de instalacao continua SHA-256.
+    """
+
+    V1 = "Arquivos locais verificados — pronto para usar."
+    V2 = "Arquivos locais não encontrados — toque em INSTALAR API."
+
+    def setUp(self):
+        self.prep = (BASE / 'java/com/wca/independente/Preparacao.kt').read_text()
+        self.main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+
+    def test_veredito_escrito_em_vez_de_sumir(self):
+        f = self.main.split('private fun atualizarInstalacao(')[1].split('private fun ')[0]
+        self.assertIn('if (pronto) "%s" else "%s"' % (self.V1, self.V2), f)
+        self.assertIn('status.visibility = if (apiOnlineReported) View.GONE else View.VISIBLE', f)
+        self.assertNotIn('status.visibility = View.GONE\n', f, 'a linha nao pode sumir sem veredito')
+
+    def test_estado_do_processo_sai_antes_da_verificacao_dos_arquivos(self):
+        self.assertIn('ui { setApiStatus(api) }\n            val pronto = runCatching { '
+                      'Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)',
+                      self.main, 'o status rapido tem que resolver antes do SHA-256')
+
+    def test_verificacao_completa_valida_e_o_marcador_pula_a_repeticao(self):
+        self.assertIn('fun isValidRapido(dir: File): Boolean', self.prep)
+        self.assertIn('File(dir, ".integridade")', self.prep)
+        self.assertIn('if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true',
+                      self.prep, 'sem mudanca: confia na verificacao anterior')
+        self.assertIn('if (!isValid(dir)) return@runCatching false',
+                      self.prep, 'com mudanca: SHA-256 completo')
+        self.assertIn('runCatching { marcador.writeText(assinatura) }', self.prep)
+
+    def test_a_barreira_de_instalacao_continua_com_sha(self):
+        self.assertIn('check(isValid(dest))', self.prep)
+        self.assertIn('check(isValid(tmp))', self.prep)
+        # a escolha da pasta ao abrir usa a verificacao rapida
+        self.assertIn('isValidRapido(chosen)', self.prep)
+        self.assertIn('isValidRapido(it)', self.prep)
+
+    def test_frases_do_veredito_nos_cinco_catalogos(self):
+        import json
+        for i in ('pt', 'en', 'it', 'fr', 'ru'):
+            d = json.loads((BASE / ('assets/idiomas/%s.json' % i)).read_text(encoding='utf-8'))
+            self.assertIn(self.V1, d, i)
+            self.assertIn(self.V2, d, i)
+
+
 if __name__ == '__main__':
     unittest.main()

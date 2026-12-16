@@ -114,8 +114,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         val trocada = ApiLocal.trocaDePorta()
         if (trocada != null) config.put("notaPorta",
             IdiomaWca.t(activity, "Porta em uso nesta execução:") + " ${trocada.second} — " +
-            IdiomaWca.t(activity, "A porta do campo é a que o aplicativo tenta primeiro; a configurada estava ocupada por outra execução.") +
-            " (${trocada.first} → ${trocada.second})")
+            IdiomaWca.t(activity, "A porta do campo é a que o aplicativo tenta primeiro; a configurada estava ocupada por outra execução."))
         val encoded = Base64.encodeToString(config.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val html = activity.assets.open("configuracoes-api.html").bufferedReader().use { it.readText() }.replace("__DADOS_INICIAIS__", encoded)
         val web = WebView(activity)

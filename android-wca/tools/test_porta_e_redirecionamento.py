@@ -244,7 +244,7 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
     igual a porta escolhida -- e o .env do usuario continua intocado.
     """
 
-    FRASE_TITULO = "API do aplicativo iniciada na porta seguinte livre"
+    FRASE_AVISO = "Porta em uso nesta execução:"
 
     def setUp(self):
         self.api = APILOCAL.read_text(encoding='utf-8')
@@ -272,7 +272,9 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         self.assertIn('handler.postDelayed(remover, DURACAO_MS)', self.aviso)
         self.assertIn('private fun esconder()', self.aviso, 'o aviso tem que sumir sozinho')
         self.assertIn('AvisoCurto.mostrar(this,', self.main)
-        self.assertIn('"API do aplicativo iniciada na porta seguinte livre"', self.main)
+        # 2a rodada: "so' a informacao da porta que esta' sendo usada no momento".
+        self.assertIn('IdiomaWca.t(this, "Porta em uso nesta execução:") + " ${trocada.second}"', self.main)
+        self.assertNotIn('→ ${trocada.second}', self.main, 'sem a transicao 3000 -> 3001')
 
     def test_a_gaveta_fica_so_para_atualizacoes(self):
         # A porta NUNCA vai para a gaveta; "Atualização do WCA" continua sendo o
@@ -286,7 +288,9 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         import json
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             dic = json.loads((ROOT / 'app/src/main/assets/idiomas' / (idioma + '.json')).read_text(encoding='utf-8'))
-            self.assertIn(self.FRASE_TITULO, dic, idioma + '.json sem a frase do aviso de porta')
+            self.assertIn(self.FRASE_AVISO, dic, idioma + '.json sem a frase do aviso de porta')
+            self.assertNotIn("API do aplicativo iniciada na porta seguinte livre", dic,
+                             'a frase longa da notificacao antiga saiu de circulacao')
 
     def test_so_avisa_quando_realmente_trocou(self):
         # Sem troca de porta, nenhum aviso: so' quando a troca existiu.
@@ -317,11 +321,12 @@ class PortaNaTelaDeConfiguracoesTest(unittest.TestCase):
     def test_o_app_expoe_a_troca_de_porta(self):
         self.assertIn('fun trocaDePorta(): Pair<Int, Int>? = portaAdotada', self.api)
 
-    def test_a_tela_monta_a_nota_com_os_dois_numeros(self):
+    def test_a_tela_monta_a_nota_com_a_porta_em_uso(self):
         self.assertIn('val trocada = ApiLocal.trocaDePorta()', self.tela)
         self.assertIn('if (trocada != null) config.put("notaPorta",', self.tela)
-        self.assertIn('" (${trocada.first} → ${trocada.second})"', self.tela,
-                      'a nota precisa dizer qual era e qual ficou')
+        self.assertIn('" ${trocada.second} — "', self.tela)
+        # 2a rodada (16/12): nada de "3000 → 3001"; so' a porta em uso.
+        self.assertNotIn('→ ${trocada.second}', self.tela)
         # os dois textos passam pelo catalogo (IdiomaWca.t)
         self.assertIn('IdiomaWca.t(activity, "%s")' % self.NOTA1, self.tela)
         self.assertIn('IdiomaWca.t(activity, "%s")' % self.NOTA2, self.tela)

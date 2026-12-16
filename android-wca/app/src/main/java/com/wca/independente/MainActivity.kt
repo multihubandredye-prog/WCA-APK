@@ -680,11 +680,14 @@ class MainActivity : Activity() {
         // depois) e' passado pelo catalogo. Ver TraducaoGlobal.
         TraducaoGlobal.ligar(overlay)
         worker.execute {
-            val pronto = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
+            // 16/12: "Verificando processo local..." e "Verificando arquivos locais..."
+            // ficavam parados juntos. O estado do processo e' rapido e sai primeiro;
+            // a verificacao dos arquivos (SHA-256) continua atras, com o veredito depois.
             val api = ApiLocal.status(applicationContext)
+            ui { setApiStatus(api) }
+            val pronto = runCatching { Preparacao.pastaPreparada(applicationContext) != null }.getOrDefault(false)
             ui {
                 atualizarInstalacao(pronto)
-                setApiStatus(api)
                 val pausado = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
                 if (pronto && !pausado && !api.startsWith("API ONLINE")) iniciarApi()
                 else if (pronto && !pausado) { runCatching { ServicoApi.iniciar(this) }; getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_ligado", true).apply() }
@@ -1293,7 +1296,10 @@ class MainActivity : Activity() {
     }
     private fun atualizarInstalacao(pronto: Boolean) {
         atualizarRotuloDasVersoes()
-        status.visibility = View.GONE
+        // 16/12: "Verificando arquivos locais..." sumia sem deixar veredito. Agora a
+        // linha fica com o resultado; com a API online o painel ja' fala por si.
+        status.text = IdiomaWca.t(this, if (pronto) "Arquivos locais verificados — pronto para usar." else "Arquivos locais não encontrados — toque em INSTALAR API.")
+        status.visibility = if (apiOnlineReported) View.GONE else View.VISIBLE
         install.visibility = if (pronto) View.GONE else View.VISIBLE
         if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
         atualizarResumo()
@@ -1642,11 +1648,11 @@ class MainActivity : Activity() {
         if (justOnline) {
             iniciarAviso(); timer.removeCallbacks(poll); timer.post(poll)
             // 16/12, pedido do usuario: a porta trocada vira aviso breve NA TELA por
-            // 5 segundos (AvisoCurto) -- nunca notificacao na gaveta. O texto vem
-            // pronto do catalogo; os numeros ficam fora, para a frase traduzir.
+            // 5 segundos (AvisoCurto) -- nunca notificacao na gaveta. Segunda rodada:
+            // "so' precisa ter a informacao da porta que esta' sendo usada no momento",
+            // sem a transicao 3000 -> 3001.
             val trocada = ApiLocal.trocaDePorta()
-            if (trocada != null) AvisoCurto.mostrar(this, IdiomaWca.t(this, "API do aplicativo iniciada na porta seguinte livre") +
-                ": ${trocada.second} (${trocada.first} → ${trocada.second})")
+            if (trocada != null) AvisoCurto.mostrar(this, IdiomaWca.t(this, "Porta em uso nesta execução:") + " ${trocada.second}")
         }
         if (justOffline) { primeiraListaVazia = false; listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarPrimeiraTela() }
         atualizarResumo()
