@@ -153,9 +153,25 @@ object ApiLocal {
         return listOf(auth, credential(context)).filter { it.isNotBlank() }.joinToString(",")
     }
     fun configuracaoExiste(context: Context): Boolean = File(Preparacao.raiz(context), "wca-runtime/.env").isFile
+    /**
+     * Rotas de preparo: existem para a pessoa colocar o numero no aplicativo e ver o estado dele.
+     *
+     * Cadastro do telefone (POST /devices), lista de conexoes, QR e login sao o caminho de volta
+     * para dentro do WCA -- o pedido de Premium e' feito em cima do numero principal, entao
+     * bloquear isso com a licenca vencida nao e' "negar o uso": e' negar a renovacao. 16/12, 20:55.
+     */
+    private fun rotaDePreparo(method: String, path: String): Boolean =
+        method.equals("GET", ignoreCase = true) || path == "/devices" || path.startsWith("/devices/")
+
+    /** A licenca barra o uso do WhatsApp (enviar, grupo, contato, chamada), nao o aplicativo. */
+    private fun exigirLicenca(context: Context, method: String, path: String) {
+        if (rotaDePreparo(method, path)) return
+        val bloqueio = ControleLicenca.motivo(context)
+        check(bloqueio == null) { bloqueio ?: "Licença indisponível." }
+    }
 
     fun requisicao(context: Context, method: String, path: String, device: String? = null, body: String? = null): org.json.JSONObject {
-        check(ControleLicenca.motivo(context) == null) { ControleLicenca.motivo(context) ?: "Licença indisponível." }
+        exigirLicenca(context, method, path)
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
         synchronized(lock) {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
@@ -188,7 +204,7 @@ object ApiLocal {
      */
     fun requisicaoMultipartVarios(context: Context, device: String?, path: String, campos: Map<String, String>,
                                   arquivos: List<File>, campoArquivo: String): org.json.JSONObject {
-        check(ControleLicenca.motivo(context) == null) { ControleLicenca.motivo(context) ?: "Licença indisponível." }
+        exigirLicenca(context, "POST", path)
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
         require(arquivos.isNotEmpty()) { "Nenhum arquivo para enviar." }
         synchronized(lock) {
@@ -243,7 +259,7 @@ object ApiLocal {
     fun requisicaoMultipart(context: Context, device: String?, path: String, campos: Map<String, String>,
                             arquivo: File?, campoArquivo: String, nomeArquivo: String,
                             tipoConteudo: String = "image/jpeg"): org.json.JSONObject {
-        check(ControleLicenca.motivo(context) == null) { ControleLicenca.motivo(context) ?: "Licença indisponível." }
+        exigirLicenca(context, "POST", path)
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
         synchronized(lock) {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
@@ -359,18 +375,12 @@ object ApiLocal {
         val p = process
         if (p != null && !p.isAlive) { process = null; return@synchronized "API OFFLINE — processo encerrado." }
         if (p == null) {
-            // 16/12, 20:31, print da tela inicial: "fiz umas vezes instalacao do aplicativo e
-            // quando fui tentar instalar tudo de novo nao ta iniciando a api por algum motivo".
-            // Era a licenca vencida (11/12/2026) barrando o inicio(), mas isso a tela nao dizia:
-            // o relogio da pagina chama status(), que nao sabia de bloqueio e escrevia "ainda nao
-            // iniciada pelo aplicativo" por cima do motivo. Um bloqueio que a pessoa tem de
-            // resolver tem de continuar escrito enquanto existir -- e' o mesmo texto que o
-            // ServicoApi poe na notificacao persistente.
-            val bloqueio = runCatching { ControleLicenca.motivo(context) }.getOrNull()
-            if (bloqueio != null) return@synchronized IdiomaWca.t(context, "API OFFLINE — $bloqueio")
-            // O motivo da ultima tentativa tambem fica na tela: porta em uso, arquivo que nao foi
-            // preparado, binario que este Android nao deixa rodar. So' a morte do processo
-            // sobrevivia ao toque.
+            // 16/12, 20:31 e 20:55, dois prints do mesmo aparelho. O primeiro pedia para a tela
+            // dizer por que a API nao subia (ela escrevia "ainda nao iniciada" por cima do motivo);
+            // o segundo mostrava o motivo certo -- licenca vencida -- e pedia para a API subir
+            // mesmo assim. Subiu: a licenca nao aparece mais aqui, porque nao barra mais nada no
+            // processo. O que status() continua obrigado a dizer e' o motivo real da tentativa:
+            // porta em uso, arquivo nao preparado, binario que este Android nao deixa rodar.
             val ultima = ultimoMotivo ?: lastStartupFailure
             return@synchronized when {
                 startupCode != null || startupCause != null -> falhaInicial(context)
@@ -531,10 +541,11 @@ object ApiLocal {
         saida
     }
     private fun tentarIniciar(context: Context, report: (String) -> Unit): String = synchronized(lock) {
-        val bloqueio = ControleLicenca.motivo(context)
-        // A linha inteira e' chave de catalogo nos cinco idiomas: traduzir so' o motivo deixaria
-        // "API OFFLINE —" solto em portugues numa tela em ingles.
-        if (bloqueio != null) return@synchronized IdiomaWca.t(context, "API OFFLINE — $bloqueio")
+        // 16/12, 20:55, print do aparelho com o teste vencido: "a api deveria iniciar normalmente,
+        // porque como e' que eu vou fazer o cadastro do meu telefone se a api nao inicia?". A
+        // licenca nao barra mais o processo -- ela barra o uso, no exigirLicenca(), que e' onde a
+        // acao acontece. Subir a API com a licenca vencida e' justamente o que permite a pessoa
+        // cadastrar o numero principal e pedir a renovacao.
         val existing = process
         if (existing != null && existing.isAlive) return@synchronized status(context)
         process = null

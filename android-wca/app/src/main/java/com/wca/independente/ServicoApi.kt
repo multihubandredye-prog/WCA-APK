@@ -38,11 +38,10 @@ class ServicoApi : Service() {
     private fun monitorar() {
         if (encerrando || getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) return
         try {
+            // 16/12, 20:55: licenca vencida nao e' mais motivo para nao monitorar nada. O servico
+            // sobe e mantem a API, e o bloqueio aparece so' como aviso -- quem tem a licenca
+            // expirada ainda precisa do aplicativo funcionando para cadastrar o numero e renovar.
             val bloqueio = ControleLicenca.aplicar(applicationContext)
-            if (bloqueio != null) {
-                getSystemService(NotificationManager::class.java).notify(3001, notificacao(IdiomaWca.t(applicationContext, bloqueio)))
-                return
-            }
             var estado = ApiLocal.status(applicationContext)
             if (estado.startsWith("API OFFLINE") && android.os.SystemClock.elapsedRealtime() >= proximaTentativa) {
                 estado = ApiLocal.iniciar(applicationContext) { }
@@ -50,11 +49,14 @@ class ServicoApi : Service() {
                 else { falhas++; proximaTentativa = android.os.SystemClock.elapsedRealtime() + minOf(300_000L, 30_000L * (1L shl minOf(falhas - 1, 3))) }
             } else if (estado.startsWith("API ONLINE")) falhas = 0
             val texto = when {
+                // A API esta no ar e mesmo assim nada sai: a notificacao tem de dizer isso, ou o
+                // "API online" vira a mentira que a tela virou no print de 20:31.
+                estado.startsWith("API ONLINE") && bloqueio != null -> "API online; renove a licença para enviar."
                 estado.startsWith("API ONLINE") -> "API online. Toque para abrir o WCA."
                 falhas >= 3 -> "API indisponível; nova tentativa em breve."
                 else -> "API indisponível; verificando novamente."
             }
-            getSystemService(NotificationManager::class.java).notify(3001, notificacao(texto))
+            getSystemService(NotificationManager::class.java).notify(3001, notificacao(IdiomaWca.t(applicationContext, texto)))
         } catch (_: Exception) { falhas++ }
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY

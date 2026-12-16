@@ -5,12 +5,20 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2] / 'android-wca/app/src/main'
 KT = ROOT / 'java/com/wca/independente'
 
-# as frases que a tela inicial mostra quando a licenca nao deixa a API subir (16/12, 20:31)
-LINHAS_BLOQUEIO = (
-    'API OFFLINE — Período de teste expirado. Ative o Premium para continuar.',
-    'API OFFLINE — Assinatura Premium expirada. Renove para voltar a utilizar o WCA.',
-    'API OFFLINE — Assinatura Premium cancelada. Renove para voltar a utilizar o WCA.',
-    'API OFFLINE — Não foi possível verificar a licença local.',
+# 16/12, 20:55 -- os motivos que a licenca devolve: barram o USO do WhatsApp, nao o
+# processo da API. Sem a API no ar nao da para cadastrar o numero principal, e sem numero
+# nao ha como pedir a renovacao.
+RAZOES_LICENCA = (
+    'Período de teste expirado. Ative o Premium para continuar.',
+    'Assinatura Premium expirada. Renove para voltar a utilizar o WCA.',
+    'Assinatura Premium cancelada. Renove para voltar a utilizar o WCA.',
+    'Não foi possível verificar a licença local.',
+)
+# o que a notificacao persistente do ServicoApi escreve
+AVISOS_DO_SERVICO = (
+    'API online; renove a licença para enviar.',
+    'API indisponível; nova tentativa em breve.',
+    'API indisponível; verificando novamente.',
 )
 
 class ControleLicencaTest(unittest.TestCase):
@@ -24,37 +32,62 @@ class ControleLicencaTest(unittest.TestCase):
         self.assertIn('6L * 60 * 60 * 1000', monitor)
         self.assertIn('.setPersisted(true)', monitor)
         self.assertIn('scheduler.getPendingJob(JOB)', monitor)
-        self.assertIn('ApiLocal.pararParaTroca()', monitor)
+        # 16/12, 20:55: com a licenca vencida o aplicar() derrubava a API, e sem API nao ha
+        # como cadastrar o numero principal -- que identifica a licencia no servidor.
+        self.assertNotIn('ApiLocal.pararParaTroca()', monitor,
+                       'a licenca voltou a derrubar a API: sem cadastro nao existe renovacao')
         self.assertNotIn('deleteRecursively', monitor)
         self.assertIn('ControleLicenca.motivo(context)', api)
-    def test_status_da_api_diz_por_que_elanao_sobe(self):
-        # 16/12, 20:31, print (Aplicativo 1.1.122, "Venceu em 11/12/2026"): "fiz umas vezes
-        # instalacao do aplicativo e quando fui tentar instalar tudo de novo nao ta iniciando a
-        # api por algum motivo". A licenca vencida barra o inicio(), mas so' o retorno dizia isso:
-        # o relogio da pagina chama status(), que escrevia "ainda nao iniciada pelo aplicativo"
-        # por cima do motivo. A tela agora repete o bloqueio enquanto ele existir.
+    def test_a_licenca_barra_o_uso_e_nao_o_aplicativo(self):
+        # 16/12, 20:55, print com o teste vencido (Aplicativo 1.1.123): "nao faz o menor sentido, a api
+        # deveria iniciar normalmente, porque como e' que eu vou fazer o cadastro do meu telefone se a
+        # api nao inicia mesmo estando no modo de teste vencido?". O pedido de Premium e' identificado
+        # pelo numero principal: sem a API no ar a pessoa nao cadastra, e sem cadastrar nao renova. A
+        # licenca passou a valer no exigirLicenca(), por rota -- GET e /devices liberados, o resto do
+        # WhatsApp bloqueado -- e nao mais no processo.
         api = (KT / 'ApiLocal.kt').read_text()
+        lic = (KT / 'ControleLicenca.kt').read_text()
         srv = (KT / 'ServicoApi.kt').read_text()
+        main = (KT / 'MainActivity.kt').read_text()
         guia = (ROOT / 'assets/ajuda-wca.html').read_text(encoding='utf-8')
-        corpo = api[api.index('fun status(context: Context): String'):]
+        iniciar = api[api.index('private fun tentarIniciar'):]
+        iniciar = iniciar[:iniciar.index('\n        sincronizarPorta(context)')]
+        self.assertNotIn('ControleLicenca', iniciar, 'o iniciar() voltou a pedir licenca valida')
+        status = api[api.index('fun status(context: Context): String'):]
+        status = status[:status.index('\n    }')]
+        self.assertNotIn('ControleLicenca', status, 'o status() voltou a culpar a licenca')
+        self.assertIn('ultimoMotivo', status, 'o motivo real da tentativa tem de continuar na tela')
+        helper = api[api.index('private fun rotaDePreparo'):]
+        helper = helper[:helper.index('\n    fun requisicao')]
+        self.assertIn('method.equals("GET", ignoreCase = true)', helper)
+        self.assertIn('path == "/devices" || path.startsWith("/devices/")', helper,
+                      'o cadastro do telefone voltou a depender da licenca')
+        self.assertIn('val bloqueio = ControleLicenca.motivo(context)', helper)
+        self.assertEqual(3, api.count('exigirLicenca(context, '), 'algum requisicao* ficou sem gate')
+        self.assertNotIn('check(ControleLicenca.motivo(context) == null)', api,
+                         'sobrou gate que bloqueia ate a leitura')
+        corpo = lic[lic.index('fun aplicar('):]
         corpo = corpo[:corpo.index('\n    }')]
-        self.assertIn('ControleLicenca.motivo(context)', corpo, 'o status() voltou a ignorar a licença')
-        self.assertIn('ultimoMotivo', corpo, 'o motivo da ultima tentativa sumiu do status()')
-        self.assertIn('ainda não iniciada pelo aplicativo', corpo)
-        self.assertIn('"API OFFLINE — processo encerrado."', corpo, 'a morte do processo tinha de continuar')
-        bloco = api[api.index('private fun tentarIniciar'):]
-        bloco = bloco[:bloco.index('\n        val existing')]
-        self.assertIn('IdiomaWca.t(context, "API OFFLINE — $bloqueio")', bloco,
-                      'a linha do bloqueio voltou a sair sem traduzir')
-        self.assertIn('ultimoMotivo = if (saida.startsWith("API ONLINE")) null else saida', api)
-        self.assertIn('notificacao(IdiomaWca.t(applicationContext, bloqueio))', srv)
-        for frase in ('não inicia a API', 'Reinstalar o aplicativo não reativa o período de teste'):
-            self.assertIn(frase, guia, 'a guia parou de explicar o bloqueio da licença')
-        # as quatro linhas de bloqueio tem de existir no catalogo, nos cinco idiomas
-        for i in ('pt', 'en', 'fr', 'it', 'ru'):
-            d = json.loads(((ROOT / ('assets/idiomas/%s.json' % i))).read_text(encoding='utf-8'))
-            for linha in LINHAS_BLOQUEIO:
-                self.assertIn(linha, d, 'faltou a linha de bloqueio em %s' % i)
+        self.assertIn('= motivo(context)', corpo, 'o aplicar() voltou a mexer no processo')
+        self.assertNotIn('pararParaTroca', corpo, 'o aplicar() voltou a derrubar a API')
+        laco = srv[srv.index('private fun monitorar()'):]
+        laco = laco[:laco.index('\n    }')]
+        self.assertNotIn('if (bloqueio != null) {', laco, 'o servico voltou a desistir de monitorar')
+        self.assertIn('estado.startsWith("API ONLINE") && bloqueio != null', laco)
+        self.assertIn('notificacao(IdiomaWca.t(applicationContext, texto))', laco)
+        primeira = '\n'.join(main[main.index('private fun podeInstalarPrimeira()'):].split('\n')[:4])
+        self.assertNotIn('ControleLicenca', primeira, 'o cadastro voltou a depender da licenca')
+        for frase in ('a API continua subindo normal', 'cadastrando o número e mostrando as conexões'):
+            self.assertIn(frase, guia, 'a guia parou de explicar a divisao')
+        self.assertNotIn('não inicia a API', guia, 'a guia continua dizendo que a licenca barra a API')
+        for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
+            d = json.loads((ROOT / ('assets/idiomas/%s.json' % idioma)).read_text(encoding='utf-8'))
+            for razao in RAZOES_LICENCA:
+                self.assertIn(razao, d, 'faltou o motivo da licenca em %s' % idioma)
+                self.assertNotIn('API OFFLINE — ' + razao, d,
+                                 '%s ainda tem a linha que dizia que a licenca segura a API' % idioma)
+            for aviso in AVISOS_DO_SERVICO:
+                self.assertIn(aviso, d, 'faltou o aviso da notificacao em %s' % idioma)
 
     def test_resultado_premium_exibe_prazo_sem_inventar_estado(self):
         r = (KT / 'ResultadoPremium.kt').read_text()

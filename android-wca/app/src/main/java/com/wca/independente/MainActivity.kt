@@ -1222,9 +1222,13 @@ class MainActivity : Activity() {
         return checkSelfPermission(Manifest.permission.INTERNET) == PackageManager.PERMISSION_GRANTED && Notificacoes.ativadas(this) &&
             getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) && storage
     }
+    // 16/12, 20:55: a caixa de cadastro do telefone nao pode depender da licenca. O pedido de
+    // Premium e' identificado pelo numero principal -- esconder o cadastro com o teste vencido e'
+    // trancar a unica porta de saida. Quem esta sem licenca valida cadastra, conecta e ve as
+    // conexoes; o que falha e' o que mexe no WhatsApp, e falha com o motivo escrito na tela.
     private fun podeInstalarPrimeira(): Boolean = apiOnlineReported && primeiraListaVazia && todasPermissoes() &&
         !RegistroDispositivos.temRegistros(applicationContext) &&
-        (installed("com.whatsapp") || installed("com.whatsapp.w4b")) && ControleLicenca.motivo(applicationContext) == null
+        (installed("com.whatsapp") || installed("com.whatsapp.w4b"))
     private fun conexoesEmAndamento() = ::conexoes.isInitialized && conexoes.ocupado()
     private fun atualizarPrimeiraTela() {
         if (!::primeiroNumero.isInitialized || !::primeiroBotao.isInitialized) return
@@ -1639,7 +1643,7 @@ class MainActivity : Activity() {
         if (justOffline) { primeiraListaVazia = false; listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarPrimeiraTela() }
         atualizarResumo()
         if (justOffline && ::overlay.isInitialized) pararAviso()
-        if (justOffline && ::conexoes.isInitialized) conexoes.exibirIndisponivel(ControleLicenca.motivo(applicationContext))
+        if (justOffline && ::conexoes.isInitialized) conexoes.exibirIndisponivel(null) // a licenca nao derruba mais a API (16/12, 20:55): nao ha motivo a culpar aqui
         if (justOnline && ::conexoes.isInitialized) { conexoes.atualizar(true); if (::premium.isInitialized) premium.atualizarAvatarAposConexao() }
     }
     /**

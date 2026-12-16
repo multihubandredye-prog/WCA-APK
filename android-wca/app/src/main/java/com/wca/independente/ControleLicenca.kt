@@ -28,10 +28,15 @@ object ControleLicenca {
         if (license.expired) return if (license.tipo == "premium") "Assinatura Premium expirada. Renove para voltar a utilizar o WCA." else "Período de teste expirado. Ative o Premium para continuar."
         return null
     }
-    fun aplicar(context: Context): String? {
-        val reason = motivo(context) ?: return null
-        return if (ApiLocal.pararParaTroca()) reason else "$reason Não foi possível confirmar que a API foi encerrada."
-    }
+    /**
+     * So' informa o estado da licenca: nao derruba mais a API.
+     *
+     * 16/12, 20:55. Derrubar o processo deixava a pessoa sem cadastrar o numero principal -- e e'
+     * ele que identifica a licença no servidor de assinaturas, entao quem ficava sem renovacao era
+     * justamente quem precisava renovar. O bloqueio de uso fica no ApiLocal.exigirLicenca, que e'
+     * onde a acao acontece; o processo continuar no ar nao libera nada.
+     */
+    fun aplicar(context: Context): String? = motivo(context)
     fun agendar(context: Context) {
         val scheduler = context.getSystemService(JobScheduler::class.java)
         if (scheduler.getPendingJob(JOB) != null) return

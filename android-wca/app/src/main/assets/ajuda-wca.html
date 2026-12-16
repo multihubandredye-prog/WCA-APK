@@ -991,6 +991,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li><b>Cancelada:</b> "Assinatura Premium cancelada. Renove para voltar a utilizar o WCA."</li>
 <li><b>Expirada:</b> mostra a data de vencimento e pede renovação.</li>
 <li>Nos dois casos, a janela de renovação abre direto no plano.</li>
+<li>O aplicativo continua abrindo, cadastrando o número e mostrando as conexões; o que fica bloqueado é o que mexe no WhatsApp, e cada ação devolve o motivo.</li>
 </ul>
 </div></details>
 <details><summary>Foto de perfil Premium<span class="seta">›</span></summary><div class="corpo">
@@ -1109,9 +1110,9 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li>Use <b>Reiniciar API</b> no menu.</li>
 <li>Se continuar, <b>Reinstalar API</b> — configurações, sessões e licença não são apagadas.</li>
 <li>Verifique se o Android não está otimizando a bateria do WCA.</li>
-<li>As três primeiras linhas acima são o caminho normal. Se a licença estiver vencida ou cancelada, porém, o WCA não inicia a API: o cartão da tela inicial escreve o motivo no lugar do estado, do tipo “API OFFLINE — Período de teste expirado”, e a faixa acima diz ASSINATURA EXPIRADA. Renove o Premium e o botão volta a funcionar sozinho.</li>
+<li>Com a licença vencida ou cancelada a API continua subindo normal: o que o WCA segura é o uso — enviar mensagem, criar grupo, mexer em contato ou responder chamada. O cartão do Premium mostra o estado da licença no alto da tela, e cada tentativa de enviar devolve o aviso de renovar. Cadastrar o número, ver as conexões e o QR continuam funcionando.</li>
 <li>Reinstalar o aplicativo não reativa o período de teste: o prazo vem do servidor, atrelado ao número principal, e não ao arquivo instalado. Desinstalar e instalar de novo só muda o caminho pelo qual o mesmo prazo chega.</li>
-<li>Enquanto a API está bloqueada pela licença, a notificação persistente do WCA mostra o mesmo motivo do cartão, e nenhuma rotina de perfil, recebimento ou caixa postal roda.</li>
+<li>Enquanto a licença não está valendo, a notificação persistente do WCA mostra “API online; renove a licença para enviar.”, e nenhuma rotina de perfil, envio avulso ou caixa postal toca no WhatsApp — as listas de conexões, o cadastro e o estado da API seguem funcionando.</li>
 </ol>
 </div></details>
 <details><summary>"Conta salva indisponível no momento"<span class="seta">›</span></summary><div class="corpo">
