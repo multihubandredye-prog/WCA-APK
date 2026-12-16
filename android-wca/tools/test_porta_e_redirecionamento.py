@@ -234,5 +234,62 @@ class PortaOcupadaTest(unittest.TestCase):
 
 
 
+class PortaTrocadaNoBinarioTest(unittest.TestCase):
+    """16/12/2026, a segunda captura: o app escolhia 3001 e o binario morria mesmo assim.
+
+    O binario le a flag --port e DEPOIS a sobrescreve com o APP_PORT do .env
+    (api/cmd/root.go: initEnvConfig = viper "app_port"). Com o .env dizendo 3000,
+    ele tentava a 3000 de novo: "address already in use", codigo 1. No viper a
+    variavel de ambiente vence o arquivo, entao o processo filho recebe APP_PORT
+    igual a porta escolhida -- e o .env do usuario continua intocado.
+    """
+
+    FRASE_TITULO = "API do aplicativo iniciada na porta seguinte livre"
+    FRASE_TEXTO = ("A porta configurada estava em uso por outra execução. "
+                   "Nada de fora do aplicativo foi alterado.")
+
+    def setUp(self):
+        self.api = APILOCAL.read_text(encoding='utf-8')
+        self.notif = (ROOT / 'app/src/main/java/com/wca/independente/NotificacaoAtualizacao.kt').read_text(encoding='utf-8')
+
+    def test_o_processo_filho_recebe_a_porta_escolhida_pelo_ambiente(self):
+        # A linha que corrige o codigo 1: APP_PORT no ambiente vence o .env no viper.
+        self.assertIn('builder.environment()["APP_PORT"] = porta.toString()', self.api)
+        # --port continua vindo junto (binarios antigos).
+        self.assertIn('"--port", porta.toString()', self.api)
+
+    def test_o_ambiente_e_so_do_processo_nada_e_gravado(self):
+        # A troca de porta continua nao persistindo: o .env nao e' reescrito.
+        inicio = self.api.index('portaAdotada = null')
+        bloco = self.api[inicio:self.api.index('report("Verificando arquivos preparados')]
+        self.assertNotIn('writeText', bloco)
+        self.assertNotIn('AtomicFile', bloco)
+
+    def test_gaveta_de_notificacoes_quando_a_porta_troca(self):
+        # Avisa na gaveta qual porta ficou valendo, com os dois numeros.
+        self.assertIn('NotificacaoAtualizacao.mostrarPorta(context, trocada.first, trocada.second)', self.api)
+        self.assertIn('fun mostrarPorta(context: Context, pedida: Int, efetiva: Int)', self.notif)
+        self.assertIn('" (porta $efetiva, a $pedida estava em uso)"', self.notif)
+
+    def test_notificacao_da_porta_nao_apaga_a_de_atualizacao(self):
+        self.assertIn('private const val AVISO_PORTA = 30722', self.notif)
+        self.assertIn('notify(AVISO_PORTA, n)', self.notif)
+        corpo = self.notif[self.notif.index('fun mostrarPorta'):self.notif.index('fun cancelar')]
+        self.assertNotIn('notify(AVISO,', corpo, 'mostrarPorta tem que usar o ID proprio')
+
+    def test_frases_da_notificacao_nos_cinco_catalogos(self):
+        import json
+        for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
+            dic = json.loads((ROOT / 'app/src/main/assets/idiomas' / (idioma + '.json')).read_text(encoding='utf-8'))
+            self.assertIn(self.FRASE_TITULO, dic, idioma + '.json sem o titulo da notificacao de porta')
+            self.assertIn(self.FRASE_TEXTO, dic, idioma + '.json sem o texto da notificacao de porta')
+
+    def test_so_avisa_quando_realmente_trocou(self):
+        # Sem troca de porta, nenhuma notificacao: so' quando portaAdotada existe.
+        self.assertIn('if (trocada != null) NotificacaoAtualizacao.mostrarPorta', self.api)
+
+
+
+
 if __name__ == '__main__':
     unittest.main()

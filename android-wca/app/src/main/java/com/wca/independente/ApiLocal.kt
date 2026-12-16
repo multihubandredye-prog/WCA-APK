@@ -642,6 +642,14 @@ object ApiLocal {
             .map { it.trim() }.filter { it.isNotEmpty() }
         builder.environment()["WHATSAPP_WEBHOOK"] = (externos + receiver).distinct().joinToString(",")
         builder.environment()["APP_HOST"] = "127.0.0.1"
+        // Por que isto existe (16/12/2026, print do aparelho com "codigo 1 - porta em uso"):
+        // o binario le a flag --port e DEPOIS a sobrescreve com o APP_PORT do .env
+        // (api/cmd/root.go: initEnvConfig faz config.AppPort = viper "app_port"). Como o .env
+        // do usuario continua dizendo 3000 -- de proposito, para nao gravar nada da troca --,
+        // a API escolhida aqui (3001) morria tentando a 3000 de novo. No viper, a variavel de
+        // ambiente vence o arquivo entao APP_PORT neste processo vale mais que o .env, que
+        // fica intocado. --port continua sendo passado para binarios antigos.
+        builder.environment()["APP_PORT"] = porta.toString()
         // Compatível com o núcleo independente futuro; binários antigos ignoram esta variável.
         builder.environment()["WCA_AUTO_CALL_DIR"] = File(context.filesDir, "audio-call").absolutePath
         // O núcleo independente usa o FFmpeg preparado pelo próprio WCA.
@@ -693,6 +701,10 @@ object ApiLocal {
             if (responding(context)) {
                 paradaParaTroca = false
                 val trocada = portaAdotada
+                // Pedido do usuario (16/12): quando a porta configurada estava em uso e a
+                // API subiu na seguinte livre, a gaveta de notificacoes avisa qual porta
+                // ficou valendo (3001, 3002, ...), para ele saber onde conectar.
+                if (trocada != null) NotificacaoAtualizacao.mostrarPorta(context, trocada.first, trocada.second)
                 return@synchronized "API ONLINE — processo local respondeu autenticado." +
                     if (trocada != null) " (porta ${trocada.second}, a ${trocada.first} estava em uso)" else ""
             }

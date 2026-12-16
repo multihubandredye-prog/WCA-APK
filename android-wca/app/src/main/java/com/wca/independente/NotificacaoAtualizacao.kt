@@ -21,6 +21,7 @@ object NotificacaoAtualizacao {
     private const val CANAL = "wca_atualizacoes"
     private const val AVISO = 30720
     private const val ALARME = 30721
+    private const val AVISO_PORTA = 30722
     const val INTERVALO_MS = 60L * 60 * 1000
 
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
@@ -65,6 +66,34 @@ object NotificacaoAtualizacao {
             .setContentIntent(destino)
             .build()
         runCatching { manager(context).notify(AVISO, n) }
+    }
+
+    /**
+     * Aviso de que a API do aplicativo subiu em outra porta (16/12, pedido do usuario).
+     *
+     * Quando a porta configurada esta' ocupada -- por exemplo pela API do projeto Tasker --,
+     * o aplicativo usa a seguinte livre e esta notificacao diz qual ficou valendo, para ele
+     * saber onde conectar. Usa ID proprio para nao apagar a notificacao de atualizacao.
+     */
+    fun mostrarPorta(context: Context, pedida: Int, efetiva: Int) {
+        if (!permitido(context)) return
+        canalCriado(context)
+        val abrir = Intent(context, MainActivity::class.java)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val destino = PendingIntent.getActivity(context, AVISO_PORTA, abrir, sinalizador())
+        val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Notification.Builder(context, CANAL) else @Suppress("DEPRECATION") Notification.Builder(context)
+        val texto = IdiomaWca.t(context, "A porta configurada estava em uso por outra execução. Nada de fora do aplicativo foi alterado.") +
+            " (porta $efetiva, a $pedida estava em uso)"
+        val n = construtor
+            .setSmallIcon(android.R.drawable.stat_sys_upload)
+            .setContentTitle(IdiomaWca.t(context, "API do aplicativo iniciada na porta seguinte livre"))
+            .setContentText(texto)
+            .setStyle(@Suppress("DEPRECATION") Notification.BigTextStyle().bigText(texto))
+            .setAutoCancel(true)
+            .setContentIntent(destino)
+            .build()
+        runCatching { manager(context).notify(AVISO_PORTA, n) }
     }
 
     fun cancelar(context: Context) {
