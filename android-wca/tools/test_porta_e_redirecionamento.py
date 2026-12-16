@@ -144,5 +144,95 @@ class JanelaTest(unittest.TestCase):
         self.assertIn("input.type='text'", self.html)
 
 
+class PortaOcupadaTest(unittest.TestCase):
+    """16/12/2026 16:10 — quem usa o aplicativo JUNTO com o projeto do Tasker ja tem a
+
+    3000 ocupada pela API do Tasker. O aplicativo nao pode matar o que nao e' dele e nao
+    pode desistir (sem API nao ha cadastro de numero nem pedido de renovacao): ele sobe a
+    propria API na porta seguinte livre — 3001, 3002, ... — sem encostar em arquivo,
+    configuracao ou processo do Tasker.
+    """
+
+    NOVA_FRASE = ("A porta configurada está em uso por outra execução. "
+                  "A API do aplicativo vai subir na porta seguinte livre.")
+
+    def setUp(self):
+        self.api = APILOCAL.read_text(encoding='utf-8')
+        inicio = self.api.index('portaAdotada = null')
+        self.bloco = self.api[inicio:self.api.index('report("Verificando arquivos preparados')]
+
+    def test_procura_porta_livre_antes_de_desistir(self):
+        self.assertIn('primeiraPortaLivreDepoisDe(pedida)', self.bloco)
+        self.assertLess(self.bloco.index('primeiraPortaLivreDepoisDe'),
+                        self.bloco.index('Nenhum processo foi alterado'))
+
+    def test_primeiro_tenta_liberar_o_processo_do_propric_app(self):
+        # continua valendo: se a porta esta' presa por uma execucao anterior DO aplicativo,
+        # encerra-a e tenta a porta configurada de novo antes de pular para a alternativa.
+        self.assertLess(self.bloco.index('encerrarEsperando()'),
+                        self.bloco.index('primeiraPortaLivreDepoisDe'))
+
+    def test_nao_kill_processo_externo(self):
+        # o killProcess so' pode aparecer dentro do ramo do processo antigo do app
+        # (antes da busca de porta alternativa); nada de matar a API do Tasker.
+        self.assertLess(self.bloco.index('android.os.Process.killProcess'),
+                        self.bloco.index('primeiraPortaLivreDepoisDe'))
+
+    def test_aplica_a_porta_escolhida_a_tudo(self):
+        # definirPorta troca a variavel que status, requisicoes e QR ja usam, entao nao
+        # existe "API na 3001 mas o app olhando a 3000".
+        self.assertIn('definirPorta(alternativa)', self.bloco)
+        self.assertIn('portaAdotada = pedida to alternativa', self.bloco)
+        self.assertIn('fun portaEfetiva(): Int = porta', self.api)
+
+    def test_busca_tem_limite_e_para_na_borda(self):
+        self.assertIn('const val PORTAS_ALTERNATIVAS = 20', self.api)
+        corpo = self.api[self.api.index('private fun primeiraPortaLivreDepoisDe'):]
+        corpo = corpo[:corpo.index('\n    }\n')]
+        self.assertIn('repeat(PORTAS_ALTERNATIVAS)', corpo)
+        self.assertIn('if (valor > 65535) return null', corpo)
+        self.assertIn('if (!ocupadaEm(valor)) return valor', corpo)
+
+    def test_a_busca_e_so_um_probe_de_socket(self):
+        corpo = self.api[self.api.index('private fun primeiraPortaLivreDepoisDe'):]
+        corpo = corpo[:corpo.index('\n    }\n')]
+        for proibido in ('File(', 'AtomicFile', '.env', 'Tasker', 'Process.', 'delete', 'writeText'):
+            self.assertNotIn(proibido, corpo, 'a escolha de porta nao pode tocar em: ' + proibido)
+        self.assertIn('Socket().use', self.api[self.api.index('private fun ocupadaEm'):])
+
+    def test_sem_porta_livre_a_frase_antiga_continua(self):
+        self.assertIn('?: return@synchronized IdiomaWca.t(context, "API OFFLINE — a porta da API '
+                      'já está em uso. Nenhum processo foi alterado.") + " (porta $pedida)"', self.bloco)
+        self.assertGreaterEqual(self.api.count("API OFFLINE — a porta da API já está em uso. Nenhum processo foi alterado."), 1)
+
+    def test_online_mantem_o_prefixo_que_o_resto_espera(self):
+        # `reiniciar`, `iniciar` e MainActivity testam startsWith("API ONLINE"); a porta extra
+        # vem depois do ponto, entao o prefixo nao muda.
+        base = '"API ONLINE — processo local respondeu autenticado."'
+        self.assertEqual(self.api.count(base), 2, 'status() e tentarIniciar() usam a mesma frase')
+        for m in re.finditer(re.escape(base), self.api):
+            depois = self.api[m.end():m.end() + 3].strip()
+            self.assertIn(depois[0], '+)\n', 'a frase precisa continuar comecando com API ONLINE')
+
+    def test_a_frase_nova_esta_nos_cinco_catalogos(self):
+        import json
+        for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
+            dic = json.loads((ROOT / 'app/src/main/assets/idiomas' / (idioma + '.json')).read_text(encoding='utf-8'))
+            self.assertIn(self.NOVA_FRASE, dic, idioma + '.json sem a frase da troca de porta')
+        chaves = {i: len(json.loads((ROOT / 'app/src/main/assets/idiomas' / (i + '.json')).read_text(encoding='utf-8')))
+                  for i in ('pt', 'en', 'it', 'fr', 'ru')}
+        self.assertEqual(len(set(chaves.values())), 1, 'catalogos com numero diferente de chaves: %s' % chaves)
+
+    def test_o_receptor_interno_nao_rouba_a_faixa(self):
+        # ServidorReceiver usa porta efemera; se um dia ele fixar uma porta na faixa
+        # 3001..3020, a busca do aplicativo poderia escolher a porta dele.
+        texto = (ROOT / 'app/src/main/java/com/wca/independente/receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
+        self.assertIn('localPort', texto)
+        fixas = [int(n) for n in re.findall(r'\b(30[0-2][0-9])\b', texto)]
+        self.assertEqual(fixas, [], 'ServidorReceiver fixou porta dentro da faixa alternativa: %s' % fixas)
+
+
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -13,6 +13,12 @@ import java.security.SecureRandom
 object ApiLocal {
     /** Porta usada quando o .env nao define APP_PORT (ou define um valor invalido). */
     const val PORTA_PADRAO = 3000
+    /** Quantas portas seguintes sao tentadas quando a configurada esta ocupada (3000 -> 3020). */
+    const val PORTAS_ALTERNATIVAS = 20
+    /** Porta que o aplicativo pediu e nao era livre; par (pedida, efetiva) quando houve troca. */
+    private var portaAdotada: Pair<Int, Int>? = null
+    /** A porta realmente em uso pelo processo do aplicativo (a pedida quando nao houve troca). */
+    fun portaEfetiva(): Int = porta
     /**
      * Porta onde a API escuta NESTE aparelho.
      *
@@ -336,6 +342,33 @@ object ApiLocal {
     private fun isOccupied(): Boolean = try {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", porta), 500) }; true
     } catch (_: Exception) { false }
+    private fun ocupadaEm(valor: Int): Boolean = try {
+        Socket().use { it.connect(InetSocketAddress("127.0.0.1", valor), 250) }; true
+    } catch (_: Exception) { false }
+    /**
+     * Primeira porta livre depois de [aPartirDe], ou null se nenhuma das [PORTAS_ALTERNATIVAS]
+     * seguintes estiver livre.
+     *
+     * Por que isso existe (captura de tela do aparelho, 16/12/2026 16:10): quem usa o aplicativo
+     * JUNTO com o projeto do Tasker ja tem a API do Tasker escutando na 3000. O aplicativo nao
+     * pode encostar nesse processo -- ele nao e' do aplicativo -- e nao pode desistir, porque sem
+     * API o usuario nao cadastra o numero nem pede renovacao. Entao o aplicativo sobe a API dele
+     * na porta seguinte livre: 3001, 3002, e assim por diante.
+     *
+     * Alcance: isto escolhe um numero. Nao le, nao escreve e nao elimina nada de fora do
+     * armazenamento privado do aplicativo; o .env do usuario continua intocado, e a porta
+     * escolhida existe so' nesta execucao (a proxima abertura recalcula). As portas efemeras do
+     * receptor interno (ServidorReceiver) caem bem acima desta faixa, entao nao ha escolha.
+     */
+    private fun primeiraPortaLivreDepoisDe(aPartirDe: Int): Int? {
+        var valor = aPartirDe
+        repeat(PORTAS_ALTERNATIVAS) {
+            valor += 1
+            if (valor > 65535) return null
+            if (!ocupadaEm(valor)) return valor
+        }
+        return null
+    }
 
     /**
      * Quem está ocupando a porta 3000, se for a API local.
@@ -388,7 +421,8 @@ object ApiLocal {
                 else -> "API OFFLINE — ainda não iniciada pelo aplicativo."
             }
         }
-        if (responding(context)) "API ONLINE — processo local respondeu autenticado."
+        if (responding(context)) "API ONLINE — processo local respondeu autenticado." +
+            (portaAdotada?.let { " (porta ${it.second}, a ${it.first} estava em uso)" } ?: "")
         else "API INICIANDO ou indisponível — aguardando resposta."
     }
     /**
@@ -553,6 +587,7 @@ object ApiLocal {
         // Precisa ser lida ANTES da checagem de ocupacao, senao o app olharia a
         // porta antiga (e desistiria, ou acharia livre uma porta que nao esta').
         sincronizarPorta(context)
+        portaAdotada = null
         lastStartupFailure = null; startupCode = null; startupCause = null
         if (isOccupied()) {
             // Não desiste de imediato: espera a porta ser liberada (troca de
@@ -567,9 +602,19 @@ object ApiLocal {
                     try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
                 }
             }
-            // O numero da porta fica entre parenteses para a frase continuar
-            // traduzivel (o catalogo guarda a parte fixa, sem interpolacao).
-            if (isOccupied()) return@synchronized IdiomaWca.t(context, "API OFFLINE — a porta da API já está em uso. Nenhum processo foi alterado.") + " (porta $porta)"
+            // A porta configurada segue ocupada: pode ser a API do projeto Tasker, ou outra
+            // execucao qualquer. O aplicativo nao mata o que nao e' dele; ele sobe na porta
+            // seguinte livre. Se nao houver nenhuma, a frase original continua valendo -- e ela
+            // fica sem interpolacao dentro do t() justamente para permanecer traduzivel
+            // (o catalogo guarda a parte fixa; o numero vai entre parenteses, fora).
+            if (isOccupied()) {
+                val pedida = porta
+                report(IdiomaWca.t(context, "A porta configurada está em uso por outra execução. A API do aplicativo vai subir na porta seguinte livre."))
+                val alternativa = primeiraPortaLivreDepoisDe(pedida)
+                    ?: return@synchronized IdiomaWca.t(context, "API OFFLINE — a porta da API já está em uso. Nenhum processo foi alterado.") + " (porta $pedida)"
+                definirPorta(alternativa)
+                portaAdotada = pedida to alternativa
+            }
         }
         report("Verificando arquivos preparados…")
         val binDir = Preparacao.pastaPreparada(context) ?: return@synchronized "API OFFLINE — prepare os arquivos primeiro."
@@ -645,7 +690,12 @@ object ApiLocal {
                 val message = falhaInicial(context)
                 return@synchronized message
             }
-            if (responding(context)) { paradaParaTroca = false; return@synchronized "API ONLINE — processo local respondeu autenticado." }
+            if (responding(context)) {
+                paradaParaTroca = false
+                val trocada = portaAdotada
+                return@synchronized "API ONLINE — processo local respondeu autenticado." +
+                    if (trocada != null) " (porta ${trocada.second}, a ${trocada.first} estava em uso)" else ""
+            }
             try { Thread.sleep(750) } catch (_: InterruptedException) {
                 p.destroy(); process = null; Thread.currentThread().interrupt()
                 return@synchronized "API OFFLINE — inicialização interrompida."
