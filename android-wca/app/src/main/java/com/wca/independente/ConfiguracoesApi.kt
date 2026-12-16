@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutorService
 class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
     private data class Campo(val key: String, val titulo: String, val grupo: String, val tipo: String, val ajuda: String, val opcoes: String = "")
     private val fields = listOf(
-        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar."),
+        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e avisa pela gaveta de notificações."),
         Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "texto", "Nome exibido pelo WhatsApp para o aparelho conectado."),
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
         Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
@@ -41,7 +41,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         // RECEBIMENTOS mostra (com dados e variaveis), desligado nao manda nada.
         Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", "Redirecionamento do webhook", "opcoes",
             "Desligado não envia nada. Como a API é o comportamento de sempre: o núcleo da API manda o aviso cru. Pelo aplicativo manda exatamente o registro que aparece em RECEBIMENTOS, com variáveis e tudo.",
-            "ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo (igual a RECEBIMENTOS)|desligado:Desligado"),
+            "ligado:Como a API|pelo_aplicativo:Pelo aplicativo (igual a RECEBIMENTOS)|desligado:Desligado (padrao)"),
         Campo("WCA_REDIRECIONAMENTO_PORTA", "Porta do redirecionamento", "Redirecionamento do webhook", "porta", "Porta do aparelho que recebe o redirecionamento (o Tasker escuta em 3129). O endereço é sempre 127.0.0.1."),
         Campo("WCA_REDIRECIONAMENTO_CAMINHO", "Caminho do redirecionamento", "Redirecionamento do webhook", "caminho", "Caminho usado no redirecionamento, como /Tasker. Vazio remove o redirecionamento."),
         Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do envio; pode ficar vazio."),
@@ -86,6 +86,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         if (state["APP_PORT"].isNullOrBlank()) state["APP_PORT"] = ApiLocal.portaValida(state["APP_PORT"])?.toString() ?: ApiLocal.PORTA_PADRAO.toString()
         if (state["WCA_REDIRECIONAMENTO_PORTA"].isNullOrBlank()) state["WCA_REDIRECIONAMENTO_PORTA"] = "3129"
         if (state["WCA_REDIRECIONAMENTO_CAMINHO"].isNullOrBlank()) state["WCA_REDIRECIONAMENTO_CAMINHO"] = "/Tasker"
+        if (state["WCA_REDIRECIONAMENTO_MODO"].isNullOrBlank()) state["WCA_REDIRECIONAMENTO_MODO"] = ApiLocal.MODO_DESLIGADO
         val definition = JSONArray()
         fields.forEach { f ->
             val raw = state[f.key].orEmpty()
@@ -103,6 +104,14 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
             definition.put(campo)
         }
         val config = JSONObject().put("fields", definition)
+        // 16/12: o usuario viu 3000 no campo com a API rodando na 3001 e perguntou
+        // se era normal. O campo e' a porta CONFIGURADA (a que o app tenta primeiro);
+        // aqui aparece a que esta' valendo nesta execucao, quando houve troca.
+        val trocada = ApiLocal.trocaDePorta()
+        if (trocada != null) config.put("notaPorta",
+            IdiomaWca.t(activity, "Porta em uso nesta execução:") + " ${trocada.second} — " +
+            IdiomaWca.t(activity, "A porta do campo é a que o aplicativo tenta primeiro; a configurada estava ocupada por outra execução.") +
+            " (${trocada.first} → ${trocada.second})")
         val encoded = Base64.encodeToString(config.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val html = activity.assets.open("configuracoes-api.html").bufferedReader().use { it.readText() }.replace("__DADOS_INICIAIS__", encoded)
         val web = WebView(activity)

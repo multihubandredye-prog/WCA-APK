@@ -291,5 +291,56 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
 
 
 
+class PortaNaTelaDeConfiguracoesTest(unittest.TestCase):
+    """16/12, a terceira captura: "consta como 3.000 ainda... nao sei se isso e normal".
+
+    O campo APP_PORT e' a porta CONFIGURADA -- a que o aplicativo tenta primeiro --
+    e por isso continua mostrando 3000 com a API rodando na 3001. Para nao ficar
+    parecendo errado, a tela mostra tambem a porta em uso desta execucao, com os
+    dois numeros, quando houve troca.
+    """
+
+    NOTA1 = "Porta em uso nesta execução:"
+    NOTA2 = ("A porta do campo é a que o aplicativo tenta primeiro; "
+             "a configurada estava ocupada por outra execução.")
+
+    def setUp(self):
+        self.api = APILOCAL.read_text(encoding='utf-8')
+        self.tela = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApi.kt').read_text(encoding='utf-8')
+        self.html = HTML.read_text(encoding='utf-8')
+
+    def test_o_app_expoe_a_troca_de_porta(self):
+        self.assertIn('fun trocaDePorta(): Pair<Int, Int>? = portaAdotada', self.api)
+
+    def test_a_tela_monta_a_nota_com_os_dois_numeros(self):
+        self.assertIn('val trocada = ApiLocal.trocaDePorta()', self.tela)
+        self.assertIn('if (trocada != null) config.put("notaPorta",', self.tela)
+        self.assertIn('" (${trocada.first} → ${trocada.second})"', self.tela,
+                      'a nota precisa dizer qual era e qual ficou')
+        # os dois textos passam pelo catalogo (IdiomaWca.t)
+        self.assertIn('IdiomaWca.t(activity, "%s")' % self.NOTA1, self.tela)
+        self.assertIn('IdiomaWca.t(activity, "%s")' % self.NOTA2, self.tela)
+
+    def test_o_html_mostra_a_nota_abaixo_do_campo_da_porta(self):
+        self.assertIn("if(f.key==='APP_PORT'&&data.notaPorta)", self.html)
+        self.assertIn('host.appendChild(nota)', self.html)
+
+    def test_a_nota_nao_aparece_sem_troca(self):
+        # notaPorta so' e' preenchida com troca != null; o html nem renderiza sem ela.
+        self.assertEqual(1, self.tela.count('put("notaPorta"'))
+
+    def test_frases_da_nota_nos_cinco_catalogos(self):
+        import json
+        for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
+            dic = json.loads((ROOT / 'app/src/main/assets/idiomas' / (idioma + '.json')).read_text(encoding='utf-8'))
+            self.assertIn(self.NOTA1, dic, idioma + '.json sem a primeira linha da nota')
+            self.assertIn(self.NOTA2, dic, idioma + '.json sem a segunda linha da nota')
+
+    def test_a_ajuda_do_campo_explica_a_troca(self):
+        self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e avisa pela gaveta de notificações.', self.tela)
+
+
+
+
 if __name__ == '__main__':
     unittest.main()

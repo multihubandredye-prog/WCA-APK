@@ -21,18 +21,25 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         self.tela = (JAVA / 'ConfiguracoesApi.kt').read_text(encoding='utf-8')
         self.env = (ASSETS / 'wca-default.env').read_text(encoding='utf-8')
 
-    def test_o_modo_novo_vem_como_estava(self):
-        # "manter esse padrao mas ter a opcao": sem a chave no .env vale o comportamento antigo.
+    def test_o_padrao_e_desligado_desde_16_12(self):
+        # 16/12, pedido do usuario: "a questao dos redirecionamento de porta eu quero
+        # que por padrao fique desativado". Antes (10/12) sem a chave valia o modo
+        # antigo (ligado); agora quem nao escolheu nao manda nada -- e escolher
+        # "Como a API" e' explicito.
         self.assertIn('const val MODO_API = "ligado"', self.api)
         self.assertIn('const val MODO_APLICATIVO = "pelo_aplicativo"', self.api)
         self.assertIn('const val MODO_DESLIGADO = "desligado"', self.api)
-        self.assertIn('MODO_APLICATIVO, MODO_DESLIGADO -> lido', self.api,
-                      'sem evento o modo nao pode sumir')
-        self.assertIn('else -> MODO_API', self.api,
-                      'um .env antigo nao pode cair em desligado')
-        self.assertIn('WCA_REDIRECIONAMENTO_MODO=ligado', self.env)
-        self.assertIn('add("WCA_REDIRECIONAMENTO_MODO=ligado")', self.api,
-                      'configuracao antiga nao ganha a chave: a tela mostra vazia')
+        self.assertIn('MODO_API, MODO_APLICATIVO, MODO_DESLIGADO -> lido', self.api,
+                      'os tres valores escolhidos na tela tem que valer como estao')
+        self.assertIn('else -> MODO_DESLIGADO', self.api,
+                      'sem a chave (ou valor desconhecido) o padrao e desligado')
+        self.assertNotIn('else -> MODO_API', self.api,
+                         'o padrao antigo (ligado) foi revogado em 16/12')
+        self.assertIn('WCA_REDIRECIONAMENTO_MODO=desligado', self.env)
+        self.assertEqual(1, self.env.count('WCA_REDIRECIONAMENTO_MODO='),
+                         'chave duplicada no .env quebra a gravacao da tela')
+        self.assertIn('add("WCA_REDIRECIONAMENTO_MODO=desligado")', self.api,
+                      'configuracao antiga sem a chave ganha o padrao novo')
 
     def test_a_api_somente_na_nada_fora_do_modo_api(self):
         i = self.api.index('fun redirecionamentoDe(context: Context): String')
@@ -63,16 +70,18 @@ class ModoRedirecionamentoTest(unittest.TestCase):
     def test_a_tela_da_api_oferece_os_tres_modos(self):
         self.assertIn('Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", '
                       '"Redirecionamento do webhook", "opcoes"', self.tela)
-        self.assertIn('ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo '
-                      '(igual a RECEBIMENTOS)|desligado:Desligado', self.tela)
+        self.assertIn('ligado:Como a API|pelo_aplicativo:Pelo aplicativo '
+                      '(igual a RECEBIMENTOS)|desligado:Desligado (padrao)', self.tela,
+                      '(padrao) tem que estar no Desligado desde 16/12')
         # vem antes da porta: quem desliga nao precisa procurar os outros campos
         self.assertLess(self.tela.index('WCA_REDIRECIONAMENTO_MODO'),
                         self.tela.index('WCA_REDIRECIONAMENTO_PORTA'))
         catalogos = {i: json.loads((ASSETS / 'idiomas' / ('%s.json' % i)).read_text(encoding='utf-8'))
                      for i in ('pt', 'en', 'fr', 'it', 'ru')}
         for chave in ('Redirecionar para outra porta',
-                     'ligado:Como a API (padrao)|pelo_aplicativo:Pelo aplicativo '
-                     '(igual a RECEBIMENTOS)|desligado:Desligado'):
+                     'ligado:Como a API|pelo_aplicativo:Pelo aplicativo '
+                     '(igual a RECEBIMENTOS)|desligado:Desligado (padrao)',
+                     'Como a API', 'Desligado (padrao)'):
             for idioma, d in catalogos.items():
                 with self.subTest(chave=chave[:28], idioma=idioma):
                     self.assertIn(chave, d)

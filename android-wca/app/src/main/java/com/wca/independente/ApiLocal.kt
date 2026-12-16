@@ -19,6 +19,8 @@ object ApiLocal {
     private var portaAdotada: Pair<Int, Int>? = null
     /** A porta realmente em uso pelo processo do aplicativo (a pedida quando nao houve troca). */
     fun portaEfetiva(): Int = porta
+    /** (pedida, efetiva) quando a porta configurada estava ocupada e o app adotou outra; null caso contrario. */
+    fun trocaDePorta(): Pair<Int, Int>? = portaAdotada
     /**
      * Porta onde a API escuta NESTE aparelho.
      *
@@ -43,8 +45,12 @@ object ApiLocal {
     }
 
     /**
-     * O modo do redirecionamento (10/12, 14:07). Sem a chave no .env vale [MODO_API],
-     * que e' exatamente o comportamento de antes de existir tela de ligar/desligar.
+     * O modo do redirecionamento (10/12, 14:07).
+     *
+     * Padrao DESDE 16/12 (pedido do usuario: "quero que por padrao fique desativado"):
+     * sem a chave no .env -- ou com valor que nao e' nenhum dos tres -- vale
+     * [MODO_DESLIGADO]. Antes valia [MODO_API], para manter o comportamento de quem
+     * ja' usava; quem quiser o envio como sempre tem que escolher "Como a API" na tela.
      */
     const val MODO_API = "ligado"
     const val MODO_APLICATIVO = "pelo_aplicativo"
@@ -57,8 +63,8 @@ object ApiLocal {
         val lido = Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=([^\\r\\n]*)")
             .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
         return when (lido) {
-            MODO_APLICATIVO, MODO_DESLIGADO -> lido
-            else -> MODO_API
+            MODO_API, MODO_APLICATIVO, MODO_DESLIGADO -> lido
+            else -> MODO_DESLIGADO
         }
     }
 
@@ -144,7 +150,7 @@ object ApiLocal {
             val faltando = buildList {
                 if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_PORTA[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_PORTA=3129")
                 if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_CAMINHO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_CAMINHO=/Tasker")
-                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_MODO=ligado")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_MODO=desligado")
             }
             if (faltando.isNotEmpty()) {
                 val atomic = android.util.AtomicFile(config)
