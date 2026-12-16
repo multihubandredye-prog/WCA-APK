@@ -41,6 +41,39 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         self.assertIn('add("WCA_REDIRECIONAMENTO_MODO=desligado")', self.api,
                       'configuracao antiga sem a chave ganha o padrao novo')
 
+    def test_o_arquivo_com_chave_repetida_e_corrigido_sozinho(self):
+        # 16/12: o .env do aparelho do usuario nasceu do padrao antigo, com
+        # WCA_REDIRECIONAMENTO_MODO DUPLICADA, e todo salvamento morria em
+        # "Chave duplicada" sem explicar nada. O app repara antes de ler, tanto
+        # ao iniciar a API quanto ao abrir as Configuracoes.
+        self.assertIn('fun repararDuplicidades(config: File)', self.api)
+        self.assertIn('repararDuplicidades(config)', self.api,
+                      'prepararConfiguracao tem que reparar antes de ler')
+        self.assertIn('runCatching { ApiLocal.repararDuplicidades(file) }', self.tela,
+                      'abrir a janela tem que reparar antes de mostrar')
+        # fica a ULTIMA repeticao: e' a que a tela mostra e a que a pessoa escolheu
+        self.assertIn('chave == null || ultima[chave] == i', self.api)
+        self.assertIn('.antes-deduplicar', self.api, 'a correcao guarda backup')
+
+    def test_a_mensagem_de_erro_nomeia_o_campo_e_a_chave(self):
+        # O usuario: "nao entendi qual seria essa chave, deveria especificar melhor".
+        self.assertNotIn('Chave duplicada: $key. Nenhuma alteração foi gravada.', self.tela,
+                         'a frase crua nao explica nada')
+        self.assertIn('IdiomaWca.t(activity, "Nada foi salvo: a configuração")', self.tela)
+        self.assertIn('fields.firstOrNull { it.key == key }?.titulo', self.tela,
+                      'a mensagem tem que nomear o campo da tela')
+        self.assertIn('IdiomaWca.t(activity, "está com a linha repetida no arquivo .env. '
+                      'O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.")', self.tela)
+        catalogos = {i: json.loads((ASSETS / 'idiomas' / ('%s.json' % i)).read_text(encoding='utf-8'))
+                     for i in ('pt', 'en', 'fr', 'it', 'ru')}
+        for chave in ('Nada foi salvo: a configuração',
+                      'está com a linha repetida no arquivo .env. '
+                      'O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.'):
+            for idioma, d in catalogos.items():
+                with self.subTest(chave=chave[:28], idioma=idioma):
+                    self.assertIn(chave, d)
+                    self.assertTrue(d[chave].strip())
+
     def test_a_api_somente_na_nada_fora_do_modo_api(self):
         i = self.api.index('fun redirecionamentoDe(context: Context): String')
         corpo = self.api[i:self.api.index('\n    }', i)]

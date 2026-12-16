@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutorService
 class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
     private data class Campo(val key: String, val titulo: String, val grupo: String, val tipo: String, val ajuda: String, val opcoes: String = "")
     private val fields = listOf(
-        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e avisa pela gaveta de notificações."),
+        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um aviso breve na tela."),
         Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "texto", "Nome exibido pelo WhatsApp para o aparelho conectado."),
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
         Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
@@ -69,6 +69,10 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
     fun abrir() {
         worker.execute {
             val file = File(Preparacao.raiz(activity.applicationContext), "wca-runtime/.env")
+            // 16/12: o .env criado pelo padrao antigo traz WCA_REDIRECIONAMENTO_MODO
+            // repetida e todo salvamento morria em "Chave duplicada". Repara ANTES de
+            // mostrar: a pessoa ve o valor real e o salvar volta a funcionar.
+            runCatching { ApiLocal.repararDuplicidades(file) }
             val original = runCatching { check(file.isFile && file.length() in 1..262144); file.readText() }.getOrNull()
             ui {
                 if (original == null) {
@@ -189,7 +193,14 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                         edits.forEach { (key, value) ->
                             val pattern = Regex("(?m)^[ \\t]*" + Regex.escape(key) + "[ \\t]*=.*$")
                             val matches = pattern.findAll(text).count()
-                            require(matches <= 1) { "Chave duplicada: $key. Nenhuma alteração foi gravada." }
+                            require(matches <= 1) {
+                                // 16/12: "Chave duplicada: WCA_REDIRECIONAMENTO_MODO" nao dizia
+                                // nada a quem usa. A mensagem nomeia o campo da tela E a chave.
+                                val titulo = fields.firstOrNull { it.key == key }?.titulo ?: key
+                                IdiomaWca.t(activity, "Nada foi salvo: a configuração") + " “" +
+                                    IdiomaWca.t(activity, titulo) + "” ($key) " +
+                                    IdiomaWca.t(activity, "está com a linha repetida no arquivo .env. O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.")
+                            }
                             text = if (matches == 1) pattern.replace(text) { "$key=$value" } else text.trimEnd() + "\n$key=$value\n"
                         }
                         val atomic = AtomicFile(file); val out = atomic.startWrite()

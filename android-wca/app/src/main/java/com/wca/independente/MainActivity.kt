@@ -1639,7 +1639,15 @@ class MainActivity : Activity() {
         val justOffline = !online && apiOnlineReported
         apiOnlineReported = online
         if (::startApi.isInitialized) startApi.visibility = if (online || install.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        if (justOnline) { iniciarAviso(); timer.removeCallbacks(poll); timer.post(poll) }
+        if (justOnline) {
+            iniciarAviso(); timer.removeCallbacks(poll); timer.post(poll)
+            // 16/12, pedido do usuario: a porta trocada vira aviso breve NA TELA por
+            // 5 segundos (AvisoCurto) -- nunca notificacao na gaveta. O texto vem
+            // pronto do catalogo; os numeros ficam fora, para a frase traduzir.
+            val trocada = ApiLocal.trocaDePorta()
+            if (trocada != null) AvisoCurto.mostrar(this, IdiomaWca.t(this, "API do aplicativo iniciada na porta seguinte livre") +
+                ": ${trocada.second} (${trocada.first} → ${trocada.second})")
+        }
         if (justOffline) { primeiraListaVazia = false; listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarPrimeiraTela() }
         atualizarResumo()
         if (justOffline && ::overlay.isInitialized) pararAviso()

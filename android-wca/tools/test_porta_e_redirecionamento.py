@@ -245,11 +245,11 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
     """
 
     FRASE_TITULO = "API do aplicativo iniciada na porta seguinte livre"
-    FRASE_TEXTO = ("A porta configurada estava em uso por outra execução. "
-                   "Nada de fora do aplicativo foi alterado.")
 
     def setUp(self):
         self.api = APILOCAL.read_text(encoding='utf-8')
+        self.main = (ROOT / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
+        self.aviso = (ROOT / 'app/src/main/java/com/wca/independente/AvisoCurto.kt').read_text(encoding='utf-8')
         self.notif = (ROOT / 'app/src/main/java/com/wca/independente/NotificacaoAtualizacao.kt').read_text(encoding='utf-8')
 
     def test_o_processo_filho_recebe_a_porta_escolhida_pelo_ambiente(self):
@@ -265,28 +265,33 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         self.assertNotIn('writeText', bloco)
         self.assertNotIn('AtomicFile', bloco)
 
-    def test_gaveta_de_notificacoes_quando_a_porta_troca(self):
-        # Avisa na gaveta qual porta ficou valendo, com os dois numeros.
-        self.assertIn('NotificacaoAtualizacao.mostrarPorta(context, trocada.first, trocada.second)', self.api)
-        self.assertIn('fun mostrarPorta(context: Context, pedida: Int, efetiva: Int)', self.notif)
-        self.assertIn('" (porta $efetiva, a $pedida estava em uso)"', self.notif)
+    def test_aviso_breve_na_tela_quando_a_porta_troca(self):
+        # 16/12, pedido literal: "nao deve ser exibido na notificacao... alguma coisa
+        # dentro do proprio aplicativo, uma breve informacao, foram 5 segundos".
+        self.assertIn('const val DURACAO_MS = 5_000L', self.aviso)
+        self.assertIn('handler.postDelayed(remover, DURACAO_MS)', self.aviso)
+        self.assertIn('private fun esconder()', self.aviso, 'o aviso tem que sumir sozinho')
+        self.assertIn('AvisoCurto.mostrar(this,', self.main)
+        self.assertIn('"API do aplicativo iniciada na porta seguinte livre"', self.main)
 
-    def test_notificacao_da_porta_nao_apaga_a_de_atualizacao(self):
-        self.assertIn('private const val AVISO_PORTA = 30722', self.notif)
-        self.assertIn('notify(AVISO_PORTA, n)', self.notif)
-        corpo = self.notif[self.notif.index('fun mostrarPorta'):self.notif.index('fun cancelar')]
-        self.assertNotIn('notify(AVISO,', corpo, 'mostrarPorta tem que usar o ID proprio')
+    def test_a_gaveta_fica_so_para_atualizacoes(self):
+        # A porta NUNCA vai para a gaveta; "Atualização do WCA" continua sendo o
+        # unico uso da notificacao.
+        self.assertNotIn('mostrarPorta', self.notif, 'a gaveta nao pode receber a porta')
+        self.assertNotIn('mostrarPorta', self.api)
+        self.assertNotIn('AVISO_PORTA', self.notif)
+        self.assertIn('fun mostrar(context: Context, titulo: String, texto: String)', self.notif)
 
-    def test_frases_da_notificacao_nos_cinco_catalogos(self):
+    def test_frase_do_aviso_nos_cinco_catalogos(self):
         import json
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             dic = json.loads((ROOT / 'app/src/main/assets/idiomas' / (idioma + '.json')).read_text(encoding='utf-8'))
-            self.assertIn(self.FRASE_TITULO, dic, idioma + '.json sem o titulo da notificacao de porta')
-            self.assertIn(self.FRASE_TEXTO, dic, idioma + '.json sem o texto da notificacao de porta')
+            self.assertIn(self.FRASE_TITULO, dic, idioma + '.json sem a frase do aviso de porta')
 
     def test_so_avisa_quando_realmente_trocou(self):
-        # Sem troca de porta, nenhuma notificacao: so' quando portaAdotada existe.
-        self.assertIn('if (trocada != null) NotificacaoAtualizacao.mostrarPorta', self.api)
+        # Sem troca de porta, nenhum aviso: so' quando a troca existiu.
+        self.assertIn('val trocada = ApiLocal.trocaDePorta()', self.main)
+        self.assertIn('if (trocada != null) AvisoCurto.mostrar', self.main)
 
 
 
@@ -337,7 +342,7 @@ class PortaNaTelaDeConfiguracoesTest(unittest.TestCase):
             self.assertIn(self.NOTA2, dic, idioma + '.json sem a segunda linha da nota')
 
     def test_a_ajuda_do_campo_explica_a_troca(self):
-        self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e avisa pela gaveta de notificações.', self.tela)
+        self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um aviso breve na tela.', self.tela)
 
 
 

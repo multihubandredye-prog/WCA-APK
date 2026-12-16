@@ -116,6 +116,44 @@ object ApiLocal {
         check(p.edit().putString("credential", result).commit()) { "Não foi possível guardar a credencial da API." }
         return result
     }
+    /**
+     * Corrige .env com a MESMA chave repetida (16/12: o padrao antigo gravava
+     * WCA_REDIRECIONAMENTO_MODO duas vezes e o salvamento das Configuracoes da API
+     * recusava TUDO com "Chave duplicada", sem explicar o que era a chave).
+     *
+     * Regra: fica a ULTIMA repeticao -- e' a que a tela mostra (o leitor da tela
+     * sobrescreve o mapa com a ultima linha) e portanto a que a pessoa esta' vendo.
+     * Comentarios e as outras chaves nao se movem. Grava so quando ha o que corrigir,
+     * com backup .env.antes-deduplicar, igual a migracao do webhook legado.
+     */
+    fun repararDuplicidades(config: File) {
+        val texto = runCatching { config.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull() ?: return
+        val regex = Regex("(?m)^[ \\t]*([A-Z][A-Z0-9_]*)[ \\t]*=")
+        val linhas = texto.lines()
+        val ultima = mutableMapOf<String, Int>()
+        var repetiu = false
+        linhas.forEachIndexed { i, linha ->
+            val chave = regex.find(linha)?.groupValues?.get(1) ?: return@forEachIndexed
+            if (ultima.containsKey(chave)) repetiu = true
+            ultima[chave] = i
+        }
+        if (!repetiu) return
+        val limpo = linhas.filterIndexed { i, linha ->
+            val chave = regex.find(linha)?.groupValues?.get(1)
+            chave == null || ultima[chave] == i
+        }.joinToString("\n")
+        // Mesmo padrao do backup da migracao do webhook (.env.antes-remover-webhook-tasker).
+        val backup = File(config.parentFile, ".env.antes-deduplicar")
+        if (!backup.exists()) {
+            val saida = java.io.FileOutputStream(backup)
+            saida.use { it.write(texto.toByteArray(Charsets.UTF_8)); it.fd.sync() }
+        }
+        val atomic = android.util.AtomicFile(config)
+        val out = atomic.startWrite()
+        try { out.write(limpo.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
+        catch (e: Exception) { atomic.failWrite(out); throw e }
+    }
+
     // Cria a configuração só se estiver ausente; nunca sobrescreve a do usuário.
     private fun prepararConfiguracao(context: Context, runtime: File): String {
         val config = File(runtime, ".env")
@@ -125,6 +163,9 @@ object ApiLocal {
             if (config.createNewFile()) config.writeText(defaults)
         }
         check(config.isFile && config.length() in 1..(256 * 1024)) { "Configuração .env ausente ou inválida." }
+        // Antes de qualquer leitura: arquivo com chave repetida e' defeito do padrao
+        // antigo e atrapalha leitura, salvamento e modo do redirecionamento.
+        repararDuplicidades(config)
         // Migração restrita ao webhook legado exato. Mantém o restante da configuração
         // e deixa um backup antes de substituir; não modifica bancos ou sessões.
         val before = config.readText()
@@ -707,10 +748,8 @@ object ApiLocal {
             if (responding(context)) {
                 paradaParaTroca = false
                 val trocada = portaAdotada
-                // Pedido do usuario (16/12): quando a porta configurada estava em uso e a
-                // API subiu na seguinte livre, a gaveta de notificacoes avisa qual porta
-                // ficou valendo (3001, 3002, ...), para ele saber onde conectar.
-                if (trocada != null) NotificacaoAtualizacao.mostrarPorta(context, trocada.first, trocada.second)
+                // A porta trocada vira aviso breve NA TELA (AvisoCurto, 5 s), feito pelo
+                // MainActivity quando este resultado chega -- nao notificacao na gaveta.
                 return@synchronized "API ONLINE — processo local respondeu autenticado." +
                     if (trocada != null) " (porta ${trocada.second}, a ${trocada.first} estava em uso)" else ""
             }
