@@ -204,10 +204,13 @@ class IntervaloPorConversaTest(unittest.TestCase):
     def test_a_tela_de_recebimentos_explica_o_codigo(self):
         html = (ASSETS / 'receiver-eventos.html').read_text(encoding='utf-8')
         self.assertIn("EVENTO_MEU:'Mensagem enviada por você; nenhum perfil ligado aceita mensagem própria.'", html)
+        # 16/12, 00:31: a recusa por licenca vencida tem de aparecer escrita na tela
+        self.assertIn("LICENCA_VENCIDA:'Licença vencida; renove o Premium para o WCA agir.'", html)
         for idioma in ('pt', 'en', 'fr', 'it', 'ru'):
             d = json.loads((ASSETS / 'idiomas' / ('%s.json' % idioma)).read_text(encoding='utf-8'))
             with self.subTest(idioma=idioma):
                 self.assertIn('Mensagem enviada por você; nenhum perfil ligado aceita mensagem própria.', d)
+                self.assertIn('Licença vencida; renove o Premium para o WCA agir.', d)
 
 
 if __name__ == '__main__':

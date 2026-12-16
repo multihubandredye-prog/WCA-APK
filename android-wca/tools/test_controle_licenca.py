@@ -77,6 +77,23 @@ class ControleLicencaTest(unittest.TestCase):
         self.assertIn('notificacao(IdiomaWca.t(applicationContext, texto))', laco)
         primeira = '\n'.join(main[main.index('private fun podeInstalarPrimeira()'):].split('\n')[:4])
         self.assertNotIn('ControleLicenca', primeira, 'o cadastro voltou a depender da licenca')
+        # 16/12, 00:31: "continuo recebendo as informacoes do Receiver ... basicamente ali nas telas
+        # ta tudo ativo" -- as quatro portas do whatsapp, nao so' o envio
+        rcv = (KT / 'receiver/ServidorReceiver.kt').read_text()
+        motor = (KT / 'tarefas/GerenciadorFluxos.kt').read_text()
+        self.assertIn('if (com.wca.independente.ControleLicenca.motivo(context) != null) {\n'
+                      '                    resposta("200 OK"); recusou("licença vencida"); return', rcv,
+                      'o evento voltou a entrar no historico com a licenca vencida')
+        self.assertIn('private fun licencaTrava(c: Context)', motor)
+        self.assertIn('if (licencaTrava(context)) { informar("LICENCA_VENCIDA");return }', motor,
+                      'a porta do evento de mensagem abriu')
+        self.assertIn('if (licencaTrava(c)) { runCatching { diagnostico("LICENCA_VENCIDA") }; return }', motor,
+                      'o gatilho de notificacao voltou a rodar sem licenca')
+        self.assertIn('if (licencaTrava(c)) { runCatching { avisar("LICENCA_VENCIDA") }; return }', motor,
+                      'o perfil de horario voltou a rodar sem licenca')
+        html = (ROOT / 'assets/receiver-eventos.html').read_text(encoding='utf-8')
+        self.assertIn("LICENCA_VENCIDA:'Licença vencida; renove o Premium para o WCA agir.'", html,
+                      'a tela nao explica o codigo de recusa')
         for frase in ('a API continua subindo normal', 'cadastrando o número e mostrando as conexões'):
             self.assertIn(frase, guia, 'a guia parou de explicar a divisao')
         self.assertNotIn('não inicia a API', guia, 'a guia continua dizendo que a licenca barra a API')

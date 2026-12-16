@@ -12,6 +12,17 @@ import java.util.concurrent.TimeUnit
 object GerenciadorFluxos {
     private const val EXECUCAO_LIBERADA = true
     fun disponivel(): Boolean = EXECUCAO_LIBERADA
+    /**
+     * Sem licensa valida o motor nao age (16/12, 00:31).
+     *
+     * A regra nao e' "travar o aplicativo" -- a pessoa continua podendo iniciar a API, cadastrar o
+     * numero, ver as conexoes e pedir a renovacao, que e' justamente o que a 1.1.124 devolveu. E'
+     * "nada mexe no WhatsApp": nem o que sai (o gate por rota do ApiLocal), nem o que entra (o
+     * ServidorReceiver recusa antes de gravar), nem o que dispara (as tres portas abaixo).
+     */
+    private fun licencaTrava(c: Context): Boolean = try {
+        com.wca.independente.ControleLicenca.motivo(c) != null
+    } catch (_: Exception) { false }
     private val fila=ThreadPoolExecutor(1,1,0L,TimeUnit.SECONDS,ArrayBlockingQueue(128))
     // 16/12: "Tempo de espera" do perfil. Quem espera e' este agendador, nunca a fila --
     // segurar a thread unica do motor durante a espera atrasaria todas as conversas.
@@ -68,6 +79,7 @@ object GerenciadorFluxos {
     fun receber(context: Context, recebido: JSONObject, diagnostico: (String)->Unit = {}) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
         if (!EXECUCAO_LIBERADA) { informar("INDISPONIVEL");return }
+        if (licencaTrava(context)) { informar("LICENCA_VENCIDA");return }
         val body=recebido.optJSONObject("dados")?.optJSONObject("body") ?: run { informar("EVENTO_INVALIDO");return }
         val p=body.optJSONObject("Payload") ?: run { informar("EVENTO_INVALIDO");return }
         val eventoRecebido=body.optString("Event")
@@ -445,6 +457,8 @@ object GerenciadorFluxos {
      */
     fun receberNotificacao(c: Context, campos: Map<String, String>, diagnostico: (String) -> Unit = {}) {
         if (!EXECUCAO_LIBERADA) { runCatching { diagnostico("INDISPONIVEL") }; return }
+        // 16/12, 00:31: gatilho de notificacao tambem mexe no WhatsApp -- nao roda sem licenca.
+        if (licencaTrava(c)) { runCatching { diagnostico("LICENCA_VENCIDA") }; return }
         try {
             fila.execute { runCatching { processarNotificacao(c.applicationContext, campos, diagnostico) }
                 .onFailure { runCatching { diagnostico("ERRO_PROCESSAMENTO") } } }
@@ -511,6 +525,11 @@ object GerenciadorFluxos {
                                     dbh:BancoTarefas,db:android.database.sqlite.SQLiteDatabase,
                                     fonteEvento:VariaveisEvento.Fonte?=null,notificacao:Map<String,String> = mapOf(),avisar:(String)->Unit={}) {
         val id=cfg.fluxo.id; val rev=cfg.revisao
+        // Toda execucao passa por aqui -- agenda, notificacao e retomada. O perfil de horario
+        // nunca viu o ServidorReceiver, entao era a porta que faltava para "tudo ativo" com a
+        // licenca vencida (16/12, 00:31). A ocorrencia continua reservada no banco: o que nao
+        // roda e a acao, nao a historia do perfil.
+        if (licencaTrava(c)) { runCatching { avisar("LICENCA_VENCIDA") }; return }
         var sucesso=false
         var enviados=0
         val falhas=LinkedHashMap<String,String>()

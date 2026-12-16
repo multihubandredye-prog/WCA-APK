@@ -410,6 +410,14 @@ def principal(v: str) -> int:
     # de Premium (identificado pelo numero principal) ficava sem caminho. O bloqueio passou a ser do
     # uso, por rota -- entao as linhas "API OFFLINE — <licenca>" nao podem mais existir no catalogo,
     # e o gate por rota tem de estar dentro do APK.
+    # 16/12, 00:31: com a licenca vencida o evento ainda entrava no historico, virava aviso na
+    # barra, acendia o Flash e o perfil de horario rodava. As portas agora sao quatro, e o codigo
+    # de recusa tem de estar no APK e na tela.
+    confere('as portas do whatsapp fecham sem licenca',
+            tem(dex, 'licencaTrava') and tem(dex, 'LICENCA_VENCIDA') and
+            all(tem(dex, n) for n in ('ServidorReceiver', 'GerenciadorFluxos')) and
+            all('Licença vencida; renove o Premium para o WCA agir.' in catalogo[i] for i in IDIOMAS)
+            and 'LICENCA_VENCIDA' in receiver_html and 'a API continua subindo normal' in ajuda)
     confere('a licenca barra o uso e nao o aplicativo',
             all(razao in catalogo[i] for i in IDIOMAS for razao in RAZOES_LICENCA)
             and not any(linha in catalogo['pt'] for linha in COMBINADAS)

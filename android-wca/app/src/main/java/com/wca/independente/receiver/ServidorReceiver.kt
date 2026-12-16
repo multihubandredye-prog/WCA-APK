@@ -92,6 +92,15 @@ object ServidorReceiver {
                 val expected = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(chave.toByteArray(Charsets.UTF_8), "HmacSHA256")) }.doFinal(data)
                 val received = raw.substring(7).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                 require(MessageDigest.isEqual(expected, received))
+                // 16/12, 00:31, print do RECEBIMENTOS com a licenca vencida: "continuo recebendo as
+                // informacoes do Receiver ... basicamente ali nas telas ta tudo ativo". A licenca foi
+                // para o uso na 1.1.124, e o uso comeca aqui: sem licensa valida o evento do WhatsApp
+                // nao entra no historico, nao vira aviso na barra, nao acende o Flash e nao chega aos
+                // perfis. Responde 200 (a API nao deve reenviar) e o motivo fica na contagem de
+                // recusas, que a propria tela de recebimentos mostra.
+                if (com.wca.independente.ControleLicenca.motivo(context) != null) {
+                    resposta("200 OK"); recusou("licença vencida"); return
+                }
                 val event = RegistroEvento.preparar(data.toString(Charsets.UTF_8))
                 // Aviso sem tipo ("Type": "Unknown"): recibo de entrega/leitura,
                 // presença, sincronização de grupo. Não é mensagem e não serve para
