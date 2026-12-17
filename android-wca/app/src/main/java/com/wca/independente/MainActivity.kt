@@ -117,7 +117,9 @@ class MainActivity : Activity() {
     private var flashCaixa: LinearLayout? = null
     private val flashTimer = Handler(Looper.getMainLooper())
     private var avisoPublicoVisivel = false
-    private var progressoReinicio: ProgressoReinicio? = null
+    /** 17/12 18:50: o reinicio corre SEM popup; a tela inicial mostra o progresso
+     *  no cartao animado ("Reiniciando" enquanto esta flag estiver ligada). */
+    private var reiniciandoApi = false
     private var apiOnlineReported = false
     private var telaVisivel = false
     private val avisoTimer = Handler(Looper.getMainLooper())
@@ -207,7 +209,7 @@ class MainActivity : Activity() {
                     } else null
                     ui {
                         pollEmAndamento = false
-                        if (progressoReinicio == null && telaVisivel) {
+                        if (!reiniciandoApi && telaVisivel) {
                             primeiraListaVazia = lista?.getOrDefault(false) ?: false
                             primeiraListaFalhou = lista?.isFailure == true
                             setApiStatus(message); atualizarPrimeiraTela()
@@ -1267,10 +1269,10 @@ class MainActivity : Activity() {
         val show = install.visibility == View.GONE && (saved || (listaVerificada && dispositivosNaApi))
         resumoInstalacao.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) { resumoInstalacao.ocultar(); return }
-        val api = when { progressoReinicio != null -> "Reiniciando"; apiOnlineReported -> "Online"; else -> "Indisponível" }
+        val api = when { reiniciandoApi -> "Reiniciando"; apiOnlineReported -> "Online"; else -> "Indisponível" }
         val phone = RegistroDispositivos.telefonePrincipal(applicationContext)
         val state = if (apiOnlineReported && listaVerificada) situacaoResumo else "NÃO VERIFICADO"
-        resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && progressoReinicio == null)
+        resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && !reiniciandoApi)
     }
     /**
      * Mostra o cartao de atualizacao com o que a verificacao horaria ja guardou.
@@ -1618,15 +1620,19 @@ class MainActivity : Activity() {
         DialogoWca.Builder(this).setTitle("Reiniciar API?")
             .setMessage("A API será reiniciada para aplicar a configuração. Suas sessões e arquivos serão preservados.")
             .setNegativeButton("CANCELAR", null).setPositiveButton("REINICIAR") { _, _ ->
-                if (progressoReinicio != null) return@setPositiveButton
+                if (reiniciandoApi) return@setPositiveButton
                 if (!getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).putBoolean("wca_ligado", true).commit()) {
                     DialogoWca.Builder(this).setTitle("Não foi possível reiniciar").setMessage("Não foi possível habilitar o WCA.").setPositiveButton("FECHAR", null).show(); return@setPositiveButton
                 }
-                val progress = ProgressoReinicio(this); progressoReinicio = progress; progress.mostrar()
+                // 17/12 18:50, pedido do usuario: sem o popup "Preparando reinicio...".
+                // O menu fecha e quem acompanha ve o progresso no cartao animado da
+                // tela inicial ("Reiniciando" enquanto `reiniciandoApi` estiver ligado).
+                MenuWca.fechar()
+                reiniciandoApi = true
                 install.isEnabled = false; startApi.isEnabled = false
                 setApiStatus("API INICIANDO — reiniciando…")
                 worker.execute {
-                    val message = try { ApiLocal.reiniciar(applicationContext) { update -> ui { if (progressoReinicio === progress) progress.etapa(update) } } }
+                    val message = try { ApiLocal.reiniciar(applicationContext) { } }
                     catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }
                     // A pergunta que o botão responde não é "a porta atende?", é "o
                     // processo é novo?". `uptime_seconds` vem do próprio núcleo: um
@@ -1634,19 +1640,20 @@ class MainActivity : Activity() {
                     val prova = if (message.startsWith("API ONLINE")) confirmarVersaoEmExecucao() else null
                     val noAr = if (prova != null && !prova.second) runCatching { ApiLocal.tempoEmExecucao(applicationContext) }.getOrDefault(-1L) else -1L
                     ui {
-                        if (progressoReinicio === progress) { progress.fechar(); progressoReinicio = null }
+                        reiniciandoApi = false
                         setApiStatus(message); install.isEnabled = true; startApi.isEnabled = true
                         atualizarRotuloDasVersoes()
                         if (message.startsWith("API ONLINE")) {
                             runCatching { ServicoApi.iniciar(this) }
                             if (::conexoes.isInitialized && tabConexoes) conexoes.atualizar(true)
+                            // 17/12 18:50: o aviso de sucesso ("A API reiniciou de
+                            // verdade. Processo no ar...") nao e' necessario -- o cartao
+                            // animado da tela inicial ja' mostra o resultado. So' os
+                            // avisos de PROBLEMA (nao trocou / processo velho) continuam.
                             when {
                                 prova == null -> {}
                                 prova.second -> DialogoWca.Builder(this).setTitle(TITLE_NAOTROCOU)
                                     .setMessage(prova.first + " " + t(TROCAR)).setPositiveButton("FECHAR", null).show()
-                                noAr in 0..120 -> DialogoWca.Builder(this).setTitle(TITLE_TROCOU)
-                                    .setMessage(t(TROCOU) + " " + t(NO_AR) + " " + noAr + " s. " + prova.first)
-                                    .setPositiveButton("FECHAR", null).show()
                                 // Mesma versão, processo velho: o reinício não trocou nada.
                                 // Silenciar aqui é o que deixava o botão parecer mudo.
                                 noAr > 120 -> DialogoWca.Builder(this).setTitle(TITLE_NAOTROCOU)
@@ -2322,5 +2329,5 @@ class MainActivity : Activity() {
             if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
         }
     }
-    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; transferenciaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); relogioResumo?.let { timer.removeCallbacks(it) }; avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; transferenciaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); timer.removeCallbacks(poll); relogioResumo?.let { timer.removeCallbacks(it) }; avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
 }

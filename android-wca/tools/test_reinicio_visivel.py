@@ -112,10 +112,13 @@ class FluxosAvisam(unittest.TestCase):
 
     def test_processo_velho_nao_passa_por_reinicio(self):
         f = corpo(MAIN, 'private fun confirmarReinicio()')
-        self.assertIn('noAr in 0..120 ->', f)   # nasceu agora: reinício provado
         self.assertIn('noAr > 120 ->', f)       # mesma versão, processo antigo: diz a verdade
         self.assertIn('setTitle(TITLE_NAOTROCOU)', f)
         self.assertIn('val prova = if (message.startsWith("API ONLINE")) confirmarVersaoEmExecucao() else null', f)
+        # 17/12 18:50: o aviso de sucesso ("A API reiniciou de verdade...") foi
+        # embora -- o cartao animado da tela inicial mostra o resultado. Os avisos
+        # de PROBLEMA (nao trocou / processo velho) continuam.
+        self.assertNotIn('setTitle(TITLE_TROCOU)', f)
 
 
 class FrasesTraduzidas(unittest.TestCase):

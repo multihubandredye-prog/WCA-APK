@@ -14,10 +14,19 @@ import android.webkit.WebViewClient
 
 /** Menu local com ações explicitamente autorizadas; não acessa o Tasker. */
 object MenuWca {
+    /** Menu aberto agora: o reinicio o fecha para cair na tela inicial (17/12 18:50). */
+    private var atual: Dialog? = null
+
+    /** Fecha o menu, se estiver aberto. Sem efeito quando ja' esta' fechado. */
+    fun fechar() {
+        val d = atual; atual = null
+        runCatching { if (d?.isShowing == true) d.dismiss() }
+    }
+
     fun abrir(activity: Activity, paused: Boolean, acoes: Map<String, () -> Unit>) {
         val web = WebView(activity)
         val dialog = object : DialogoAnimado(activity) {
-            override fun aoFechar() { web.removeJavascriptInterface("MenuBridge"); web.destroy() }
+            override fun aoFechar() { if (atual === this) atual = null; web.removeJavascriptInterface("MenuBridge"); web.destroy() }
             override fun onWindowFocusChanged(hasFocus: Boolean) {
                 super.onWindowFocusChanged(hasFocus)
                 if (hasFocus) { val atual = activity.getSharedPreferences("api_local", android.content.Context.MODE_PRIVATE).getBoolean("wca_pausado", false); web.evaluateJavascript("atualizarPausa($atual)", null) }
@@ -43,6 +52,6 @@ object MenuWca {
             .replace("__PAUSED__", paused.toString()).replace("__VERSAO__", versao)
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((440*d.density).toInt()), (d.heightPixels*.88f).toInt()) }
-        web.loadDataWithBaseURL("https://menu.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
+        web.loadDataWithBaseURL("https://menu.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); atual = dialog; dialog.show()
     }
 }

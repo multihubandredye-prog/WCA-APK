@@ -119,7 +119,6 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         val html = activity.assets.open("configuracoes-api.html").bufferedReader().use { it.readText() }.replace("__DADOS_INICIAIS__", encoded)
         val web = WebView(activity)
         val salvando = java.util.concurrent.atomic.AtomicBoolean(false)
-        var progresso: ProgressoReinicio? = null
         val dialog = object : DialogoAnimado(activity) { override fun aoFechar() { web.removeJavascriptInterface("ConfigBridge"); web.destroy() } }
         web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; WebViewEscala.dialogo(web); web.settings.blockNetworkLoads = true
@@ -211,13 +210,16 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                         ApiLocal.portaValida(edits["APP_PORT"] ?: values(file.readText())["APP_PORT"])
                             ?.let { ApiLocal.definirPorta(it) }
                         if (restartNow) {
-                            ui { if (dialog.isShowing) { progresso = ProgressoReinicio(activity); progresso?.mostrar() } }
-                            "Configurações salvas. ${restart { update -> ui { progresso?.etapa(update) } }}"
+                            // 17/12 18:50, pedido do usuario: sem o popup
+                            // "Preparando reinicio...". Fecha esta janela e o reinicio
+                            // corre com o progresso visivel no cartao animado da tela
+                            // inicial ("Reiniciando" enquanto o processo nao termina).
+                            ui { if (dialog.isShowing) dialog.dismiss() }
+                            restart { }
                         } else "Configurações salvas. Reinicie a API para aplicá-las."
                     }
                     salvando.set(false)
                     ui {
-                        progresso?.fechar(); progresso = null
                         if (!dialog.isShowing) return@ui
                         dialog.setCancelable(true)
                         if (result.isSuccess) { dialog.dismiss(); DialogoWca.Builder(activity).setTitle("Configurações da API").setMessage(result.getOrThrow()).setPositiveButton("FECHAR", null).show() }

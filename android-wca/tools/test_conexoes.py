@@ -273,13 +273,17 @@ class ConexoesTest(unittest.TestCase):
         p=(BASE/'java/com/wca/independente/ProgressoReinicio.kt').read_text()
         for v in ('atualizacaoPendente = true', 'if (refreshAfter || atualizacaoPendente)', 'job(refreshAfter = true)', 'listaStatus', 'ApiLocal.listaDispositivos(json)', 'pairingGeneration++; atualizar(true)'):
             self.assertIn(v,c)
-        for v in ('ProgressoReinicio(this)', 'progress.etapa(update)', 'progress.fechar()', 'message.startsWith("API ONLINE")', 'tabConexoes && apiOnlineReported'):
+        # 17/12 18:50, pedido do usuario: o reinicio nao abre mais o popup
+        # "Preparando reinicio..." -- ele corre na tela inicial e o progresso
+        # fica no cartao animado ("Reiniciando" via reiniciandoApi).
+        for v in ('message.startsWith("API ONLINE")', 'tabConexoes && apiOnlineReported', 'reiniciandoApi = true', 'MenuWca.fechar()'):
             self.assertIn(v,m)
+        self.assertNotIn('progressoReinicio', m)
         cfg=(BASE/'java/com/wca/independente/ConfiguracoesApi.kt').read_text()
         html=(BASE/'assets/configuracoes-api.html').read_text()
         self.assertIn('compareAndSet(false, true)',cfg)
-        self.assertIn('progresso = ProgressoReinicio(activity)',cfg)
-        self.assertIn('progresso?.fechar()',cfg)
+        self.assertNotIn('ProgressoReinicio', cfg)
+        self.assertIn('if (dialog.isShowing) dialog.dismiss()', cfg)
         self.assertIn('if(saving)return',html)
         self.assertIn('dialog.setCanceledOnTouchOutside(true)',p)
         self.assertNotIn('postDelayed',p)

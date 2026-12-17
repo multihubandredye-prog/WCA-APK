@@ -83,3 +83,10 @@ class AlturaDoDiagramaTest(unittest.TestCase):
         self.assertIn('WebViewClient', card)
         self.assertIn('onPageFinished', card)
         self.assertIn('dp((180 * EscalaTela.escalaUsuario(context)).toInt())', card)
+
+    def test_selos_nao_sao_cortados_no_topo(self):
+        # 17/12 18:50 (print medido com PIL): o selo ✓/✕ transborda 1,538rem
+        # acima do no' e o body so' tinha 0,769rem de padding-top -- o topo do
+        # selo saia cortado. O padding agora cobre a saliencia.
+        html = (BASE / 'assets/status-conexao.html').read_text(encoding='utf-8')
+        self.assertIn('padding:1.923077rem 0.384615rem 1.153846rem', html)
