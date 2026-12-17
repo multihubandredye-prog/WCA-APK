@@ -96,9 +96,16 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { main.post { if (dialog.isShowing) dialog.dismiss() } }
             @JavascriptInterface fun copiarChavePix(chave: String) {
-                val texto = chave.trim().take(120)
+                val texto = chave.trim().take(777)
                 if (texto.isBlank()) return
                 main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, texto) }
+            }
+            @JavascriptInterface fun copiarCopiaECola(codigo: String) {
+                // Copia-e-cola do Pix chega a 777 caracteres; o corte antigo de 120
+                // (do tamanho da chave) truncava o código e o banco rejeitava.
+                val texto = codigo.trim().take(777)
+                if (texto.isBlank()) return
+                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, texto, "Código Pix copiado") }
             }
             @JavascriptInterface fun consultar() { if (dialog.isShowing && !worker.isShutdown) consultarStatus() }
             @JavascriptInterface fun acelerar(canal: String, nomeDigitado: String) {

@@ -57,6 +57,6 @@ $('copiaTitulo').textContent=trUi('PIX COPIA E COLA');$('payDica').textContent=t
 $('gerarCobranca').onclick=()=>{if(pagando||!pending)return;pagando=true;$('gerarCobranca').disabled=true;
  $('cobStatus').textContent=trUi('Gerando cobrança…');$('cobStatus').className='status';$('cobStatus').style.display='block';
  PremiumForm.gerarCobranca($('name').value.trim(),$('cpf').value.trim())};
-$('copiarCodigo').onclick=()=>{if(cobrancaAtual&&cobrancaAtual.copiaECola)PremiumForm.copiarChavePix(cobrancaAtual.copiaECola)};
+$('copiarCodigo').onclick=()=>{if(cobrancaAtual&&cobrancaAtual.copiaECola)PremiumForm.copiarCopiaECola(cobrancaAtual.copiaECola)};
 document.body.addEventListener('click',e=>{if(!e.target.closest('.border'))PremiumForm.fechar()});
 </script></body></html>

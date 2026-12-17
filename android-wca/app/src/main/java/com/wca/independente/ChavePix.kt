@@ -113,10 +113,10 @@ object ChavePix {
             .put("tipo", dados.tipo).put("linha", formatar(dados))
 
     /** Cópia de um texto já resolvido (usado pelo diálogo, que sabe o que mostra). */
-    fun copiarTexto(activity: Activity, texto: String) {
+    fun copiarTexto(activity: Activity, texto: String, aviso: String = "Chave Pix copiada") {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", texto))
-        Toast.makeText(activity, IdiomaWca.t(activity, "Chave Pix copiada"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, IdiomaWca.t(activity, aviso), Toast.LENGTH_SHORT).show()
     }
 
     private fun baixar(): Dados? {

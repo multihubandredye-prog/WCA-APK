@@ -87,9 +87,16 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertIn("d.paid||d.status==='PAGO'", self.html)
         self.assertIn('PremiumForm.consultar()', self.html)
 
+    def test_copia_e_cola_nao_e_truncada(self):
+        # Bug de 17/12: a ponte copiava take(120) (tamanho da chave) e o banco
+        # rejeitava o código cortado. Pix copia-e-cola chega a 777 caracteres.
+        self.assertIn('@JavascriptInterface fun copiarCopiaECola(codigo: String)', (JAVA / 'RenovacaoPremium.kt').read_text(encoding='utf-8'))
+        self.assertNotIn('chave.trim().take(120)', (JAVA / 'RenovacaoPremium.kt').read_text(encoding='utf-8'))
+        self.assertIn('PremiumForm.copiarCopiaECola(cobrancaAtual.copiaECola)', self.html)
+
     def test_qr_e_copia_e_cola(self):
         self.assertIn("data:image/png;base64,", self.html)
-        self.assertIn('PremiumForm.copiarChavePix(cobrancaAtual.copiaECola)', self.html)
+        self.assertIn('PremiumForm.copiarCopiaECola(', self.html)
 
 
 class CatalogosCobrancaTest(unittest.TestCase):
