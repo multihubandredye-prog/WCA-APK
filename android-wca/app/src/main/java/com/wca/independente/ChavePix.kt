@@ -88,26 +88,21 @@ object ChavePix {
         }
     }
 
-    /** Cópia para a área de transferência + confirmação curta. */
+    /** Cópia para a área de transferência + confirmação curta (o texto da tela). */
     fun copiar(activity: Activity, dados: Dados) {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", dados.chave))
+        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(dados)))
         Toast.makeText(activity, IdiomaWca.t(activity, "Chave Pix copiada"), Toast.LENGTH_SHORT).show()
     }
 
     /**
-     * Linha do cartão: telefone vira "+55 (81) 99757-3129"; as demais chaves
-     * aparecem como foram registradas. O que se COPIA continua sendo `chave`
-     * (E.164 no telefone), que é o que o banco valida.
+     * Linha do cartão: telefone vira só o número nacional ("81997573129"), igual
+     * ao cartão de referência que o usuário trouxe. O que se COPIA é o MESMO
+     * texto que a tela mostra -- nada de surpresa na hora de colar.
      */
     fun formatar(dados: Dados): String {
         val c = dados.chave
-        if (dados.tipo == "telefone" && c.startsWith("+55") && c.length in 13..14) {
-            val so = c.substring(3)
-            val ddd = so.take(2)
-            val n = so.substring(2)
-            return if (n.length == 9) "+55 ($ddd) ${n.take(5)}-${n.drop(5)}" else "+55 ($ddd) ${n.take(4)}-${n.drop(4)}"
-        }
+        if (c.startsWith("+55") && c.length in 13..14 && c.substring(2).all { it.isDigit() }) return c.substring(3)
         return c
     }
 

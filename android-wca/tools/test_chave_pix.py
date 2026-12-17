@@ -57,6 +57,7 @@ class ChavePixRegrasTest(unittest.TestCase):
     def setUp(self):
         self.pix = (BASE / 'java/com/wca/independente/ChavePix.kt').read_text(encoding='utf-8')
         self.cartao = (BASE / 'java/com/wca/independente/CartaoPix.kt').read_text(encoding='utf-8')
+        self.html = (BASE / 'assets/renovacao-premium.html').read_text(encoding='utf-8')
 
     def test_cache_vale_sete_dias_e_cache_velho_nao_mostra_chave(self):
         self.assertIn('7L * 24 * 60 * 60 * 1000', self.pix)
@@ -74,9 +75,12 @@ class ChavePixRegrasTest(unittest.TestCase):
         self.assertIn('if (!json.optBoolean("configured")) return null', f)
         self.assertIn('if (chave.isBlank()) return null', f)
 
-    def test_copia_o_formato_que_o_banco_valida(self):
-        self.assertIn('ClipData.newPlainText("Chave Pix", dados.chave)', self.pix)
-        self.assertIn('"+55 ($ddd) ${n.take(5)}-${n.drop(5)}"', self.pix, 'exibição amigável')
+    def test_mostra_e_copia_o_mesmo_texto_do_cartao_de_referencia(self):
+        # 16/12: o usuário quer "81997573129" na tela -- igual ao card do WhatsApp
+        # -- e o botão copia exatamente o que está na tela.
+        self.assertIn('return c.substring(3)', self.pix, 'telefone perde o +55 na exibição')
+        self.assertIn('ClipData.newPlainText("Chave Pix", formatar(dados))', self.pix)
+        self.assertIn("copiarChavePix(p.linha||p.chave||'')", self.html)
         self.assertIn('fun copiarTexto', self.pix)
 
 
