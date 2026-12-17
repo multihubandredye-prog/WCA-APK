@@ -232,4 +232,31 @@ object PremiumOnline {
         // Nada a bloquear aqui: o estado resultante e' um unico pedido atualizado.
         return resposta
     }
+
+    /**
+     * Gera a cobrança Pix DINÂMICA do pedido (Asaas): valor travado, copia-e-cola
+     * e QR. O pagamento ativa a assinatura sozinho -- o webhook do provedor (ou a
+     * própria consulta de situação) chama o servidor, que faz a ativação.
+     */
+    fun gerarCobrancaAsaas(context: Context, telefoneEsperado: String, nome: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
+        val phone = RegistroDispositivos.telefonePrincipal(context)
+        require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou." }
+        require(nome.trim().length >= 2) { "Informe seu nome." }
+        val cpfDigitos = cpf.filter { it.isDigit() }
+        require(cpfDigitos.length == 11 || cpfDigitos.length == 14) { "Informe o CPF ou CNPJ do pagador." }
+        val body = JSONObject().put("phone", phone).put("name", nome.trim()).put("cpfCnpj", cpfDigitos)
+            .put("plan", plan).put("amount", amount).put("requestId", requestId)
+        return call("/api/premium/asaas-cobranca", body)
+    }
+
+    /**
+     * Situação da cobrança gerada. Além de responder AGUARDANDO/PAGO, o servidor
+     * ativa a assinatura se o pagamento caiu e ninguém avisou ainda: a confirmação
+     * automática não depende de um único canal.
+     */
+    fun consultarCobrancaAsaas(paymentId: String): JSONObject {
+        val id = paymentId.trim()
+        require(id.isNotBlank() && id.length <= 64 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }) { "Cobrança inválida." }
+        return call("/api/premium/asaas-status?paymentId=$id&_=${System.currentTimeMillis()}")
+    }
 }

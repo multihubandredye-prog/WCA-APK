@@ -24,6 +24,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
     private val main = Handler(Looper.getMainLooper())
     private val consultando = AtomicBoolean(false)
     private val enviando = AtomicBoolean(false)
+    private val gerandoCobranca = AtomicBoolean(false)
     @Volatile private var podeEnviar = false
     private val planos = arrayOf("1 mês", "3 meses", "6 meses", "1 ano")
     private val precos = arrayOf("R$ 35,00", "R$ 100,00", "R$ 200,00", "R$ 400,00")
@@ -190,6 +191,42 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                         } else {
                             val motivo = result.exceptionOrNull()?.message?.take(160) ?: "Não foi possível confirmar o envio."
                             DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(motivo).setPositiveButton("FECHAR", null).show()
+                        }
+                    }
+                }
+            }            @JavascriptInterface fun gerarCobranca(nome: String, cpf: String) {
+                val pedido = pedidoAtual ?: return
+                val name = nome.trim().take(100)
+                val plan = pedido.optString("plan").ifBlank { pedido.optString("requestedPlan") }.take(50)
+                val amount = pedido.optString("amount").ifBlank { pedido.optString("requestedAmount") }.take(40)
+                val requestId = pedido.optString("requestId").take(64)
+                if (worker.isShutdown || !gerandoCobranca.compareAndSet(false, true)) return
+                worker.execute {
+                    val result = runCatching {
+                        PremiumOnline.gerarCobrancaAsaas(activity.applicationContext, phone, name, cpf, plan, amount, requestId)
+                    }
+                    gerandoCobranca.set(false)
+                    val json = result.getOrElse {
+                        JSONObject().put("success", false).put("error", (it.message ?: "Não foi possível gerar a cobrança.").take(160))
+                    }
+                    main.post {
+                        if (!activity.isFinishing && !activity.isDestroyed && dialog.isShowing) {
+                            web.evaluateJavascript("cobranca($json)", null)
+                        }
+                    }
+                }
+            }
+            @JavascriptInterface fun consultarCobranca(paymentId: String) {
+                val id = paymentId.trim().take(64)
+                if (id.isBlank() || worker.isShutdown) return
+                worker.execute {
+                    val result = runCatching { PremiumOnline.consultarCobrancaAsaas(id) }
+                    val json = result.getOrElse {
+                        JSONObject().put("success", false).put("error", (it.message ?: "").take(160))
+                    }
+                    main.post {
+                        if (!activity.isFinishing && !activity.isDestroyed && dialog.isShowing) {
+                            web.evaluateJavascript("cobrancaStatus($json)", null)
                         }
                     }
                 }
