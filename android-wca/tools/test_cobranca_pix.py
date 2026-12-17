@@ -87,8 +87,25 @@ class TelaCobrancaTest(unittest.TestCase):
         # honesta (vai ao processador que emite o Pix; salvo so' no aparelho).
         self.assertIn('id="lembrarCpf"', self.html)
         self.assertIn('id="cpfInfo"', self.html)
-        self.assertIn("$('lembrarCpf').checked", self.html)
-        self.assertIn('PremiumForm.gerarCobranca($(\'name\').value.trim(),$(\'cpf\').value.trim(),$(\'lembrarCpf\').checked)', self.html)
+        self.assertIn("$('lembrarCpf').getAttribute('aria-checked')", self.html)
+
+    def test_caixinha_redonda_do_padrao_do_app(self):
+        # 17/12, segunda rodada: a caixa nativa branca ficou esquisita — o app usa
+        # a caixa REDONDA (event-dot + aria-checked) das configuracoes.
+        self.assertIn('class="lembrarCpf"', self.html)
+        self.assertIn('.lembrarCpf .event-dot', self.html)
+        self.assertIn('border-radius:50%', self.html)
+
+    def test_nota_do_desenvolvedor_fora_do_pagamento(self):
+        # 17/12, segunda rodada: a nota nao pode ficar junto do copia-e-colla (que e'
+        # automatico); ela sobe para a zona do pedido, junto da caixa de status.
+        aviso = 'O pedido será analisado pelo desenvolvedor antes da ativação.'
+        self.assertIn('id="pedidoNota"', self.html)
+        self.assertLess(self.html.index('id="retry"'), self.html.index(aviso),
+                        'a nota fica junto da caixa do pedido')
+        self.assertLess(self.html.index(aviso), self.html.index('id="payBox"'),
+                        'a nota vem ANTES do bloco de pagamento')
+        self.assertIn("PremiumForm.gerarCobranca($('name').value.trim(),$('cpf').value.trim(),$('lembrarCpf').getAttribute('aria-checked')==='true')", self.html)
         self.assertIn('PremiumForm.infoSegurancaCpf()', self.html)
 
     def test_copia_e_cola_antes_da_chave_manual(self):
@@ -105,13 +122,12 @@ class TelaCobrancaTest(unittest.TestCase):
                         'o copia-e-cola tem de vir ANTES do botao do QR')
 
     def test_pedido_analisado_so_apos_envio(self):
-        # 17/12: "O pedido sera analisado..." so' aparece depois que o pedido existe.
+        # 17/12: "O pedido sera analisado..." so' aparece depois que o pedido existe
+        # (nasce escondido e o consulta() mostra junto do pedido pendente).
         aviso = 'O pedido será analisado pelo desenvolvedor antes da ativação.'
         self.assertIn(aviso, self.html)
-        inicio = self.html.index('id="pendingActions"')
-        fim = self.html.index('id="editPending"')
-        self.assertLess(inicio, self.html.index(aviso), 'o aviso fica dentro de pendingActions')
-        self.assertLess(self.html.index(aviso), fim, 'o aviso vem antes das acoes do pedido')
+        self.assertIn('id="pedidoNota" style="display:none"', self.html)
+        self.assertIn("$('pedidoNota').style.display=pending?'block':'none'", self.html)
 
     def test_cpf_guardado_so_com_a_caixinha(self):
         kt = (JAVA / 'RenovacaoPremium.kt').read_text(encoding='utf-8')
