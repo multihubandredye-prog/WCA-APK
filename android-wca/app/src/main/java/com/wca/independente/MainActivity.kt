@@ -368,7 +368,7 @@ class MainActivity : Activity() {
         // Se esta mesma execucao ja consultou o servidor (ciclo de 6 h, VERIFICAR
         // ou o envio de um pedido), o cartao comeca com essa resposta -- sem
         // nenhuma requisicao nova ao abrir o aplicativo.
-        PremiumOnline.respostaRecente()?.let { runCatching { pedidoPremiumHome.recebeuPedido(it) } }
+        PremiumOnline.respostaRecente(applicationContext)?.let { runCatching { pedidoPremiumHome.recebeuPedido(it) } }
         card.addView(pedidoPremiumHome.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10*headerDensity).toInt() })
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; clipChildren = false; clipToPadding = false }
         // AbaAnimada segue o tema; o indicador (barra) é desenhado por AnimacaoAbas.

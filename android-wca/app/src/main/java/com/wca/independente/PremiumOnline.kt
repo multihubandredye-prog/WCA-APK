@@ -56,7 +56,7 @@ object PremiumOnline {
         val phone = runCatching { RegistroDispositivos.telefonePrincipal(context) }.getOrDefault("")
         if (phone.length !in 10..15) return null
         val data = runCatching { call("/?phone=$phone") }.getOrNull() ?: return null
-        ultimaResposta = data
+        guardarResposta(context, data)
         return aplicarResposta(context, data, phone)
     }
 
@@ -88,9 +88,32 @@ object PremiumOnline {
         return Resultado("PREMIUM", state, confirmado = true)
     }
 
-    /** Ultima resposta de /api ja recebida (para o cartao nao repetir a consulta). */
+    /**
+     * Ultima resposta de /api ja recebida (para o cartao nao repetir a consulta).
+     *
+     * 17/12: guardada TAMBEM em disco -- antes vivia so' em memoria e o cartao
+     * "Pedido Premium pendente" sumia da tela principal ao reabrir ou atualizar o
+     * aplicativo com o pedido ainda pendente.
+     */
     @Volatile private var ultimaResposta: JSONObject? = null
-    fun respostaRecente(): JSONObject? = ultimaResposta
+    private fun guardarResposta(context: Context, data: JSONObject) {
+        ultimaResposta = data
+        runCatching {
+            context.getSharedPreferences("premium_online", Context.MODE_PRIVATE)
+                .edit().putString("ultima_resposta", data.toString()).apply()
+        }
+    }
+    fun respostaRecente(context: Context): JSONObject? {
+        val emMemoria = ultimaResposta
+        if (emMemoria != null) return emMemoria
+        val bruto = runCatching {
+            context.getSharedPreferences("premium_online", Context.MODE_PRIVATE).getString("ultima_resposta", null)
+        }.getOrNull()
+        if (bruto == null) return null
+        val doDisco = runCatching { JSONObject(bruto) }.getOrNull()
+        if (doDisco != null) ultimaResposta = doDisco
+        return doDisco
+    }
 
     @Synchronized fun verificar(context: Context, progresso: (String) -> Unit = {}): Resultado {
         val phone = RegistroDispositivos.telefonePrincipal(context)
@@ -103,7 +126,7 @@ object PremiumOnline {
         val data = call("/?phone=$phone")
         check(RegistroDispositivos.telefonePrincipal(context) == phone) { "O número principal mudou durante a consulta. Verifique novamente." }
         // Guardado para o cartao de pedido: evita uma terceira requisicao logo depois.
-        ultimaResposta = data
+        guardarResposta(context, data)
         val status = data.optString("status").lowercase()
         // Assinatura confirmada ou vencida: o lembrete é recalculado na hora,
         // para não sobrar aviso de uma data antiga.
@@ -129,7 +152,7 @@ object PremiumOnline {
         require(telefone.length in 10..15 && telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         val resposta = call("/api?phone=$telefone&_=${System.currentTimeMillis()}")
         check(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
-        ultimaResposta = resposta
+        guardarResposta(context, resposta)
         val status = resposta.optString("status").lowercase()
         check(status in listOf("premium", "expired", "cancelled", "pending_activation", "teste")) { "Resposta do servidor não reconhecida." }
         if (resposta.has("registered")) check(resposta.opt("registered") is Boolean) { "Resposta do servidor inválida." }

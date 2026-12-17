@@ -49,8 +49,12 @@ object TransferenciaFluxos {
      * compartilhar. Em Android 8/9 o MediaStore de Downloads não existe: devolve
      * nulo e quem chama recorre ao seletor de arquivos.
      */
-    fun exportarParaDownloads(c: Context, nome: String): Uri? = runCatching {
+    fun exportarParaDownloads(c: Context, nome: String): Uri? {
         if (android.os.Build.VERSION.SDK_INT < 29) return null
+        return runCatching { exportarMediaStore(c, nome) }.getOrNull()
+    }
+
+    private fun exportarMediaStore(c: Context, nome: String): Uri? {
         val valores = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, nome)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
@@ -59,8 +63,8 @@ object TransferenciaFluxos {
         val uri = c.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores) ?: return null
         val bem = runCatching { c.contentResolver.openOutputStream(uri)?.use { escreverZip(c, it) } }.isSuccess
         if (!bem) { runCatching { c.contentResolver.delete(uri, null, null) }; return null }
-        uri
-    }.getOrNull()
+        return uri
+    }
 
     /** Escreve o pacote no Uri aberto pelo seletor (caminho de Android 8/9 e fallback). */
     fun exportarPara(c: Context, destino: Uri): String {

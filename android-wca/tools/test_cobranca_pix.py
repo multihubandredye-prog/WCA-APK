@@ -113,6 +113,24 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertLess(self.html.index('id="payBox"'), self.html.index('id="pixCard"'),
                         'a chave manual tem de vir depois do copia-e-cola')
 
+    def test_qr_alinhado_e_com_espacamento(self):
+        # 17/12, terceira rodada: o botao do QR saiu colado e fora do alinhamento
+        # dos demais. O bloco vira flex (igual ao payBox) e o botao ocupa a largura.
+        self.assertIn('#cobrancaArea{display:flex;flex-direction:column;gap:.55em}', self.html)
+        self.assertIn('#qrBotao{width:100%}', self.html)
+
+    def test_pedido_pendente_sobrevive_a_reabertura(self):
+        # 17/12, terceira rodada: o cartao do pedido sumia ao reabrir/atualizar o
+        # app porque a ultima resposta vivia so' em memoria. Agora persiste.
+        on = (JAVA / 'PremiumOnline.kt').read_text(encoding='utf-8')
+        self.assertIn('fun guardarResposta(', on)
+        self.assertIn('putString("ultima_resposta"', on)
+        self.assertIn('fun respostaRecente(context: Context)', on)
+        self.assertIn('guardarResposta(context, data)', on)
+        self.assertIn('guardarResposta(context, resposta)', on)
+        main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('respostaRecente(applicationContext)', main)
+
     def test_qr_code_so_apos_o_botao(self):
         # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
         # e' o caminho principal e o QR so' aparece ao tocar em "Pagar com QR Code".
