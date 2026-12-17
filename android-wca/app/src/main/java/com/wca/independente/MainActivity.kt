@@ -1410,7 +1410,7 @@ class MainActivity : Activity() {
                     // Mesma leitura que o cartao de pedido precisa: reaproveita a
                     // resposta do verificar() em vez de consultar o servidor de novo.
                     if (resultado.isSuccess) {
-                        PremiumOnline.respostaRecente()?.let { data ->
+                        PremiumOnline.respostaRecente(applicationContext)?.let { data ->
                             if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.recebeuPedido(data)
                         }
                     }

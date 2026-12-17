@@ -130,6 +130,8 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertIn('guardarResposta(context, resposta)', on)
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
         self.assertIn('respostaRecente(applicationContext)', main)
+        # Nenhuma chamada sem contexto: o CI ja' caiu uma vez por causa disso.
+        self.assertNotIn('respostaRecente()', main)
 
     def test_qr_code_so_apos_o_botao(self):
         # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
