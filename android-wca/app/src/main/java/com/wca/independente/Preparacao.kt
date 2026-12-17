@@ -276,7 +276,8 @@ object Preparacao {
      * diferenca -- inclusive manifesto novo -- refaz tudo com SHA-256. A barreira de
      * instalacao e atualizacao (check(isValid(...))) continua usando SHA-256 sempre.
      */
-    private fun isValidRapido(dir: File): Boolean = runCatching {
+    /** Assinatura do estado atual: manifesto + tamanho e data de cada arquivo. */
+    private fun assinaturaDe(dir: File): String? = runCatching {
         val data = JSONObject(File(dir, "manifest.json").readText())
         val manifesto = filenames.joinToString("\n") { name ->
             val asset = data.getJSONObject("assets").getJSONObject(name)
@@ -286,11 +287,35 @@ object Preparacao {
             val f = File(dir, name)
             "$name ${if (f.isFile) f.length() else -1L} ${if (f.isFile) f.lastModified() else 0L}"
         }
-        val assinatura = manifesto + "\n--\n" + atuais
+        manifesto + "\n--\n" + atuais
+    }.getOrNull()
+
+    /**
+     * Grava o marcador de "verificado" já na instalação (17/12). Sem isto, a
+     * primeira abertura depois de ATUALIZAR rehasheava tudo de novo e a tela
+     * ficava em "Verificando arquivos locais..." por vários segundos.
+     */
+    private fun gravarMarcadorIntegridade(dir: File) {
+        val assinatura = assinaturaDe(dir) ?: return
+        runCatching { File(dir, ".integridade").writeText(assinatura) }
+    }
+
+    private fun isValidRapido(dir: File): Boolean = runCatching {
+        val assinatura = assinaturaDe(dir) ?: return@runCatching false
         val marcador = File(dir, ".integridade")
         if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true
-        if (!isValid(dir)) return@runCatching false
-        runCatching { marcador.writeText(assinatura) }
+        // 17/12: diretório RECUSADO rehasheava a cada 5 s para sempre -- o marcador
+        // de sucesso nunca nasce nele. Guardada a assinatura da recusa, a recusa se
+        // repete sem custo; se qualquer arquivo mudar, a assinatura muda e a
+        // verificação completa volta a rodar.
+        val recusado = File(dir, ".invalido")
+        if (recusado.isFile && recusado.readText() == assinatura) return@runCatching false
+        if (!isValid(dir)) {
+            runCatching { recusado.writeText(assinatura) }
+            return@runCatching false
+        }
+        gravarMarcadorIntegridade(dir)
+        runCatching { recusado.delete() }
         true
     }.getOrDefault(false)
 
@@ -404,6 +429,8 @@ object Preparacao {
         val dest = File(parent, "release-${r.id}")
         if (dest.exists() && !reinstalar) {
             check(isValid(dest)) { "Pacote existente não passou na verificação; nenhum arquivo foi substituído." }
+            // Acabou de validar a SHA-256: o marcador evita repetir na próxima abertura.
+            gravarMarcadorIntegridade(dest)
             nucleoIndependente(context, dest) { t -> progress(ProgressoBaixado(ETAPA_VERIFICACAO, t)) }
             check(context.getSharedPreferences("api_local", Context.MODE_PRIVATE).edit().putLong("prepared_release_id", r.id).commit())
             return@synchronized "Arquivos preparados e núcleo da API verificado (${r.tag})."
@@ -433,6 +460,9 @@ object Preparacao {
                 error("Não foi possível concluir a preparação.")
             }
             check(context.getSharedPreferences("api_local", Context.MODE_PRIVATE).edit().putLong("prepared_release_id", r.id).commit())
+            // Tudo já foi a SHA-256 durante a preparação: o marcador nasce pronto e a
+            // primeira abertura depois de atualizar não rehasheia nada (17/12).
+            gravarMarcadorIntegridade(dest)
             progress(ProgressoBaixado(ETAPA_PRONTO, "Pronto", 100))
             "Arquivos preparados e verificados (${r.tag})."
         } finally { if (tmp.exists()) tmp.deleteRecursively() }

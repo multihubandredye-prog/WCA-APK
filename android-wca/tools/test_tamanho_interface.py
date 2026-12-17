@@ -24,6 +24,8 @@ IDIOMAS = BASE / 'assets/idiomas'
 FRASES_NOVAS = [
     'Tamanho da interface',
     'Aumenta ou diminui tudo: textos, cartões e telas.',
+    'Redefinir para 100%',
+    'Aumenta ou diminui tudo: textos, cartões e telas. Toque no número para redefinir a 100%.',
 ]
 
 
@@ -79,6 +81,40 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
 
     def test_limites_no_botao(self):
         self.assertIn('.coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)', self.conf)
+
+    def test_passo_de_cinco_por_cento(self):
+        # 17/12: era 10% e, por erro (o passo era somado direto ao valor), o
+        # tamanho SALTAVA entre 80% e 140% sem passar por 100%. Passo = 5%.
+        self.assertIn('(Math.round(atual * 20) + passo) / 20f', self.conf)
+
+    def test_redefinir_para_100(self):
+        # Um toque no número volta tudo a 100% (antes só no tapa-tapa).
+        self.assertIn('t("Redefinir para 100%")', self.conf)
+        self.assertIn('aplicarEscala(1f)', self.conf)
+
+
+class PerformanceInicioTest(unittest.TestCase):
+    """17/12: as verificações demoravam e repetiam a cada recriação da tela."""
+
+    def setUp(self):
+        self.prep = (JAVA / 'Preparacao.kt').read_text(encoding='utf-8')
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+
+    def test_marcador_nasce_na_instalacao(self):
+        # A primeira abertura depois de ATUALIZAR não rehasheia tudo de novo.
+        self.assertIn('gravarMarcadorIntegridade(dest)', self.prep)
+
+    def test_recusa_cacheada(self):
+        # Diretório recusado rehashava a cada 5 s para sempre; agora guarda a
+        # assinatura da recusa e só refaz quando os arquivos mudam.
+        self.assertIn('File(dir, ".invalido")', self.prep)
+
+    def test_tela_nao_nasce_verificando(self):
+        # O último veredito pinta na hora; o worker confirma em seguida.
+        self.assertIn('object VereditoInicio', self.main)
+        self.assertIn('VereditoInicio.pronto = pronto', self.main)
+        self.assertIn('VereditoInicio.api = message', self.main)
+        self.assertIn('VereditoInicio.pronto?.let { atualizarInstalacao(it) }', self.main)
 
 
 class CatalogosTest(unittest.TestCase):

@@ -328,26 +328,35 @@ object ConfiguracoesApp {
         // densidade (EscalaTela) e o zoom das telas HTML (WebViewEscala): ao
         // aumentar, TUDO aumenta; ao diminuir, tudo diminui. Cada toque grava e
         // recria a tela já no novo tamanho — por isso toque único, sem segurar.
+        fun aplicarEscala(novo: Float) {
+            EscalaTela.definirEscalaUsuario(activity, novo)
+            visualAlterado = true
+            reabrirDepois = true
+            dialog.dismiss()
+        }
+        // O número do tamanho é também o REDEFINIR: um toque volta tudo a 100%
+        // (17/12, pedido do usuario -- antes so' dava para voltar no tapa-tapa).
         val escalaValor = TextView(activity).apply {
             text = (EscalaTela.escalaUsuario(activity) * 100).toInt().toString() + "%"
             textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
             gravity = Gravity.CENTER
-            contentDescription = t("Tamanho da interface") + ": " +
-                (EscalaTela.escalaUsuario(activity) * 100).toInt() + "%"
+            isClickable = true; isFocusable = true
+            contentDescription = t("Redefinir para 100%")
+            setOnClickListener {
+                if (EscalaTela.escalaUsuario(activity) != 1f) aplicarEscala(1f)
+            }
         }
-        fun botaoEscala(simbolo: String, quanto: Int) = TextView(activity).apply {
+        /** Passo de 5% -- 17/12: era 10% e, por um erro, o valor pulava direto aos limites. */
+        fun botaoEscala(simbolo: String, passo: Int) = TextView(activity).apply {
             text = simbolo; textSize = 18f; gravity = Gravity.CENTER
             setTextColor(p.acento); isClickable = true; isFocusable = true
             background = shape(p.bg, p.borda)
             setOnClickListener {
                 val atual = EscalaTela.escalaUsuario(activity)
-                val novo = (Math.round((atual + quanto) * 10) / 10f)
+                val novo = ((Math.round(atual * 20) + passo) / 20f)
                     .coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)
                 if (novo == atual) return@setOnClickListener
-                EscalaTela.definirEscalaUsuario(activity, novo)
-                visualAlterado = true
-                reabrirDepois = true
-                dialog.dismiss()
+                aplicarEscala(novo)
             }
         }
         val passoEscala = LinearLayout(activity).apply {
@@ -367,7 +376,7 @@ object ConfiguracoesApp {
         linhaEscala.addView(passoEscala)
         box.addView(linhaEscala)
         box.addView(TextView(activity).apply {
-            text = t("Aumenta ou diminui tudo: textos, cartões e telas.")
+            text = t("Aumenta ou diminui tudo: textos, cartões e telas. Toque no número para redefinir a 100%.")
             textSize = 12f; setTextColor(p.secundario); setPadding(0, dp(2), 0, dp(6))
         })
         box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })

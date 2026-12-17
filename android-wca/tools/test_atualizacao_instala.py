@@ -175,9 +175,9 @@ class VerificacaoLocalRapidaTest(unittest.TestCase):
         self.assertIn('File(dir, ".integridade")', self.prep)
         self.assertIn('if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true',
                       self.prep, 'sem mudanca: confia na verificacao anterior')
-        self.assertIn('if (!isValid(dir)) return@runCatching false',
+        self.assertIn('if (!isValid(dir)) {',
                       self.prep, 'com mudanca: SHA-256 completo')
-        self.assertIn('runCatching { marcador.writeText(assinatura) }', self.prep)
+        self.assertIn('gravarMarcadorIntegridade(dir)', self.prep)
 
     def test_a_barreira_de_instalacao_continua_com_sha(self):
         self.assertIn('check(isValid(dest))', self.prep)

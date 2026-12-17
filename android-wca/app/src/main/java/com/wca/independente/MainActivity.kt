@@ -24,6 +24,18 @@ import com.wca.independente.tarefas.AgendaContatos
 import com.wca.independente.tarefas.LocalizacaoDispositivo
 import java.util.concurrent.Executors
 
+/**
+ * Último veredito das verificações da tela inicial (arquivos locais e processo).
+ *
+ * Serve para a tela não nascer em "Verificando..." a cada recriação (17/12: o
+ * controle "Tamanho da interface" recria a atividade e cada recriação esperava
+ * as verificações de novo). O worker continua rodando e confirma em seguida.
+ */
+object VereditoInicio {
+    @Volatile var api: String? = null
+    @Volatile var pronto: Boolean? = null
+}
+
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
     companion object {
@@ -695,6 +707,15 @@ class MainActivity : Activity() {
             }
         }
         timer.postDelayed(poll, 5000)
+        // 17/12: pinta o último veredito sem esperar as verificações — a tela não
+        // nasce mais em "Verificando..." a cada recriação (o worker confirma logo
+        // em seguida e corrige, se o estado mudou).
+        VereditoInicio.pronto?.let { atualizarInstalacao(it) }
+        VereditoInicio.api?.let { msg ->
+            val online = msg.startsWith("API ONLINE")
+            apiStatus.text = if (online) "" else IdiomaWca.t(this, msg)
+            apiStatus.visibility = if (online) View.GONE else View.VISIBLE
+        }
         // Reabre as Configurações quando o "Tamanho da interface" pediu recreate.
         ConfiguracoesApp.aoRecriar(this)
     }
@@ -1297,6 +1318,7 @@ class MainActivity : Activity() {
         }
     }
     private fun atualizarInstalacao(pronto: Boolean) {
+        VereditoInicio.pronto = pronto
         atualizarRotuloDasVersoes()
         // 16/12: "Verificando arquivos locais..." sumia sem deixar veredito. Agora a
         // linha fica com o resultado; com a API online o painel ja' fala por si.
@@ -1639,6 +1661,7 @@ class MainActivity : Activity() {
             }.show()
     }
     private fun setApiStatus(message: String) {
+        VereditoInicio.api = message
         val online = message.startsWith("API ONLINE")
         apiStatus.text = if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
             else if (online) "" else IdiomaWca.t(this@MainActivity, message)
