@@ -31,6 +31,8 @@ FRASES_NOVAS = [
     'Não foi possível gerar a cobrança. Tente novamente.',
     'Gerando cobrança…',
     'O QR Code ainda está sendo gerado. Toque em verificar em instantes.',
+    'PIX COPIA E COLA',
+    'Pagando neste mesmo celular? Toque em COPIAR CÓDIGO PIX e cole no seu app do banco. O QR Code é para pagar de outro aparelho.',
 ]
 
 
@@ -75,7 +77,7 @@ class TelaCobrancaTest(unittest.TestCase):
     def test_bloco_de_cobranca_na_tela(self):
         for marca in ('id="payBox"', 'id="cpf"', 'id="gerarCobranca"',
                       'id="qrImg"', 'id="copiaCola"', 'id="copiarCodigo"',
-                      'id="cobStatus"'):
+                      'id="cobStatus"', 'id="copiaTitulo"', 'id="payDica"'):
             self.assertIn(marca, self.html)
 
     def test_geracao_e_polling(self):

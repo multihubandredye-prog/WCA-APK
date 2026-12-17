@@ -3891,6 +3891,8 @@
   "Pague com Pix": "Pay with Pix",
   "Celular": "Mobile",
   "Copiar chave Pix": "Copy Pix key",
+  "PIX COPIA E COLA": "PIX COPY AND PASTE",
+  "Pagando neste mesmo celular? Toque em COPIAR CÓDIGO PIX e cole no seu app do banco. O QR Code é para pagar de outro aparelho.": "Paying on this same phone? Tap COPY PIX CODE and paste it in your bank app. The QR Code is for paying from another device.",
   "Cobrança inválida.": "Invalid charge.",
   "Não foi possível gerar a cobrança.": "Could not generate the charge.",
   "Informe o CPF ou CNPJ do pagador.": "Enter the payer CPF or CNPJ.",

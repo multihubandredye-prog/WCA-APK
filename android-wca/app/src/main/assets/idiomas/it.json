@@ -3891,6 +3891,8 @@
   "Pague com Pix": "Paga con Pix",
   "Celular": "Cellulare",
   "Copiar chave Pix": "Copia la chiave Pix",
+  "PIX COPIA E COLA": "PIX COPIA E INCOLLA",
+  "Pagando neste mesmo celular? Toque em COPIAR CÓDIGO PIX e cole no seu app do banco. O QR Code é para pagar de outro aparelho.": "Paghi con questo stesso telefono? Tocca COPIA CODICE PIX e incollalo nell'app della banca. Il QR Code serve per pagare da un altro dispositivo.",
   "Cobrança inválida.": "Bolletta non valida.",
   "Não foi possível gerar a cobrança.": "Impossibile generare la bolletta.",
   "Informe o CPF ou CNPJ do pagador.": "Inserisci il CPF o CNPJ del pagatore.",
