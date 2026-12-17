@@ -273,7 +273,7 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         self.assertIn('private fun esconder()', self.aviso, 'o aviso tem que sumir sozinho')
         self.assertIn('AvisoCurto.mostrar(this,', self.main)
         # 2a rodada: "so' a informacao da porta que esta' sendo usada no momento".
-        self.assertIn('IdiomaWca.t(this, "Porta em uso nesta execução:") + " ${trocada.second}"', self.main)
+        self.assertIn('IdiomaWca.t(this, "Porta em uso nesta execução:") + " $efetiva"', self.main)
         self.assertNotIn('→ ${trocada.second}', self.main, 'sem a transicao 3000 -> 3001')
 
     def test_a_gaveta_fica_so_para_atualizacoes(self):
@@ -292,10 +292,13 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
             self.assertNotIn("API do aplicativo iniciada na porta seguinte livre", dic,
                              'a frase longa da notificacao antiga saiu de circulacao')
 
-    def test_so_avisa_quando_realmente_trocou(self):
-        # Sem troca de porta, nenhum aviso: so' quando a troca existiu.
-        self.assertIn('val trocada = ApiLocal.trocaDePorta()', self.main)
-        self.assertIn('if (trocada != null) AvisoCurto.mostrar', self.main)
+    def test_so_avisa_quando_traz_noticia(self):
+        # 17/12: "nao toda vez que abrir o aplicativo" -- o aviso aparece so' na
+        # primeira vez apos instalar (nenhuma porta lembrada) ou quando a porta
+        # em uso muda; na reabertura com a mesma porta, silencio.
+        self.assertIn('val efetiva = ApiLocal.portaEfetiva()', self.main)
+        self.assertIn('lembrar.getInt("porta_anunciada", -1) != efetiva', self.main)
+        self.assertIn('lembrar.edit().putInt("porta_anunciada", efetiva).apply()', self.main)
 
 
 

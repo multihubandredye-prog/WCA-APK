@@ -136,7 +136,9 @@ class TelaCobrancaTest(unittest.TestCase):
     def test_acoes_nao_coladas(self):
         # 17/12, quarta rodada: CANCELAR/CONTINUAR sao irmaos em .actions e o
         # van de 1.1rem lia como "colado". O dobro separa os pares de botoes.
-        self.assertIn('.actions{display:flex;gap:2.222222rem}', self.html)
+        # Quinta rodada: a linha tambem saia colada DOS PLANOS acima (parecia a
+        # terceira linha da grade) -- margin-top afasta do conteudo anterior.
+        self.assertIn('.actions{display:flex;gap:2.222222rem;margin-top:2.222222rem}', self.html)
 
     def test_confirmacao_nao_fica_em_branco(self):
         # 17/12, quarta rodada: a saida do resumo usava fill:'forwards' e prendia

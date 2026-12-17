@@ -1708,8 +1708,15 @@ class MainActivity : Activity() {
             // 5 segundos (AvisoCurto) -- nunca notificacao na gaveta. Segunda rodada:
             // "so' precisa ter a informacao da porta que esta' sendo usada no momento",
             // sem a transicao 3000 -> 3001.
-            val trocada = ApiLocal.trocaDePorta()
-            if (trocada != null) AvisoCurto.mostrar(this, IdiomaWca.t(this, "Porta em uso nesta execução:") + " ${trocada.second}")
+            // 17/12: "nao toda vez que abrir o aplicativo" -- o aviso so' traz
+            // noticia quando e' a primeira vez apos instalar (resultado da
+            // verificacao de portas) ou quando a porta em uso muda de verdade.
+            val efetiva = ApiLocal.portaEfetiva()
+            val lembrar = getSharedPreferences("api_local", MODE_PRIVATE)
+            if (lembrar.getInt("porta_anunciada", -1) != efetiva) {
+                lembrar.edit().putInt("porta_anunciada", efetiva).apply()
+                AvisoCurto.mostrar(this, IdiomaWca.t(this, "Porta em uso nesta execução:") + " $efetiva")
+            }
         }
         if (justOffline) { primeiraListaVazia = false; listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarPrimeiraTela() }
         atualizarResumo()
