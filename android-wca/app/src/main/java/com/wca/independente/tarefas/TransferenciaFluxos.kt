@@ -61,7 +61,7 @@ object TransferenciaFluxos {
         }
         val semAcento = StringBuilder()
         for (ch in java.text.Normalizer.normalize(nome, java.text.Normalizer.Form.NFD)) {
-            if (Character.getType(ch) != Character.NON_SPACING_MARK) semAcento.append(ch)
+            if (Character.getType(ch) != Character.NON_SPACING_MARK.toInt()) semAcento.append(ch)
         }
         val slug = semAcento.toString().lowercase(java.util.Locale.ROOT)
             .replace(Regex("[^a-z0-9]+"), "-").trim('-')
