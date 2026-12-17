@@ -243,15 +243,17 @@ class ConexoesTest(unittest.TestCase):
         card = (BASE / 'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text()
         self.assertNotIn('text = "RESUMO"', src)
         self.assertNotIn('text = "VER CONEXÕES"', src)
-        for token in ('API WCA', 'CONEXÃO PRINCIPAL', 'Typeface.BOLD', 'GradientDrawable', 'ValueAnimator', 'onDetachedFromWindow'):
+        # 17/12: as linhas "API WCA"/"CONEXAO PRINCIPAL" viraram o diagrama
+        # animado API <-> WhatsApp (status-conexao.html), com os estados REAIS.
+        for token in ('GradientDrawable', 'onDetachedFromWindow', 'WebViewEscala.dialogo(web)',
+                      'state.equals("CONECTADO", true)', 'api.equals("Reiniciando", true)'):
             self.assertIn(token, card)
-        # A marca de cada linha e' um icone do projeto, nao a inicial do rotulo:
-        # "A"/"C" nao diziam nada (print 22:56).
-        self.assertIn('row(R.drawable.ic_api_wca, "API WCA")', card)
-        self.assertIn('row(R.drawable.ic_conexao_wca, "CONEXÃO PRINCIPAL")', card)
-        self.assertNotIn('row("A"', card)
-        self.assertNotIn('row("C"', card)
-        self.assertIn('ImageView(context)', card)
+        html = (BASE / 'assets/status-conexao.html').read_text()
+        for token in ('id="na"', 'id="nw"', 'id="ln"', 'window.WCA'):
+            self.assertIn(token, html)
+        # Nenhum cronometro proprio decide estado.
+        self.assertNotIn('setTimeout', html)
+        self.assertNotIn('setInterval', html)
         self.assertIn('apiOnlineReported && listaVerificada', src)
         self.assertIn('resumoInstalacao.atualizar(api, state, phone', src)
 

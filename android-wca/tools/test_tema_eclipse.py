@@ -111,9 +111,8 @@ class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
  def test_cartao_de_status_nasce_com_o_tema(self):
   c=(BASE/'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text()
   self.assertIn('TemaWca.pintarDesenho(context, GradientDrawable().apply {', c)
-  # O verde-limao de Online/CONECTADO passa pelo acento do tema.
-  # Um unico verde no cartao: fica no estado da CONEXAO, nao na API.
-  self.assertIn('TemaWca.adaptar(context, if (conectado) 0xffb5fb2a.toInt()', c)
+  # 17/12: as cores do diagrama sao as do exemplo do usuario (verde #2bff88
+  # etc.); o cartao CONTINUA nascendo com o tema no fundo e na borda (acima).
 
 class CoresDasAbasSeguemOTema(unittest.TestCase):
  """Print de 08/12 22:50: a aba ativa saia verde-limao por ~1 s depois de voltar.

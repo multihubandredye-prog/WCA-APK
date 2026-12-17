@@ -7,6 +7,7 @@ import android.os.StatFs
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
@@ -36,9 +37,27 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
             setPadding(0, (2*d).toInt(), 0, (2*d).toInt())
             contentDescription = IdiomaWca.t(context, "Resumo do aparelho")
             isClickable = true; isFocusable = true
+            // 17/12: a linha solta "23049PCD81 · Android 17 · ... GB livres" era
+            // "muito esquisita" sempre a vista. Agora comeca OCULTA e so' aparece
+            // ao tocar no icone do Android (toque alterna).
+            visibility = GONE
             setOnClickListener { alternar() }
         }
-        addView(resumo, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        val icone = ImageView(context).apply {
+            setImageResource(R.drawable.ic_android_aparelho)
+            setColorFilter(TemaWca.adaptar(context, 0xff78939f.toInt(), true))
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = IdiomaWca.t(context, "Toque para ver os detalhes do aparelho")
+            isClickable = true; isFocusable = true
+            setOnClickListener {
+                resumo.visibility = if (resumo.visibility == VISIBLE) GONE else VISIBLE
+                contentDescription = IdiomaWca.t(context, if (resumo.visibility == VISIBLE) "Toque para ocultar os detalhes do aparelho" else "Toque para ver os detalhes do aparelho")
+            }
+        }
+        val topo = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        topo.addView(icone, LayoutParams((16*d).toInt(), (16*d).toInt()))
+        topo.addView(resumo, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (6*d).toInt() })
+        addView(topo, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         fun heading(t: String) = TextView(context).apply {
             text = IdiomaWca.t(context, t); textSize = 11.4f; letterSpacing = .07f; setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             setTextColor(TemaWca.acento(context, 0xffb5fb2a.toInt())); setPadding(0, (8*d).toInt(), 0, (3*d).toInt())

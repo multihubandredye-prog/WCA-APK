@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status API &harr; WhatsApp</title>
+<style>
+/* 17/12: estrutura e cores do exemplo enviado pelo usuario; o que muda e' que
+   aqui NENHUM cronometro decide estado -- cada no' so' muda quando a
+   confirmacao real chega pela ponte window.WCA.definir(...).
+   Medidas em rem (raiz clamp) como nas demais telas locais; as linhas
+   equivalentes a 1 px de design = 0.192308rem (52 px de no' = 10rem). */
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:0.769231rem 0.384615rem 1.153846rem;background:transparent;color:#e8f0f5;font:2.307692rem system-ui,sans-serif}
+.card{width:100%;display:grid;gap:1.923077rem;justify-items:center;text-align:center}
+.row{display:flex;align-items:flex-start;width:100%;padding:0 1.153846rem}
+.nw{display:grid;gap:0.769231rem;justify-items:center;width:13.846154rem;flex:none}
+.nw small{font-size:1.923077rem;opacity:.7}
+.n{--c:#ffc233;width:10rem;height:10rem;border-radius:2.692308rem;display:grid;place-items:center;background:#13212c;border:0.192308rem solid var(--c);font:700 2.307692rem system-ui,sans-serif;position:relative;transition:border-color .4s,box-shadow .4s;box-shadow:0 0 2.307692rem color-mix(in srgb,var(--c) 35%,transparent)}
+.n[data-s=on]{--c:#2bff88}.n[data-s=off]{--c:#ff4d5e}
+.n::before{content:"";position:absolute;inset:-0.192308rem;border-radius:2.692308rem;padding:0.384615rem;background:conic-gradient(from var(--a),transparent 0 55%,var(--c));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:0;animation:ang 1.2s linear infinite}
+body.checando .n[data-s=chk]::before{opacity:1}
+.n::after{content:"";position:absolute;inset:-0.384615rem;border-radius:3.076923rem;border:0.384615rem solid var(--c);opacity:0}
+.n.done::after{animation:bu .8s ease-out}
+.bd{position:absolute;right:-1.538462rem;top:-1.538462rem;width:3.653846rem;height:3.653846rem;border-radius:50%;background:var(--c);color:#04110a;font:700 2.115385rem/3.653846rem sans-serif;font-style:normal;text-align:center;transform:scale(0)}
+.n[data-s=on] .bd,.n[data-s=off] .bd{animation:po .5s cubic-bezier(.34,1.8,.64,1) forwards}
+.n[data-s=on] .bd::before{content:"\2713"}.n[data-s=off] .bd::before{content:"\2715"}
+.ln{--c:#ffc233;flex:1;height:10rem;position:relative;margin:0 -0.384615rem}
+.ln[data-s=on]{--c:#2bff88}.ln[data-s=off]{--c:#ff4d5e}
+.ln .tr{position:absolute;left:0;right:0;top:4.807692rem;border-top:0.384615rem dashed #ffffff30}
+.ln .fl{position:absolute;left:0;top:4.615385rem;height:0.769231rem;border-radius:0.384615rem;width:0;background:var(--c);box-shadow:0 0 1.923077rem var(--c);transition:width .5s linear}
+.ln[data-s=off] .fl{background:none;box-shadow:none;width:100%!important;border-top:0.384615rem dashed var(--c);height:0;transition:none!important}
+.pk{position:absolute;top:4.038462rem;left:0;width:1.923077rem;height:1.923077rem;border-radius:50%;background:#fff;box-shadow:0 0 1.923077rem var(--c);animation:pk 1.6s linear infinite}
+.pk+.pk{animation-delay:-.8s}
+.ln[data-s=chk] .pk{animation-duration:2.6s}.ln[data-s=chk] .pk+.pk{animation-delay:-1.3s}
+.ln[data-s=on] .pk{animation-duration:.9s}.ln[data-s=on] .pk+.pk{animation-delay:-.45s}
+.ln[data-s=off] .pk{display:none}
+@keyframes pk{from{left:0}to{left:calc(100% - 1.923077rem)}}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes ang{to{--a:360deg}}
+@keyframes po{to{transform:scale(1)}}
+@keyframes bu{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
+#t{font-weight:700;letter-spacing:.05em;font-size:2.403846rem;min-height:3.461538rem}
+#s{font-size:2.115385rem;opacity:.7;min-height:2.692308rem}
+.bar{width:calc(100% - 2.307692rem);height:0.769231rem;background:#ffffff14;border-radius:0.384615rem;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#ffc233;transition:width .5s linear}
+.bar.on i{background:#2bff88}.bar.off i{background:#ff4d5e}
+body.pausado *{animation-play-state:paused!important}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="row">
+    <div class="nw"><div class="n" id="na" data-s="chk">API<i class="bd"></i></div><small>API WCA</small></div>
+    <div class="ln" id="ln" data-s="chk"><div class="tr"></div><div class="fl" id="fl"></div><div class="pk"></div><div class="pk"></div></div>
+    <div class="nw"><div class="n" id="nw" data-s="chk">WA<i class="bd"></i></div><small>WhatsApp</small></div>
+  </div>
+  <div><div id="t"></div><div id="s"></div></div>
+  <div class="bar" id="br"><i id="bf"></i></div>
+</div>
+<script>
+window.WCA=function(){
+  var ant={api:'chk',wa:'chk'};
+  function $(id){return document.getElementById(id)}
+  function mudar(el,s,velho){
+    if(!s||el.dataset.s===s)return;
+    el.dataset.s=s;
+    if(velho==='chk'&&(s==='on'||s==='off')){el.classList.add('done')}
+  }
+  ['na','nw'].forEach(function(id){
+    $(id).addEventListener('animationend',function(e){
+      if(e.animationName==='bu'){$(id).classList.remove('done')}
+    });
+  });
+  return {
+    definir:function(o){
+      o=o||{};
+      if(o.api){mudar($('na'),o.api,ant.api);ant.api=o.api}
+      if(o.wa){mudar($('nw'),o.wa,ant.wa);ant.wa=o.wa}
+      if(o.linha){
+        $('ln').dataset.s=o.linha;
+        $('br').className='bar'+(o.linha==='on'?' on':o.linha==='off'?' off':'');
+      }
+      if(o.titulo!==undefined)$('t').textContent=o.titulo;
+      if(o.sub!==undefined)$('s').textContent=o.sub;
+      if(o.progresso!==undefined){
+        var w=Math.max(0,Math.min(1,Number(o.progresso)))*100+'%';
+        $('fl').style.width=w;$('bf').style.width=w;
+      }
+      if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
+      document.body.classList.remove('pausado');
+    },
+    pausar:function(p){document.body.classList.toggle('pausado',!!p)}
+  };
+}();
+window.WCA.definir({api:'chk',wa:'chk',linha:'chk',titulo:'',sub:'',progresso:0.15,checando:true});
+</script>
+</body>
+</html>

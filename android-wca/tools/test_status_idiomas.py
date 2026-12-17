@@ -12,7 +12,8 @@ class StatusIdiomasTest(unittest.TestCase):
   self.assertEqual(ru['CONECTADO'],'ПОДКЛЮЧЕНО');self.assertEqual(ru['ONLINE'],'В СЕТИ')
  def test_somente_apresentacao_traduzida(self):
   card=(ROOT/'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text()
-  self.assertIn('conexaoValor.text = IdiomaWca.t(context, state)',card)
+  # 17/12: o diagrama animado continua traduzindo cada estado via IdiomaWca.t.
+  self.assertIn('IdiomaWca.t(context, "WhatsApp: conectado")',card)
   self.assertIn('state.equals("CONECTADO", true)',card)
   main=(ROOT/'java/com/wca/independente/MainActivity.kt').read_text()
   self.assertIn('IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")',main)

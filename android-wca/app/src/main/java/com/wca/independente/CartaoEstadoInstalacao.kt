@@ -1,20 +1,25 @@
 package com.wca.independente
 
-import android.animation.ValueAnimator
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.view.Gravity
-import android.view.View
-import android.widget.ImageView
+import android.webkit.WebView
 import android.widget.LinearLayout
-import android.widget.TextView
+import org.json.JSONObject
 
-/** Cartão informativo; nunca trata uma conexão salva como comprovadamente online. */
+/**
+ * Indicador animado API <-> WhatsApp do cartao da home (17/12, pedido com um
+ * HTML de exemplo): dois nos (API WCA / WhatsApp) ligados por uma linha com
+ * pacotes viajando, na estrutura e nas cores do exemplo -- porem SEM cronometro
+ * proprio. Cada no' so' muda quando a confirmacao chega de verdade: a API pelo
+ * [atualizar] (que espelha setApiStatus/atualizarResumo) e a conexao pelo
+ * [verificando] (a consulta real /devices do cicloAviso). Nada avanca sozinho.
+ */
 class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private fun dp(n: Int) = (n * density).toInt()
+
     /**
      * Desenho do projeto JA' com o tema escolhido.
      *
@@ -27,15 +32,14 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         cornerRadius = dp(radius).toFloat(); setColor(color); setStroke(dp(1).coerceAtLeast(1), stroke)
     })
 
-    /** Cor do projeto ja' convertida para o tema escolhido. */
-    private fun t(cor: Int) = TemaWca.adaptar(context, cor)
-    private val apiValor: TextView
-    private val conexaoValor: TextView
-    private val telefone: TextView
-    private val indicador: View
-    private val detalhe: TextView
-    private var pulsar: ValueAnimator? = null
-    private var ativo = false
+    private val web = WebView(context)
+    // Estados REAIS do diagrama; nenhum deles avanca por tempo.
+    private var checando = true
+    private var apiEstado = "chk"   // chk | on | off
+    private var waEstado = "chk"    // chk | on | off
+    private var telefone = ""
+    private var pausado = false
+
     init {
         orientation = VERTICAL
         setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -45,62 +49,99 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             intArrayOf(0xff102831.toInt(), 0xff08141d.toInt())).apply {
             cornerRadius = dp(18).toFloat(); setStroke(dp(1).coerceAtLeast(1), 0xff28505a.toInt())
         })
-        // A marca de cada linha e' um ICONE, como no resto do app (o editor de
-        // tarefas desenha tudo em SVG com o mesmo traco). Antes eram as letras
-        // "A" e "C" -- ninguem ligava "A" a API nem "C" a Conexao (print 22:56).
-        fun row(icone: Int, label: String): Pair<LinearLayout, TextView> {
-            val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val mark = ImageView(context).apply {
-                setImageResource(icone)
-                scaleType = ImageView.ScaleType.CENTER_INSIDE
-                contentDescription = IdiomaWca.t(context, label)
-                background = shape(t(0xff142d2b.toInt()), t(0xff315a45.toInt()), 12)
-                setPadding(dp(9), dp(9), dp(9), dp(9))
-            }
-            row.addView(mark, LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) })
-            val column = LinearLayout(context).apply { orientation = VERTICAL }
-            column.addView(TextView(context).apply { text = IdiomaWca.t(context, label); textSize = 11f; letterSpacing = .07f; setTextColor(t(0xff8ba7ae.toInt())) })
-            val value = TextView(context).apply { textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(t(0xffe3f1ed.toInt())); setPadding(0, dp(4), 0, 0) }
-            column.addView(value)
-            row.addView(column, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-            return column to value
-        }
-        val (apiCol, api) = row(R.drawable.ic_api_wca, "API WCA")
-        apiValor = api
-        indicador = View(context).apply { background = shape(t(0xff8eb6bb.toInt()), t(0xff8eb6bb.toInt()), 20); contentDescription = IdiomaWca.t(context, "Estado da API") }
-        (apiCol.parent as LinearLayout).addView(indicador, LayoutParams(dp(9), dp(9)).apply { marginStart = dp(8) })
-        addView(View(context).apply { setBackgroundColor(t(0xff25404a.toInt())) }, LayoutParams(LayoutParams.MATCH_PARENT, dp(1).coerceAtLeast(1)).apply { topMargin = dp(14); bottomMargin = dp(14) })
-        val (connectionCol, connection) = row(R.drawable.ic_conexao_wca, "CONEXÃO PRINCIPAL")
-        conexaoValor = connection
-        telefone = TextView(context).apply { textSize = 12f; setTextColor(t(0xff99b8ba.toInt())); setPadding(0, dp(4), 0, 0) }
-        connectionCol.addView(telefone)
-        detalhe = TextView(context).apply { text = IdiomaWca.t(context, "Verificando…"); textSize = 11f; setTextColor(t(0xff75bfc5.toInt())); setPadding(0, dp(4), 0, 0); visibility = GONE }
-        connectionCol.addView(detalhe)
+        web.setBackgroundColor(Color.TRANSPARENT)
+        web.isVerticalScrollBarEnabled = false
+        web.isHorizontalScrollBarEnabled = false
+        @SuppressLint("SetJavaScriptEnabled")
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = false
+        // O diagrama e' 100% local: nada de rede dentro do WebView.
+        web.settings.blockNetworkLoads = true
+        // "Tamanho da interface" vale para o aplicativo todo (DPI).
+        WebViewEscala.dialogo(web)
+        addView(web, LayoutParams(LayoutParams.MATCH_PARENT, altura()))
+        web.loadUrl("file:///android_asset/status-conexao.html")
     }
+
+    /** Altura acompanha a escala da interface, como o textZoom do WebView. */
+    private fun altura(): Int = (152 * EscalaTela.escalaUsuario(context)).toInt().coerceAtLeast(120)
+
     fun atualizar(api: String, state: String, phone: String, online: Boolean) {
-        apiValor.text = IdiomaWca.t(context, api)
-        conexaoValor.text = IdiomaWca.t(context, state)
-        telefone.text = phone; telefone.visibility = if (phone.isBlank()) GONE else VISIBLE
-        // Um unico verde por cartao. Antes "Online" E "CONECTADO" saiam em lima,
-        // junto com o ponto e a borda: quatro acentos iguais na mesma caixa. O
-        // destaque verde fica no estado da CONEXAO, que e' o que o usuario
-        // acompanha; a API usa o texto padrao quando esta' tudo certo.
-        apiValor.setTextColor(TemaWca.adaptar(context, if (online) 0xffe3f1ed.toInt() else 0xffffc078.toInt(), true))
-        val conectado = state.equals("CONECTADO", true)
-        conexaoValor.setTextColor(TemaWca.adaptar(context, if (conectado) 0xffb5fb2a.toInt() else 0xffd4e4e3.toInt(), true))
-        indicador.background = shape(if (online) 0xffb5fb2a.toInt() else 0xffffb66e.toInt(), Color.TRANSPARENT, 20)
-        if (ativo != online) { ativo = online; animar() }
-    }
-    fun verificando(emAndamento: Boolean) { detalhe.visibility = if (emAndamento) VISIBLE else GONE }
-    fun ocultar() { pulsar?.cancel(); pulsar = null; indicador.alpha = 1f; ativo = false }
-    private fun animar() {
-        pulsar?.cancel(); pulsar = null; indicador.alpha = 1f
-        if (ativo && isAttachedToWindow) pulsar = ValueAnimator.ofFloat(1f, .4f).apply {
-            duration = 1100; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.REVERSE
-            addUpdateListener { indicador.alpha = it.animatedValue as Float }; start()
+        apiEstado = when {
+            api.equals("Reiniciando", true) -> "chk"
+            online -> "on"
+            else -> "off"
         }
+        waEstado = when {
+            state.equals("CONECTADO", true) -> "on"
+            state.equals("CONECTANDO", true) -> "chk"
+            state.equals("DESCONECTADO", true) -> "off"
+            else -> "chk"
+        }
+        telefone = phone
+        renderizar()
     }
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); animar() }
-    override fun onDetachedFromWindow() { pulsar?.cancel(); pulsar = null; super.onDetachedFromWindow() }
+
+    /**
+     * A verificacao REAL comecou/terminou (a chamada /devices do cicloAviso).
+     * E' este sinal -- e nao um cronometro -- que move o indicador.
+     */
+    fun verificando(emAndamento: Boolean) {
+        checando = emAndamento
+        renderizar()
+    }
+
+    fun ocultar() {
+        pausado = true
+        avaliar("window.WCA&&WCA.pausar(true)")
+    }
+
+    private fun renderizar() {
+        val titulo = when {
+            checando && apiEstado == "chk" -> IdiomaWca.t(context, "VERIFICANDO API…")
+            checando && apiEstado == "on" -> IdiomaWca.t(context, "API online · verificando WhatsApp…")
+            apiEstado == "on" -> IdiomaWca.t(context, "API ONLINE")
+            apiEstado == "chk" -> IdiomaWca.t(context, "Reiniciando")
+            else -> IdiomaWca.t(context, "API OFFLINE")
+        }
+        val sub = (when {
+            waEstado == "on" -> IdiomaWca.t(context, "WhatsApp: conectado")
+            waEstado == "off" -> IdiomaWca.t(context, "WhatsApp: desconectado")
+            else -> IdiomaWca.t(context, "Verificando…")
+        }) + if (telefone.isBlank()) "" else " · $telefone"
+        val linha = when {
+            apiEstado == "chk" || waEstado == "chk" -> "chk"
+            apiEstado == "on" && waEstado == "on" -> "on"
+            else -> "off"
+        }
+        // Progresso por FASE real (verificando API / verificando WhatsApp /
+        // concluido), nunca por tempo decorrido.
+        val progresso = when {
+            checando && apiEstado == "chk" -> 0.15
+            checando -> 0.5
+            linha == "chk" -> 0.5
+            else -> 1.0
+        }
+        val o = JSONObject()
+            .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
+            .put("titulo", titulo).put("sub", sub)
+            .put("progresso", progresso).put("checando", checando)
+        pausado = false
+        avaliar("window.WCA&&WCA.pausar(false)")
+        avaliar("window.WCA&&WCA.definir($o)")
+    }
+
+    private fun avaliar(js: String) {
+        runCatching { web.evaluateJavascript(js, null) }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (pausado) avaliar("window.WCA&&WCA.pausar(false)")
+    }
+
+    override fun onDetachedFromWindow() {
+        avaliar("window.WCA&&WCA.pausar(true)")
+        super.onDetachedFromWindow()
+    }
 }
