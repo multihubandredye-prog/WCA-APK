@@ -54,7 +54,7 @@ class CartaoPix(private val activity: Activity) {
         topo.addView(iconePix(), LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()).apply { marginEnd = (10 * d).toInt() })
         val textos = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         textos.addView(TextView(activity).apply {
-            text = IdiomaWca.t(activity, "Pague com Pix"); textSize = 10f; setTextColor(0xffe9d35e.toInt())
+            text = IdiomaWca.t(activity, "Ou pague com a chave Pix"); textSize = 10f; setTextColor(0xffe9d35e.toInt())
         })
         textos.addView(nome)
         textos.addView(linha)

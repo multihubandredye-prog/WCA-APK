@@ -2,6 +2,7 @@ package com.wca.independente
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Color
@@ -38,7 +39,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         val local = runCatching { LicencaLocal.atual(activity.applicationContext) }.getOrNull()
         val nome = local?.takeIf { it.tipo == "premium" }?.nome?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
         val pixInicial = ChavePix.json(ChavePix.paraExibirAgora(activity.applicationContext))
+        val prefsPagamento = activity.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
+        val lembrado = prefsPagamento.getBoolean("lembrar_cpf", false)
         val initial = JSONObject().put("name", nome).put("renew", local?.tipo == "premium" || local?.expired == true).put("pix", pixInicial)
+            .put("cpf", if (lembrado) prefsPagamento.getString("cpf", "").orEmpty() else "")
+            .put("lembrar", lembrado)
         val encoded = Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val web = WebView(activity)
         var pageReady = false
@@ -201,8 +206,29 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                         }
                     }
                 }
-            }            @JavascriptInterface fun gerarCobranca(nome: String, cpf: String) {
+            }            /** 17/12: o "?" explica o destino do CPF com a verdade — ele vai ao
+             *  processador de pagamento que emite o Pix e, se marcado, fica salvo
+             *  apenas neste aparelho. */
+            @JavascriptInterface fun infoSegurancaCpf() {
+                main.post {
+                    if (!activity.isFinishing && !activity.isDestroyed && dialog.isShowing) {
+                        DialogoWca.Builder(activity)
+                            .setTitle(IdiomaWca.t(activity, "Como protegemos seu CPF"))
+                            .setMessage(IdiomaWca.t(activity, "O CPF serve apenas para gerar a cobrança Pix do pagamento, enviada ao processador de pagamento (Asaas) que emite o Pix. Quando você marca para lembrar, ele fica salvo apenas neste aparelho e não é compartilhado com terceiros nem usado para outras finalidades."))
+                            .setPositiveButton("FECHAR", null).show()
+                    }
+                }
+            }
+            @JavascriptInterface fun gerarCobranca(nome: String, cpf: String, lembrar: Boolean) {
                 val pedido = pedidoAtual ?: return
+                // O CPF só fica no aparelho quando a caixinha fica marcada; desmarcada,
+                // o que estava salvo é apagado na hora.
+                runCatching {
+                    val p = activity.getSharedPreferences("pagamento", Context.MODE_PRIVATE).edit()
+                    p.putBoolean("lembrar_cpf", lembrar)
+                    if (lembrar) p.putString("cpf", cpf.trim().take(18)) else p.remove("cpf")
+                    p.apply()
+                }
                 val name = nome.trim().take(100)
                 val plan = pedido.optString("plan").ifBlank { pedido.optString("requestedPlan") }.take(50)
                 val amount = pedido.optString("amount").ifBlank { pedido.optString("requestedAmount") }.take(40)

@@ -36,14 +36,16 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     init {
         view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); textSize = 14f; setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
         view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt() })
-        view.addView(cartaoPix.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(10*d).toInt(); bottomMargin=(10*d).toInt() })
         val botoes = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
         // Sem CANCELAR aqui o usuario ficava preso: o pedido aparecia na tela principal
         // e a unica forma de desistir estava dentro do "VER PEDIDO". A Central de
         // referencia (central-wca-2.33.html) sempre teve esse botao no cartao.
+        // 17/12: o caminho que o usuario quer estimular e' o PIX COPIA E COLA (o
+        // automatico, que ativa sozinho). Ele vira o botao principal do cartao; a
+        // chave manual (Copar chave Pix) desce para DEPOIS dos botoes.
         botoes.addView(TextView(activity).apply {
-            text=IdiomaWca.t(activity, "VER PEDIDO"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffc9f56d.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
-            background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xff102a29.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xff4c7455.toInt()) }; setOnClickListener { abrir() }
+            text=IdiomaWca.t(activity, "PAGAR COM PIX COPIA E COLA"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff102a29.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
+            background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xffc9f56d.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xffc9f56d.toInt()) }; setOnClickListener { abrir() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (6*d).toInt() })
         botoes.addView(TextView(activity).apply {
             text=IdiomaWca.t(activity, "CANCELAR PEDIDO"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffffb4b4.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
@@ -51,6 +53,7 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
             setOnClickListener { confirmarCancelamento() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         view.addView(botoes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        view.addView(cartaoPix.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(10*d).toInt() })
     }
     /**
      * O cartao NAO consulta a API por conta propria.

@@ -82,6 +82,20 @@ class TelaCobrancaTest(unittest.TestCase):
                       'id="cobStatus"', 'id="copiaTitulo"', 'id="payDica"'):
             self.assertIn(marca, self.html)
 
+    def test_cpf_lembrado_com_icone_de_seguranca(self):
+        # 17/12: caixinha para guardar o CPF no aparelho + "?" com a explicacao
+        # honesta (vai ao processador que emite o Pix; salvo so' no aparelho).
+        self.assertIn('id="lembrarCpf"', self.html)
+        self.assertIn('id="cpfInfo"', self.html)
+        self.assertIn("$('lembrarCpf').checked", self.html)
+        self.assertIn('PremiumForm.gerarCobranca($(\'name\').value.trim(),$(\'cpf\').value.trim(),$(\'lembrarCpf\').checked)', self.html)
+        self.assertIn('PremiumForm.infoSegurancaCpf()', self.html)
+
+    def test_copia_e_cola_antes_da_chave_manual(self):
+        # O PAGAMENTO AUTOMATICO (copia-e-cola) vem ANTES do cartao da chave.
+        self.assertLess(self.html.index('id="payBox"'), self.html.index('id="pixCard"'),
+                        'a chave manual tem de vir depois do copia-e-cola')
+
     def test_qr_code_so_apos_o_botao(self):
         # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
         # e' o caminho principal e o QR so' aparece ao tocar em "Pagar com QR Code".
@@ -98,6 +112,18 @@ class TelaCobrancaTest(unittest.TestCase):
         fim = self.html.index('id="editPending"')
         self.assertLess(inicio, self.html.index(aviso), 'o aviso fica dentro de pendingActions')
         self.assertLess(self.html.index(aviso), fim, 'o aviso vem antes das acoes do pedido')
+
+    def test_cpf_guardado_so_com_a_caixinha(self):
+        kt = (JAVA / 'RenovacaoPremium.kt').read_text(encoding='utf-8')
+        self.assertIn('putBoolean("lembrar_cpf", lembrar)', kt)
+        self.assertIn('p.remove("cpf")', kt)
+        self.assertIn('infoSegurancaCpf()', kt)
+
+    def test_cartao_da_home_empurra_o_copia_e_cola(self):
+        home = (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8')
+        self.assertIn('PAGAR COM PIX COPIA E COLA', home)
+        # A chave manual desce para depois dos botoes.
+        self.assertLess(home.index('view.addView(botoes'), home.index('view.addView(cartaoPix.view'))
 
     def test_geracao_e_polling(self):
         self.assertIn('PremiumForm.gerarCobranca(', self.html)

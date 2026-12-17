@@ -71,6 +71,8 @@ class MainActivity : Activity() {
     }
     private val AUDIO_POSTAL_REQUEST = 27051
     private val MIDIA_TAREFA_REQUEST = 27052
+    private val EXPORTAR_PERFIS_REQUEST = 27053
+    private val IMPORTAR_PERFIS_REQUEST = 27054
     private var midiaTarefaCallback: ((List<Uri>) -> Unit)? = null
     private var dialogoEditorPerfil: android.app.Dialog? = null
     /** WebView do editor de perfil aberto em [dialogoEditorPerfil]. */
@@ -2141,7 +2143,8 @@ class MainActivity : Activity() {
         bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
-            escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) },localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },abrirPerfil={ id -> abrirEditorPerfil(id) })
+            escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) },localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },abrirPerfil={ id -> abrirEditorPerfil(id) },
+            pedirExportacao={ nome,cb -> escolherDestinoExportacao(nome,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
         telaTarefas=tela
         fechar.setOnClickListener { dialog.dismiss() }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
@@ -2167,7 +2170,8 @@ class MainActivity : Activity() {
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f))
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
             escolher={ tipo,callback -> escolherMidiaTarefa(tipo,callback) },localizacao={ acao,cb -> tratarLocalizacao(acao,cb) },editorId=id,
-            fecharEditor={ _ -> dialog.dismiss() })
+            fecharEditor={ _ -> dialog.dismiss() },
+            pedirExportacao={ nome,cb -> escolherDestinoExportacao(nome,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
         fechar.setOnClickListener { tela.voltar { dialog.dismiss() } }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
         dialog.setOnDismissListener { tela.encerrar();if(telaEditor===tela)telaEditor=null;if(dialogoEditorPerfil===dialog)dialogoEditorPerfil=null;telaTarefas?.atualizar() }
@@ -2224,6 +2228,21 @@ class MainActivity : Activity() {
     /** Dialogs abertos ficam referenciados enquanto o seletor do sistema esta na frente,
      *  senao a janela pode ser recriada e a tela do editor se perde ao voltar. */
     private val telasVivas = ArrayList<Any>()
+
+    /** UM pedido por vez, igual às mídias: o segundo cai vazio antes de abrir o seletor. */
+    private var transferenciaCallback: ((Uri?) -> Unit)? = null
+    fun escolherDestinoExportacao(nome: String, callback: (Uri?) -> Unit) {
+        if (transferenciaCallback != null) { callback(null); return }
+        transferenciaCallback = callback
+        try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, nome), EXPORTAR_PERFIS_REQUEST) }
+        catch (_: Exception) { transferenciaCallback = null; callback(null) }
+    }
+    fun escolherArquivoImportacao(callback: (Uri?) -> Unit) {
+        if (transferenciaCallback != null) { callback(null); return }
+        transferenciaCallback = callback
+        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/json", "text/plain", "application/octet-stream")), IMPORTAR_PERFIS_REQUEST) }
+        catch (_: Exception) { transferenciaCallback = null; callback(null) }
+    }
 
     private fun escolherMidiaTarefa(tipo: String, callback: (List<Uri>) -> Unit) {
         if (midiaTarefaCallback != null) { callback(emptyList()); return }
@@ -2292,9 +2311,10 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == MIDIA_TAREFA_REQUEST) { telasVivas.clear(); val cb=midiaTarefaCallback; midiaTarefaCallback=null; val uris=if(resultCode==Activity.RESULT_OK && data!=null) { val clip=data.clipData; if(clip!=null) (0 until minOf(clip.itemCount,31)).mapNotNull { clip.getItemAt(it).uri } else listOfNotNull(data.data) } else emptyList(); cb?.invoke(uris); return }
         if (requestCode == AUDIO_POSTAL_REQUEST) { val cb = audioPostalCallback; audioPostalCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
+        if (requestCode == EXPORTAR_PERFIS_REQUEST || requestCode == IMPORTAR_PERFIS_REQUEST) { telasVivas.clear(); val cb = transferenciaCallback; transferenciaCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
         if (resultCode == Activity.RESULT_OK) data?.data?.let {
             if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
         }
     }
-    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); relogioResumo?.let { timer.removeCallbacks(it) }; avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::premium.isInitialized) premium.encerrar(); dialogoEditorPerfil?.dismiss(); telaEditor=null; dialogoListaPerfis?.dismiss(); telaTarefas?.encerrar(); telaTarefas=null; telaEnvios?.encerrar(); telaEnvios=null; dialogoEnvios?.dismiss(); dialogoEnvios=null; midiaTarefaCallback=null; transferenciaCallback=null; dialogoReceiver?.dismiss(); if (::avisos.isInitialized) avisos.encerrar(); progressoReinicio?.fechar(); progressoReinicio = null; timer.removeCallbacks(poll); relogioResumo?.let { timer.removeCallbacks(it) }; avisoTimer.removeCallbacksAndMessages(null); if (::conexoes.isInitialized) conexoes.encerrar(); if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.encerrar(); worker.shutdown(); avatarWorker.shutdown(); imageWorker.shutdown(); super.onDestroy() }
 }

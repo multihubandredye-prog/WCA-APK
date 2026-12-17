@@ -29,7 +29,9 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                   private val localizacao: (String, (Boolean) -> Unit) -> Unit = { _, cb -> cb(false) },
                   private val editorId: String? = null,
                   private val abrirPerfil: (String) -> Unit = {},
-                  private val fecharEditor: (Boolean) -> Unit = {}) {
+                  private val fecharEditor: (Boolean) -> Unit = {},
+                  private val pedirExportacao: ((String, (android.net.Uri?) -> Unit) -> Unit)? = null,
+                  private val pedirImportacao: (((android.net.Uri?) -> Unit) -> Unit)? = null) {
     private val main=Handler(Looper.getMainLooper())
     private val web=WebView(activity)
     private val consultas=java.util.concurrent.Executors.newFixedThreadPool(2)
@@ -37,6 +39,14 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private var confirmacao: android.app.Dialog?=null
     private var resultadoConfirmacao: JsResult?=null
     private fun js(code: String) { main.post { if (!encerrada && !activity.isDestroyed && !activity.isFinishing) web.evaluateJavascript(code,null) } }
+    /** Abre a folha de compartilhar do Android (WhatsApp, Telegram...) com o pacote. */
+    private fun compartilhar(uri: android.net.Uri) {
+        val enviar = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("application/zip")
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        runCatching { activity.startActivity(android.content.Intent.createChooser(enviar, IdiomaWca.t(activity, "Compartilhar perfis"))) }
+    }
     /**
      * A lista se refazendo no ato da mudanca, sem fechar e abrir a janela.
      *
@@ -59,6 +69,54 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private val ouvirPerfis: () -> Unit = { main.removeCallbacks(puxarPerfis); main.postDelayed(puxarPerfis, 160L) }
     private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
     private val bridge = object {
+        /**
+         * 17/12: levar os perfis para outro aparelho. Exportar grava em Downloads
+         * (MediaStore) e abre o compartilhar; onde o MediaStore nao existe, o
+         * seletor de arquivos escolhe a pasta. Importar MESCLA: nada do aparelho
+         * e' alterado, perfil com id igual e' pulado e nome repetido vira
+         * "Nome (importado)".
+         */
+        @JavascriptInterface fun exportarPerfis() {
+            val nome = "perfis-wca-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".zip"
+            worker.execute {
+                if (encerrada) return@execute
+                val direto = runCatching {
+                    val uri = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, nome)
+                    if (uri != null) { compartilhar(uri); "Perfil exportado para Downloads." } else null
+                }.getOrNull()
+                if (direto != null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, direto))})"); return@execute }
+                main.post {
+                    if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
+                    val pedir = pedirExportacao ?: { _, cb -> cb(null) }
+                    pedir(nome) { destino ->
+                        if (destino == null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})"); return@pedir }
+                        worker.execute {
+                            val r = runCatching { TransferenciaFluxos.exportarPara(activity.applicationContext, destino) }
+                            r.onSuccess { compartilhar(destino) }
+                            val msg = IdiomaWca.t(activity, r.getOrNull() ?: (r.exceptionOrNull()?.message ?: "Não foi possível exportar os perfis."))
+                            js("transferenciaResultado(${JSONObject.quote(msg.take(160))})")
+                        }
+                    }
+                }
+            }
+        }
+        @JavascriptInterface fun importarPerfis() {
+            main.post {
+                if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
+                val pedir = pedirImportacao ?: { cb -> cb(null) }
+                pedir { origem ->
+                    if (origem == null) return@pedir
+                    worker.execute {
+                        val r = runCatching { TransferenciaFluxos.importarDe(activity.applicationContext, origem) }
+                        val msg = r.getOrNull()?.let {
+                            IdiomaWca.t(activity, "Perfis importados com sucesso.") + " (${it.novos} · ${it.pulados})"
+                        } ?: IdiomaWca.t(activity, r.exceptionOrNull()?.message ?: "Arquivo de perfis inválido.")
+                        js("transferenciaResultado(${JSONObject.quote(msg.take(160))})")
+                        if (r.isSuccess) main.post { ouvirPerfis() }
+                    }
+                }
+            }
+        }
         @JavascriptInterface fun execucaoDisponivel(): Boolean = GerenciadorFluxos.disponivel()
         /**
          * As variáveis que a pessoa criou, com o texto dela (1.1.95).
