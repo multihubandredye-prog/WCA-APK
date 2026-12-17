@@ -30,7 +30,8 @@ API_VELHA = 'wca-api-three-alpha.vercel.app'
 # Os caminhos que o aplicativo chama existem na API própria (verificados ao vivo
 # em 14/12: / e /api devolvem status/expiracao/nome, history devolve activatedAt).
 CAMINHOS_CONHECIDOS = ('/?phone=', '/api?phone=', '/api/premium/history',
-                       '/api/premium/request', '/api/premium/cancel-request')
+                       '/api/premium/request', '/api/premium/cancel-request',
+                       '/api/premium/asaas-cobranca', '/api/premium/asaas-status')
 
 
 class PremiumOnlineTest(unittest.TestCase):
