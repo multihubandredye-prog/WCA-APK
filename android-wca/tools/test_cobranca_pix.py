@@ -33,6 +33,8 @@ FRASES_NOVAS = [
     'O QR Code ainda está sendo gerado. Toque em verificar em instantes.',
     'PIX COPIA E COLA',
     'Pagando neste mesmo celular? Toque em COPIAR CÓDIGO PIX e cole no seu app do banco. O QR Code é para pagar de outro aparelho.',
+    'Pagar com QR Code',
+    'Ocultar QR Code',
 ]
 
 
@@ -79,6 +81,23 @@ class TelaCobrancaTest(unittest.TestCase):
                       'id="qrImg"', 'id="copiaCola"', 'id="copiarCodigo"',
                       'id="cobStatus"', 'id="copiaTitulo"', 'id="payDica"'):
             self.assertIn(marca, self.html)
+
+    def test_qr_code_so_apos_o_botao(self):
+        # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
+        # e' o caminho principal e o QR so' aparece ao tocar em "Pagar com QR Code".
+        self.assertIn('id="qrBotao"', self.html)
+        self.assertIn('<div id="qrWrap" class="hidden"><img id="qrImg"', self.html)
+        self.assertLess(self.html.index('id="copiarCodigo"'), self.html.index('id="qrBotao"'),
+                        'o copia-e-cola tem de vir ANTES do botao do QR')
+
+    def test_pedido_analisado_so_apos_envio(self):
+        # 17/12: "O pedido sera analisado..." so' aparece depois que o pedido existe.
+        aviso = 'O pedido será analisado pelo desenvolvedor antes da ativação.'
+        self.assertIn(aviso, self.html)
+        inicio = self.html.index('id="pendingActions"')
+        fim = self.html.index('id="editPending"')
+        self.assertLess(inicio, self.html.index(aviso), 'o aviso fica dentro de pendingActions')
+        self.assertLess(self.html.index(aviso), fim, 'o aviso vem antes das acoes do pedido')
 
     def test_geracao_e_polling(self):
         self.assertIn('PremiumForm.gerarCobranca(', self.html)
