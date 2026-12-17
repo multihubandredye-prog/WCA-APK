@@ -75,7 +75,10 @@ class ResponsividadeTest(unittest.TestCase):
     def test_helper_fixa_o_zoom_do_texto(self):
         helper = (BASE / 'WebViewEscala.kt').read_text()
         self.assertIn('TEXT_ZOOM = 100', helper)
-        self.assertIn('textZoom = TEXT_ZOOM', helper)
+        # 1.1.136: o zoom neutro ganha o fator do "Tamanho da interface" — é o
+        # que move as telas HTML, que não seguem a densidade (vw/rem).
+        self.assertIn('textZoom = zoom(web.context)', helper)
+        self.assertIn('EscalaTela.escalaUsuario(contexto)', helper)
         # telas de trabalho: largura real da janela, sem reprojeção
         self.assertIn('useWideViewPort = true', helper)
         self.assertIn('loadWithOverviewMode = true', helper)

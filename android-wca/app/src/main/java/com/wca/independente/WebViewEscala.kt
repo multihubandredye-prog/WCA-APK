@@ -26,10 +26,18 @@ object WebViewEscala {
     /** Zoom de texto neutro: o CSS manda, não a fonte do sistema. */
     const val TEXT_ZOOM = 100
 
+    /**
+     * O zoom aplicado: o neutro multiplicado pela escolha "Tamanho da interface".
+     * As telas HTML medem em vw/rem e por isso não seguem a densidade (EscalaTela)
+     * — o fator do usuário chega aqui, pelo textZoom, e tudo cresce junto.
+     */
+    private fun zoom(contexto: android.content.Context): Int =
+        (TEXT_ZOOM * EscalaTela.escalaUsuario(contexto)).toInt()
+
     @SuppressLint("SetJavaScriptEnabled")
     fun telaCheia(web: WebView) {
         web.settings.apply {
-            textZoom = TEXT_ZOOM
+            textZoom = zoom(web.context)
             useWideViewPort = true
             loadWithOverviewMode = true
             builtInZoomControls = false
@@ -47,7 +55,7 @@ object WebViewEscala {
      */
     fun dialogo(web: WebView) {
         web.settings.apply {
-            textZoom = TEXT_ZOOM
+            textZoom = zoom(web.context)
             builtInZoomControls = false
             displayZoomControls = false
         }

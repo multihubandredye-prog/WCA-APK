@@ -144,6 +144,19 @@ object ConfiguracoesApp {
         dialog.show()
     }
 
+    /**
+     * As Configurações reabrem sozinhas quando o controle de tamanho pediu o
+     * recreate: cada toque em −/+ muda tudo na hora e a janela volta já no
+     * tamanho novo (a atividade nova chama isto no fim do onCreate).
+     */
+    private var reabrirDepois = false
+
+    fun aoRecriar(activity: Activity) {
+        if (!reabrirDepois) return
+        reabrirDepois = false
+        if (!activity.isFinishing && !activity.isDestroyed) abrir(activity)
+    }
+
     fun abrir(activity: Activity) {
         // Uma passada so', de proposito. A montagem custa pouco agora que o
         // catalogo de idiomas fica em cache (antes cada t() relia 330 KB do
@@ -310,6 +323,52 @@ object ConfiguracoesApp {
                     IdiomaWca.definir(activity, id); visualAlterado = true; dialog.dismiss()
                 }
             }
+        })
+        // ---- Tamanho da interface: o "DPI" do aplicativo. Multiplica a
+        // densidade (EscalaTela) e o zoom das telas HTML (WebViewEscala): ao
+        // aumentar, TUDO aumenta; ao diminuir, tudo diminui. Cada toque grava e
+        // recria a tela já no novo tamanho — por isso toque único, sem segurar.
+        val escalaValor = TextView(activity).apply {
+            text = (EscalaTela.escalaUsuario(activity) * 100).toInt().toString() + "%"
+            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
+            gravity = Gravity.CENTER
+            contentDescription = t("Tamanho da interface") + ": " +
+                (EscalaTela.escalaUsuario(activity) * 100).toInt() + "%"
+        }
+        fun botaoEscala(simbolo: String, quanto: Int) = TextView(activity).apply {
+            text = simbolo; textSize = 18f; gravity = Gravity.CENTER
+            setTextColor(p.acento); isClickable = true; isFocusable = true
+            background = shape(p.bg, p.borda)
+            setOnClickListener {
+                val atual = EscalaTela.escalaUsuario(activity)
+                val novo = (Math.round((atual + quanto) * 10) / 10f)
+                    .coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)
+                if (novo == atual) return@setOnClickListener
+                EscalaTela.definirEscalaUsuario(activity, novo)
+                visualAlterado = true
+                reabrirDepois = true
+                dialog.dismiss()
+            }
+        }
+        val passoEscala = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = shape(p.interno, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
+        }
+        passoEscala.addView(botaoEscala("−", -1), LinearLayout.LayoutParams(dp(32), dp(32)))
+        passoEscala.addView(escalaValor, LinearLayout.LayoutParams(dp(50), dp(32)))
+        passoEscala.addView(botaoEscala("+", 1), LinearLayout.LayoutParams(dp(32), dp(32)))
+        val linhaEscala = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        linhaEscala.addView(TextView(activity).apply {
+            text = t("Tamanho da interface"); textSize = 13f; setTextColor(p.texto)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        linhaEscala.addView(passoEscala)
+        box.addView(linhaEscala)
+        box.addView(TextView(activity).apply {
+            text = t("Aumenta ou diminui tudo: textos, cartões e telas.")
+            textSize = 12f; setTextColor(p.secundario); setPadding(0, dp(2), 0, dp(6))
         })
         box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })

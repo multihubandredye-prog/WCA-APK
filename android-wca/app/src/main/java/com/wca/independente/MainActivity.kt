@@ -695,6 +695,8 @@ class MainActivity : Activity() {
             }
         }
         timer.postDelayed(poll, 5000)
+        // Reabre as Configurações quando o "Tamanho da interface" pediu recreate.
+        ConfiguracoesApp.aoRecriar(this)
     }
     /**
      * Números do resumo: perfis ativos, envios salvos e recebidos guardados.

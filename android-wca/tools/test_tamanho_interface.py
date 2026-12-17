@@ -1,0 +1,97 @@
+"""Trava do "Tamanho da interface" (o DPI do app), 17/12/2026.
+
+O usuário pediu um controle nas Configurações que aumenta/diminui TUDO:
+ao subir a escala, crescem textos, cartões e telas; ao descer, tudo encolhe.
+
+O app já tinha a raiz de escala (EscalaTela, densidade pela largura da tela) e
+o zoom neutro dos WebViews (WebViewEscala). O controle entra nas DUAS pontas,
+porque as telas HTML medem em vw/rem e por isso não seguem a densidade:
+
+- EscalaTela: `escalaUsuario` multiplicando a densidade em `aplicar()`;
+- WebViewEscala: o mesmo fator multiplicando o textZoom;
+- ConfiguracoesApp: linha "Tamanho da interface" com [−] [%] [+] em toque
+  único (cada toque recria a tela já no novo tamanho e reabre a janela);
+- MainActivity: `ConfiguracoesApp.aoRecriar(this)` no fim do onCreate.
+"""
+import json
+import unittest
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1] / 'app' / 'src' / 'main'
+JAVA = BASE / 'java/com/wca/independente'
+IDIOMAS = BASE / 'assets/idiomas'
+
+FRASES_NOVAS = [
+    'Tamanho da interface',
+    'Aumenta ou diminui tudo: textos, cartões e telas.',
+]
+
+
+class RaizDeEscalaTest(unittest.TestCase):
+    def setUp(self):
+        self.escala = (JAVA / 'EscalaTela.kt').read_text(encoding='utf-8')
+
+    def test_fator_do_usuario_na_densidade(self):
+        self.assertIn('val usuario = escalaUsuario(base)', self.escala)
+        self.assertIn('val fatorFinal = fator * usuario', self.escala)
+        self.assertIn('ESCALA_USUARIO_MIN = 0.8f', self.escala)
+        self.assertIn('ESCALA_USUARIO_MAX = 1.4f', self.escala)
+
+    def test_guardas_naturais_continuam_intactas(self):
+        # A correção por largura de tela não pode virar refém da escolha do usuário.
+        self.assertIn('if (fator !in 0.6f..1.4f) return 1f', self.escala)
+        self.assertIn('LARGURA_MINIMA_DP = 360f', self.escala)
+        self.assertIn('LARGURA_MAXIMA_DP = 392f', self.escala)
+
+    def test_preferencia_e_limitada(self):
+        self.assertIn('f.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)', self.escala)
+        self.assertIn('fun definirEscalaUsuario(', self.escala)
+
+
+class ZoomHtmlTest(unittest.TestCase):
+    def setUp(self):
+        self.helper = (JAVA / 'WebViewEscala.kt').read_text(encoding='utf-8')
+
+    def test_text_zoom_segue_o_fator(self):
+        # As telas HTML (vw/rem) não seguem a densidade: o fator entra no zoom.
+        self.assertIn('TEXT_ZOOM * EscalaTela.escalaUsuario(contexto)', self.helper)
+        self.assertEqual(self.helper.count('textZoom = zoom(web.context)'), 2,
+                         'telaCheia e dialogo precisam do mesmo zoom')
+
+    def test_base_neutra_continua_existindo(self):
+        self.assertIn('TEXT_ZOOM = 100', self.helper)
+
+
+class ControleNasConfiguracoesTest(unittest.TestCase):
+    def setUp(self):
+        self.conf = (JAVA / 'ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+
+    def test_linha_na_tela_de_configuracoes(self):
+        self.assertIn('t("Tamanho da interface")', self.conf)
+        self.assertIn('EscalaTela.definirEscalaUsuario(activity, novo)', self.conf)
+        # toque único: cada toque recria no novo tamanho e reabre a janela
+        self.assertIn('reabrirDepois = true', self.conf)
+        self.assertIn('fun aoRecriar(activity: Activity)', self.conf)
+
+    def test_reabre_apos_o_recreate(self):
+        self.assertIn('ConfiguracoesApp.aoRecriar(this)', self.main)
+
+    def test_limites_no_botao(self):
+        self.assertIn('.coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)', self.conf)
+
+
+class CatalogosTest(unittest.TestCase):
+    def test_frases_nos_cinco_idiomas(self):
+        tamanhos = {}
+        for lang in ('pt', 'en', 'it', 'fr', 'ru'):
+            dados = json.loads((IDIOMAS / f'{lang}.json').read_text(encoding='utf-8'))
+            tamanhos[lang] = len(dados)
+            for frase in FRASES_NOVAS:
+                self.assertIn(frase, dados, f'{lang}: falta {frase!r}')
+                self.assertTrue(str(dados[frase]).strip(), f'{lang}: {frase!r} vazia')
+        self.assertEqual(len(set(tamanhos.values())), 1, tamanhos)
+
+
+if __name__ == '__main__':
+    unittest.main()

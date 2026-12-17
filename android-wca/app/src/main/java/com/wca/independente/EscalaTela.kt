@@ -69,6 +69,23 @@ object EscalaTela {
     /** Redução única da fonte raiz do aplicativo (1 = tamanho antigo). */
     const val ESCALA_TEXTO = 0.85f
 
+    /** Escolha do usuário (Configurações "Tamanho da interface"): 0,8 a 1,4. */
+    const val ESCALA_USUARIO_MIN = 0.8f
+    const val ESCALA_USUARIO_MAX = 1.4f
+    private const val PREF_ESCALA = "escala_tela"
+    private const val CHAVE_ESCALA = "usuario"
+
+    /** Fator do usuário sobre o tamanho padrão (1 = não mexer). */
+    fun escalaUsuario(context: Context): Float {
+        val f = context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE).getFloat(CHAVE_ESCALA, 1f)
+        return if (f.isNaN()) 1f else f.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)
+    }
+
+    fun definirEscalaUsuario(context: Context, fator: Float) {
+        context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE).edit()
+            .putFloat(CHAVE_ESCALA, fator.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)).apply()
+    }
+
     /** Fator aplicado sobre a densidade atual (1 = nada a fazer). */
     fun fator(context: Context): Float {
         val metricas = context.resources.displayMetrics
@@ -100,10 +117,12 @@ object EscalaTela {
      * e manter o mesmo tamanho de fonte e tela em qualquer tipo de celular"):
      * quem aumenta a letra em Acessibilidade nao ganha texto maior aqui. Google
      * e a comunidade chamam isso de escolha ruim para leitura de baixa visao --
-     * o caminho de volta e' este: um "Tamanho do texto" dentro de Ajustes,
-     * escrevendo um fontScale escolhido (1f / 1,15f / 1,3f) neste mesmo lugar e
-     * chamando recreate(). Assim o usuario decide, e o layout para de depender
-     * do que a MIUI traz de fabrica.
+     * O caminho de volta FOI feito em 17/12/2026: o controle "Tamanho da
+     * interface" das Configurações escreve [ESCALA_USUARIO_MIN..MAX] neste
+     * mesmo lugar (via escalaUsuario/definirEscalaUsuario) e chama recreate().
+     * Ele multiplica a densidade — o app inteiro cresce e encolhe junto — e o
+     * mesmo fator vai ao textZoom dos WebViews (WebViewEscala), que é o que
+     * move as telas HTML, onde a densidade não aparece.
      */
     const val FONT_SCALE_FIXO = 1f
 
@@ -112,13 +131,16 @@ object EscalaTela {
     fun aplicar(base: Context): Context {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return base
         val fator = fator(base)
+        val usuario = escalaUsuario(base)
         val escalaOriginal = base.resources.configuration.fontScale
-        if (fator == 1f && escalaOriginal == FONT_SCALE_FIXO) return base
+        if (fator == 1f && usuario == 1f && escalaOriginal == FONT_SCALE_FIXO) return base
         // COPIA do Configuration, nunca o objeto original: mutar o que vem do
         // sistema leva embora locale e os outros campos, e e' assim que o app
         // "esquece" o idioma escolhido.
         val configuracao = Configuration(base.resources.configuration)
-        if (fator != 1f) configuracao.densityDpi = (configuracao.densityDpi * fator).toInt()
+        val fatorFinal = fator * usuario
+        if (fatorFinal != 1f) configuracao.densityDpi =
+            (configuracao.densityDpi * fatorFinal).toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
         // Com fontScale = 1f, scaledDensity passa a ser igual a density: os
         // textos em sp e as medidas em dp caem na mesma regua do CSS (1rem).
         configuracao.fontScale = FONT_SCALE_FIXO
