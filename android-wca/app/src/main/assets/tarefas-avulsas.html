@@ -2705,7 +2705,7 @@ function render(){garantirRodape();const area=$('app'),modoNovo=seletor?'convers
    relogio.append(icone('engrenagem'));relogio.setAttribute('aria-label',tr('Propriedades do perfil'));
    relogio.title=tr('Propriedades do perfil');
    if((Number(f.atrasoSegundos)||0)>0)relogio.append(el('span',tempoDeEsperaLegivel(f)));
-   actions.append(relogio,button(tr('EDITAR'),()=>solicitarEditor(f)),button(tr('EXCLUIR'),()=>excluir(f),'danger'));
+   const exportar=button('',()=>FluxosBridge.exportarPerfil(f.id),'prop-icone');exportar.type='button';exportar.append(icone('midia'));exportar.setAttribute('aria-label',tr('Exportar perfil'));exportar.title=tr('Exportar perfil');actions.append(relogio,exportar,button(tr('EDITAR'),()=>solicitarEditor(f)),button(tr('EXCLUIR'),()=>excluir(f),'danger'));
   }
   row.append(toggle,info,actions);lista.append(row)});if(documento.fluxos.length)root.append(lista);garantirRodape();return}
  const f=atual;if(window.abaAvulsa){if(!f.inicio)f.inicio=f.etapas[0].id;desenharEtapa(f.etapas[0],0,root,0);if(typeof completarAvulso==='function')completarAvulso(root);return}const base=el('div',undefined,'card');root.append(base);vincular(f,'nome',input(base,tr('Nome do perfil'),f.nome,v=>f.nome=v));

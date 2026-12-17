@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Exportar/importar perfis (17/12): levar tudo a outro aparelho SEM tocar no que existe.
 
-- TransferenciaFluxos.kt: pacote .zip (fluxos.json + midias/<token>), mesclagem que
+- TransferenciaFluxos.kt: export em Download/perfis-wca (pasta fixa, SEM zip:
+  um .json por exportacao + midias/<token>, mesmo nome substitui), mesclagem que
   pula id igual, renomeia nome repetido e copia as midias ANTES da validacao;
 - TelaTarefas.kt: pontes exportarPerfis/importarPerfis + compartilhamento;
 - MainActivity.kt: seletores (criar arquivo / abrir arquivo);
@@ -19,9 +20,19 @@ class PacoteTest(unittest.TestCase):
     def setUp(self):
         self.fonte = (JAVA / 'tarefas/TransferenciaFluxos.kt').read_text(encoding='utf-8')
 
-    def test_pacote_zip_com_midias(self):
-        self.assertIn('ZipEntry("fluxos.json")', self.fonte)
-        self.assertIn('ZipEntry("midias/$t")', self.fonte)
+    def test_pasta_fixa_sem_zip(self):
+        # 1.1.149: export NAO sai mais zipado -- vai direto para Download/perfis-wca
+        # (pasta fixa, sem data) com um .json por exportacao + midias/<token>.
+        self.assertIn('PASTA_DOWNLOADS = "perfis-wca"', self.fonte)
+        self.assertIn('Environment.DIRECTORY_DOWNLOADS', self.fonte)
+        self.assertIn('midias/', self.fonte)
+        self.assertNotIn('ZipOutputStream', self.fonte)
+
+    def test_mesmo_nome_substitui_o_arquivo(self):
+        # Reexportar o perfil editado (mesmo nome + id) substitui; nao cria outro.
+        self.assertIn('abrirDestino(', self.fonte)
+        self.assertIn('DISPLAY_NAME', self.fonte)
+        self.assertIn('fun nomePadrao(tudo: Boolean, nome: String = "", id: String = "")', self.fonte)
 
     def test_mesclagem_nunca_toca_no_existente(self):
         # Reimportar o mesmo arquivo nao duplica nada (id igual e' pulado).
@@ -50,6 +61,9 @@ class PonteTest(unittest.TestCase):
         self.assertIn('fun importarPerfis()', self.tela)
         self.assertIn('TransferenciaFluxos.exportarParaDownloads(', self.tela)
         self.assertIn('TransferenciaFluxos.importarDe(', self.tela)
+        self.assertIn('fun exportarPerfil(id: String)', self.tela)
+        self.assertIn('exportarUm(', self.tela)
+        self.assertIn('Você quer renomear o arquivo ou continuar com a exportação?', self.tela)
 
     def test_compartilhamento(self):
         # O arquivo sai ja' com a folha do WhatsApp/Telegram aberta.
@@ -70,6 +84,9 @@ class TelaPerfisTest(unittest.TestCase):
         self.assertIn("'EXPORTAR PERFIS'", self.html)
         self.assertIn("'IMPORTAR PERFIS'", self.html)
         self.assertIn('function transferenciaResultado', self.html)
+        # 1.1.149: exportar UM perfil pelo icone da propria linha.
+        self.assertIn('FluxosBridge.exportarPerfil(f.id)', self.html)
+        self.assertIn("tr('Exportar perfil')", self.html)
 
     def test_aba_envios_nao_mostra_os_botoes(self):
         self.assertIn('if(!window.abaAvulsa)', self.html)
@@ -82,6 +99,9 @@ class CatalogosTest(unittest.TestCase):
         'Perfil exportado para Downloads.', 'Não foi possível exportar os perfis.',
         'Nenhum perfil encontrado no arquivo.', 'Arquivo de perfis inválido.',
         'Perfis importados com sucesso.', 'Compartilhar perfis',
+        'RENOMEAR', 'Exportar perfis',
+        'Você quer renomear o arquivo ou continuar com a exportação?',
+        'Exportar perfil',
     ]
 
     def test_chaves_nos_cinco_idiomas(self):

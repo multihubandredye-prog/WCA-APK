@@ -35,7 +35,11 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
         self.assertIn('definir', self.html)
         self.assertIn('WCA.definir(', self.card)
         self.assertIn('fun verificando(emAndamento: Boolean)', self.card)
-        self.assertIn('fun atualizar(api: String, state: String, phone: String, online: Boolean)', self.card)
+        # 1.1.149: a trilha de cinco pontos recebe os estados reais.
+        self.assertIn('"pontos"', self.card)
+        self.assertIn('class="pt"', self.html)
+        self.assertIn('id="tr"', self.html)
+        self.assertIn('fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String)', self.card)
         # Escala da interface (DPI) e' app inteiro -- inclusive o diagrama.
         self.assertIn('WebViewEscala.dialogo(web)', self.card)
         # Nada de rede dentro do WebView do diagrama.
@@ -52,7 +56,8 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             dic = json.loads((BASE / 'assets/idiomas' / f'{idioma}.json').read_text(encoding='utf-8'))
             for chave in ('VERIFICANDO API…', 'API online · verificando WhatsApp…',
-                          'WhatsApp: conectado', 'WhatsApp: desconectado'):
+                          'WhatsApp: conectado', 'WhatsApp: desconectado',
+                          'ARQUIVOS', 'API', 'CONEXÕES', 'WHATSAPP', 'PRONTO'):
                 self.assertIn(chave, dic, f'{idioma}.json sem {chave}')
 
 

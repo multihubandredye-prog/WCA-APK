@@ -188,6 +188,7 @@ class MainActivity : Activity() {
     private var situacaoResumo = "NÃO VERIFICADO"
     private var dispositivosNaApi = false
     private var listaVerificada = false
+    private var arquivosPronto: Boolean? = null
     @Volatile private var primeiraListaVazia = false
     private var primeiraListaFalhou = false
     private val notificationPermissionRequest = 100
@@ -1281,7 +1282,9 @@ class MainActivity : Activity() {
         val api = when { reiniciandoApi -> "Reiniciando"; apiOnlineReported -> "Online"; else -> "Indisponível" }
         val phone = RegistroDispositivos.telefonePrincipal(applicationContext)
         val state = if (apiOnlineReported && listaVerificada) situacaoResumo else "NÃO VERIFICADO"
-        resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && !reiniciandoApi)
+        val arq = when { arquivosPronto == null -> "chk"; arquivosPronto == true -> "on"; else -> "off" }
+        val lis = when { listaVerificada -> "on"; primeiraListaFalhou -> "off"; else -> "chk" }
+        resumoInstalacao.atualizar(api, state, phone, apiOnlineReported && !reiniciandoApi, arq, lis)
     }
     /**
      * Mostra o cartao de atualizacao com o que a verificacao horaria ja guardou.
@@ -1301,11 +1304,13 @@ class MainActivity : Activity() {
     }
     private fun atualizarInstalacao(pronto: Boolean) {
         VereditoInicio.pronto = pronto
+        arquivosPronto = pronto
         atualizarRotuloDasVersoes()
-        // 16/12: "Verificando arquivos locais..." sumia sem deixar veredito. Agora a
-        // linha fica com o resultado; com a API online o painel ja' fala por si.
-        status.text = IdiomaWca.t(this, if (pronto) "Arquivos locais verificados — pronto para usar." else "Arquivos locais não encontrados — toque em INSTALAR API.")
-        status.visibility = if (apiOnlineReported) View.GONE else View.VISIBLE
+        // 1.1.149: "Arquivos locais verificados" ficava fixa na tela sem servir
+        // para nada -- a checagem agora aparece como ponto verde/vermelho na
+        // trilha do diagrama. O aviso de FALTA dos arquivos continua (e e' novidade).
+        status.text = if (pronto) "" else IdiomaWca.t(this, "Arquivos locais não encontrados — toque em INSTALAR API.")
+        status.visibility = if (apiOnlineReported || pronto) View.GONE else View.VISIBLE
         install.visibility = if (pronto) View.GONE else View.VISIBLE
         if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
         atualizarResumo()

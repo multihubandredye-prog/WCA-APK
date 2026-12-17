@@ -323,7 +323,7 @@ class TelaTest(unittest.TestCase):
         self.assertIn("button('',()=>janelaPropriedades(f),'prop-icone')", EDITOR,
                       'a linha da lista nao tem o icone de propriedades')
         self.assertIn("relogio.append(icone('engrenagem'))", EDITOR)
-        self.assertIn('actions.append(relogio,button(tr(\'EDITAR\')', EDITOR)
+        self.assertIn('actions.append(relogio,exportar,button(tr(\'EDITAR\')', EDITOR)
         self.assertNotIn('cabProp', EDITOR, 'o botao voltou para dentro de EDITAR PERFIL')
         # na lista nao ha SALVAR PERFIL: fechar o cartao grava
         self.assertIn("function fechar(){document.removeEventListener('keydown',escape);fecharJanela(fundo);gravar()}", EDITOR)
@@ -400,7 +400,7 @@ class TelaTest(unittest.TestCase):
         self.assertIn("barra.append(el('strong',String(selecionados.size)+' '+tr('SELECIONADOS'))", barra,
                       'a barra nao mostra quantos estao marcados')
         # na marcacao os botoes por linha somem: a barra faz para todos
-        self.assertIn("actions.append(relogio,button(tr('EDITAR')", EDITOR)
+        self.assertIn("actions.append(relogio,exportar,button(tr('EDITAR')", EDITOR)
 
     def test_excluir_passa_pela_caixa_de_confirmacao(self):
         fun = EDITOR[EDITOR.index('function excluirSelecionados(){'):][:900]

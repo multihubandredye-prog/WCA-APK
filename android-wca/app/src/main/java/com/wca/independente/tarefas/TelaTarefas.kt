@@ -39,13 +39,93 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private var confirmacao: android.app.Dialog?=null
     private var resultadoConfirmacao: JsResult?=null
     private fun js(code: String) { main.post { if (!encerrada && !activity.isDestroyed && !activity.isFinishing) web.evaluateJavascript(code,null) } }
-    /** Abre a folha de compartilhar do Android (WhatsApp, Telegram...) com o pacote. */
-    private fun compartilhar(uri: android.net.Uri) {
-        val enviar = android.content.Intent(android.content.Intent.ACTION_SEND)
-            .setType("application/zip")
-            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    /** Abre a folha de compartilhar do Android (WhatsApp, Telegram...) com o .json e as midias. */
+    private fun compartilhar(uris: List<android.net.Uri>) {
+        if (uris.isEmpty()) return
+        val enviar = if (uris.size == 1)
+            android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType("application/json")
+                .putExtra(android.content.Intent.EXTRA_STREAM, uris[0])
+        else
+            android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE)
+                .setType("*/*")
+                .putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, ArrayList<android.os.Parcelable>(uris))
+        enviar.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
         runCatching { activity.startActivity(android.content.Intent.createChooser(enviar, IdiomaWca.t(activity, "Compartilhar perfis"))) }
+    }
+
+    /** Caixa "renomear ou continuar" ANTES de exportar (pedido de 17/12). */
+    private fun perguntarNome(apos: (String?) -> Unit) {
+        main.post {
+            if (encerrada || activity.isFinishing || activity.isDestroyed) { apos(null); return@post }
+            val caixa = android.app.AlertDialog.Builder(activity)
+                .setTitle(IdiomaWca.t(activity, "Exportar perfis"))
+                .setMessage(IdiomaWca.t(activity, "Você quer renomear o arquivo ou continuar com a exportação?"))
+                .setNegativeButton(IdiomaWca.t(activity, "CANCELAR")) { _, _ -> apos(null) }
+                .setNeutralButton(IdiomaWca.t(activity, "RENOMEAR")) { _, _ -> pedirNome(apos) }
+                .setPositiveButton(IdiomaWca.t(activity, "CONTINUAR")) { _, _ -> apos("") }
+                .create()
+            caixa.setCanceledOnTouchOutside(true)
+            runCatching { caixa.show() }
+        }
+    }
+    private fun pedirNome(apos: (String?) -> Unit) {
+        val campo = android.widget.EditText(activity)
+        campo.setSingleLine(true)
+        campo.hint = IdiomaWca.t(activity, "Nome do arquivo:")
+        val caixa = android.app.AlertDialog.Builder(activity)
+            .setTitle(IdiomaWca.t(activity, "RENOMEAR"))
+            .setView(campo)
+            .setNegativeButton(IdiomaWca.t(activity, "CANCELAR")) { _, _ -> apos(null) }
+            .setPositiveButton(IdiomaWca.t(activity, "CONTINUAR")) { _, _ -> apos(campo.text.toString().trim()) }
+            .create()
+        caixa.setCanceledOnTouchOutside(true)
+        runCatching { caixa.show() }
+    }
+    /** Nome padrao do arquivo: projeto inteiro, ou o perfil de [apenasId] (nome + id). */
+    private fun nomePadraoPara(apenasId: String?): String {
+        if (apenasId == null) return TransferenciaFluxos.nomePadrao(true)
+        val doc = JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext))
+        val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
+        for (i in 0 until arr.length()) {
+            val f = arr.getJSONObject(i)
+            if (f.optString("id") == apenasId) return TransferenciaFluxos.nomePadrao(false, f.optString("nome"), apenasId)
+        }
+        return TransferenciaFluxos.nomePadrao(false, "", apenasId)
+    }
+    /** Exporta tudo ([apenasId] = null) ou um perfil so'; a caixa de nome vem antes. */
+    private fun exportarUm(apenasId: String?) {
+        perguntarNome { escolha ->
+            if (escolha == null) {
+                js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})")
+                return@perguntarNome
+            }
+            worker.execute {
+                if (encerrada) return@execute
+                val nome = if (escolha.isNotBlank()) escolha.removeSuffix(".json") else nomePadraoPara(apenasId)
+                val direto = runCatching {
+                    val feito = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, nome, apenasId)
+                    if (feito != null) {
+                        compartilhar(listOf(feito.arquivo) + feito.midias)
+                        "Perfil exportado para Downloads."
+                    } else null
+                }.getOrNull()
+                if (direto != null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, direto))})"); return@execute }
+                main.post {
+                    if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
+                    val pedir = pedirExportacao ?: { _, cb -> cb(null) }
+                    pedir("$nome.json") { destino ->
+                        if (destino == null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})"); return@pedir }
+                        worker.execute {
+                            val r = runCatching { TransferenciaFluxos.exportarPara(activity.applicationContext, destino, apenasId) }
+                            r.onSuccess { compartilhar(listOf(destino)) }
+                            val msg = IdiomaWca.t(activity, r.getOrNull() ?: (r.exceptionOrNull()?.message ?: "Não foi possível exportar os perfis."))
+                            js("transferenciaResultado(${JSONObject.quote(msg.take(160))})")
+                        }
+                    }
+                }
+            }
+        }
     }
     /**
      * A lista se refazendo no ato da mudanca, sem fechar e abrir a janela.
@@ -70,36 +150,16 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
     private val bridge = object {
         /**
-         * 17/12: levar os perfis para outro aparelho. Exportar grava em Downloads
-         * (MediaStore) e abre o compartilhar; onde o MediaStore nao existe, o
-         * seletor de arquivos escolhe a pasta. Importar MESCLA: nada do aparelho
-         * e' alterado, perfil com id igual e' pulado e nome repetido vira
-         * "Nome (importado)".
+         * 17/12: levar os perfis para outro aparelho. Exportar grava em
+         * `Download/perfis-wca/` (pasta fixa, sem zip) -- um .json por exportacao
+         * + `midias/<token>` -- e abre o compartilhar; antes disso a caixa
+         * "renomear ou continuar". Mesmo nome substitui o arquivo existente.
+         * Onde o MediaStore nao existe, o seletor de arquivos escolhe o destino.
+         * Importar MESCLA: nada do aparelho e' alterado, perfil com id igual e'
+         * pulado e nome repetido vira "Nome (importado)".
          */
-        @JavascriptInterface fun exportarPerfis() {
-            val nome = "perfis-wca-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".zip"
-            worker.execute {
-                if (encerrada) return@execute
-                val direto = runCatching {
-                    val uri = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, nome)
-                    if (uri != null) { compartilhar(uri); "Perfil exportado para Downloads." } else null
-                }.getOrNull()
-                if (direto != null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, direto))})"); return@execute }
-                main.post {
-                    if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
-                    val pedir = pedirExportacao ?: { _, cb -> cb(null) }
-                    pedir(nome) { destino ->
-                        if (destino == null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})"); return@pedir }
-                        worker.execute {
-                            val r = runCatching { TransferenciaFluxos.exportarPara(activity.applicationContext, destino) }
-                            r.onSuccess { compartilhar(destino) }
-                            val msg = IdiomaWca.t(activity, r.getOrNull() ?: (r.exceptionOrNull()?.message ?: "Não foi possível exportar os perfis."))
-                            js("transferenciaResultado(${JSONObject.quote(msg.take(160))})")
-                        }
-                    }
-                }
-            }
-        }
+        @JavascriptInterface fun exportarPerfis() { exportarUm(null) }
+        @JavascriptInterface fun exportarPerfil(id: String) { exportarUm(id) }
         @JavascriptInterface fun importarPerfis() {
             main.post {
                 if (encerrada || activity.isFinishing || activity.isDestroyed) return@post

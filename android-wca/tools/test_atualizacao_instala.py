@@ -161,9 +161,15 @@ class VerificacaoLocalRapidaTest(unittest.TestCase):
 
     def test_veredito_escrito_em_vez_de_sumir(self):
         f = self.main.split('private fun atualizarInstalacao(')[1].split('private fun ')[0]
-        self.assertIn('if (pronto) "%s" else "%s"' % (self.V1, self.V2), f)
-        self.assertIn('status.visibility = if (apiOnlineReported) View.GONE else View.VISIBLE', f)
+        # 16/12: o veredito fica escrito (nada de sumir sem resposta). 17/12: a
+        # linha de sucesso ficava FIXA na tela e caiu fora -- a checagem agora
+        # aparece como ponto verde/vermelho na trilha do diagrama; a FALTA dos
+        # arquivos continua escrita aqui (e e' novidade na tela).
+        self.assertIn('if (pronto) "" else IdiomaWca.t(this, "%s")' % self.V2, f)
+        self.assertIn('arquivosPronto = pronto', f)
+        self.assertIn('status.visibility = if (apiOnlineReported || pronto) View.GONE else View.VISIBLE', f)
         self.assertNotIn('status.visibility = View.GONE\n', f, 'a linha nao pode sumir sem veredito')
+        self.assertNotIn(self.V1, f, 'a linha de sucesso nao volta a ficar fixa na tela')
 
     def test_estado_do_processo_sai_antes_da_verificacao_dos_arquivos(self):
         self.assertIn('ui { setApiStatus(api) }\n            val pronto = runCatching { '

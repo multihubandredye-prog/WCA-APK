@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -40,6 +41,10 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     private var waEstado = "chk"    // chk | on | off
     private var telefone = ""
     private var pausado = false
+    // 1.1.149: os cinco pontos da trilha (arquivos locais -> conexao), cada um
+    // verde/vermelho conforme a checagem REAL correspondente.
+    private var arquivosEstado = "chk" // chk | on | off
+    private var listaEstado = "chk"    // chk | on | off
 
     init {
         orientation = VERTICAL
@@ -86,7 +91,9 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         }
     }
 
-    fun atualizar(api: String, state: String, phone: String, online: Boolean) {
+    fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String) {
+        arquivosEstado = arquivos
+        listaEstado = lista
         apiEstado = when {
             api.equals("Reiniciando", true) -> "chk"
             online -> "on"
@@ -146,6 +153,12 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
             .put("titulo", titulo).put("sub", sub)
             .put("progresso", progresso).put("checando", checando)
+            // Trilha de cinco pontos: onde cada verificacao esta'.
+            .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, linha)))
+            .put("rotulos", JSONArray(listOf(
+                IdiomaWca.t(context, "ARQUIVOS"), IdiomaWca.t(context, "API"),
+                IdiomaWca.t(context, "CONEXÕES"), IdiomaWca.t(context, "WHATSAPP"),
+                IdiomaWca.t(context, "PRONTO"))))
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")
