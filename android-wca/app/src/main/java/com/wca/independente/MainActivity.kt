@@ -120,11 +120,9 @@ class MainActivity : Activity() {
     private var progressoReinicio: ProgressoReinicio? = null
     private var apiOnlineReported = false
     private var telaVisivel = false
-    private var avisoAtivo: View? = null
     private val avisoTimer = Handler(Looper.getMainLooper())
     private var verificacaoConexaoEmAndamento = false
     private var geracaoAviso = 0
-    private var ultimoAviso = 0L
     private val cicloAviso = object : Runnable {
         override fun run() {
             if (!apiOnlineReported || !telaVisivel || isDestroyed || verificacaoConexaoEmAndamento) return
@@ -144,13 +142,12 @@ class MainActivity : Activity() {
                         return@ui
                     }
                     if (::resumoInstalacao.isInitialized) resumoInstalacao.verificando(false)
-                    val estadoAnterior = situacaoResumo
                     result.onSuccess { (devices, _) -> atualizarResumoDispositivos(devices) }
                         .onFailure { listaVerificada = false; situacaoResumo = "NÃO VERIFICADO"; atualizarResumo() }
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - ultimoAviso >= 8000 || estadoAnterior != situacaoResumo) {
-                        mostrarAvisoOnline(situacaoResumo); ultimoAviso = now
-                    }
+                    // 17/12 18:20, pedido do usuario: o cartao flutuante
+                    // "API ONLINE / WHATSAPP:" (um toast que voltava a cada 8 s e a
+                    // cada mudanca de estado) caiu fora -- o indicador animado do
+                    // cartao da home ja' mostra o estado real da conexao.
                     if (tabConexoes && ::conexoes.isInitialized && !conexoes.ocupado() && situacaoResumo != "CONECTADO") conexoes.atualizar(true)
                     avisoTimer.postDelayed(this, if (situacaoResumo == "CONECTADO") 8000L else 1000L)
                 }
@@ -1199,34 +1196,6 @@ class MainActivity : Activity() {
         geracaoAviso++
         avisoTimer.removeCallbacks(cicloAviso)
         if (::resumoInstalacao.isInitialized) resumoInstalacao.verificando(false)
-        avisoAtivo?.let { it.animate().cancel(); overlay.removeView(it) }; avisoAtivo = null
-    }
-    private fun mostrarAvisoOnline(whatsapp: String) {
-        if (!::overlay.isInitialized) return
-        avisoAtivo?.let { it.animate().cancel(); overlay.removeView(it) }
-        val d = resources.displayMetrics.density
-        val aviso = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding((12*d).toInt(), (10*d).toInt(), (14*d).toInt(), (10*d).toInt())
-            background = GradientDrawable().apply { cornerRadius = 12*d; setColor(0xff0d1825.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff285064.toInt()) }
-            elevation = 8*d
-        }
-        val dot = View(this).apply {
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xff25d366.toInt()) }
-            layoutParams = LinearLayout.LayoutParams((10*d).toInt(), (10*d).toInt()).apply { marginEnd = (10*d).toInt() }
-        }
-        val words = TextView(this).apply {
-            // O "-145dp" era um numero magico que presumia a largura dos icones. Em tela
-            // larga sobrava espaco e em tela estreita o texto era espremido; agora a
-            // largura vem do cartao, que ja se ajusta a tela.
-            text = IdiomaWca.t(this@MainActivity, "API") + " " + IdiomaWca.t(this@MainActivity, "ONLINE") + "\n" + IdiomaWca.t(this@MainActivity, "WHATSAPP:") + " " + IdiomaWca.t(this@MainActivity, whatsapp); textSize = 12f; setTextColor(0xffd0e8e0.toInt()); setTypeface(null, android.graphics.Typeface.BOLD)
-        }
-        aviso.addView(dot); aviso.addView(words)
-        val params = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.START)
-        params.topMargin = (overlay.rootWindowInsets?.systemWindowInsetTop ?: 0) + (6*d).toInt(); params.marginStart = (16*d).toInt(); overlay.addView(aviso, params); avisoAtivo = aviso
-        aviso.alpha = 0f; aviso.translationX = -120*d
-        aviso.animate().alpha(1f).translationX(0f).setDuration(800).start()
-        aviso.postDelayed({ if (avisoAtivo === aviso) aviso.animate().alpha(0f).translationX(-120*d).setDuration(800).withEndAction { if (avisoAtivo === aviso) { overlay.removeView(aviso); avisoAtivo = null } }.start() }, 3000)
     }
     private fun voltarPastaInterna() {
         DialogoWca.Builder(this).setTitle("Voltar à pasta interna?")

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import org.json.JSONObject
 
@@ -59,12 +60,31 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         web.settings.blockNetworkLoads = true
         // "Tamanho da interface" vale para o aplicativo todo (DPI).
         WebViewEscala.dialogo(web)
-        addView(web, LayoutParams(LayoutParams.MATCH_PARENT, altura()))
+        addView(web, LayoutParams(LayoutParams.MATCH_PARENT, alturaPadrao()))
+        // 17/12 18:20: a altura crua (152 PX, nao dp -- LayoutParams mede em px)
+        // cortava titulo, subtitulo e barra do diagrama ("comendo as informacoes
+        // de baixo"). Agora a altura e' a do CONTEUDO medido no proprio HTML;
+        // CSS px = dp neste WebView (useWideViewPort desligado), entao o valor
+        // medido ja' serve direto. O chute inicial so' vale ate o HTML carregar.
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) { ajustarAltura() }
+        }
         web.loadUrl("file:///android_asset/status-conexao.html")
     }
 
-    /** Altura acompanha a escala da interface, como o textZoom do WebView. */
-    private fun altura(): Int = (152 * EscalaTela.escalaUsuario(context)).toInt().coerceAtLeast(120)
+    private fun alturaPadrao(): Int = dp((180 * EscalaTela.escalaUsuario(context)).toInt()).coerceAtLeast(dp(140))
+
+    private fun ajustarAltura() {
+        web.evaluateJavascript(
+            "(function(){var b=document.body,h=document.documentElement;return Math.ceil(Math.max(b?b.scrollHeight:0,h?h.scrollHeight:0));})()"
+        ) { v ->
+            val css = v?.trim('"')?.toIntOrNull() ?: return@evaluateJavascript
+            if (css <= 0) return@evaluateJavascript
+            val alvo = dp(css)
+            val lp = web.layoutParams ?: return@evaluateJavascript
+            if (lp.height != alvo) { lp.height = alvo; web.layoutParams = lp }
+        }
+    }
 
     fun atualizar(api: String, state: String, phone: String, online: Boolean) {
         apiEstado = when {
@@ -129,6 +149,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")
+        ajustarAltura()
     }
 
     private fun avaliar(js: String) {

@@ -57,14 +57,29 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
 
 
 class IconeDoAparelhoTest(unittest.TestCase):
-    def test_icone_do_android_com_toque_que_alterna(self):
-        # 17/12: a linha "23049PCD81 · Android 17 · ... GB livres" ficava sempre
-        # a vista ("muito esquisita"). Agora: icone do Android sozinho; um toque
-        # mostra/oculta o resumo.
+    def test_icone_do_android_abre_o_bloco_completo(self):
+        # 17/12 18:20: a linha resumo tambem caiu fora ("o icone do Android nao
+        # deveria exibir [o resumo]; deveria exibir realmente as informacoes por
+        # completo quando clicasse"). O icone sozinho alterna o bloco completo.
         info = (BASE / 'java/com/wca/independente/InfoAparelho.kt').read_text(encoding='utf-8')
         self.assertIn('R.drawable.ic_android_aparelho', info)
-        self.assertIn('if (resumo.visibility == VISIBLE) GONE else VISIBLE', info)
+        self.assertIn('setOnClickListener { alternar() }', info)
+        self.assertIn('detalhes.visibility = if (aberto) VISIBLE else GONE', info)
         self.assertIn('visibility = GONE', info)
+        self.assertNotIn('resumoDoAparelho', info)
         icone = (BASE / 'res/drawable/ic_android_aparelho.xml').read_text(encoding='utf-8')
         self.assertIn('<vector', icone)
         self.assertIn('viewportWidth="24"', icone)
+
+
+class AlturaDoDiagramaTest(unittest.TestCase):
+    def test_altura_medida_do_conteudo(self):
+        # 17/12 18:20: LayoutParams mede em PX -- os 152 pixels crus cortavam
+        # titulo, subtitulo e barra ("comendo as informacoes de baixo"). A
+        # altura agora vem do conteudo medido no proprio HTML (CSS px = dp).
+        card = (BASE / 'java/com/wca/independente/CartaoEstadoInstalacao.kt').read_text(encoding='utf-8')
+        self.assertIn('ajustarAltura()', card)
+        self.assertIn('scrollHeight', card)
+        self.assertIn('WebViewClient', card)
+        self.assertIn('onPageFinished', card)
+        self.assertIn('dp((180 * EscalaTela.escalaUsuario(context)).toInt())', card)

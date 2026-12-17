@@ -13,50 +13,33 @@ import android.widget.TextView
 import java.util.Locale
 
 /**
- * Resumo do aparelho numa linha, com os detalhes atrás de "Detalhes do aparelho".
+ * So' o icone do Android no topo; um toque abre/fecha o bloco COMPLETO
+ * ("informacoes por completo", pedido de 17/12 18:20).
  *
- * A tela de instalação abria com oito linhas de diagnóstico (marca, modelo,
- * arquitetura, núcleos, total/usado/livre...). Era a primeira coisa que o olho
- * encontrava num aplicativo pago, e informação que só serve para suporte.
- *
- * Agora fica: "POCO · Android 17 · 157,9 GB livres" em corpo pequeno e discreto.
- * O bloco completo continua existindo — só não ocupa mais o topo da tela.
+ * A tela de instalacao abria com oito linhas de diagnostico (marca, modelo,
+ * arquitetura, nucleos, total/usado/livre...). Depois virou uma linha resumo
+ * ("POCO · Android 17 · ... GB livres") -- e essa linha tambem foi dispensada:
+ * o usuario quer o icone sozinho e, ao tocar, as informacoes completas.
  */
 class InfoAparelho(context: Context) : LinearLayout(context) {
     private val d = resources.displayMetrics.density
-    private val resumo = TextView(context)
     private val detalhes = LinearLayout(context).apply { orientation = VERTICAL; visibility = GONE }
+    private val icone = ImageView(context)
     private var aberto = false
 
     init {
         orientation = VERTICAL
         val p = (2*d).toInt(); setPadding(p, 0, p, (4*d).toInt())
-        resumo.apply {
-            textSize = 11.6f; letterSpacing = .04f
-            setTextColor(TemaWca.adaptar(context, 0xff78939f.toInt(), true))
-            setPadding(0, (2*d).toInt(), 0, (2*d).toInt())
-            contentDescription = IdiomaWca.t(context, "Resumo do aparelho")
-            isClickable = true; isFocusable = true
-            // 17/12: a linha solta "23049PCD81 · Android 17 · ... GB livres" era
-            // "muito esquisita" sempre a vista. Agora comeca OCULTA e so' aparece
-            // ao tocar no icone do Android (toque alterna).
-            visibility = GONE
-            setOnClickListener { alternar() }
-        }
-        val icone = ImageView(context).apply {
+        icone.apply {
             setImageResource(R.drawable.ic_android_aparelho)
             setColorFilter(TemaWca.adaptar(context, 0xff78939f.toInt(), true))
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = IdiomaWca.t(context, "Toque para ver os detalhes do aparelho")
             isClickable = true; isFocusable = true
-            setOnClickListener {
-                resumo.visibility = if (resumo.visibility == VISIBLE) GONE else VISIBLE
-                contentDescription = IdiomaWca.t(context, if (resumo.visibility == VISIBLE) "Toque para ocultar os detalhes do aparelho" else "Toque para ver os detalhes do aparelho")
-            }
+            setOnClickListener { alternar() }
         }
         val topo = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         topo.addView(icone, LayoutParams((16*d).toInt(), (16*d).toInt()))
-        topo.addView(resumo, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = (6*d).toInt() })
         addView(topo, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         fun heading(t: String) = TextView(context).apply {
             text = IdiomaWca.t(context, t); textSize = 11.4f; letterSpacing = .07f; setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
@@ -81,10 +64,11 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
         atualizar()
     }
 
+    /** Um toque no icone alterna o bloco completo de informacoes. */
     private fun alternar() {
         aberto = !aberto
         detalhes.visibility = if (aberto) VISIBLE else GONE
-        resumo.contentDescription = IdiomaWca.t(context, if (aberto) "Toque para ocultar os detalhes do aparelho" else "Toque para ver os detalhes do aparelho")
+        icone.contentDescription = IdiomaWca.t(context, if (aberto) "Toque para ocultar os detalhes do aparelho" else "Toque para ver os detalhes do aparelho")
     }
 
     private fun linhas(rows: List<Pair<String, String>>): CharSequence {
@@ -96,23 +80,7 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
         return out
     }
 
-    /** Resumo de uma linha: modelo, versão do Android e espaço livre. */
-    private fun resumoDoAparelho(): String {
-        val modelo = Build.MODEL.ifBlank { Build.BRAND }
-        val livre = runCatching {
-            val fs = StatFs(Environment.getExternalStorageDirectory().path)
-            String.format(Locale.forLanguageTag(IdiomaWca.idioma(context)), "%.1f GB", fs.availableBytes / 1073741824.0)
-        }.getOrNull()
-        val partes = listOfNotNull(
-            modelo,
-            "Android " + Build.VERSION.RELEASE,
-            livre?.let { it + " " + IdiomaWca.t(context, "livres") }
-        )
-        return partes.joinToString(" · ")
-    }
-
     fun atualizar() {
-        resumo.text = resumoDoAparelho()
         val alvo = (detalhes.getChildAt(detalhes.childCount - 1) as? TextView) ?: return
         alvo.text = runCatching {
             val fs = StatFs(Environment.getExternalStorageDirectory().path)

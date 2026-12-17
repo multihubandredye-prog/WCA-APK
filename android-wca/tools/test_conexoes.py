@@ -48,10 +48,15 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v, l)
         self.assertNotIn('.mode-system.log', l)
         self.assertNotIn('wca-api-three-alpha.vercel.app', s)
-    def test_tabs_swipe_and_online_banner(self):
+    def test_tabs_swipe_and_no_online_toast(self):
         s=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
-        for v in ('dispatchTouchEvent', '115*density', 'elementoInterativo', 'mostrarAvisoOnline(situacaoResumo)', 'API ONLINE', 'fundoAba'):
+        for v in ('dispatchTouchEvent', '115*density', 'elementoInterativo', 'API ONLINE', 'fundoAba'):
             self.assertIn(v, s)
+        # 17/12 18:20, pedido do usuario: o toast flutuante "API ONLINE /
+        # WHATSAPP:" (voltava a cada 8 s e a cada mudanca de estado) foi
+        # removido -- o indicador animado do cartao da home fala por si.
+        self.assertNotIn('mostrarAvisoOnline', s)
+        self.assertIn('resumoInstalacao.atualizar', s)
         self.assertNotIn('Esta etapa baixa os arquivos da última release', s)
         self.assertNotIn('Pasta selecionada:', s)
     def test_premium_photo_actions_and_centering(self):
@@ -77,11 +82,14 @@ class ConexoesTest(unittest.TestCase):
         for v in ('2.5', '1.6', 'drawPath(coroa', 'drawCircle', 'Path()'):
             self.assertIn(v, s)
         self.assertNotIn('${license.origem}', p)
-    def test_toast_uses_confirmed_status_and_no_duplicate_notice(self):
+    def test_status_usa_situacao_confirmada_e_sem_aviso_duplicado(self):
         m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         r=(BASE/'java/com/wca/independente/RegistroDispositivos.kt').read_text()
-        for v in ('situacaoPrincipal(applicationContext, arr)', 'if (situacaoResumo == "CONECTADO") 8000L else 1000L', '}, 3000)', 'Andredye Oliveira Melo', 'manager(this).cancel(1001)'):
+        # 17/12 18:20: o toast flutuante ("API ONLINE / WHATSAPP:", 3 s) foi
+        # removido; o ciclo real continua (cadencia 8 s conectado / 1 s senao).
+        for v in ('situacaoPrincipal(applicationContext, arr)', 'if (situacaoResumo == "CONECTADO") 8000L else 1000L', 'Andredye Oliveira Melo', 'manager(this).cancel(1001)'):
             self.assertIn(v, m)
+        self.assertNotIn('mostrarAvisoOnline', m)
         for v in ('is_principal', '"CONECTADO"', '"CONECTANDO"', '"DESCONECTADO"', '"NÃO VERIFICADO"'):
             self.assertIn(v, r)
         self.assertNotIn('Versão 1.0-dev20', m)
@@ -206,10 +214,12 @@ class ConexoesTest(unittest.TestCase):
     def test_device_information_and_review_flow_are_separate_and_safe(self):
         main=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         info=(BASE/'java/com/wca/independente/InfoAparelho.kt').read_text()
-        # Resumo de uma linha no topo; o bloco completo so' abre ao tocar.
-        self.assertIn('private fun resumoDoAparelho()', info)
+        # 17/12 18:20: o toque no icone do Android abre o bloco COMPLETO direto
+        # ("informacoes por completo"); a linha resumo foi embora.
+        self.assertNotIn('resumoDoAparelho', info)
         self.assertIn('detalhes.visibility = if (aberto) VISIBLE else GONE', info)
         self.assertIn('fun alternar()', info)
+        self.assertIn('setOnClickListener { alternar() }', info)
         review=(BASE/'java/com/wca/independente/Avaliacoes.kt').read_text()
         html=(BASE/'assets/avaliacoes.html').read_text()
         for v in ('root.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):
