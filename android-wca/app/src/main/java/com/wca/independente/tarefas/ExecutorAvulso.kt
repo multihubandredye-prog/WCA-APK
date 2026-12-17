@@ -150,6 +150,13 @@ object ExecutorAvulso {
         fun inteiro(chave: String): Int { val v=json.opt(chave); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $chave" }; return v }
         fun texto(chave: String, max: Int): String { val v=json.optString(chave,""); require(v.length<=max) { "Campo longo: $chave" }; return v }
         val tipo = runCatching { ExecucaoTarefas.Tipo.valueOf(json.getString("tipo")) }.getOrElse { error("Tipo de tarefa inválido.") }
+        // Chamada e' OPCIONAL: o editor so' manda o campo em acoes do tipo CHAMADA,
+        // e rascunhos antigos nem tinham o campo. Ausente vale 0 (mesma regra do
+        // ArmazenamentoFluxos). Antes, toda acao que nao fosse de chamada morria no
+        // envio com "Valor inválido: chamadaDuracao" -- o texto simples da aba
+        // ENVIOS nunca enviava.
+        val chamadaDuracao = (json.opt("chamadaDuracao") as? Number)?.toInt() ?: 0
+        require(chamadaDuracao in 0..100000) { "Valor inválido: chamadaDuracao" }
         val opcoes = json.optJSONArray("opcoes") ?: JSONArray()
         // Enquete aceita 12 opcoes; a lista interativa usa uma opcao para o botao e
         // mais ate' 30 linhas, entao o teto aqui e' o da lista (31).
@@ -179,7 +186,7 @@ object ExecutorAvulso {
             texto("pixTitular",60), texto("pixTipoChave",40), lerLista(json,"mencoes",200,20),
             texto("carrosselImagens",4000), texto("carrosselBotao",20), lerLista(json,"carrosselTitulos",60,10),
             // Chamada: teto de duracao da API (3600) -- o ExecucaoTarefas corta em 600.
-            inteiro("chamadaDuracao"), texto("chamadaAudioUrl",500))
+            chamadaDuracao, texto("chamadaAudioUrl",500))
     }
 
     /**

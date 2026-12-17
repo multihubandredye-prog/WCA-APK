@@ -3342,6 +3342,7 @@
   "Estado '$state' não reconhecido. Atualize a lista e tente novamente.": "Stato '$state' non riconosciuto. Aggiorna l'elenco e riprova.",
   "Remoção não concluída:": "Rimozione non completata:",
   "Valor inválido: ${f.titulo}.": "Valore non valido: ${f.title}.",
+  "Valor inválido: chamadaDuracao": "Valore non valido: chamadaDuracao",
   "Informe um valor válido para ${f.titulo}.": "Inserisci un valore valido per ${f.title}.",
   "Informe um número válido para ${f.titulo}.": "Inserisci un numero valido per ${f.title}.",
   "Chave duplicada: $key. Nenhuma alteração foi gravada.": "Chiave duplicata: $key. Non è stata scritta alcuna modifica.",

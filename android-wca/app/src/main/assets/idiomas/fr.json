@@ -3342,6 +3342,7 @@
   "Estado '$state' não reconhecido. Atualize a lista e tente novamente.": "L'état '$state' n'est pas reconnu. Mettez à jour la liste et réessayez.",
   "Remoção não concluída:": "Suppression non terminée :",
   "Valor inválido: ${f.titulo}.": "Valeur non valide : ${f.title}.",
+  "Valor inválido: chamadaDuracao": "Valeur invalide : chamadaDuracao",
   "Informe um valor válido para ${f.titulo}.": "Saisissez une valeur valide pour ${f.title}.",
   "Informe um número válido para ${f.titulo}.": "Saisissez un numéro valide pour ${f.title}.",
   "Chave duplicada: $key. Nenhuma alteração foi gravada.": "Clé en double : $key. Aucune modification n'a été écrite.",

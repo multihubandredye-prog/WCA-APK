@@ -3342,6 +3342,7 @@
   "Estado '$state' não reconhecido. Atualize a lista e tente novamente.": "Государство «$state» не признано. Обновите список и повторите попытку.",
   "Remoção não concluída:": "Удаление не завершено:",
   "Valor inválido: ${f.titulo}.": "Недопустимое значение: ${f.title}.",
+  "Valor inválido: chamadaDuracao": "Недопустимое значение: chamadaDuracao",
   "Informe um valor válido para ${f.titulo}.": "Введите допустимое значение для ${f.title}.",
   "Informe um número válido para ${f.titulo}.": "Введите действительный номер для ${f.title}.",
   "Chave duplicada: $key. Nenhuma alteração foi gravada.": "Дубликат ключа: $key. Никаких изменений не записано.",
