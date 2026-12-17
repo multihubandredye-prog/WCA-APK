@@ -36,10 +36,12 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
     fun abrir() {
         val local = runCatching { LicencaLocal.atual(activity.applicationContext) }.getOrNull()
         val nome = local?.takeIf { it.tipo == "premium" }?.nome?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
-        val initial = JSONObject().put("name", nome).put("renew", local?.tipo == "premium" || local?.expired == true)
+        val pixInicial = ChavePix.json(ChavePix.paraExibirAgora(activity.applicationContext))
+        val initial = JSONObject().put("name", nome).put("renew", local?.tipo == "premium" || local?.expired == true).put("pix", pixInicial)
         val encoded = Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
         val web = WebView(activity)
         var pageReady = false
+        var pixJson = pixInicial
         var resultadoConsulta: JSONObject? = null
         val dialog = object : DialogoAnimado(activity) {
             override fun aoFechar() { web.removeJavascriptInterface("PremiumForm"); web.destroy(); worker.shutdown() }
@@ -85,10 +87,18 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
-            override fun onPageFinished(view: WebView?, url: String?) { pageReady = true; atualizarConsulta() }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                pageReady = true; atualizarConsulta()
+                web.evaluateJavascript("pixDados($pixJson)", null)
+            }
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { main.post { if (dialog.isShowing) dialog.dismiss() } }
+            @JavascriptInterface fun copiarChavePix(chave: String) {
+                val texto = chave.trim().take(120)
+                if (texto.isBlank()) return
+                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, texto) }
+            }
             @JavascriptInterface fun consultar() { if (dialog.isShowing && !worker.isShutdown) consultarStatus() }
             @JavascriptInterface fun acelerar(canal: String, nomeDigitado: String) {
                 val pedido = pedidoAtual ?: return
@@ -191,5 +201,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((470*d.density).toInt()), (d.heightPixels*.84f).toInt()) }
         web.loadDataWithBaseURL("https://renovacao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
         dialog.show(); consultarStatus()
+        // A chave pode chegar depois de aberto (rede lenta): o HTML recebe a
+        // atualização assim que o servidor responder.
+        ChavePix.buscar(activity.applicationContext) { dados ->
+            val j = ChavePix.json(dados)
+            main.post { pixJson = j; if (!activity.isDestroyed && pageReady) web.evaluateJavascript("pixDados($j)", null) }
+        }
     }
 }

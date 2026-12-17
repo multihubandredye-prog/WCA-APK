@@ -30,9 +30,13 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         background = GradientDrawable().apply { cornerRadius = 12*d; setColor(0xff1e2921.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xffa18c37.toInt()) }
     }
     private val info = TextView(activity).apply { textSize = 12f; setTextColor(0xffd0ded2.toInt()); setLineSpacing(2*d, 1f) }
+    // 16/12: o pedido se paga por Pix e nao havia lugar nenhum com a chave para
+    // copiar. O cartao entra aqui porque esta' e' a tela do momento do pagamento.
+    private val cartaoPix = CartaoPix(activity)
     init {
         view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); textSize = 14f; setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
-        view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt(); bottomMargin=(10*d).toInt() })
+        view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt() })
+        view.addView(cartaoPix.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(10*d).toInt(); bottomMargin=(10*d).toInt() })
         val botoes = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
         // Sem CANCELAR aqui o usuario ficava preso: o pedido aparecia na tela principal
         // e a unica forma de desistir estava dentro do "VER PEDIDO". A Central de
@@ -196,6 +200,7 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         val date=p.optString("lastRequestAtBR").ifBlank { "data não informada" }.take(60)
         val count=data.optJSONArray("pendingRequests")?.length() ?: 0
         info.text=(if(count>1) "$count pedidos pendentes. Exibindo o mais recente.\n" else "")+"Plano: $plan"+(if(amount.isNotBlank()) " · Valor: $amount" else "")+"\nEnviado em: $date\nAguarde o retorno do desenvolvedor."
+        cartaoPix.carregar()
         view.visibility=View.VISIBLE
     }
     fun encerrar() { fechado=true; generation++; worker.shutdown() }
