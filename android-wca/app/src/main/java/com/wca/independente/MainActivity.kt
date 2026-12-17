@@ -364,7 +364,7 @@ class MainActivity : Activity() {
         // titulo do aplicativo, e os dois disputavam a atencao na mesma linha.
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, (2*headerDensity).toInt(), 0) })
         card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        pedidoPremiumHome = PedidoPremiumHome(this) { solicitarPremium() }
+        pedidoPremiumHome = PedidoPremiumHome(this, { pago -> verificarPremiumAutomatico(pago) }) { solicitarPremium() }
         // Se esta mesma execucao ja consultou o servidor (ciclo de 6 h, VERIFICAR
         // ou o envio de um pedido), o cartao comeca com essa resposta -- sem
         // nenhuma requisicao nova ao abrir o aplicativo.
@@ -1424,6 +1424,36 @@ class MainActivity : Activity() {
                     }
                 }
             }.show()
+    }
+    /**
+     * Pedido atendido (pagamento identificado) ou sumido da fila: verifica a
+     * assinatura sozinho, fazendo o mesmo que o "VERIFICAR PREMIUM" do menu.
+     *
+     * Antes esse passo era manual: o cartao sumia (o pedido foi aceito), mas os
+     * dias restantes so' mudavam quando o usuario ia ao menu e verificava.
+     */
+    private fun verificarPremiumAutomatico(pago: Boolean) {
+        worker.execute {
+            runCatching { ControleLicenca.registrarTentativa(applicationContext) }
+            val resultado = runCatching { PremiumOnline.verificar(applicationContext) { } }
+            // Mesma leitura que o cartao de pedido precisa: reaproveita a resposta
+            // em vez de consultar o servidor de novo (fila restante volta a tela).
+            if (resultado.isSuccess) {
+                PremiumOnline.respostaRecente(applicationContext)?.let { data ->
+                    if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.recebeuPedido(data)
+                }
+            }
+            val bloqueio = runCatching { ControleLicenca.aplicar(applicationContext) }.getOrNull()
+            ui {
+                if (::premium.isInitialized) premium.render()
+                if (bloqueio != null) setApiStatus(IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + IdiomaWca.t(this@MainActivity, bloqueio))
+                // So' anuncia quando o historico confirmou o pagamento: "atendido"
+                // e' fato. Em cancelamento ou consulta comum ninguem e' notificado.
+                if (pago && resultado.getOrNull()?.confirmado == true) {
+                    android.widget.Toast.makeText(this@MainActivity, IdiomaWca.t(this@MainActivity, "Pedido Premium atendido. Assinatura verificada."), android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
     private fun solicitarPremium() {
         val phone = RegistroDispositivos.telefonePrincipal(applicationContext)

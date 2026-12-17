@@ -162,6 +162,23 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertIn('handler.postDelayed({ if (!fechado) aplicar(data, tentativas - 1) }, 900)', home)
         self.assertIn('if (phone.isNotBlank() && numero.isNotBlank() && phone != numero) return@post', home)
 
+    def test_pedido_atendido_verifica_assinatura_so(self):
+        # 17/12 quinta rodada: o cartao sumia quando o pedido era aceito, mas os
+        # dias restantes so' atualizavam no "VERIFICAR PREMIUM" a mao. A deteccao
+        # do atendimento agora dispara a verificacao automatica da assinatura.
+        home = (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8')
+        self.assertIn('private val aoPedidoAtendido: (pago: Boolean) -> Unit = {}', home)
+        self.assertIn('aoPedidoAtendido(true)', home)
+        self.assertIn('if (tinhaPedido && !fechado) aoPedidoAtendido(false)', home)
+        # Um mesmo pedido nao dispara a verificacao duas vezes.
+        self.assertIn('if (!fechado && id != pedidoAtendidoVerificado)', home)
+        main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('private fun verificarPremiumAutomatico(pago: Boolean)', main)
+        self.assertIn('PremiumOnline.verificar(applicationContext) { }', main)
+        self.assertIn('premium.render()', main)
+        # Aviso so' quando o historico confirma o pagamento (nao mente).
+        self.assertIn('Pedido Premium atendido. Assinatura verificada.', main)
+
     def test_qr_code_so_apos_o_botao(self):
         # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
         # e' o caminho principal e o QR so' aparece ao tocar em "Pagar com QR Code".

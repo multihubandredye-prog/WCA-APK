@@ -14,7 +14,13 @@ import org.json.JSONObject
 import java.util.concurrent.Executors
 
 /** Resumo independente das abas; mantém último pedido se houver falha de consulta. */
-class PedidoPremiumHome(private val activity: Activity, private val abrir: () -> Unit) {
+class PedidoPremiumHome(
+    private val activity: Activity,
+    // Pedido identificado como pago/aceito ou sumido da fila: a assinatura tem
+    // de ser verificada AUTOMATICAMENTE (antes so' no toque manual do menu).
+    private val aoPedidoAtendido: (pago: Boolean) -> Unit = {},
+    private val abrir: () -> Unit
+) {
     private val worker = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private var numero = ""
@@ -23,6 +29,9 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     private var emAndamento = false
     private var fechado = false
     private var pedidoAtual: JSONObject? = null
+    // Id do pedido cujo atendimento ja' disparou a verificacao automatica:
+    // impede repetir a consulta quando a mesma resposta e' aplicada de novo.
+    private var pedidoAtendidoVerificado: String = ""
     private val d = activity.resources.displayMetrics.density
     val view = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL; visibility = View.GONE
@@ -121,7 +130,12 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
             // status/expiracao: aplicar aqui é o que evita a tela ficar com o prazo
             // velho até o próximo ciclo de 6h. Nenhuma requisição nova é feita.
             runCatching { PremiumOnline.aplicarResposta(activity.applicationContext, data, phone) }
-            pedidoAtual = null; view.visibility = View.GONE; return
+            val tinhaPedido = pedidoAtual != null
+            pedidoAtual = null; view.visibility = View.GONE
+            // Pedido que estava na tela e sumiu da fila: atualiza a assinatura
+            // sozinho, sem o usuario precisar abrir o menu "VERIFICAR PREMIUM".
+            if (tinhaPedido && !fechado) aoPedidoAtendido(false)
+            return
         }
         if (emAndamento) return
         emAndamento = true
@@ -135,7 +149,17 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
             handler.post {
                 if (fechado || activity.isDestroyed || generation != g) return@post
                 emAndamento = false
-                if (pago) { pedidoAtual = null; view.visibility = View.GONE } else render(data, pending)
+                if (pago) {
+                    pedidoAtual = null; view.visibility = View.GONE
+                    // Pagamento confirmado no historico = pedido ACEITO. E' este
+                    // passo que faltava: a assinatura se verificava sozinha em vez
+                    // de os dias restantes ficarem velhos ate' o toque manual.
+                    val id = pending.optString("requestId")
+                    if (!fechado && id != pedidoAtendidoVerificado) {
+                        pedidoAtendidoVerificado = id
+                        aoPedidoAtendido(true)
+                    }
+                } else render(data, pending)
             }
         }
     }
