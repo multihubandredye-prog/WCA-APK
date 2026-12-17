@@ -40,6 +40,12 @@ class CartaoPix(private val activity: Activity) {
             setStroke((1 * d).toInt().coerceAtLeast(1), 0xff4c7455.toInt())
         }
     }
+    // 1.1.48: a espera do retorno fica SO' aqui, na parte manual de copiar a
+    // chave (pedido de 17/12 18:55) -- nunca junto do copia-e-colla.
+    private val nota = TextView(activity).apply {
+        text = IdiomaWca.t(activity, "Aguarde o retorno do desenvolvedor.")
+        textSize = 11f; setTextColor(0xffd0ded2.toInt()); gravity = Gravity.CENTER
+    }
     private var atual: ChavePix.Dados? = null
 
     val view = LinearLayout(activity).apply {
@@ -62,6 +68,7 @@ class CartaoPix(private val activity: Activity) {
         addView(topo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         addView(aviso, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * d).toInt() })
         addView(botao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * d).toInt() })
+        addView(nota, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (6 * d).toInt() })
     }
 
     init {
@@ -95,11 +102,11 @@ class CartaoPix(private val activity: Activity) {
         if (dados == null) {
             aviso.text = IdiomaWca.t(activity, "Não foi possível obter a chave Pix agora. Fale com o suporte.")
             aviso.visibility = View.VISIBLE
-            nome.visibility = View.GONE; linha.visibility = View.GONE; botao.visibility = View.GONE
+            nome.visibility = View.GONE; linha.visibility = View.GONE; botao.visibility = View.GONE; nota.visibility = View.GONE
             return
         }
         aviso.visibility = View.GONE
-        nome.visibility = View.VISIBLE; linha.visibility = View.VISIBLE; botao.visibility = View.VISIBLE
+        nome.visibility = View.VISIBLE; linha.visibility = View.VISIBLE; botao.visibility = View.VISIBLE; nota.visibility = View.VISIBLE
         nome.text = dados.titular.ifBlank { "Andredye Oliveira Melo" }
         linha.text = if (dados.tipo == "telefone" || dados.tipo.isBlank())
             IdiomaWca.t(activity, "Celular") + ": " + ChavePix.formatar(dados)

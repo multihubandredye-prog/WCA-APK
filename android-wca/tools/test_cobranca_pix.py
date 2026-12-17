@@ -228,6 +228,22 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertIn('PremiumForm.copiarCopiaECola(', self.html)
 
 
+class AguardaRetornoTest(unittest.TestCase):
+    def test_aguarda_retorno_so_no_copiar_chave(self):
+        # 17/12 18:55: "Aguarde o retorno do desenvolvedor." acompanha APENAS a
+        # parte manual de copiar a chave Pix -- nunca o copia-e-colla automatico.
+        self.assertIn('IdiomaWca.t(activity, "Aguarde o retorno do desenvolvedor.")',
+                      (JAVA / 'CartaoPix.kt').read_text(encoding='utf-8'))
+        self.assertNotIn('Aguarde o retorno do desenvolvedor.',
+                         (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8'))
+        self.assertNotIn('Aguarde o retorno do desenvolvedor.',
+                         (JAVA / 'RenovacaoPremium.kt').read_text(encoding='utf-8'))
+        html = (ASSETS / 'renovacao-premium.html').read_text(encoding='utf-8')
+        self.assertIn('id="pixAguarda"', html)
+        self.assertIn("$('pixAguarda').textContent=trUi('Aguarde o retorno do desenvolvedor.')", html)
+        self.assertEqual(html.count('Aguarde o retorno do desenvolvedor.'), 1)
+
+
 class CatalogosCobrancaTest(unittest.TestCase):
     def test_frases_nos_cinco_idiomas(self):
         for lang in ('pt', 'en', 'it', 'fr', 'ru'):

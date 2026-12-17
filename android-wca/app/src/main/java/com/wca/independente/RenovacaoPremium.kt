@@ -78,7 +78,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                         val plan = pending.optString("requestedPlan").ifBlank { pending.optString("plan") }.take(50)
                         val amount = pending.optString("requestedAmount").ifBlank { pending.optString("amount") }.take(40)
                         val whenSent = pending.optString("lastRequestAtBR").take(50)
-                        "Já existe um pedido para este número." + (if (plan.isNotBlank()) "\nPlano: $plan" else "") + (if (amount.isNotBlank()) " · $amount" else "") + (if (whenSent.isNotBlank()) "\nEnviado em: $whenSent" else "") + "\nAguarde o retorno do desenvolvedor."
+                        "Já existe um pedido para este número." + (if (plan.isNotBlank()) "\nPlano: $plan" else "") + (if (amount.isNotBlank()) " · $amount" else "") + (if (whenSent.isNotBlank()) "\nEnviado em: $whenSent" else "")
                     } else if (uncertain) "Não foi possível confirmar os pedidos pendentes. Confira seus pedidos anteriores antes de enviar."
                     else ""
                     JSONObject().put("name", serverName).put("pending", pending != null).put("uncertain", uncertain).put("error", false).put("message", message).put("plan", pending?.optString("requestedPlan").orEmpty().ifBlank { pending?.optString("plan").orEmpty() })

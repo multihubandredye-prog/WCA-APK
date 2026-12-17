@@ -275,7 +275,7 @@ class PosicaoNaTelaTest(unittest.TestCase):
     def test_tela_centralizada(self):
         # A coluna ficava no TOPO com todo o vazio embaixo (print de 09/12).
         trecho = MAIN[MAIN.index('val root = LinearLayout(this).apply {'):]
-        trecho = trecho[:trecho.index('root.addView(infoAparelho')]
+        trecho = trecho[:trecho.index('root.addView(conteudo')]
         self.assertIn('gravity = android.view.Gravity.CENTER_VERTICAL', trecho)
 
 

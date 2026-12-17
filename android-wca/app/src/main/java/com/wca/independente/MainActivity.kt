@@ -150,7 +150,9 @@ class MainActivity : Activity() {
                     // "API ONLINE / WHATSAPP:" (um toast que voltava a cada 8 s e a
                     // cada mudanca de estado) caiu fora -- o indicador animado do
                     // cartao da home ja' mostra o estado real da conexao.
-                    if (tabConexoes && ::conexoes.isInitialized && !conexoes.ocupado() && situacaoResumo != "CONECTADO") conexoes.atualizar(true)
+                    // 1.1.48: a lista de conexoes acompanha em segundo plano, sem
+                    // exigir que a aba esteja aberta (pedido de 17/12 18:55).
+                    if (::conexoes.isInitialized && !conexoes.ocupado() && situacaoResumo != "CONECTADO") conexoes.atualizar(true)
                     avisoTimer.postDelayed(this, if (situacaoResumo == "CONECTADO") 8000L else 1000L)
                 }
             }
@@ -213,7 +215,7 @@ class MainActivity : Activity() {
                             primeiraListaVazia = lista?.getOrDefault(false) ?: false
                             primeiraListaFalhou = lista?.isFailure == true
                             setApiStatus(message); atualizarPrimeiraTela()
-                            if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized && !conexoes.ocupado()) conexoes.atualizar(true)
+                            if (apiOnlineReported && ::conexoes.isInitialized && !conexoes.ocupado()) conexoes.atualizar(true)
                         }
                     }
                   }
@@ -289,7 +291,6 @@ class MainActivity : Activity() {
             root.post { runCatching { verificarAtualizacoes(true) } }
         }
         infoAparelho = InfoAparelho(this)
-        root.addView(infoAparelho, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val conteudo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         root.addView(conteudo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (20 * resources.displayMetrics.density).toInt() })
         val premiumPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; conteudo.addView(premiumPanel)
@@ -658,9 +659,17 @@ class MainActivity : Activity() {
         }
         val configParams = FrameLayout.LayoutParams((48*configDensity).toInt(), (48*configDensity).toInt(), android.view.Gravity.TOP or android.view.Gravity.END).apply { topMargin=(6*configDensity).toInt(); marginEnd=(16*configDensity).toInt() }
         overlay.addView(configApp, configParams)
+        // 1.1.48: o icone do Android vira irmao do botao de configuracoes, fixo
+        // no canto superior esquerdo, "la em cima mesmo" (pedido de 17/12 18:55).
+        // O bloco de detalhes abre POR CIMA do conteudo (overlay): nada da tela
+        // e' empurrado para baixo quando ele expande.
+        val infoParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.TOP or android.view.Gravity.START).apply { topMargin=(6*configDensity).toInt(); marginStart=(16*configDensity).toInt() }
+        overlay.addView(infoAparelho, infoParams)
         overlay.setOnApplyWindowInsetsListener { _, insets ->
             configParams.topMargin = insets.systemWindowInsetTop + (6*configDensity).toInt()
             configApp.layoutParams = configParams
+            infoParams.topMargin = insets.systemWindowInsetTop + (6*configDensity).toInt()
+            infoAparelho.layoutParams = infoParams
             insets
         }
         val footer = TextView(this).apply {
@@ -1893,7 +1902,7 @@ class MainActivity : Activity() {
         if (apiOnlineReported) iniciarAviso()
         if (::permissionSection.isInitialized) atualizarPermissoes()
         if (::infoAparelho.isInitialized) infoAparelho.atualizar()
-        if (tabConexoes && apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
+        if (apiOnlineReported && ::conexoes.isInitialized) conexoes.atualizar(true)
         if (::premium.isInitialized) premium.atualizarAutomatico()
         // Voltando da tela de instalacao do Android: conta o que aconteceu.
         runCatching { BaixarAtualizacao.mostrarResultado(this) }

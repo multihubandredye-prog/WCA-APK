@@ -235,7 +235,7 @@ class PedidoPremiumHome(
         val amount=p.optString("requestedAmount").ifBlank { p.optString("amount") }.take(40)
         val date=p.optString("lastRequestAtBR").ifBlank { "data não informada" }.take(60)
         val count=data.optJSONArray("pendingRequests")?.length() ?: 0
-        info.text=(if(count>1) "$count pedidos pendentes. Exibindo o mais recente.\n" else "")+"Plano: $plan"+(if(amount.isNotBlank()) " · Valor: $amount" else "")+"\nEnviado em: $date\nAguarde o retorno do desenvolvedor."
+        info.text=(if(count>1) "$count pedidos pendentes. Exibindo o mais recente.\n" else "")+"Plano: $plan"+(if(amount.isNotBlank()) " · Valor: $amount" else "")+"\nEnviado em: $date"
         cartaoPix.carregar()
         view.visibility=View.VISIBLE
     }

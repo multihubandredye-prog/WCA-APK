@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -23,7 +24,17 @@ import java.util.Locale
  */
 class InfoAparelho(context: Context) : LinearLayout(context) {
     private val d = resources.displayMetrics.density
-    private val detalhes = LinearLayout(context).apply { orientation = VERTICAL; visibility = GONE }
+    private val detalhes = LinearLayout(context).apply {
+        orientation = VERTICAL; visibility = GONE
+        // 1.1.48: o bloco abre POR CIMA da tela (overlay), entao ganha fundo
+        // proprio para continuar legivel sobre qualquer conteudo.
+        setPadding((8*d).toInt(), (4*d).toInt(), (8*d).toInt(), (8*d).toInt())
+        minimumWidth = (196*d).toInt()
+        background = TemaWca.pintarDesenho(context, GradientDrawable().apply {
+            setColor(0xff0a1822.toInt()); cornerRadius = 8*d
+            setStroke((1*d).toInt().coerceAtLeast(1), 0xff28505a.toInt())
+        })
+    }
     private val icone = ImageView(context)
     private var aberto = false
 
@@ -60,7 +71,7 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
         ))
         detalhes.addView(heading("ARMAZENAMENTO PRIVADO"))
         val storage = text(); detalhes.addView(storage)
-        addView(detalhes, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(detalhes, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         atualizar()
     }
 

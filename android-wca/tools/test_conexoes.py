@@ -222,7 +222,7 @@ class ConexoesTest(unittest.TestCase):
         self.assertIn('setOnClickListener { alternar() }', info)
         review=(BASE/'java/com/wca/independente/Avaliacoes.kt').read_text()
         html=(BASE/'assets/avaliacoes.html').read_text()
-        for v in ('root.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):
+        for v in ('overlay.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):
             self.assertIn(v,main)
         self.assertIn('Avaliar o projeto', (BASE/'assets/menu-wca.html').read_text())
         for v in ('INFORMAÇÕES', 'ARMAZENAMENTO', 'Build.SUPPORTED_ABIS', 'StatFs', 'availableProcessors()'):
@@ -276,7 +276,7 @@ class ConexoesTest(unittest.TestCase):
         # 17/12 18:50, pedido do usuario: o reinicio nao abre mais o popup
         # "Preparando reinicio..." -- ele corre na tela inicial e o progresso
         # fica no cartao animado ("Reiniciando" via reiniciandoApi).
-        for v in ('message.startsWith("API ONLINE")', 'tabConexoes && apiOnlineReported', 'reiniciandoApi = true', 'MenuWca.fechar()'):
+        for v in ('message.startsWith("API ONLINE")', 'apiOnlineReported && ::conexoes.isInitialized && !conexoes.ocupado()', 'reiniciandoApi = true', 'MenuWca.fechar()'):
             self.assertIn(v,m)
         self.assertNotIn('progressoReinicio', m)
         cfg=(BASE/'java/com/wca/independente/ConfiguracoesApi.kt').read_text()
