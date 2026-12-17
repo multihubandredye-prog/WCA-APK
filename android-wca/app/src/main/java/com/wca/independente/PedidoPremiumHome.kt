@@ -82,9 +82,11 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
         handler.post {
             if (fechado) return@post
             // O numero pode ter mudado desde a consulta: nao mostra pedido de outro.
+            // Telefone ainda vazio (arquivo de dispositivos nao pronto na reabertura)
+            // NAO descarta o pedido: era isso que fazia o cartao sumir ao atualizar.
             val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
-            if (numero.isNotBlank() && phone != numero) return@post
-            numero = phone
+            if (phone.isNotBlank() && numero.isNotBlank() && phone != numero) return@post
+            if (phone.isNotBlank()) numero = phone
             aplicar(data)
         }
     }
@@ -99,13 +101,20 @@ class PedidoPremiumHome(private val activity: Activity, private val abrir: () ->
     }
 
     /** Aplica a resposta recebida (nenhuma requisicao aqui). */
-    private fun aplicar(data: JSONObject) {
+    private fun aplicar(data: JSONObject, tentativas: Int = 4) {
         // Rede de seguranca: qualquer View mexida fora da thread principal mata o
         // aplicativo ("Only the original thread that created a view hierarchy can
         // touch its views"). Se chegar de outra thread, volta pela thread principal.
-        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) aplicar(data) }; return }
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) aplicar(data, tentativas) }; return }
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
-        if (phone.length !in 10..15) return
+        if (phone.length !in 10..15) {
+            // Reabertura: o arquivo de dispositivos ainda nao estava pronto e o
+            // cartao simplesmente nao nascia ("sumia ao atualizar o aplicativo").
+            // Sem telefone valido nao ha o que consultar, mas ha o que desenhar:
+            // tenta de novo ate o registro local responder.
+            if (tentativas > 0) handler.postDelayed({ if (!fechado) aplicar(data, tentativas - 1) }, 900)
+            return
+        }
         val pending = PremiumOnline.pedidoPendente(data)
         if (pending == null) {
             // Sumiu porque foi atendida (ou cancelada). Esta mesma resposta já traz

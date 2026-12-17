@@ -187,8 +187,6 @@ object PremiumOnline {
         val pedido = listaDePedidos(data).lastOrNull() ?: return false
         val pagamentos = data.optJSONArray("payments") ?: return false
         val pedidoEm = instante(pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") })
-        val planoPedido = pedido.optString("requestedPlan").trim()
-        val valorPedido = pedido.optString("requestedAmount").trim()
         for (i in 0 until pagamentos.length()) {
             val p = pagamentos.optJSONObject(i) ?: continue
             val pagoEm = instante(p.optString("date"))
@@ -198,7 +196,11 @@ object PremiumOnline {
             // Mesmo instante (o painel grava o pedido e o pagamento no mesmo segundo).
             val origem = p.optJSONObject("fromRequest")
             if (origem != null && origem.optString("lastRequestAt") == pedido.optString("lastRequestAt") && pedido.optString("lastRequestAt").isNotBlank()) return true
-            if (planoPedido.isNotBlank() && planoPedido == p.optString("plan").trim() && valorPedido.isNotBlank() && valorPedido == p.optString("amount").trim() && pagoEm > 0L) return true
+            // 17/12: a regra antiga tambem aceitava "mesmo plano e valor em
+            // qualquer data" -- para quem renova todo ano (400/400), TODO pedido
+            // novo casava com o pagamento do ano anterior e o cartao sumia da
+            // tela ao atualizar. Sem data confirmando que o pagamento e' DESTE
+            // pedido, o pedido continua na tela (na duvida, mostrar cobranca).
         }
         return false
     }

@@ -133,6 +133,35 @@ class TelaCobrancaTest(unittest.TestCase):
         # Nenhuma chamada sem contexto: o CI ja' caiu uma vez por causa disso.
         self.assertNotIn('respostaRecente()', main)
 
+    def test_acoes_nao_coladas(self):
+        # 17/12, quarta rodada: CANCELAR/CONTINUAR sao irmaos em .actions e o
+        # van de 1.1rem lia como "colado". O dobro separa os pares de botoes.
+        self.assertIn('.actions{display:flex;gap:2.222222rem}', self.html)
+
+    def test_confirmacao_nao_fica_em_branco(self):
+        # 17/12, quarta rodada: a saida do resumo usava fill:'forwards' e prendia
+        # o sumario em opacidade 0; ao voltar para a confirmacao, as informacoes
+        # do usuario apareciam em branco (intermitente: so' quando ja' se tinha
+        # saido da tela antes). Entrada e saida agora cancelam animacoes presas.
+        self.assertEqual(self.html.count('cx.getAnimations().forEach(a=>a.cancel())'), 2,
+                         'entrarConfirmacao e sairConfirmacao tem de limpar animacoes presas')
+
+    def test_jaAtendido_nao_esconde_pedido_antigo(self):
+        # 17/12, quarta rodada: "mesmo plano e valor em qualquer data" escondia
+        # todo pedido novo de quem renova sempre (400/400 todo ano). Pagamento
+        # so' atende pedido com data igual ou posterior (ou fromRequest).
+        on = (JAVA / 'PremiumOnline.kt').read_text(encoding='utf-8')
+        self.assertIn('if (pedidoEm > 0L && pagoEm >= pedidoEm) return true', on)
+        self.assertNotIn('valorPedido == p.optString("amount")', on)
+
+    def test_pedido_re_tenta_quando_telefone_ainda_nao_pronto(self):
+        # 17/12, quarta rodada: na reabertura o arquivo de dispositivos ainda
+        # podia nao responder e o aplicar descartava o pedido em silencio.
+        home = (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8')
+        self.assertIn('private fun aplicar(data: JSONObject, tentativas: Int = 4)', home)
+        self.assertIn('handler.postDelayed({ if (!fechado) aplicar(data, tentativas - 1) }, 900)', home)
+        self.assertIn('if (phone.isNotBlank() && numero.isNotBlank() && phone != numero) return@post', home)
+
     def test_qr_code_so_apos_o_botao(self):
         # 17/12: o QR embutido roubava a atencao do copia-e-cola. Agora o copia-e-cola
         # e' o caminho principal e o QR so' aparece ao tocar em "Pagar com QR Code".
