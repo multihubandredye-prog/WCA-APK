@@ -24,12 +24,13 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
     def test_animacao_sem_cronometro_proprio(self):
         # O exemplo usava 10 s de cronometro; aqui o movimento acompanha a
         # verificacao real -- nenhum timer decide estado. 1.1.152: o avanco
-        # VISUAL da trilha ganhou 200 ms de respiro entre um ponto e outro
-        # (pedido: "dar tempo de ver o progresso"), mas o ritmo e' so' de
-        # apresentacao: a fila apenas espaca o que ja' chegou real.
+        # VISUAL da trilha ganhou respiro entre um ponto e outro (pedido: "dar
+        # tempo de ver o progresso"); em 18/12 a tarde o respiro virou 1 segundo
+        # por passo. O ritmo e' so' de apresentacao: a fila apenas espaca o que
+        # ja' chegou real.
         self.assertNotIn('setInterval', self.html)
         self.assertNotIn('Date.now', self.html)
-        self.assertIn('setTimeout(passo,200)', self.html)
+        self.assertIn('setTimeout(passo,1000)', self.html)
         # O "pulo" final do no' limpa a classe pelo fim REAL da animacao.
         self.assertIn('animationend', self.html)
 
@@ -50,14 +51,14 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
 
     def test_progresso_por_fase_real(self):
         # 1.1.154 (pedido de 18/12): cada passo CONCLUI (o ponto cai), espera
-        # 200 ms, e so' entao o proximo passo comeca. O avanco e' por FASE real,
-        # nunca por tempo decorrido.
+        # 1 segundo, e so' entao o proximo passo comeca (18/12: estava rapido
+        # demais em 200 ms). O avanco e' por FASE real, nunca por tempo decorrido.
         # 18/12: a barra de progresso que ficava ABAIXO da trilha saiu por pedido
         # (sem sentido para o usuario). A trilha de pontos continua.
         self.assertIn("while(n<5&&MO[n]!=='chk')n++", self.html)
         self.assertIn('ALVO[i]=o.pontos[i]', self.html)
         self.assertIn('aplicou||pendente()', self.html)
-        self.assertIn('setTimeout(passo,200)', self.html)
+        self.assertIn('setTimeout(passo,1000)', self.html)
         self.assertNotIn('-> 0.15', self.card)
         self.assertNotIn('.put("progresso"', self.card)
         self.assertNotIn('class="bar"', self.html)

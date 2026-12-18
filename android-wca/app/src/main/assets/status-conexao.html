@@ -81,7 +81,8 @@ window.WCA=function(){
     });
   });
   // 1.1.153 (pedido de 18/12): a trilha anda SEMPRE na ordem, um ponto a cada
-  // 200 ms, assentando as etapas JA' CONCLUIDAS. O ritmo e' SO' de apresentacao:
+  // 1 segundo entre um ponto e outro, assentando as etapas JA' CONCLUIDAS.
+  // O ritmo e' SO' de apresentacao:
   // os estados continuam os REAIS; nenhum estado nasce do relogio.
   // 18/12: a barra de progresso que ficava abaixo da trilha saiu por pedido.
   var MO=['chk','chk','chk','chk','chk'],ALVO=['chk','chk','chk','chk','chk'],timer=0,parado=false;
@@ -95,9 +96,9 @@ window.WCA=function(){
   function passo(){
     timer=0;
     if(parado)return;
-    // 1.1.154 (pedido de 18/12): o proximo passo SO' comeca 200 ms DEPOIS de o
-    // anterior concluir -- primeiro o ponto cai, espera 200 ms, entao o passo
-    // seguinte roda.
+    // 1.1.154 (pedido de 18/12): o proximo passo so' comeca DEPOIS de o anterior
+    // concluir -- primeiro o ponto cai, espera, entao o passo seguinte roda.
+    // 18/12, a tarde: o respiro virou 1 segundo por passo (estava rapido demais).
     pintar();
     var aplicou=false;
     for(var i=0;i<5;i++){
@@ -109,7 +110,7 @@ window.WCA=function(){
         break;
       }
     }
-    if(aplicou||pendente())timer=setTimeout(passo,200);
+    if(aplicou||pendente())timer=setTimeout(passo,1000);
   }
   return {
     definir:function(o){
@@ -120,7 +121,7 @@ window.WCA=function(){
         $('ln').dataset.s=o.linha;
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
-      if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,200)}
+      if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,1000)}
       if(o.rotulos){var ls=document.querySelectorAll('.pt small');for(var j=0;j<ls.length&&j<o.rotulos.length;j++)ls[j].textContent=o.rotulos[j]}
       document.body.classList.remove('pausado');
     },
@@ -128,7 +129,7 @@ window.WCA=function(){
       document.body.classList.toggle('pausado',!!p);
       parado=!!p;
       if(p){if(timer){clearTimeout(timer);timer=0}}
-      else if(pendente()&&!timer)timer=setTimeout(passo,200);
+      else if(pendente()&&!timer)timer=setTimeout(passo,1000);
     }
   };
 }();

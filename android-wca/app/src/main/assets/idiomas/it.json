@@ -4253,6 +4253,7 @@
   "Porta conectada: mostra em qual porta a API está ligada neste momento, por exemplo 3000 ou 3001.": "Porta connessa: mostra su quale porta è collegata l'API in questo momento, per esempio 3000 o 3001.",
   "Se a trilha parar antes do OK, algo daquela etapa falhou: os avisos explicam o que fazer.": "Se il percorso si ferma prima dell'OK, qualcosa in quella tappa è fallito: gli avvisi spiegano cosa fare.",
   "Os nomes junto dos pontos dizem o que está sendo conferido em cada fase, e o estado de cada ponto acompanha o trabalho real, nada por conta própria.": "I nomi accanto ai punti dicono cosa viene controllato in ogni fase, e lo stato di ogni punto segue il lavoro reale, nulla per conto proprio.",
+  "Os nomes junto dos pontos dizem o que está sendo conferido em cada fase, e o estado de cada ponto acompanha o trabalho real, com uma pausa de um segundo entre um ponto e outro.": "I nomi accanto ai punti dicono cosa viene controllato in ogni fase, e lo stato di ogni punto segue il lavoro reale, con una pausa di un secondo tra un punto e l'altro.",
   "A instalação e a verificação seguem uma trilha de cinco pontos, na ordem: ARQUIVOS, API, CONEXÕES, WHATSAPP e, no fim, OK. Cada ponto muda quando a fase dele termina de verdade.": "L'installazione e la verifica seguono un percorso di cinque punti, in ordine: FILE, API, CONNESSIONI, WHATSAPP e, alla fine, OK. Ogni punto cambia quando la sua fase finisce davvero.",
   "A trilha de fases da instalação": "Il percorso delle fasi dell'installazione",
   "Porta conectada": "Porta connessa",
