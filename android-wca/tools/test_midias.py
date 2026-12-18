@@ -39,6 +39,11 @@ class DownloadDasMidias(unittest.TestCase):
         self.assertIn('git/trees/main?recursive=1', self.midias)
         self.assertIn('User-Agent', self.midias)
         self.assertIn('lista.txt', self.midias)
+        # os DOIS caminhos valem (18/12: a pasta de verdade e' android-wca/...,
+        # o app procurava na raiz e por isso o download nunca pegava de verdade)
+        self.assertIn('"android-wca/resources/media"', self.midias)
+        self.assertIn('"resources/media"', self.midias)
+        self.assertIn('RAIZES.firstOrNull { caminho.startsWith("$it/") }', self.midias)
         self.assertIn('fun baixarTudo(context: Context, progresso: ((String, Int) -> Unit)? = null): Int', self.midias)
         self.assertIn('filesDir, "media"', self.midias)
         self.assertIn('prontos++', self.midias)

@@ -23,10 +23,13 @@ import java.net.URL
  */
 object MidiasWca {
     private const val DONO = "multihubandredye-prog/WCA-APK"
-    private const val RAIZ_REPO = "resources/media"
+    // Onde as midias ESTAO no repositorio, em ordem de preferencia. Os dois
+    // caminhos valem: a pasta de verdade hoje e' android-wca/resources/media,
+    // e se alguem subir em resources/media na raiz tambem pega.
+    private val RAIZES = listOf("android-wca/resources/media", "resources/media")
     private const val ARVORE = "https://api.github.com/repos/$DONO/git/trees/main?recursive=1"
-    private const val RESERVA = "https://raw.githubusercontent.com/$DONO/main/$RAIZ_REPO/lista.txt"
-    private const val CRU = "https://raw.githubusercontent.com/$DONO/main/$RAIZ_REPO/"
+    private fun reservaDe(raiz: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/lista.txt"
+    private fun cruDe(raiz: String, relativo: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/$relativo"
     // O GitHub RECUSA chamada sem User-Agent -- era isso que derrubava o download.
     private const val AGENTE = "WCA-App"
 
@@ -47,7 +50,7 @@ object MidiasWca {
         relativo.isNotBlank() && !relativo.startsWith("/") && !relativo.contains("..") &&
             !relativo.contains("\\") && relativo.count { it == '/' } <= 1
 
-    /** Caminhos (relativos a resources/media) de todas as midias do repositorio. */
+    /** Caminhos (relativos a pasta das midias) de todas as midias do repositorio. */
     private fun listar(): List<String> {
         val daArvore = runCatching {
             val c = http(ARVORE)
@@ -56,16 +59,21 @@ object MidiasWca {
             (0 until arvore.length()).mapNotNull { i ->
                 val o = arvore.optJSONObject(i) ?: return@mapNotNull null
                 val caminho = o.optString("path")
-                if (o.optString("type") != "blob" || !caminho.startsWith("$RAIZ_REPO/")) return@mapNotNull null
-                val relativo = caminho.removePrefix("$RAIZ_REPO/")
+                if (o.optString("type") != "blob") return@mapNotNull null
+                val raiz = RAIZES.firstOrNull { caminho.startsWith("$it/") } ?: return@mapNotNull null
+                val relativo = caminho.removePrefix("$raiz/")
                 if (util(relativo)) null else relativo
-            }
+            }.distinct()
         }.getOrDefault(emptyList())
         if (daArvore.isNotEmpty()) return daArvore
         return runCatching {
-            val c = http(RESERVA)
-            val txt = try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
-            txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !util(it) }
+            val txt = RAIZES.firstNotNullOfOrNull { raiz ->
+                runCatching {
+                    val c = http(reservaDe(raiz))
+                    try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
+                }.getOrNull()
+            } ?: ""
+            txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !util(it) }.distinct()
         }.getOrDefault(emptyList())
     }
 
@@ -91,16 +99,18 @@ object MidiasWca {
             progresso?.invoke(
                 IdiomaWca.t(context, "Baixando {a} de {b}").replace("{a}", "$indice").replace("{b}", "${lista.size}"),
                 indice * 100 / lista.size)
-            val ok = runCatching {
-                val c = http(CRU + relativo)
-                val parte = File(alvo, "$relativo.part")
-                try {
-                    c.inputStream.use { ent -> parte.outputStream().use { sai -> ent.copyTo(sai) } }
-                } finally { c.disconnect() }
-                val deuCerto = parte.length() > 0 && parte.renameTo(f)
-                if (!deuCerto) parte.delete()
-                deuCerto
-            }.getOrDefault(false)
+            val ok = RAIZES.any { raiz ->
+                runCatching {
+                    val c = http(cruDe(raiz, relativo))
+                    val parte = File(alvo, "$relativo.part")
+                    try {
+                        c.inputStream.use { ent -> parte.outputStream().use { sai -> ent.copyTo(sai) } }
+                    } finally { c.disconnect() }
+                    val deuCerto = parte.length() > 0 && parte.renameTo(f)
+                    if (!deuCerto) parte.delete()
+                    deuCerto
+                }.getOrDefault(false)
+            }
             if (ok) prontos++
         }
         return prontos
