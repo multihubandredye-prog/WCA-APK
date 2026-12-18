@@ -43,7 +43,7 @@ body.checando .n[data-s=chk]::before{opacity:1}
 @keyframes po{to{transform:scale(1)}}
 @keyframes bu{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
 .bar{width:calc(100% - 2.307692rem);height:0.769231rem;background:#ffffff14;border-radius:0.384615rem;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#ffc233;transition:width .5s linear}
+.bar i{display:block;height:100%;width:0;background:#ffc233;transition:width .18s linear}
 .bar.on i{background:#2bff88}.bar.off i{background:#ff4d5e}
 .trilha{display:flex;justify-content:space-between;width:100%;padding:0 1.153846rem;position:relative}
 .trilha::before{content:"";position:absolute;left:3.076923rem;right:3.076923rem;top:0.961538rem;border-top:0.384615rem dashed #ffffff30}
@@ -100,16 +100,22 @@ window.WCA=function(){
   function passo(){
     timer=0;
     if(parado)return;
+    // 1.1.154 (pedido de 18/12): a barra SO' se move 200 ms DEPOIS de o passo
+    // concluir -- primeiro o ponto cai, espera 200 ms, entao a barra avanca e
+    // o proximo passo comeca. Ela conta as etapas ja' concluidas e chega a
+    // 100% so' no fim (um ultimo pulso fecha a barra).
+    pintar();
+    var aplicou=false;
     for(var i=0;i<5;i++){
       if(MO[i]!==ALVO[i]){
         MO[i]=ALVO[i];
         var d=$('tr').children[i];
         if(d)d.dataset.s=MO[i];
+        aplicou=true;
         break;
       }
     }
-    pintar();
-    if(pendente())timer=setTimeout(passo,200);
+    if(aplicou||pendente())timer=setTimeout(passo,200);
   }
   return {
     definir:function(o){
