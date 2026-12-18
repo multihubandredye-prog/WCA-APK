@@ -1,26 +1,31 @@
 # resources/media
 
-Aqui ficam as mídias do WCA — imagens (GIF, PNG), toques (MP3) e vídeos que o
-aplicativo **baixa do repositório** quando você toca em **Baixar mídia** no menu
-(também são baixadas ao instalar a API). Elas **não** ficam dentro do APK, para
-não deixá-lo pesado.
+Aqui ficam as mídias do WCA. Elas **não** entram no APK (peso): o aplicativo
+**baixa do repositório** — na instalação, ao iniciar e pelo botão **Baixar
+mídia** do menu (que baixa tudo de novo, para recuperar o que foi apagado).
 
-## Como usar
+## Pastas
 
-- Coloque o arquivo nesta pasta (nomes em inglês, minúsculos, com extensão) e
-  faça commit no `main`.
-- No aplicativo: menu › **Baixar mídia** — baixa **todos** os arquivos desta
-  pasta para o aparelho, de uma vez.
-- O aplicativo só lê os arquivos que já foram baixados; se algo faltar, o que
-  depende da mídia simplesmente não aparece.
+- `images/` — imagens e GIFs (ex.: `robot-ok.gif`, o robô do "tudo OK").
+- `audio/` — toques e sons (ex.: os toques de clique das configurações).
+- `video/` — vídeos.
 
-## Arquivos atuais
+## Como adicionar mídia nova
 
-- `robot-ok.gif` — animação do robô (fundo transparente) exibida no cartão de
-  estado quando está tudo OK (API e WhatsApp conectados e as cinco fases da
-  trilha concluídas).
+1. Coloque o arquivo na pasta certa (nomes em inglês, minúsculos, com extensão).
+2. Atualize `lista.txt` (um caminho por linha) e faça commit no `main`.
+3. Pronto: o aplicativo **detecta sozinho** ao iniciar ou instalar — não precisa
+   mudar nada no código. (Se esquecer o `lista.txt`, a detecção automática pela
+   lista do GitHub ainda funciona; o `lista.txt` é a reserva quando a API do
+   GitHub está bloqueada.)
 
-## Não apague este README
+## Toques de clique
 
-Ele é o que mantém esta pasta existindo no repositório mesmo se todos os arquivos
-de mídia forem apagados (o Git não guarda pasta vazia).
+Os arquivos de `audio/` aparecem em Configurações do aplicativo › **Som do
+clique**. Escolha o som padrão ali; o interruptor **Toque ao clicar em botões**
+silencia tudo quando quiser. O padrão de fábrica é `click-sound.mp3`.
+
+## Não apague o README nem o lista.txt
+
+Eles mantêm esta pasta e o mapa das mídias existindo no repositório mesmo se os
+arquivos forem apagados (o Git não guarda pasta vazia).

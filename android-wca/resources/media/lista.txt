@@ -1,0 +1,11 @@
+images/robot-ok.gif
+audio/button-ui.mp3
+audio/chutter-click.mp3
+audio/click-sound.mp3
+audio/computer-click.mp3
+audio/digital-click.mp3
+audio/menu-select.mp3
+audio/mouse-click.mp3
+audio/simple-click.mp3
+audio/soft-tap.mp3
+audio/sound-click.mp3
