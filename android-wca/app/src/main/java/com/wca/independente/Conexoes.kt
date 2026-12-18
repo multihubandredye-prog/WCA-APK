@@ -161,10 +161,11 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     })
                     list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
                     // Não iniciamos novo pareamento de um dispositivo com sessão existente.
-                    // Enquanto o pareamento não termina (CONECTANDO, início ou sem estado),
-                    // os botões continuam à mão: fechar a janela do QR/código não pode
-                    // deixar o usuário sem como voltar.
-                    if (jid.isBlank() && (state.lowercase() == "disconnected" || state.lowercase() == "connecting" || state.lowercase() == "starting" || state.lowercase().isEmpty())) {
+                    // Enquanto o pareamento não termina (sem sessão: disconnected,
+                    // connecting, connected, starting ou sem estado), os botões continuam
+                    // à mão: fechar a janela do QR/código não pode deixar o usuário sem
+                    // como voltar. O rótulo CONECTANDO cobre "connecting" E "connected".
+                    if (jid.isBlank() && (state.lowercase() == "disconnected" || state.lowercase() == "connecting" || state.lowercase() == "connected" || state.lowercase() == "starting" || state.lowercase().isEmpty())) {
                         list.addView(Button(activity).apply { text = IdiomaWca.t(activity, "CONECTAR POR CÓDIGO"); setOnClickListener { pedirTelefone(id) } })
                         list.addView(Button(activity).apply { text = IdiomaWca.t(activity, "CONECTAR POR QR CODE"); setOnClickListener { pedirQr(id) } })
                     }
