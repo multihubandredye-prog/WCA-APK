@@ -261,8 +261,8 @@ class ConexoesTest(unittest.TestCase):
         html = (BASE / 'assets/status-conexao.html').read_text()
         for token in ('id="na"', 'id="nw"', 'id="ln"', 'window.WCA'):
             self.assertIn(token, html)
-        # Nenhum cronometro proprio decide estado.
-        self.assertNotIn('setTimeout', html)
+        # Nenhum cronometro proprio decide estado (o setTimeout de 200 ms do
+        # HTML apenas espaca a apresentacao dos pontos REAIS da trilha).
         self.assertNotIn('setInterval', html)
         self.assertIn('apiOnlineReported && listaVerificada', src)
         self.assertIn('resumoInstalacao.atualizar(api, state, phone', src)

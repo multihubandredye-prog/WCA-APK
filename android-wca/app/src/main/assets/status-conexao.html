@@ -66,7 +66,7 @@ body.pausado *{animation-play-state:paused!important}
     <div class="pt" data-s="chk"><i></i><small>API</small></div>
     <div class="pt" data-s="chk"><i></i><small>CONEXÕES</small></div>
     <div class="pt" data-s="chk"><i></i><small>WHATSAPP</small></div>
-    <div class="pt" data-s="chk"><i></i><small>PRONTO</small></div>
+    <div class="pt" data-s="chk"><i></i><small>OK</small></div>
   </div>
   <div class="bar" id="br"><i id="bf"></i></div>
 </div>
@@ -84,6 +84,34 @@ window.WCA=function(){
       if(e.animationName==='bu'){$(id).classList.remove('done')}
     });
   });
+  // 1.1.152 (pedido de 18/12): cada ponto da trilha so' entra 200 ms depois do
+  // anterior e a barra obedece a trilha -- ela para no primeiro ponto ainda em
+  // checagem e so' chega ao fim com tudo assentado. O ritmo e' SO' de
+  // apresentacao: a fila apenas espaca o que ja' chegou REAL; nenhum estado
+  // nasce do relogio.
+  var MO=['chk','chk','chk','chk','chk'],FILA=[],timer=0,parado=false;
+  function pintar(){
+    var i=MO.indexOf('chk');
+    var w=((i<0?1:i/4)*100)+'%';
+    $('fl').style.width=w;$('bf').style.width=w;
+  }
+  function passo(){
+    timer=0;
+    if(parado){return}
+    if(!FILA.length){pintar();return}
+    var it=FILA.shift();
+    MO[it.i]=it.s;
+    var d=$('tr').children[it.i];
+    if(d)d.dataset.s=it.s;
+    pintar();
+    if(FILA.length)timer=setTimeout(passo,200);
+  }
+  function enfileirar(i,s){
+    for(var k=0;k<FILA.length;k++)if(FILA[k].i===i){FILA[k].s=s;return}
+    if(MO[i]===s)return;
+    FILA.push({i:i,s:s});
+    if(!timer&&!parado)timer=setTimeout(passo,200);
+  }
   return {
     definir:function(o){
       o=o||{};
@@ -93,19 +121,20 @@ window.WCA=function(){
         $('ln').dataset.s=o.linha;
         $('br').className='bar'+(o.linha==='on'?' on':o.linha==='off'?' off':'');
       }
-      if(o.progresso!==undefined){
-        var w=Math.max(0,Math.min(1,Number(o.progresso)))*100+'%';
-        $('fl').style.width=w;$('bf').style.width=w;
-      }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
-      if(o.pontos){var ps=document.querySelectorAll('.pt');for(var i=0;i<ps.length&&i<o.pontos.length;i++){ps[i].dataset.s=o.pontos[i]||'chk'}}
+      if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)enfileirar(i,o.pontos[i]||'chk')}
       if(o.rotulos){var ls=document.querySelectorAll('.pt small');for(var j=0;j<ls.length&&j<o.rotulos.length;j++)ls[j].textContent=o.rotulos[j]}
       document.body.classList.remove('pausado');
     },
-    pausar:function(p){document.body.classList.toggle('pausado',!!p)}
+    pausar:function(p){
+      document.body.classList.toggle('pausado',!!p);
+      parado=!!p;
+      if(p){if(timer){clearTimeout(timer);timer=0}}
+      else if(FILA.length&&!timer)timer=setTimeout(passo,200);
+    }
   };
 }();
-window.WCA.definir({api:'chk',wa:'chk',linha:'chk',progresso:0.15,checando:true});
+window.WCA.definir({api:'chk',wa:'chk',linha:'chk',checando:true});
 </script>
 </body>
 </html>

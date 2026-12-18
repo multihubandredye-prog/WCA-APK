@@ -133,23 +133,18 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             apiEstado == "on" && waEstado == "on" -> "on"
             else -> "off"
         }
-        // Progresso por FASE real (verificando API / verificando WhatsApp /
-        // concluido), nunca por tempo decorrido.
-        val progresso = when {
-            checando && apiEstado == "chk" -> 0.15
-            checando -> 0.5
-            linha == "chk" -> 0.5
-            else -> 1.0
-        }
+        // 1.1.152: a barra de progresso nao recebe mais um valor proprio --
+        // ela obedece a trilha de pontos no proprio HTML (para no primeiro
+        // ponto em checagem), e cada ponto entra 200 ms depois do anterior.
         val o = JSONObject()
             .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
-            .put("progresso", progresso).put("checando", checando)
+            .put("checando", checando)
             // Trilha de cinco pontos: onde cada verificacao esta'.
             .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, linha)))
             .put("rotulos", JSONArray(listOf(
                 IdiomaWca.t(context, "ARQUIVOS"), IdiomaWca.t(context, "API"),
                 IdiomaWca.t(context, "CONEXÕES"), IdiomaWca.t(context, "WHATSAPP"),
-                IdiomaWca.t(context, "PRONTO"))))
+                IdiomaWca.t(context, "OK"))))
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")

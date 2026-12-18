@@ -23,10 +23,13 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
 
     def test_animacao_sem_cronometro_proprio(self):
         # O exemplo usava 10 s de cronometro; aqui o movimento acompanha a
-        # verificacao real -- nenhum timer decide estado.
-        self.assertNotIn('setTimeout', self.html)
+        # verificacao real -- nenhum timer decide estado. 1.1.152: o avanco
+        # VISUAL da trilha ganhou 200 ms de respiro entre um ponto e outro
+        # (pedido: "dar tempo de ver o progresso"), mas o ritmo e' so' de
+        # apresentacao: a fila apenas espaca o que ja' chegou real.
         self.assertNotIn('setInterval', self.html)
         self.assertNotIn('Date.now', self.html)
+        self.assertIn('setTimeout(passo,200)', self.html)
         # O "pulo" final do no' limpa a classe pelo fim REAL da animacao.
         self.assertIn('animationend', self.html)
 
@@ -46,18 +49,22 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
         self.assertIn('blockNetworkLoads = true', self.card)
 
     def test_progresso_por_fase_real(self):
-        # O avanco e' por FASE (verificando API / verificando WhatsApp / fim),
-        # nunca por tempo decorrido.
-        self.assertIn('checando && apiEstado == "chk" -> 0.15', self.card)
-        self.assertIn('checando -> 0.5', self.card)
-        self.assertIn('else -> 1.0', self.card)
+        # 1.1.152 (pedido de 18/12): a barra obedece a trilha de pontos -- para
+        # no primeiro ponto ainda em checagem e so' chega ao fim com tudo
+        # assentado; cada ponto entra 200 ms depois do anterior. O avanco e'
+        # por FASE real, nunca por tempo decorrido.
+        self.assertIn("MO.indexOf('chk')", self.html)
+        self.assertIn('function enfileirar(i,s)', self.html)
+        self.assertIn('setTimeout(passo,200)', self.html)
+        self.assertNotIn('-> 0.15', self.card)
+        self.assertNotIn('.put("progresso"', self.card)
 
     def test_fases_traduzidas_nos_cinco_catalogos(self):
         for idioma in ('pt', 'en', 'it', 'fr', 'ru'):
             dic = json.loads((BASE / 'assets/idiomas' / f'{idioma}.json').read_text(encoding='utf-8'))
             for chave in ('VERIFICANDO API…', 'API online · verificando WhatsApp…',
                           'WhatsApp: conectado', 'WhatsApp: desconectado',
-                          'ARQUIVOS', 'API', 'CONEXÕES', 'WHATSAPP', 'PRONTO'):
+                          'ARQUIVOS', 'API', 'CONEXÕES', 'WHATSAPP', 'PRONTO', 'OK'):
                 self.assertIn(chave, dic, f'{idioma}.json sem {chave}')
 
 

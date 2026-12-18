@@ -16,7 +16,8 @@ class StatusIdiomasTest(unittest.TestCase):
   # 1.1.150: o texto de status ("API ONLINE", "WhatsApp: conectado…") saiu de
   # cena -- a animacao ja mostra o estado; os rotulos da trilha e' que traduzem.
   self.assertIn('IdiomaWca.t(context, "ARQUIVOS")',card)
-  self.assertIn('IdiomaWca.t(context, "PRONTO")',card)
+  # 1.1.152: o ultimo ponto virou "OK" (pedido: mais profissional).
+  self.assertIn('IdiomaWca.t(context, "OK")',card)
   self.assertNotIn('WhatsApp: conectado',card)
   self.assertNotIn('"titulo"',card)
   # 1.1.151: o numero da conta tambem nao aparece nessa tela (identidade vive
