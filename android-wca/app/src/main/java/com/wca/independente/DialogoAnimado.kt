@@ -2,6 +2,7 @@ package com.wca.independente
 
 import android.app.Activity
 import android.app.Dialog
+import android.view.MotionEvent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -12,6 +13,10 @@ import android.view.WindowManager
 
 /** Zoom explícito no conteúdo; não depende da animação de janela do sistema. */
 open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        SomCliques.naJanela(owner, window, event)
+        return super.dispatchTouchEvent(event)
+    }
     private val main = Handler(Looper.getMainLooper())
     private var fechando = false
     private var finalizado = false

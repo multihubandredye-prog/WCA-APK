@@ -136,7 +136,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 </div></details>
 <details><summary>A trilha de fases da instalação<span class="seta">›</span></summary><div class="corpo">
 <p>A instalação e a verificação seguem uma trilha de cinco pontos, na ordem: ARQUIVOS, API, CONEXÕES, WHATSAPP e, no fim, OK. Cada ponto muda quando a fase dele termina de verdade.</p>
-<p>Os nomes junto dos pontos dizem o que está sendo conferido em cada fase, e o estado de cada ponto acompanha o trabalho real, com uma pausa de um segundo entre um ponto e outro.</p>
+<p>Os nomes junto dos pontos dizem o que está sendo conferido em cada fase, e o estado de cada ponto acompanha o trabalho real, com uma pausa de 300 milissegundos entre um ponto e outro.</p>
 <p>Quando as cinco fases terminam em OK e o WhatsApp está conectado, uma animação do robô aparece no meio do cartão. Ela vem das mídias baixadas do repositório pelo botão Baixar mídia do menu: se o arquivo faltar, nada é exibido.</p>
 <span class="dica">Se a trilha parar antes do OK, algo daquela etapa falhou: os avisos explicam o que fazer.</span>
 </div></details>
@@ -1059,6 +1059,8 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li><b>Idioma:</b> o do aparelho ou um dos cinco disponíveis, com o nome de cada um escrito no próprio idioma.</li>
 <li><b>Animação ao abrir e fechar janelas:</b> desligue para eliminar o movimento; as bordas animadas não são alteradas.</li>
 <li><b>Tamanho da interface:</b> aumenta ou diminui tudo, de textos a cartões e telas, em passos de 5%, de 80% a 140%. Toque no número para redefinir tudo para 100%.</li>
+<li>Toque ao clicar em botões: liga ou silencia o som que toca ao clicar em qualquer botão do aplicativo.</li>
+<li>Som do clique: escolhe qual dos toques baixados toca ao clicar. Tocar na opção já faz o som sair, para conferir antes de fechar.</li>
 <li>Porta conectada: mostra em qual porta a API está ligada neste momento, por exemplo 3000 ou 3001.</li>
 </ul>
 <span class="dica">Os temas e o idioma ficam gravados no aparelho e não dependem da API estar ligada.</span>

@@ -638,6 +638,13 @@ class MainActivity : Activity() {
             override fun afterTextChanged(s: android.text.Editable?) {}
         })
         conexoes = Conexoes(this, connectionPanel, worker, avatarWorker, { devices -> atualizarResumoDispositivos(devices) }) { trocarAba?.invoke(true) }
+        // As midias do repositorio se atualizam sozinhas ao abrir o app (18/12):
+        // arquivo novo la' == arquivo novo aqui, sem reinstalar nada.
+        worker.execute {
+            runCatching { MidiasWca.baixarTudo(applicationContext) }
+            runCatching { SomCliques.preparar(applicationContext) }
+            ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
+        }
         premium.render()
         permissionSection = LayoutEspacado(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -804,6 +811,7 @@ class MainActivity : Activity() {
         return false
     }
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        SomCliques.naJanela(this, window, event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 swipeX = event.rawX; swipeY = event.rawY
@@ -1342,7 +1350,7 @@ class MainActivity : Activity() {
         val progress = ProgressoReinicio(this, "BAIXANDO MÍDIA", "Baixando as mídias do repositório…")
         progress.mostrar()
         worker.execute {
-            val n = MidiasWca.baixarTudo(applicationContext)
+            val n = MidiasWca.baixarTudo(applicationContext) { texto, _ -> ui { runCatching { progress.etapa(texto) } } }
             ui {
                 progress.fechar()
                 if (n >= 0) {
@@ -1528,7 +1536,11 @@ class MainActivity : Activity() {
                             ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
-                        runCatching { MidiasWca.baixarTudo(applicationContext) }
+                        runCatching {
+                            MidiasWca.baixarTudo(applicationContext) { texto, pct ->
+                                ui { cartaoProgresso.atualizar(Preparacao.ETAPA_BINARIO, texto, pct) }
+                            }
+                        }
                         ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                         ui { runCatching { ServicoApi.iniciar(this) } }
                         var result = reiniciarApiComEspera()
@@ -1557,7 +1569,11 @@ class MainActivity : Activity() {
                             ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
-                        runCatching { MidiasWca.baixarTudo(applicationContext) }
+                        runCatching {
+                            MidiasWca.baixarTudo(applicationContext) { texto, pct ->
+                                ui { cartaoProgresso.atualizar(Preparacao.ETAPA_BINARIO, texto, pct) }
+                            }
+                        }
                         ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                         ui { runCatching { ServicoApi.iniciar(this) } }
                         var result = reiniciarApiComEspera()
@@ -1636,10 +1652,14 @@ class MainActivity : Activity() {
                 val message = Preparacao.prepararLinha(applicationContext) { p ->
                     ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                 }
+                // As midias do repositorio entram no MESMO progresso, logo apos
+                // os binarios (18/12): o que falta e' baixado, o resto e' pulado.
+                runCatching {
+                    MidiasWca.baixarTudo(applicationContext) { texto, pct ->
+                        ui { cartaoProgresso.atualizar(Preparacao.ETAPA_BINARIO, texto, pct) }
+                    }
+                }
                 ui { cartaoProgresso.concluido(message.take(90)); atualizarInstalacao(true) }
-                // A instalacao tambem traz as midias do repositorio (18/12): o
-                // que faltar e' baixado, o que ja' existe e' pulado.
-                runCatching { MidiasWca.baixarTudo(applicationContext) }
                 ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                 ui { runCatching { ServicoApi.iniciar(this) } }
                 val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }

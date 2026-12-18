@@ -1,12 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Midias do repositorio (resources/media): baixadas pelo app, nunca embutidas
-no APK (18/12: "deixaria o apk muito grande então seria bem melhor realizar o
-download da mídia").
+"""Midias do repositorio (resources/media/{images,audio,video}): baixadas pelo
+app, nunca embutidas no APK (18/12: "deixaria o apk muito grande").
 
-A pasta tem um README segurando o diretorio (o Git nao guarda pasta vazia), o
-botao "Baixar midia" do menu baixa TUDO de novo, a instalacao traz o que
-faltar, e o robo do "tudo OK" e' uma dessas midias -- so' aparece com os dois
-nos e os cinco pontos verdes, e nada e' exibido quando o arquivo falta.
+O download falhava porque o GitHub RECUSA chamada sem User-Agent; agora ha'
+cabeçalho, lista pela arvore do repositorio (arquivo novo e' detectado sozinho)
+e reserva pelo lista.txt. O robo do "tudo OK" e' uma dessas midias, e os toques
+de clique vem da pasta audio/, com escolha e silenciador nas Configuracoes.
 """
 import json
 import pathlib
@@ -17,12 +16,17 @@ JAVA = ROOT / 'app/src/main/java/com/wca/independente'
 ASSETS = ROOT / 'app/src/main/assets'
 
 
-class PastaDoRepositorio(unittest.TestCase):
-    def test_a_pasta_existe_com_arquivo_de_protecao(self):
-        # o Git nao guarda pasta vazia: o README segura o diretorio mesmo sem midias
-        pasta = ROOT / 'resources/media'
-        self.assertTrue((pasta / 'README.md').is_file(), 'resources/media sem o arquivo de protecao')
-        self.assertTrue((pasta / 'robot-ok.gif').is_file(), 'o gif do robo tem de estar no repositorio')
+class PastasDoRepositorio(unittest.TestCase):
+    def test_as_pastas_existem_com_os_arquivos_de_protecao(self):
+        media = ROOT / 'resources/media'
+        self.assertTrue((media / 'README.md').is_file(), 'README segura a pasta')
+        self.assertTrue((media / 'lista.txt').is_file(), 'lista.txt e o mapa das midias')
+        self.assertTrue((media / 'images' / 'robot-ok.gif').is_file(), 'o gif do robo')
+        self.assertTrue((media / 'audio').is_dir(), 'pasta audio')
+        self.assertTrue((media / 'video').is_dir(), 'pasta video')
+        linhas = [l.strip() for l in (media / 'lista.txt').read_text(encoding='utf-8').splitlines() if l.strip()]
+        self.assertTrue(any(l.startswith('audio/') for l in linhas), 'lista.txt sem os toques')
+        self.assertTrue(any(l.startswith('images/') for l in linhas), 'lista.txt sem as imagens')
 
 
 class DownloadDasMidias(unittest.TestCase):
@@ -31,14 +35,18 @@ class DownloadDasMidias(unittest.TestCase):
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
         self.menu = (ASSETS / 'menu-wca.html').read_text(encoding='utf-8')
 
-    def test_baixa_tudo_de_resources_media(self):
-        self.assertIn('resources/media', self.midias)
-        self.assertIn('fun baixarTudo(context: Context): Int', self.midias)
+    def test_lista_pela_arvore_com_user_agent_e_reserva(self):
+        self.assertIn('git/trees/main?recursive=1', self.midias)
+        self.assertIn('User-Agent', self.midias)
+        self.assertIn('lista.txt', self.midias)
+        self.assertIn('fun baixarTudo(context: Context, progresso: ((String, Int) -> Unit)? = null): Int', self.midias)
         self.assertIn('filesDir, "media"', self.midias)
-        self.assertIn('README.md', self.midias)
-        self.assertIn('download_url', self.midias)
-        # arquivo ja' baixado (mesmo tamanho) nao e' rebaixado
         self.assertIn('prontos++', self.midias)
+
+    def test_subpastas_e_caminho_seguro(self):
+        self.assertIn("relativo.count { it == '/' } <= 1", self.midias)
+        self.assertIn('!relativo.contains("..")', self.midias)
+        self.assertIn('fun sons(context: Context): List<File>', self.midias)
 
     def test_o_menu_tem_o_botao_e_a_acao(self):
         self.assertIn('data-action="media"', self.menu)
@@ -46,9 +54,14 @@ class DownloadDasMidias(unittest.TestCase):
         self.assertIn('"media" to { baixarMidias() }', self.main)
         self.assertIn('MidiasWca.baixarTudo(applicationContext)', self.main)
 
-    def test_instalar_atualizar_e_reinstalar_trazem_as_midias(self):
-        self.assertGreaterEqual(self.main.count('MidiasWca.baixarTudo(applicationContext)'), 4,
-                                'instalar, atualizar e reinstalar tem de trazer as midias')
+    def test_instalar_atualizar_reinstalar_e_abrir_trazem_as_midias(self):
+        self.assertGreaterEqual(self.main.count('MidiasWca.baixarTudo(applicationContext)'), 5,
+                                'instalar, atualizar, reinstalar, menu e abertura do app')
+        self.assertIn('SomCliques.preparar(applicationContext)', self.main)
+
+    def test_o_progresso_chega_ao_cartao_e_a_janela(self):
+        self.assertIn('cartaoProgresso.atualizar(Preparacao.ETAPA_BINARIO, texto, pct)', self.main)
+        self.assertIn('progress.etapa(texto)', self.main)
 
 
 class RoboDoTudoOk(unittest.TestCase):
@@ -60,23 +73,48 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('id="rb"', self.html)
         self.assertIn('id="ro"', self.html)
         self.assertIn("ro.classList.toggle('on',!!(ok&&rob))", self.html)
-        # os DOIS nos e os CINCO pontos tem de estar em 'on'
         self.assertIn("$('na').dataset.s==='on'&&$('nw').dataset.s==='on'", self.html)
         self.assertIn("for(var i=0;i<5;i++)if(MO[i]!=='on')ok=false", self.html)
-        # nasce escondido
         self.assertIn('.rob{display:none', self.html)
 
     def test_o_gif_vem_do_arquivo_baixado(self):
-        self.assertIn('MidiasWca.arquivo(context, "robot-ok.gif")', self.card)
+        self.assertIn('MidiasWca.arquivo(context, "images/robot-ok.gif")', self.card)
         self.assertIn('data:image/gif;base64,', self.card)
         self.assertIn('fun recarregarMidias()', self.card)
-        self.assertIn('injetarRobo()', self.card)
+
+
+class ToquesDeClique(unittest.TestCase):
+    def setUp(self):
+        self.som = (JAVA / 'SomCliques.kt').read_text(encoding='utf-8')
+        self.conf = (JAVA / 'ConfiguracoesApp.kt').read_text(encoding='utf-8')
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.animado = (JAVA / 'DialogoAnimado.kt').read_text(encoding='utf-8')
+
+    def test_o_som_padrao_e_o_escolhido(self):
+        self.assertIn('PADRAO = "click-sound.mp3"', self.som)
+        self.assertIn('fun somEscolhido(context: Context): String', self.som)
+        self.assertIn('fun definirSom(context: Context, nome: String)', self.som)
+        self.assertIn('SoundPool', self.som)
+
+    def test_o_som_so_toca_em_elemento_clicavel(self):
+        self.assertIn('fun naJanela(context: Context, janela: Window?, ev: MotionEvent)', self.som)
+        self.assertIn('MotionEvent.ACTION_UP', self.som)
+        self.assertIn('v.isClickable || v.isLongClickable', self.som)
+        self.assertIn('dispatchTouchEvent', self.main)
+        self.assertIn('SomCliques.naJanela(owner, window, event)', self.animado)
+
+    def test_as_configuracoes_tem_o_silenciador_e_a_escolha(self):
+        self.assertIn('caixa(t("Toque ao clicar em botões")', self.conf)
+        self.assertIn('SomCliques.definirLigado(activity,on)', self.conf)
+        self.assertIn('"Som do clique"', self.conf)
+        self.assertIn('t("Nenhum som baixado")', self.conf)
+        self.assertIn('SomCliques.tocar(activity)', self.conf)
 
     def test_as_chaves_estao_nos_cinco_catalogos(self):
         for lang in ('pt', 'en', 'fr', 'it', 'ru'):
             d = json.loads((ASSETS / ('idiomas/%s.json' % lang)).read_text(encoding='utf-8'))
-            for chave in ('Baixar mídia', 'Baixar as mídias do repositório',
-                          'Mídia baixada', 'Não foi possível baixar a mídia.'):
+            for chave in ('Toque ao clicar em botões', 'Som do clique', 'Nenhum som baixado',
+                          'Baixe as mídia pelo menu primeiro', 'Baixando {a} de {b}'):
                 self.assertIn(chave, d, '%s sem %r' % (lang, chave))
 
 

@@ -394,6 +394,25 @@ object ConfiguracoesApp {
         box.addView(linhaEscala)
         // 18/12: o pedido foi NAO exibir a dica da escala ("Aumenta ou diminui tudo...").
         box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
+        box.addView(caixa(t("Toque ao clicar em botões"), SomCliques.ligado(activity)) { on -> SomCliques.definirLigado(activity,on) })
+        val sonsDisponiveis = MidiasWca.sons(activity)
+        box.addView(campoSelecao(
+            "Som do clique",
+            if (sonsDisponiveis.isEmpty()) t("Nenhum som baixado") else SomCliques.somEscolhido(activity).removeSuffix(".mp3"),
+            null
+        ) {
+            if (sonsDisponiveis.isEmpty()) {
+                AvisoCurto.mostrar(activity, t("Baixe as mídia pelo menu primeiro"))
+            } else {
+                seletor(activity, t("Som do clique"),
+                    sonsDisponiveis.map { f -> Opcao(f.name, f.name.removeSuffix(".mp3")) },
+                    SomCliques.somEscolhido(activity), 1) { id ->
+                    SomCliques.definirSom(activity, id)
+                    SomCliques.tocar(activity)
+                    visualAlterado = true; dialog.dismiss()
+                }
+            }
+        })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })
         // ---- Flash de teste: mostra TODO evento recebido, mesmo sem perfil.
         // Fica aqui, e nao na tela de tarefas, porque nao depende de perfil: serve

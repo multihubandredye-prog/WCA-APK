@@ -1,0 +1,89 @@
+package com.wca.independente
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+
+/**
+ * Toque de clique dos botoes (18/12). Os sons vem das midias baixadas
+ * (`resources/media/audio`); o padrao de fabrica e' `click-sound.mp3` e a
+ * escolha + o silenciador ficam nas Configuracoes do aplicativo.
+ *
+ * O gancho e' o `dispatchTouchEvent` das janelas: o som toca quando um toque
+ * termina em cima de um elemento clicavel de verdade -- nada de clique fantasma
+ * no fundo.
+ */
+object SomCliques {
+    private const val PADRAO = "click-sound.mp3"
+    private var pool: SoundPool? = null
+    private var somId = 0
+    private var carregadoDe = ""
+    @Volatile private var pronto = false
+
+    private fun prefs(context: Context) = context.getSharedPreferences("wca_sons", Context.MODE_PRIVATE)
+    fun ligado(context: Context): Boolean = prefs(context).getBoolean("clique", true)
+    fun definirLigado(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean("clique", on).apply()
+    }
+    fun somEscolhido(context: Context): String = prefs(context).getString("som", PADRAO) ?: PADRAO
+    fun definirSom(context: Context, nome: String) {
+        prefs(context).edit().putString("som", nome).apply()
+        carregadoDe = ""
+    }
+
+    /** Deixa o som escolhido carregado para o primeiro clique ja' soar. */
+    fun preparar(context: Context) = runCatching { carregar(context, false) }
+
+    /** Toca o som escolhido, se houver e estiver ligado. Nunca trava. */
+    fun tocar(context: Context) {
+        if (!ligado(context)) return
+        runCatching { carregar(context, true) }
+    }
+
+    private fun carregar(context: Context, tocarAgora: Boolean) {
+        val nome = somEscolhido(context)
+        val f = MidiasWca.arquivo(context, "audio/" + nome) ?: return
+        synchronized(this) {
+            if (pool == null) {
+                pool = SoundPool.Builder().setMaxStreams(2)
+                    .setAudioAttributes(AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .build()
+            }
+            if (carregadoDe != f.absolutePath) {
+                pronto = false; carregadoDe = f.absolutePath
+                pool?.setOnLoadCompleteListener { _, _, _ -> pronto = true }
+                somId = pool?.load(f.absolutePath, 1) ?: 0
+            }
+            if (tocarAgora && pronto && somId != 0) pool?.play(somId, 0.9f, 0.9f, 1, 0, 1f)
+        }
+    }
+
+    /**
+     * Chamado do `dispatchTouchEvent` da janela: toca quando o toque termina em
+     * cima de um elemento clicavel (botao, aba, item de lista...).
+     */
+    fun naJanela(context: Context, janela: Window?, ev: MotionEvent) {
+        if (ev.actionMasked != MotionEvent.ACTION_UP || !ligado(context)) return
+        runCatching {
+            val raiz = janela?.decorView ?: return
+            if (emClicavel(raiz, ev.rawX.toInt(), ev.rawY.toInt())) tocar(context)
+        }
+    }
+
+    private fun emClicavel(v: View, x: Int, y: Int): Boolean {
+        if (v.visibility != View.VISIBLE) return false
+        val loc = IntArray(2); v.getLocationOnScreen(loc)
+        val dentro = x >= loc[0] && x < loc[0] + v.width && y >= loc[1] && y < loc[1] + v.height
+        if (!dentro) return false
+        if (v is ViewGroup) {
+            for (i in v.childCount - 1 downTo 0) if (emClicavel(v.getChildAt(i), x, y)) return true
+        }
+        return v.isClickable || v.isLongClickable
+    }
+}

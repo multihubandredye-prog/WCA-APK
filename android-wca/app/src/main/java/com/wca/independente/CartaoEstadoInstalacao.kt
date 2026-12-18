@@ -105,7 +105,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
      */
     private fun injetarRobo() {
         if (roboEnviado || !paginaPronta) return
-        val f = MidiasWca.arquivo(context, "robot-ok.gif") ?: return
+        val f = MidiasWca.arquivo(context, "images/robot-ok.gif") ?: return
         val b64 = runCatching {
             android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
         }.getOrNull() ?: return
