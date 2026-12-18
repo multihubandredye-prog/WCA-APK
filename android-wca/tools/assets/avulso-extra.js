@@ -15,26 +15,9 @@ function aviso(msg,tipo){
   const s=$('status');if(s)s.textContent=msg||'';
   toast(msg,tipo);
 }
-let toastTimer=null,toastAtual=null;
-function toast(msg,tipo){
-  const texto=String(msg||'').trim();
-  if(!texto)return;
-  const corpo=tr(texto);
-  if(toastAtual&&toastAtual.isConnected&&toastAtual.textContent===corpo){
-    // Mesma mensagem repetida: so reinicia o relogio, sem piscar.
-    clearTimeout(toastTimer);
-  }else{
-    if(toastAtual&&toastAtual.isConnected)toastAtual.remove();
-    const no=el('div',undefined,'toast');
-    no.setAttribute('role','status');
-    no.setAttribute('aria-live','polite');
-    if(tipo)no.dataset.tipo=tipo;
-    no.textContent=corpo;
-    document.body.append(no);
-    toastAtual=no;
-  }
-  toastTimer=setTimeout(()=>{if(toastAtual){toastAtual.remove();toastAtual=null}},tipo==='erro'?6000:3200);
-}
+// O toast agora vive no editor (compartilhado entre PERFIS e ENVIOS): entra
+// pela esquerda, fica 5 s e sai pela direita. Aqui so' resta o aviso() que o
+// chama -- e o #status herdado segue oculto nesta aba.
 function normalizaDestino(v){
   let t=String(v||'').trim();
   if(!t)return '';
