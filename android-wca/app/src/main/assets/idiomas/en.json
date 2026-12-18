@@ -4250,6 +4250,8 @@
   "Algumas ações confirmam na hora com um aviso curto no rodapé da tela, com o ícone do WCA. Ele aparece por cerca de 5 segundos, entrando pela esquerda, e some sozinho, sem precisar fechar.": "Some actions confirm right away with a short notice at the bottom of the screen, with the WCA icon. It appears for about 5 seconds, sliding in from the left, and disappears on its own, with no need to close it.",
   "Os avisos curtos da tela": "Short on-screen notices",
   "aumenta ou diminui tudo, de textos a cartões e telas, em passos de 5%, de 80% a 140%. Toque no número para redefinir tudo para 100%.": "increases or decreases everything, from text to cards and screens, in 5% steps, from 80% to 140%. Tap the number to reset everything to 100%.",
+  "Porta conectada: mostra em qual porta a API está ligada neste momento, por exemplo 3000 ou 3001.": "Connected port: shows which port the API is on right now, for example 3000 or 3001.",
+  "Porta conectada": "Connected port",
   "Tamanho da interface:": "Interface size:",
   "As miniaturas e os arquivos grandes seguem o mesmo ciclo: quando o histórico recomeça, o que era do ciclo antigo é liberado do aparelho.": "Thumbnails and large files follow the same cycle: when the history restarts, what belonged to the old cycle is released from the device.",
   "Depois de recomeçar, a lista volta a crescer do zero, do 1 ao 10.000 de novo. O botão Limpar apaga tudo na hora, a qualquer momento, se você preferir começar do zero por conta própria.": "After restarting, the list grows from zero again, from 1 to 10,000 once more. The Clear button wipes everything at once, at any time, if you prefer to start over on your own.",

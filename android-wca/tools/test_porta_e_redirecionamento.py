@@ -353,6 +353,24 @@ class PortaNaTelaDeConfiguracoesTest(unittest.TestCase):
         self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um aviso breve na tela.', self.tela)
 
 
+class PortaNasConfiguracoesTest(unittest.TestCase):
+    """18/12: o usuario quis ver, na janela de configuracoes do aplicativo, qual
+    porta esta conectada no momento (3000, 3001, ...)."""
+
+    def setUp(self):
+        self.conf = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_a_porta_em_uso_aparece_na_janela(self):
+        self.assertIn('t("Porta conectada")', self.conf)
+        self.assertIn('ApiLocal.portaAtual()', self.conf)
+        # o valor vem da porta efetiva em memoria -- nunca relendo o .env na janela
+        self.assertNotIn('portaDe(', self.conf)
+
+    def test_a_chave_esta_nos_cinco_catalogos(self):
+        import json
+        for lang in ('pt', 'en', 'fr', 'it', 'ru'):
+            d = json.loads((ROOT / ('app/src/main/assets/idiomas/%s.json' % lang)).read_text(encoding='utf-8'))
+            self.assertIn('Porta conectada', d, lang)
 
 
 if __name__ == '__main__':

@@ -4250,6 +4250,8 @@
   "Algumas ações confirmam na hora com um aviso curto no rodapé da tela, com o ícone do WCA. Ele aparece por cerca de 5 segundos, entrando pela esquerda, e some sozinho, sem precisar fechar.": "Certaines actions confirment aussitôt par un avis court en bas de l'écran, avec l'icône du WCA. Il apparaît environ 5 secondes, entre par la gauche, et disparaît tout seul, sans qu'il faille le fermer.",
   "Os avisos curtos da tela": "Les avis courts à l'écran",
   "aumenta ou diminui tudo, de textos a cartões e telas, em passos de 5%, de 80% a 140%. Toque no número para redefinir tudo para 100%.": "agrandit ou réduit tout, du texte aux cartes et aux écrans, par paliers de 5 %, de 80 % à 140 %. Touchez le numéro pour tout remettre à 100 %.",
+  "Porta conectada: mostra em qual porta a API está ligada neste momento, por exemplo 3000 ou 3001.": "Port connecté : montre sur quel port l'API est branchée à l'instant, par exemple 3000 ou 3001.",
+  "Porta conectada": "Port connecté",
   "Tamanho da interface:": "Taille de l'interface :",
   "As miniaturas e os arquivos grandes seguem o mesmo ciclo: quando o histórico recomeça, o que era do ciclo antigo é liberado do aparelho.": "Les miniatures et les gros fichiers suivent le même cycle : quand l'historique recommence, ce qui appartenait à l'ancien cycle est libéré de l'appareil.",
   "Depois de recomeçar, a lista volta a crescer do zero, do 1 ao 10.000 de novo. O botão Limpar apaga tudo na hora, a qualquer momento, se você preferir começar do zero por conta própria.": "Après le redémarrage, la liste repart de zéro, de 1 à 10 000 une nouvelle fois. Le bouton Effacer supprime tout d'un coup, à tout moment, si vous préférez recommencer par vous-même.",

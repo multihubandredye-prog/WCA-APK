@@ -4250,6 +4250,8 @@
   "Algumas ações confirmam na hora com um aviso curto no rodapé da tela, com o ícone do WCA. Ele aparece por cerca de 5 segundos, entrando pela esquerda, e some sozinho, sem precisar fechar.": "Некоторые действия сразу подтверждаются коротким уведомлением внизу экрана с иконкой WCA. Оно появляется примерно на 5 секунд, въезжая слева, и исчезает само, закрывать его не нужно.",
   "Os avisos curtos da tela": "Короткие уведомления на экране",
   "aumenta ou diminui tudo, de textos a cartões e telas, em passos de 5%, de 80% a 140%. Toque no número para redefinir tudo para 100%.": "увеличивает или уменьшает всё — текст, карточки и экраны — шагами по 5%, от 80% до 140%. Нажмите на число, чтобы вернуть всё к 100%.",
+  "Porta conectada: mostra em qual porta a API está ligada neste momento, por exemplo 3000 ou 3001.": "Подключённый порт: показывает, на каком порту сейчас работает API, например 3000 или 3001.",
+  "Porta conectada": "Подключённый порт",
   "Tamanho da interface:": "Размер интерфейса:",
   "As miniaturas e os arquivos grandes seguem o mesmo ciclo: quando o histórico recomeça, o que era do ciclo antigo é liberado do aparelho.": "Миниатюры и большие файлы следуют тому же циклу: когда история перезапускается, принадлежавшее старому циклу освобождается на устройстве.",
   "Depois de recomeçar, a lista volta a crescer do zero, do 1 ao 10.000 de novo. O botão Limpar apaga tudo na hora, a qualquer momento, se você preferir começar do zero por conta própria.": "После перезапуска список снова растёт с нуля, от 1 до 10 000. Кнопка Очистить стирает всё мгновенно, в любой момент, если вы хотите начать заново сами.",

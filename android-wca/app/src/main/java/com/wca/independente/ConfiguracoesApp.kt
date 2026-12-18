@@ -324,6 +324,23 @@ object ConfiguracoesApp {
                 }
             }
         })
+        // ---- Porta conectada: a porta que o servico local esta usando neste
+        // aparelho agora (a configurada, ou a adotada quando ela estava ocupada).
+        val linhaPorta = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        linhaPorta.addView(TextView(activity).apply {
+            text = t("Porta conectada"); textSize = 13f; setTextColor(p.texto)
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        linhaPorta.addView(TextView(activity).apply {
+            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
+            gravity = Gravity.CENTER
+            val porta = com.wca.independente.ApiLocal.portaAtual()
+            text = porta.toString()
+            contentDescription = t("Porta conectada") + ": " + porta
+        })
+        box.addView(linhaPorta)
         // ---- Tamanho da interface: o "DPI" do aplicativo. Multiplica a
         // densidade (EscalaTela) e o zoom das telas HTML (WebViewEscala): ao
         // aumentar, TUDO aumenta; ao diminuir, tudo diminui. Cada toque grava e
