@@ -2,9 +2,9 @@
 """O historico dos RECEBIMENTOS: 10.000 avisos, corte medido e cabecalho sem contagem.
 
 Historia: 09/12 pediu guardar 5.000 avisos; 12/12 fechou o ciclo no teto (recomecar,
-nao janela rolante); 18/12 pediu DOBRAR o limite (10.000, recomecando ao chegar) e
-tirar do cabecalho as informacoes de contagem -- nem o total colado no titulo, nem a
-linha de paginacao abaixo dele.
+nao janela rolante) e subiu a linha da pagina para o cabecalho; 18/12 pediu DOBRAR o
+limite (10.000, recomecando ao chegar) e tirar do cabecalho APENAS a contagem que
+ficava do lado do titulo ("503 / 5000"). A linha "Mostrando X de Y" continua.
 
 O teto de EVENTOS (MAX_EVENTOS) nunca basta sozinho: ha' um teto de ARQUIVO por baixo
 dele. Um registro carrega o body do webhook E as ~90 chaves do ParserTasker, entao
@@ -187,10 +187,10 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
                         TELA.index('onStatus?.invoke('))
 
     def test_o_titulo_fica_so_com_o_nome_sem_contador(self):
-        """18/12: o titulo trazia o total de avisos colado no nome ("503 / 5000") e, abaixo,
-        a linha de paginacao ("Mostrando 200 de 503"). O pedido foi NAO exibir essas
-        informacoes -- as outras coisas da barra (Limpar, fechar) ficam. O titulo vira
-        so o nome da tela."""
+        """18/12: o titulo trazia o total de avisos colado no nome ("503 / 5000").
+        O pedido foi tirar APENAS aquela contagem de lado do titulo -- a linha da
+        pagina, "Mostrando X de Y", logo abaixo, FICA (confirmado pelo usuario).
+        O titulo vira so o nome da tela."""
         abrir = corpo('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
         self.assertIn('maxLines = 1; text = nomeBarra', abrir)
@@ -200,22 +200,40 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         self.assertNotIn('contadorBarra', abrir)
         self.assertNotIn('Avisos guardados no histórico', abrir)
 
-    def test_nao_ha_linha_de_paginacao_nem_aviso_no_cabecalho(self):
-        """18/12: a linha fixa tambem saiu inteira (texto da contagem + aviso do corte).
-        Nem o texto, nem o TextView, nem o gancho da ponte: o cabecalho guarda so o nome,
-        e o que a pagina mostra continua se comportando igual (dentro do app ela nao
-        repete a contagem; no navegador ela continua la)."""
+    def test_a_linha_da_pagina_fica_fixa_abaixo_do_titulo(self):
+        """12/12: "quando eu queria que a informacao ficasse abaixo do titulo fixa era essa
+        informacao aqui: Mostrando 200 de 3820 avisos". Ela morava dentro da lista, que rola --
+        nao era fixa nada. Passa a ser desenhada no cabecalho, na linha debaixo do nome, e sai
+        de dentro da lista para nao aparecer duas vezes. 18/12: essa linha FICOU -- o que o
+        usuario pediu para tirar foi so a contagem do lado do titulo."""
         abrir = corpo('private fun abrirRecebimentos()', MAIN)
-        self.assertNotIn('linhaFixa', abrir)
-        self.assertNotIn('pintaLinhaFixa', abrir)
-        self.assertNotIn('Mostrando {a} de {b}', abrir)
-        self.assertNotIn('avisoDoCiclo', abrir)
-        self.assertNotIn('tela.onTotalo', abrir)
-        self.assertNotIn('tela.onStatus', abrir)
+        self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
+        self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
+        self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")', abrir)
+        # o corte do teto precisa aparecer na linha fixa -- antes a frase do ajuste so'
+        # era desenhada quando a lista estava vazia, entao ninguem via o reset.
+        self.assertIn('HistoricoReceiver.avisoDoCiclo()', abrir)
+        self.assertIn('if (ajuste.isEmpty()) frase else frase', abrir)
+        self.assertIn('linhaFixa.text = escrito', abrir)
+        self.assertIn('.replace("{a}", mostrados.toString()).replace("{b}", total.toString())', abrir)
+        # as duas linhas moram na MESMA coluna do cabecalho: nome primeiro, pagina depois
         self.assertIn('cabeca.addView(tituloBarra', abrir)
+        self.assertIn('cabeca.addView(linhaFixa', abrir)
+        self.assertLess(abrir.index('cabeca.addView(tituloBarra'), abrir.index('cabeca.addView(linhaFixa'),
+                        'a linha da pagina tem de ficar DEBAIXO do titulo')
+        # e a coluna entra na barra, antes dos botoes -- nao solta na pagina
         self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
         self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
         self.assertNotIn('root.addView(linhaFixa', abrir, 'linha solta abaixo do cabecalho')
+        # vem do mesmo ciclo de 3 s, com o lote que a pagina desenhou
+        self.assertIn('tela.onStatus = { mostrados, total -> pintaLinhaFixa(mostrados, total) }', abrir)
+        self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onStatus'):])
+        self.assertIn('var onStatus:', TELA)
+        self.assertIn('mostrados = fatia.length()', TELA)
+        self.assertIn('onStatus?.invoke(mostrados, guardados)', TELA)
+        self.assertLess(TELA.index('handler.post {', TELA.index('worker.execute')),
+                        TELA.index('onStatus?.invoke('))
+        # dentro do aplicativo a frase nao se repete na lista; no navegador ela continua
         pagina = PAGINA.read_text(encoding='utf-8')
         self.assertIn('const noApp=!!window.ReceiverBridge', pagina)
         self.assertIn("(noApp?'':rows.length<total?tr('Mostrando {a} de {b}')", pagina)

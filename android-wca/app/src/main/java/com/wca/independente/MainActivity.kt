@@ -1925,9 +1925,8 @@ class MainActivity : Activity() {
         val density = resources.displayMetrics.density
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), (6*density).toInt(), (8*density).toInt(), (6*density).toInt()); setBackgroundColor(0xff0d212b.toInt()) }
-        // 18/12: o pedido foi NAO exibir as informacoes de contagem da tela -- nem o
-        // total de avisos colado no titulo, nem a linha de paginacao abaixo dele. O
-        // titulo fica so com o nome da tela.
+        // 18/12: o pedido foi tirar APENAS a contagem que ficava do lado do titulo
+        // ("503 / 5000"). A linha da pagina ("Mostrando X de Y"), logo abaixo, FICA.
         val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")
         val tituloBarra = TextView(this).apply {
             textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
@@ -1938,6 +1937,26 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL
         }
         cabeca.addView(tituloBarra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // A faixa fixa do cabecalho: o que a pagina mostra sobre o que o historico guarda.
+        val linhaFixa = TextView(this).apply {
+            textSize = 13f; setTextColor(0xff93afb3.toInt()); maxLines = 2; visibility = View.GONE
+        }
+        fun pintaLinhaFixa(mostrados: Int, total: Int) {
+            if (total <= 0) {
+                linhaFixa.text = ""; linhaFixa.contentDescription = null
+                linhaFixa.visibility = View.GONE; return
+            }
+            val frase = IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")
+                .replace("{a}", mostrados.toString()).replace("{b}", total.toString())
+            // O corte do teto acontecia sem ninguem ver: a frase do aviso vem colada no
+            // numero da pagina enquanto o corte e' recente.
+            val ajuste = com.wca.independente.receiver.HistoricoReceiver.avisoDoCiclo()
+            val escrito = if (ajuste.isEmpty()) frase else frase + "  ·  " + ajuste
+            linhaFixa.text = escrito
+            linhaFixa.contentDescription = escrito
+            linhaFixa.visibility = View.VISIBLE
+        }
+        cabeca.addView(linhaFixa, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
@@ -1972,7 +1991,9 @@ class MainActivity : Activity() {
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val tela = com.wca.independente.receiver.TelaReceiver(this, body)
-
+        // A linha da pagina vem do MESMO ciclo de 3 s: quantos cards a pagina desenhou e
+        // quantos avisos o historico guarda. Nenhuma leitura extra do arquivo.
+        tela.onStatus = { mostrados, total -> pintaLinhaFixa(mostrados, total) }
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)
