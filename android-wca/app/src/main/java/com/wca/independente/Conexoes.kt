@@ -161,7 +161,10 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     })
                     list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
                     // Não iniciamos novo pareamento de um dispositivo com sessão existente.
-                    if (jid.isBlank() && state.lowercase() == "disconnected") {
+                    // Enquanto o pareamento não termina (CONECTANDO, início ou sem estado),
+                    // os botões continuam à mão: fechar a janela do QR/código não pode
+                    // deixar o usuário sem como voltar.
+                    if (jid.isBlank() && (state.lowercase() == "disconnected" || state.lowercase() == "connecting" || state.lowercase() == "starting" || state.lowercase().isEmpty())) {
                         list.addView(Button(activity).apply { text = IdiomaWca.t(activity, "CONECTAR POR CÓDIGO"); setOnClickListener { pedirTelefone(id) } })
                         list.addView(Button(activity).apply { text = IdiomaWca.t(activity, "CONECTAR POR QR CODE"); setOnClickListener { pedirQr(id) } })
                     }
@@ -611,11 +614,14 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
             }.show()
     }
     /** Janela do QR Code: contador real de 30 s (ao terminar, um QR novo é
-     *  pedido sozinho), dois toques expandem a imagem e a pinça controla o
-     *  tamanho dela. */
+     *  pedido sozinho), dois toques ampliam para a tela inteira do aparelho
+     *  (e voltam) e a pinça controla o tamanho da imagem. */
     private fun mostrarQr(id: String, primeiro: Bitmap) {
         val display = activity.resources.displayMetrics
+        val largura = (display.widthPixels - dp(32)).coerceAtMost(dp(480))
+        val altura = (display.heightPixels * 0.80f).toInt()
         val dialog = DialogoAnimado(activity)
+        var ampliado = false
         val web = android.webkit.WebView(activity).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             setBackgroundColor(Color.TRANSPARENT)
@@ -625,7 +631,19 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: android.webkit.WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return true
-                    if (uri.scheme == "wca-qr" && uri.host == "fechar") dialog.dismiss()
+                    when {
+                        uri.scheme == "wca-qr" && uri.host == "fechar" -> dialog.dismiss()
+                        uri.scheme == "wca-qr" && uri.host == "ampliar" -> {
+                            ampliado = !ampliado
+                            if (ampliado) {
+                                dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                                view?.evaluateJavascript("document.body.classList.add('tela')", null)
+                            } else {
+                                dialog.window?.setLayout(largura, altura)
+                                view?.evaluateJavascript("document.body.classList.remove('tela')", null)
+                            }
+                        }
+                    }
                     return true
                 }
             }
@@ -649,6 +667,8 @@ body{font-size:2.222222rem}
                 .tempo{text-align:center;color:#a7bac1;font-size:1.805556rem;margin:0 0 1.666667rem}
                 .qrd{width:38.888889rem;max-width:100%;height:38.888889rem;max-height:54vh;margin:0 auto;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
                 .qr{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform}
+                body.tela .qrd{width:min(94vw,86vh);height:min(94vw,86vh);max-height:none}
+                body.tela main{padding:1.388889rem}body.tela h2{margin:0 0 .833333rem}body.tela .tempo{margin:0 0 1.111111rem}
                 .actions{display:flex;gap:1.388889rem;margin-top:2.222222rem}.action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main><h2>QR Code</h2><div class="tempo" id="restante"></div>
@@ -675,7 +695,7 @@ area.addEventListener('touchend',function(e){
       var fim=e.changedTouches[0];
       if(Math.abs(fim.clientX-inicio.x)<12&&Math.abs(fim.clientY-inicio.y)<12){
         var agora=Date.now();
-        if(agora-ultimo<320){esc=esc>1.05?1:2.2;if(esc==1){tx=0;ty=0}aplicar()}
+        if(agora-ultimo<320){esc=1;tx=0;ty=0;aplicar();location.href='wca-qr://ampliar'}
         ultimo=agora;
       }
     }
@@ -710,9 +730,15 @@ area.addEventListener('touchend',function(e){
         }
         dialog.setContentView(web)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dialog.setOnShowListener {
-            val largura = (display.widthPixels - dp(32)).coerceAtMost(dp(480))
-            dialog.window?.setLayout(largura, (display.heightPixels * 0.80f).toInt())
+        dialog.setOnShowListener { dialog.window?.setLayout(largura, altura) }
+        // Voltar sai primeiro da ampliação em tela cheia; de novo, fecha a janela.
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == android.view.KeyEvent.KEYCODE_BACK && ampliado && event.action == android.view.KeyEvent.ACTION_UP) {
+                ampliado = false
+                dialog.window?.setLayout(largura, altura)
+                web.evaluateJavascript("document.body.classList.remove('tela')", null)
+                true
+            } else false
         }
         dialog.setOnDismissListener { relogio.removeCallbacksAndMessages(null); web.destroy(); pairingGeneration++; atualizar(true) }
         montar(); dialog.show(); relogio.postDelayed(tick, 1000); acompanharConexao(id, dialog)
