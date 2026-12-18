@@ -84,33 +84,32 @@ window.WCA=function(){
       if(e.animationName==='bu'){$(id).classList.remove('done')}
     });
   });
-  // 1.1.152 (pedido de 18/12): cada ponto da trilha so' entra 200 ms depois do
-  // anterior e a barra obedece a trilha -- ela para no primeiro ponto ainda em
-  // checagem e so' chega ao fim com tudo assentado. O ritmo e' SO' de
-  // apresentacao: a fila apenas espaca o que ja' chegou REAL; nenhum estado
-  // nasce do relogio.
-  var MO=['chk','chk','chk','chk','chk'],FILA=[],timer=0,parado=false;
+  // 1.1.153 (pedido de 18/12): a trilha anda SEMPRE na ordem, um ponto a cada
+  // 200 ms, e a barra conta as etapas JA' CONCLUIDAS -- comeca em 0% (analisando
+  // ARQUIVOS) e so' chega a 100% com tudo assentado (OK). Antes a barra batia
+  // no fim antes da hora e voltava atras. O ritmo e' SO' de apresentacao: os
+  // estados continuam os REAIS; nenhum estado nasce do relogio.
+  var MO=['chk','chk','chk','chk','chk'],ALVO=['chk','chk','chk','chk','chk'],timer=0,parado=false;
   function pintar(){
-    var i=MO.indexOf('chk');
-    var w=((i<0?1:i/4)*100)+'%';
+    var n=0;
+    while(n<5&&MO[n]!=='chk')n++;
+    var w=(n/5*100)+'%';
     $('fl').style.width=w;$('bf').style.width=w;
   }
+  function pendente(){for(var i=0;i<5;i++)if(MO[i]!==ALVO[i])return true;return false}
   function passo(){
     timer=0;
-    if(parado){return}
-    if(!FILA.length){pintar();return}
-    var it=FILA.shift();
-    MO[it.i]=it.s;
-    var d=$('tr').children[it.i];
-    if(d)d.dataset.s=it.s;
+    if(parado)return;
+    for(var i=0;i<5;i++){
+      if(MO[i]!==ALVO[i]){
+        MO[i]=ALVO[i];
+        var d=$('tr').children[i];
+        if(d)d.dataset.s=MO[i];
+        break;
+      }
+    }
     pintar();
-    if(FILA.length)timer=setTimeout(passo,200);
-  }
-  function enfileirar(i,s){
-    for(var k=0;k<FILA.length;k++)if(FILA[k].i===i){FILA[k].s=s;return}
-    if(MO[i]===s)return;
-    FILA.push({i:i,s:s});
-    if(!timer&&!parado)timer=setTimeout(passo,200);
+    if(pendente())timer=setTimeout(passo,200);
   }
   return {
     definir:function(o){
@@ -122,7 +121,7 @@ window.WCA=function(){
         $('br').className='bar'+(o.linha==='on'?' on':o.linha==='off'?' off':'');
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
-      if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)enfileirar(i,o.pontos[i]||'chk')}
+      if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,200)}
       if(o.rotulos){var ls=document.querySelectorAll('.pt small');for(var j=0;j<ls.length&&j<o.rotulos.length;j++)ls[j].textContent=o.rotulos[j]}
       document.body.classList.remove('pausado');
     },
@@ -130,7 +129,7 @@ window.WCA=function(){
       document.body.classList.toggle('pausado',!!p);
       parado=!!p;
       if(p){if(timer){clearTimeout(timer);timer=0}}
-      else if(FILA.length&&!timer)timer=setTimeout(passo,200);
+      else if(pendente()&&!timer)timer=setTimeout(passo,200);
     }
   };
 }();

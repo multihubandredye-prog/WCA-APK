@@ -49,12 +49,13 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
         self.assertIn('blockNetworkLoads = true', self.card)
 
     def test_progresso_por_fase_real(self):
-        # 1.1.152 (pedido de 18/12): a barra obedece a trilha de pontos -- para
-        # no primeiro ponto ainda em checagem e so' chega ao fim com tudo
-        # assentado; cada ponto entra 200 ms depois do anterior. O avanco e'
-        # por FASE real, nunca por tempo decorrido.
-        self.assertIn("MO.indexOf('chk')", self.html)
-        self.assertIn('function enfileirar(i,s)', self.html)
+        # 1.1.153 (pedido de 18/12): a barra conta as etapas CONCLUIDAS da
+        # trilha -- comeca em 0% (analisando ARQUIVOS) e so' chega a 100% com
+        # tudo assentado (OK); cada ponto entra 200 ms depois do anterior,
+        # sempre na ordem da trilha. O avanco e' por FASE real, nunca por
+        # tempo decorrido.
+        self.assertIn("while(n<5&&MO[n]!=='chk')n++", self.html)
+        self.assertIn('ALVO[i]=o.pontos[i]', self.html)
         self.assertIn('setTimeout(passo,200)', self.html)
         self.assertNotIn('-> 0.15', self.card)
         self.assertNotIn('.put("progresso"', self.card)
