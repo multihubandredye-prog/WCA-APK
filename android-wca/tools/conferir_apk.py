@@ -265,10 +265,10 @@ def principal(v: str) -> int:
     confere('dex com o titulo da caixa de confirmacao', tem(dex, 'Confirmação'))
     # 12/12: o "5000 / 5000" parado. Os tres nomes abaixo so' existem no dex se o ciclo
     # fechar de verdade -- na escrita (recomecarComOUltimo) e na leitura (fecharCicloSeCheio).
-    for texto in ('RECEBIMENTOS WCA', 'Avisos guardados no hist', 'capacidade',
+    for texto in ('RECEBIMENTOS WCA', 'capacidade',
                   'trimmed-bytes', 'trimmed-rows', 'historico.json',
-                  'reset-5000', 'recomecarComOUltimo', 'fecharCicloSeCheio',
-                  'o histórico chegou a 5.000 avisos e recomeçou'):
+                  'reset-10000', 'recomecarComOUltimo', 'fecharCicloSeCheio',
+                  'o histórico chegou a 10.000 avisos e recomeçou'):
         confere('dex com a string %r' % texto[:34], tem(dex, texto))
 
     # --- 1.1.95: a pessoa cria a propria variavel (aba MINHAS VARIÁVEIS, guardada no aparelho) ---

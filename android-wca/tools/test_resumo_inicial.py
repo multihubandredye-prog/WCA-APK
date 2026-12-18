@@ -127,25 +127,27 @@ class AtalhosTest(unittest.TestCase):
 
 
 class HistoricoGrandeTest(unittest.TestCase):
-    """Pedido de 09/12: 50 eventos era pouco; o limite passou a 5.000."""
+    """Pedido de 09/12: 50 eventos era pouco; o limite passou a 5.000.
+    Em 18/12 o usuario pediu para dobrar: 10.000, recomecando ao chegar."""
 
     def setUp(self):
         self.historico = (ROOT / 'app/src/main/java/com/wca/independente/receiver/HistoricoReceiver.kt').read_text(encoding='utf-8')
 
-    def test_limite_de_5000(self):
-        self.assertIn('const val MAX_EVENTOS = 5_000', self.historico)
+    def test_limite_de_10000(self):
+        self.assertIn('const val MAX_EVENTOS = 10_000', self.historico)
         # 10/12: o cap deixou de ser um `require` -- lancar ali era o que calava o
         # receptor inteiro. O limite continua, aplicado podando os mais novos.
         self.assertIn('if (saida.length() > MAX_EVENTOS)', self.historico)
         self.assertIn('podar(saida, MAX_EVENTOS)', self.historico)
         self.assertNotIn('require(arr.length() <= MAX_EVENTOS)', self.historico)
-        # 11/12, 10:54: ao chegar em 5.000 o historico REECOMECA (era janela rolante, o
+        # 11/12, 10:54: ao chegar no teto o historico REECOMECA (era janela rolante, o
         # contador parava l em cima e o arquivo era reescrito aviso por aviso).
+        # 18/12: o teto dobrou (10.000) -- e o motivo acompanha.
         self.assertIn('if (total >= MAX_EVENTOS) recomecarComOUltimo(', self.historico)
         self.assertIn('fecharCicloSeCheio(context)', self.historico)
         # o ciclo fecha de verdade: a fita e o indice voltam vazios, e o motivo
-        # aparece na linha de ajuste da tela
-        self.assertIn('motivoAjuste = "reset-5000"', self.historico)
+        # fica registrado no ajuste do historico
+        self.assertIn('motivoAjuste = "reset-10000"', self.historico)
 
     def test_trava_de_bytes_continua(self):
         # O arquivo cresce: o limite de bytes e' a proteção que sobrou.

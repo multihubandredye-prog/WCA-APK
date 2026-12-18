@@ -134,12 +134,20 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 </ul>
 <span class="dica">Se o cartão disser "API não instalada", nada mais funciona: comece por aqui.</span>
 </div></details>
+<details><summary>A barra de progresso da instalação<span class="seta">›</span></summary><div class="corpo">
+<p>Enquanto a API é instalada ou verificada, uma barra mostra a fase real do trabalho, na ordem: ARQUIVOS, API, CONEXÕES, WHATSAPP e, no fim, OK. Cada ponto acende quando a fase dele termina de verdade.</p>
+<p>Ao lado da barra o texto diz o que está acontecendo no momento e muda junto com a fase. Quando tudo termina, a barra mostra OK.</p>
+<span class="dica">Se a barra parar em uma fase, algo daquela etapa falhou: os avisos explicam o que fazer.</span>
+</div></details>
 <details><summary>CONEXÕES — QR Code, código e dispositivos<span class="seta">›</span></summary><div class="corpo">
 <p>Cada número conectado vira um dispositivo com nome. A lista mostra CONECTADO, CONECTANDO ou DESCONECTADO.</p>
 <p><b>Conectar por QR Code:</b></p>
-<ol><li>Toque em <b>CONECTAR POR QR CODE</b> e gere o código.</li><li>No WhatsApp do celular: <b>Dispositivos conectados › Conectar dispositivo</b>.</li><li>Aponte a câmera. A tela muda para CONECTADO quando a sessão abre.</li></ol>
+<ol><li>Toque em CONECTAR POR QR CODE. A janela mostra o QR e um contador que diz por quanto tempo ele ainda vale.</li><li>No WhatsApp do celular: Dispositivos conectados › Conectar dispositivo.</li><li>Aponte a câmera para o QR. A tela muda para CONECTADO quando a sessão abre.</li></ol>
+<p>O contador é real e dura 30 segundos. Quando o tempo acaba, o próprio WCA gera um QR novo sozinho, sem você precisar tocar em nada, e o contador recomeça.</p>
+<p>Dois toques no QR o ampliam para a tela inteira do aparelho; dois toques de novo, ou o botão voltar, fecham a ampliação e voltam para a janela. Com dois dedos você controla o tamanho do QR dentro da janela.</p>
 <p><b>Conectar por código (pareamento):</b></p>
-<ol><li>Toque em <b>CONECTAR POR CÓDIGO</b> e gere o código de 8 caracteres.</li><li>No WhatsApp: <b>Dispositivos conectados › Conectar com número de telefone</b>.</li><li>Digite o código. Ele é copiado automaticamente; se expirar, gere outro.</li></ol>
+<ol><li>Toque em CONECTAR POR CÓDIGO e informe o número completo do WhatsApp, com DDI e DDD.</li><li>Toque em GERAR CÓDIGO. O código de 8 caracteres é copiado automaticamente para a área de transferência.</li><li>No WhatsApp: Dispositivos conectados › Conectar com número de telefone.</li><li>Aperte e segure no campo do WhatsApp para colar o código, ou use o botão ABRIR WHATSAPP para abrir o app na tela certa.</li><li>Assim como o QR, o código tem 30 segundos de validade e se renova sozinho quando o tempo acaba.</li></ol>
+<p>Enquanto o aparelho não conecta de verdade, os botões CONECTAR POR CÓDIGO e CONECTAR POR QR CODE continuam aparecendo na lista. Você pode reabrir a janela quantas vezes precisar: o pareamento não é cancelado por isso. Se existir mais de um WhatsApp instalado, o WCA pergunta qual deles abrir.</p>
 <ul>
 <li><b>Gerenciar Dispositivos:</b> renomeia, desconecta e apaga sessões. Apagar a sessão exige conectar de novo.</li>
 <li><b>Atualizar WhatsApps:</b> relê a lista de contas conectadas — use após conectar ou desconectar em outro aparelho.</li>
@@ -156,6 +164,16 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li><b>Estado do gatilho:</b> mostra se ele está esperando, pausado ou sem conta.</li>
 </ul>
 <span class="dica">A aba PERFIS e a aba ENVIOS usam o mesmo editor: um perfil montado em uma delas aparece igual na outra.</span>
+</div></details>
+<details><summary>Exportar e importar perfis<span class="seta">›</span></summary><div class="corpo">
+<p>Cada perfil pode ser guardado em um arquivo e levado para outro aparelho. Os arquivos ficam na pasta Download/perfis-wca do aparelho, um arquivo por exportação, sem compactar.</p>
+<ul>
+<li>EXPORTAR PERFIS grava todos os perfis da conta; o botão de exportar dentro do editor grava só aquele perfil.</li>
+<li>IMPORTAR lê um perfil salvo e o acrescenta aos que já existem: nada do que você já tinha é apagado.</li>
+<li>O nome do arquivo segue um padrão em inglês, com prefixo e identificador. Exportar de novo o mesmo perfil substitui o arquivo antigo automaticamente.</li>
+<li>Se existir um arquivo com o mesmo nome e o mesmo identificador, o WCA pergunta se você quer renomear o novo ou continuar no lugar do antigo.</li>
+</ul>
+<span class="dica">Importar não abre o perfil: depois de importar, procure pelo nome dele na lista de perfis.</span>
 </div></details>
 <details><summary>ENVIOS — tarefas avulsas e perfis<span class="seta">›</span></summary><div class="corpo">
 <p>Abre o editor com duas finalidades na mesma janela:</p>
@@ -841,6 +859,11 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <tr><td>Etiqueta</td><td>Etiqueta colocada ou retirada, ou etiqueta criada/alterada/apagada.</td></tr>
 <tr><td>Canal</td><td>Inscrição, saída, nova publicação e canal silenciado ou reativado.</td></tr></table>
 </div></details>
+<details><summary>Quantos avisos ficam guardados<span class="seta">›</span></summary><div class="corpo">
+<p>O histórico guarda até 10.000 avisos. Quando o décimo milésimo chega, o histórico recomeça sozinho: o aviso que encheu a fila abre o novo ciclo como número 1, e nada do que acabou de chegar é jogado fora.</p>
+<p>Depois de recomeçar, a lista volta a crescer do zero, do 1 ao 10.000 de novo. O botão Limpar apaga tudo na hora, a qualquer momento, se você preferir começar do zero por conta própria.</p>
+<span class="dica">As miniaturas e os arquivos grandes seguem o mesmo ciclo: quando o histórico recomeça, o que era do ciclo antigo é liberado do aparelho.</span>
+</div></details>
 <details><summary>Caixa postal de chamadas de áudio<span class="seta">›</span></summary><div class="corpo">
 <p>Atende chamadas de áudio individualmente, com uma resposta gravada.</p>
 <table><tr><th>Opção</th><th>O que faz</th></tr>
@@ -1033,6 +1056,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li><b>Tema:</b> <b>Padrão, Eclipse, Claro, Oceano, Floresta</b> e <b>Pôr do sol</b>. Cada tema muda fundo, cartões e cor de destaque; a escolha é imediata e vale em todas as janelas.</li>
 <li><b>Idioma:</b> o do aparelho ou um dos cinco disponíveis, com o nome de cada um escrito no próprio idioma.</li>
 <li><b>Animação ao abrir e fechar janelas:</b> desligue para eliminar o movimento; as bordas animadas não são alteradas.</li>
+<li><b>Tamanho da interface:</b> aumenta ou diminui tudo, de textos a cartões e telas, em passos de 5%, de 80% a 140%. Toque no número para redefinir tudo para 100%.</li>
 </ul>
 <span class="dica">Os temas e o idioma ficam gravados no aparelho e não dependem da API estar ligada.</span>
 </div></details>
@@ -1055,6 +1079,10 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <section class="secao" id="s17">
 <h2><span class="num">17</span>Limites e avisos</h2>
 <p class="lead">Todos os números abaixo são verificados pelo próprio WCA antes de enviar. Se algo passar do limite, a tarefa é recusada com um aviso — nada é enviado pela metade.</p>
+<details><summary>Os avisos curtos da tela<span class="seta">›</span></summary><div class="corpo">
+<p>Algumas ações confirmam na hora com um aviso curto no rodapé da tela, com o ícone do WCA. Ele aparece por cerca de 5 segundos, entrando pela esquerda, e some sozinho, sem precisar fechar.</p>
+<p>São eles: código copiado, perfil exportado, perfil importado, tarefa concluída, erros de validação e as demais confirmações rápidas.</p>
+</div></details>
 <details><summary>Tabela de limites<span class="seta">›</span></summary><div class="corpo">
 <table><tr><th>O quê</th><th>Limite</th></tr>
 <tr><td>Gatilhos por perfil</td><td>8</td></tr>
@@ -1066,6 +1094,7 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <tr><td>Título da linha</td><td>24 caracteres</td></tr>
 <tr><td>Descrição da linha</td><td>72 caracteres</td></tr>
 <tr><td>Destinatários por execução</td><td>100</td></tr>
+<tr><td>Avisos guardados em RECEBIMENTOS</td><td>10.000, com recomeço automático ao chegar no teto</td></tr>
 <tr><td>Participantes de um grupo criado</td><td>50</td></tr>
 <tr><td>Contatos em consulta de avatar</td><td>100</td></tr>
 <tr><td>Chave Pix</td><td>200 caracteres</td></tr>

@@ -49,10 +49,11 @@ import java.util.UUID
 object HistoricoReceiver {
     private val lock = Any()
     /**
-     * Quantos eventos o histórico guarda (era 50; o usuario pedia 5.000 -- 09/12).
-     * Chegar aqui AGORA significa recomeçar, não empurrar os mais antigos para fora.
+     * Quantos eventos o histórico guarda (era 50; o usuario pedia 5.000 -- 09/12; em
+     * 18/12 pediu para dobrar, 10.000). Chegar aqui AGORA significa recomeçar, não
+     * empurrar os mais antigos para fora.
      */
-    const val MAX_EVENTOS = 5_000
+    const val MAX_EVENTOS = 10_000
     /**
      * Teto de tamanho do arquivo, em bytes.
      *
@@ -68,16 +69,19 @@ object HistoricoReceiver {
      * 11/12, 10:54: com a fita, o teto de bytes so' e' atingido por corpos grandes
      * (midia pesada). Ele continua valendo como seguranca, mas o corte passou a ser
      * raro -- o que manda e' o MAX_EVENTOS, que agora REINICIA o historico.
+     *
+     * 18/12: o teto de eventos dobrou (10.000). 5.000 registros medem 33,01 MB, entao
+     * 10.000 precisam de ~66 MB -- o teto dobra junto, para 72 MB.
      */
-    const val MAX_BYTES = 36_000_000L
+    const val MAX_BYTES = 72_000_000L
     /**
-     * Folga de reescrita: o corte por bytes so' roda quando o arquivo passa de 40 MB e
-     * ai' volta a' baixa de 36 MB. Sem folga, com o historico cheio cada mensagem nova
-     * estouraria o teto em um registro e reescreveria os 36 MB inteiros -- 670 ms de JSON
-     * (medido na JVM) + escrita de flash a cada aviso chegado. Com folga o trabalho fica
-     * amortizado em ~500 mensagens.
+     * Folga de reescrita: o corte por bytes so' roda quando o arquivo passa de 76 MB e
+     * ai' volta a' baixa de 72 MB. Sem folga, com o historico cheio cada mensagem nova
+     * estouraria o teto em um registro e reescreveria os 72 MB inteiros -- 670 ms de JSON
+     * (medido na JVM, na epoca de 36 MB) + escrita de flash a cada aviso chegado. Com
+     * folga o trabalho fica amortizado em ~500 mensagens.
      */
-    private const val SLACK_BYTES = 40_000_000L
+    private const val SLACK_BYTES = 76_000_000L
     private fun file(context: Context) = File(context.filesDir, "receiver/historico.json")
     /** A FITA: um evento por linha. E o indice de linhas curtas que a acompanha. */
     private fun fita(context: Context) = File(context.filesDir, "receiver/historico.jsonl")
@@ -511,8 +515,8 @@ object HistoricoReceiver {
         limparOriginais(context, emptySet())
         esvaziarMemoria(reinicio = true)
         ajustadoEm = System.currentTimeMillis()
-        motivoAjuste = "reset-5000"
-        ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
+        motivoAjuste = "reset-10000"
+        ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 10.000 avisos e recomeçou")
     }
 
     /**
@@ -554,8 +558,8 @@ object HistoricoReceiver {
             if (originalId != null) originaisVivos.add(originalId)
             if (diagnostico != null) idsVivos.add(diagnostico)
             ajustadoEm = System.currentTimeMillis()
-            motivoAjuste = "reset-5000"
-            ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 5.000 avisos e recomeçou")
+            motivoAjuste = "reset-10000"
+            ultimoAjuste = IdiomaWca.t(context, "o histórico chegou a 10.000 avisos e recomeçou")
         } else {
             // 12/12 (print 16:45): a fita ja' estava esvaziada e a linha nova nao entrou.
             // Deixar o contador em 5.000 era exatamente o "5000 / 5000" que nunca resetava --

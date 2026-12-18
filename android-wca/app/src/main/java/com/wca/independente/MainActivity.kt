@@ -1925,56 +1925,19 @@ class MainActivity : Activity() {
         val density = resources.displayMetrics.density
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), (6*density).toInt(), (8*density).toInt(), (6*density).toInt()); setBackgroundColor(0xff0d212b.toInt()) }
-        // 10/12, 19:56: "esses valores seria bom deixar ... na frente do nome RECEBIMENTOS
-        // WCA, lá onde tem o título mesmo" — assim ficou desde a 1.1.86: o "3820 / 5000" colado
-        // no nome, em corpo menor e cinza. 12/12: o que o usuario queria ABAIXO do titulo era
-        // OUTRA informacao — a linha da lista ("Mostrando 200 de 3820 avisos"), que hoje rola
-        // junto com os cards e por isso nao e' fixa nenhuma. Ela subiu para o cabecalho, logo
-        // abaixo do nome, e o contador do historico voltou para onde estava.
+        // 18/12: o pedido foi NAO exibir as informacoes de contagem da tela -- nem o
+        // total de avisos colado no titulo, nem a linha de paginacao abaixo dele. O
+        // titulo fica so com o nome da tela.
         val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")
         val tituloBarra = TextView(this).apply {
             textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
             setTypeface(null, android.graphics.Typeface.BOLD)
             maxLines = 1; text = nomeBarra
         }
-        fun pintaContador(guardados: Int, maximo: Int) {
-            val numero = "$guardados / $maximo"
-            if (guardados <= 0 || maximo <= 0) {
-                tituloBarra.text = nomeBarra; tituloBarra.contentDescription = null; return
-            }
-            val texto = android.text.SpannableStringBuilder(nomeBarra).append("   ").append(numero)
-            val inicio = texto.length - numero.length
-            texto.setSpan(android.text.style.RelativeSizeSpan(12f / 18f), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            texto.setSpan(android.text.style.ForegroundColorSpan(0xff93afb3.toInt()), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            texto.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), inicio, texto.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            tituloBarra.text = texto
-            tituloBarra.contentDescription =
-                IdiomaWca.t(this@MainActivity, "Avisos guardados no histórico") + ": " + numero
-        }
-        // A faixa fixa do cabecalho: o que a pagina mostra sobre o que o historico guarda.
-        val linhaFixa = TextView(this).apply {
-            textSize = 13f; setTextColor(0xff93afb3.toInt()); maxLines = 2; visibility = View.GONE
-        }
-        fun pintaLinhaFixa(mostrados: Int, total: Int) {
-            if (total <= 0) {
-                linhaFixa.text = ""; linhaFixa.contentDescription = null
-                linhaFixa.visibility = View.GONE; return
-            }
-            val frase = IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")
-                .replace("{a}", mostrados.toString()).replace("{b}", total.toString())
-            // 12/12 (print 16:45): o corte dos 5.000 acontecia sem ninguem ver. A frase de
-            // aviso vem colada no numero fixo do cabecalho enquanto o corte e' recente.
-            val ajuste = com.wca.independente.receiver.HistoricoReceiver.avisoDoCiclo()
-            val escrito = if (ajuste.isEmpty()) frase else frase + "  ·  " + ajuste
-            linhaFixa.text = escrito
-            linhaFixa.contentDescription = escrito
-            linhaFixa.visibility = View.VISIBLE
-        }
         val cabeca = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER_VERTICAL
         }
         cabeca.addView(tituloBarra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        cabeca.addView(linhaFixa, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
@@ -2009,11 +1972,7 @@ class MainActivity : Activity() {
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         val tela = com.wca.independente.receiver.TelaReceiver(this, body)
-        // O numero do titulo vem do mesmo ciclo de 3 s da lista: nada de leitura extra.
-        tela.onTotalo = { guardados, maximo -> pintaContador(guardados, maximo) }
-        // A linha fixa vem do MESMO ciclo de 3 s: quantos cards a pagina desenhou e quantos
-        // avisos o historico guarda. Nenhuma leitura extra do arquivo.
-        tela.onStatus = { mostrados, total -> pintaLinhaFixa(mostrados, total) }
+
         val moldura = BordaDialogo(this)
         moldura.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setContentView(moldura)

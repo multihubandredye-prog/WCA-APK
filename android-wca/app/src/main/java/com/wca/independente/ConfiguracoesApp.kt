@@ -375,10 +375,7 @@ object ConfiguracoesApp {
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         linhaEscala.addView(passoEscala)
         box.addView(linhaEscala)
-        box.addView(TextView(activity).apply {
-            text = t("Aumenta ou diminui tudo: textos, cartões e telas. Toque no número para redefinir a 100%.")
-            textSize = 12f; setTextColor(p.secundario); setPadding(0, dp(2), 0, dp(6))
-        })
+        // 18/12: o pedido foi NAO exibir a dica da escala ("Aumenta ou diminui tudo...").
         box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
         box.addView(TextView(activity).apply { text=t("As bordas animadas não são alteradas.");textSize=12f;setTextColor(p.secundario);setPadding(0,dp(4),0,dp(6)) })
         // ---- Flash de teste: mostra TODO evento recebido, mesmo sem perfil.

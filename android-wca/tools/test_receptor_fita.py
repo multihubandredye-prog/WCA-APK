@@ -193,7 +193,7 @@ class GuardaDeTexto(unittest.TestCase):
                          'o arquivo com os 5.000 gravados precisa fechar o ciclo tambem sem '
                          'indice (1.1.85 -> 1.1.86), com indice e com indice ilegivel')
         self.assertIn('if (total < MAX_EVENTOS) return', corpo('private fun fecharCicloSeCheio'))
-        self.assertIn('o histórico chegou a 5.000 avisos e recomeçou', HIST,
+        self.assertIn('o histórico chegou a 10.000 avisos e recomeçou', HIST,
                       'o reinicio tem de ser dito na linha de ajuste')
 
     def test_a_tela_e_o_relogio_usam_a_fita(self):

@@ -1,21 +1,22 @@
 # -*- coding: utf-8 -*-
-"""Por que o contador dos RECEBIMENTOS congelou antes de chegar em 5.000 (10/12, 19:56).
+"""O historico dos RECEBIMENTOS: 10.000 avisos, corte medido e cabecalho sem contagem.
 
-O pedido de 09/12 foi claro: guardar 5.000 avisos. O teto de EVENTOS esta la
-(MAX_EVENTOS = 5_000), mas havia um teto de ARQUIVO por baixo dele: MAX_BYTES = 12 MB.
-Um registro do historico nao e' pequeno -- ele carrega o body do webhook E as ~90 chaves
-que o ParserTasker extrai dele -- entao ~2.200 avisos ja' passam de 12 MB. O corte por
-bytes rodava antes do corte por linhas e o contador parava ali: foi exatamente o
-"200 / 2261" que nao subia, relatado na captura de 10/12, 19:56.
+Historia: 09/12 pediu guardar 5.000 avisos; 12/12 fechou o ciclo no teto (recomecar,
+nao janela rolante); 18/12 pediu DOBRAR o limite (10.000, recomecando ao chegar) e
+tirar do cabecalho as informacoes de contagem -- nem o total colado no titulo, nem a
+linha de paginacao abaixo dele.
 
-Medido (tools/tarefas-tests/MedeHistorico.java, JVM, mesmo org.json):
-    2261 registros -> 14,87 MB      (estourava os 12 MB antigos: o teto era o arquivo)
-    5000 registros -> 33,01 MB      (por isso o teto novo e' 36 MB, nao um chutometro)
+O teto de EVENTOS (MAX_EVENTOS) nunca basta sozinho: ha' um teto de ARQUIVO por baixo
+dele. Um registro carrega o body do webhook E as ~90 chaves do ParserTasker, entao
+mede ~6,6 KB. Medido (tools/tarefas-tests/MedeHistorico.java, JVM, mesmo org.json):
+    2261 registros -> 14,87 MB      (estourava os 12 MB de 10/12: o teto era o arquivo)
+    5000 registros -> 33,01 MB      (o teto de 36 MB cobriu os 5.000 pedidos)
+    10.000 registros -> ~66 MB      (por isso o teto dobrou junto: 72 MB)
 
-O custo de voltar a' baixa nao pode ser pago a cada aviso: varrer e re-serializar 5.000
-registros mede 602 ms na JVM. Por isso o corte por bytes so' roda depois de uma folga
-(SLACK_BYTES = 40 MB) e volta a' baixa ate' 36 MB -- o trabalho fica amortizado em
-quinhentas mensagens, nao em uma.
+O custo de voltar a' baixa nao pode ser pago a cada aviso: varrer e re-serializar o
+historico cheio mede 602 ms na JVM. Por isso o corte por bytes so' roda depois de uma
+folga (SLACK_BYTES = 76 MB) e volta a' baixa ate' 72 MB -- o trabalho fica amortizado
+em quinhentas mensagens, nao em uma.
 """
 from __future__ import annotations
 
@@ -73,18 +74,20 @@ class MedidoNaJvmTest(unittest.TestCase):
                                capture_output=True, text=True, timeout=300)
             return r.stdout + r.stderr, ''
 
-    def test_cinco_mil_registros_cabem_no_teto_de_bytes(self):
+    def test_os_dez_mil_registros_cabem_no_teto_de_bytes(self):
         saida, treta = self._roda()
         if saida is None:
             self.skipTest(treta)
         m = re.search(r'5000 registros ->\s+([\d.]+) MB', saida)
         self.assertIsNotNone(m, 'o medidor mudou de formato:\n' + saida[-500:])
-        preciso = float(m.group(1)) * 1_048_576
+        # o dobro dos 5.000 medidos = os 10.000 pedidos em 18/12 (mesmo formato de registro)
+        preciso = float(m.group(1)) * 1_048_576 * 2
         teto = int(re.search(r'const val MAX_BYTES = ([\d_]+)L', HIST).group(1).replace('_', ''))
         self.assertGreaterEqual(
             teto, int(preciso),
-            '5000 registros precisam de %.2f MB e o teto e de %.2f MB: o contador congela '
-            'antes dos 5.000 de novo' % (preciso / 1048576, teto / 1048576))
+            '10.000 registros (2 x 5.000) precisam de %.2f MB e o teto e de %.2f MB: o '
+            'corte por bytes roda antes do teto de eventos de novo'
+            % (preciso / 1048576, teto / 1048576))
 
     def test_o_teto_antigo_e_que_nao_dava_para_os_cinco_mil(self):
         """A prova de que o defeito era este: 12 MB nao comportavam nem os 2.261 da captura."""
@@ -98,17 +101,19 @@ class MedidoNaJvmTest(unittest.TestCase):
 
 
 class TetoQueCongelavaOContador(unittest.TestCase):
-    def test_o_teto_de_bytes_da_espace_cinco_mil_eventos(self):
+    def test_o_teto_de_bytes_da_espaco_dez_mil_eventos(self):
         m = re.search(r'const val MAX_BYTES = ([\d_]+)L', HIST)
         self.assertIsNotNone(m, 'MAX_BYTES sumiu')
         teto = int(m.group(1).replace('_', ''))
-        # 5.000 registros do formato real medem 33,01 MB (tools/tarefas-tests/MedeHistorico.java).
-        self.assertGreaterEqual(teto, 33_000_000,
-                                'com %d bytes o teto volta a ser o arquivo, nao os 5.000 eventos' % teto)
-        self.assertLess(teto, 60_000_000, 'teto absurdo: o historico e' + ' escrito no flash a cada corte')
+        # 5.000 registros do formato real medem 33,01 MB (MedeHistorico.java); 10.000
+        # (pedido de 18/12) precisam de ~66 MB -- o teto tem de cobrir o dobro.
+        self.assertGreaterEqual(teto, 66_000_000,
+                                'com %d bytes o teto volta a ser o arquivo, nao os 10.000 eventos' % teto)
+        self.assertLess(teto, 140_000_000, 'teto absurdo: o historico e' + ' escrito no flash a cada corte')
 
     def test_o_teto_de_eventos_continua_sendo_o_do_pedido(self):
-        self.assertIn('const val MAX_EVENTOS = 5_000', HIST)
+        # 18/12: o pedido foi dobrar o limite -- 10.000, recomecando ao chegar.
+        self.assertIn('const val MAX_EVENTOS = 10_000', HIST)
         # o caminho legado (array) continua podando por linha antes de medir bytes
         self.assertIn('if (saida.length() > MAX_EVENTOS) { saida = podar(saida, MAX_EVENTOS)', HIST)
         # 11/12, 10:54: no caminho da fita, chegar em 5.000 REINICIA o historico -- era o
@@ -174,59 +179,43 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         self.assertLess(TELA.index('guardados = total'), pos)
         self.assertIn('onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)', TELA)
         self.assertNotIn('JSONObject(json)', TELA, 'a ponte voltou a parsear o payload na main thread')
-
-    def test_o_contador_do_historico_mora_dentro_do_titulo(self):
-        """10/12, 19:56 colocou o "3820 / 5000" dentro do nome e 12/12 pediu de volta: "a outra
-        poderia ter deixado como estava". O numero volta a ser escrito no mesmo TextView do
-        titulo -- e o que desceu para a linha de baixo foi a OUTRA informacao, a da pagina."""
-        abrir = corpo('private fun abrirRecebimentos()', MAIN)
-        self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
-        self.assertIn('fun pintaContador(guardados: Int, maximo: Int)', abrir)
-        self.assertIn('"$guardados / $maximo"', abrir)
-        # colado depois do nome, no mesmo texto
-        self.assertIn('android.text.SpannableStringBuilder(nomeBarra).append("   ").append(numero)', abrir)
-        # em corpo menor e cinza, para nao competir com o nome
-        self.assertIn('RelativeSizeSpan(12f / 18f)', abrir)
-        self.assertIn('ForegroundColorSpan(0xff93afb3.toInt())', abrir)
-        # quem pinta e' a ponte da tela, no ciclo de 3 s: nenhuma leitura extra do historico
-        self.assertIn('tela.onTotalo = { guardados, maximo -> pintaContador(guardados, maximo) }', abrir)
-        self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onTotalo'):])
-        # e nao existe um segundo views de contador: a linha de baixo e' a da pagina
-        self.assertNotIn('contadorBarra', abrir)
-
-    def test_a_linha_da_pagina_fica_fixa_abaixo_do_titulo(self):
-        """12/12: "quando eu queria que a informacao ficasse abaixo do titulo fixa era essa
-        informacao aqui: Mostrando 200 de 3820 avisos". Ela morava dentro da lista, que rola --
-        nao era fixa nada. Passa a ser desenhada no cabecalho, na linha debaixo do nome, e sai
-        de dentro da lista para nao aparecer duas vezes."""
-        abrir = corpo('private fun abrirRecebimentos()', MAIN)
-        self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
-        self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
-        self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")', abrir)
-        # 12/12 (print 16:45): o corte dos 5.000 precisa aparecer na linha fixa -- antes a frase
-        # do ajuste so' era desenhada quando a lista estava vazia, entao ninguem via o reset.
-        self.assertIn('HistoricoReceiver.avisoDoCiclo()', abrir)
-        self.assertIn('if (ajuste.isEmpty()) frase else frase', abrir)
-        self.assertIn('linhaFixa.text = escrito', abrir)
-        self.assertIn('.replace("{a}", mostrados.toString()).replace("{b}", total.toString())', abrir)
-        # as duas linhas moram na MESMA coluna do cabecalho: nome primeiro, pagina depois
-        self.assertIn('cabeca.addView(tituloBarra', abrir)
-        self.assertIn('cabeca.addView(linhaFixa', abrir)
-        self.assertLess(abrir.index('cabeca.addView(tituloBarra'), abrir.index('cabeca.addView(linhaFixa'),
-                        'a linha da pagina tem de ficar DEBAIXO do titulo')
-        # e a coluna entra na barra, antes dos botoes -- nao solta na pagina
-        self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
-        self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
-        self.assertNotIn('root.addView(linhaFixa', abrir, 'linha solta abaixo do cabecalho')
-        # vem do mesmo ciclo de 3 s, com o lote que a pagina desenhou
-        self.assertIn('tela.onStatus = { mostrados, total -> pintaLinhaFixa(mostrados, total) }', abrir)
-        self.assertNotIn('HistoricoReceiver.listar', abrir[abrir.index('tela.onStatus'):])
+        # o lado da paginacao (quanto a pagina desenhou) tambem continua medido junto
         self.assertIn('var onStatus:', TELA)
         self.assertIn('mostrados = fatia.length()', TELA)
         self.assertIn('onStatus?.invoke(mostrados, guardados)', TELA)
         self.assertLess(TELA.index('handler.post {', TELA.index('worker.execute')),
                         TELA.index('onStatus?.invoke('))
-        # dentro do aplicativo a frase nao se repete na lista; no navegador ela continua
+
+    def test_o_titulo_fica_so_com_o_nome_sem_contador(self):
+        """18/12: o titulo trazia o total de avisos colado no nome ("503 / 5000") e, abaixo,
+        a linha de paginacao ("Mostrando 200 de 503"). O pedido foi NAO exibir essas
+        informacoes -- as outras coisas da barra (Limpar, fechar) ficam. O titulo vira
+        so o nome da tela."""
+        abrir = corpo('private fun abrirRecebimentos()', MAIN)
+        self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
+        self.assertIn('maxLines = 1; text = nomeBarra', abrir)
+        self.assertNotIn('pintaContador', abrir)
+        self.assertNotIn('"$guardados / $maximo"', abrir)
+        self.assertNotIn('SpannableStringBuilder', abrir)
+        self.assertNotIn('contadorBarra', abrir)
+        self.assertNotIn('Avisos guardados no histórico', abrir)
+
+    def test_nao_ha_linha_de_paginacao_nem_aviso_no_cabecalho(self):
+        """18/12: a linha fixa tambem saiu inteira (texto da contagem + aviso do corte).
+        Nem o texto, nem o TextView, nem o gancho da ponte: o cabecalho guarda so o nome,
+        e o que a pagina mostra continua se comportando igual (dentro do app ela nao
+        repete a contagem; no navegador ela continua la)."""
+        abrir = corpo('private fun abrirRecebimentos()', MAIN)
+        self.assertNotIn('linhaFixa', abrir)
+        self.assertNotIn('pintaLinhaFixa', abrir)
+        self.assertNotIn('Mostrando {a} de {b}', abrir)
+        self.assertNotIn('avisoDoCiclo', abrir)
+        self.assertNotIn('tela.onTotalo', abrir)
+        self.assertNotIn('tela.onStatus', abrir)
+        self.assertIn('cabeca.addView(tituloBarra', abrir)
+        self.assertIn('bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))', abrir)
+        self.assertLess(abrir.index('bar.addView(cabeca'), abrir.index('"Limpar"'))
+        self.assertNotIn('root.addView(linhaFixa', abrir, 'linha solta abaixo do cabecalho')
         pagina = PAGINA.read_text(encoding='utf-8')
         self.assertIn('const noApp=!!window.ReceiverBridge', pagina)
         self.assertIn("(noApp?'':rows.length<total?tr('Mostrando {a} de {b}')", pagina)
