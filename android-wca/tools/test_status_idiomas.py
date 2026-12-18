@@ -19,6 +19,9 @@ class StatusIdiomasTest(unittest.TestCase):
   self.assertIn('IdiomaWca.t(context, "PRONTO")',card)
   self.assertNotIn('WhatsApp: conectado',card)
   self.assertNotIn('"titulo"',card)
+  # 1.1.151: o numero da conta tambem nao aparece nessa tela (identidade vive
+  # na aba Conexoes).
+  self.assertNotIn('"sub"',card)
   self.assertIn('state.equals("CONECTADO", true)',card)
   main=(ROOT/'java/com/wca/independente/MainActivity.kt').read_text()
   self.assertIn('IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")',main)

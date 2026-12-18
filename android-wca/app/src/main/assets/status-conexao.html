@@ -42,7 +42,6 @@ body.checando .n[data-s=chk]::before{opacity:1}
 @keyframes ang{to{--a:360deg}}
 @keyframes po{to{transform:scale(1)}}
 @keyframes bu{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
-#s{font-size:2.115385rem;opacity:.7}#s:empty{display:none}
 .bar{width:calc(100% - 2.307692rem);height:0.769231rem;background:#ffffff14;border-radius:0.384615rem;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:#ffc233;transition:width .5s linear}
 .bar.on i{background:#2bff88}.bar.off i{background:#ff4d5e}
@@ -69,7 +68,6 @@ body.pausado *{animation-play-state:paused!important}
     <div class="pt" data-s="chk"><i></i><small>WHATSAPP</small></div>
     <div class="pt" data-s="chk"><i></i><small>PRONTO</small></div>
   </div>
-  <div id="s"></div>
   <div class="bar" id="br"><i id="bf"></i></div>
 </div>
 <script>
@@ -95,7 +93,6 @@ window.WCA=function(){
         $('ln').dataset.s=o.linha;
         $('br').className='bar'+(o.linha==='on'?' on':o.linha==='off'?' off':'');
       }
-      if(o.sub!==undefined)$('s').textContent=o.sub;
       if(o.progresso!==undefined){
         var w=Math.max(0,Math.min(1,Number(o.progresso)))*100+'%';
         $('fl').style.width=w;$('bf').style.width=w;
@@ -108,7 +105,7 @@ window.WCA=function(){
     pausar:function(p){document.body.classList.toggle('pausado',!!p)}
   };
 }();
-window.WCA.definir({api:'chk',wa:'chk',linha:'chk',sub:'',progresso:0.15,checando:true});
+window.WCA.definir({api:'chk',wa:'chk',linha:'chk',progresso:0.15,checando:true});
 </script>
 </body>
 </html>

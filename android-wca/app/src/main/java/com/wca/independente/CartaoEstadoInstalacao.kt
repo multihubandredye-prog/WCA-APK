@@ -124,10 +124,10 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     }
 
     private fun renderizar() {
-        // 1.1.150: o texto de status saiu de cena -- a animacao (nos + trilha)
-        // ja mostra o estado de tudo; so' fica o numero da conta, que e'
-        // identidade e nao estado.
-        val sub = telefone
+        // 1.1.150/151: o texto de status e o numero da conta sairam de cena --
+        // a animacao (nos + trilha) ja mostra o estado de tudo; o numero vive
+        // na aba Conexoes, que e' o lugar de identidade. [telefone] continua
+        // chegando por causa da assinatura fixa do atualizar.
         val linha = when {
             apiEstado == "chk" || waEstado == "chk" -> "chk"
             apiEstado == "on" && waEstado == "on" -> "on"
@@ -143,7 +143,6 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         }
         val o = JSONObject()
             .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
-            .put("sub", sub)
             .put("progresso", progresso).put("checando", checando)
             // Trilha de cinco pontos: onde cada verificacao esta'.
             .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, linha)))
