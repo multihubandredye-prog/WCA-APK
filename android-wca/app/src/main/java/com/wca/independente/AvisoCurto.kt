@@ -1,13 +1,17 @@
 package com.wca.independente
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
@@ -18,34 +22,53 @@ import android.widget.TextView
  * Nasceu para a porta da API: quando o aplicativo adota a porta seguinte livre
  * (3001, 3002, ...), a informacao aparece na propria tela por 5 segundos e some.
  * Nada vai para a gaveta de notificacoes.
+ *
+ * 1.1.156 (pedido de 18/12): todo aviso do aplicativo exibe o icone do WCA (o
+ * robo) junto do texto -- inclusive os que antes eram Toast nativo, que nao tem
+ * como mostrar imagem. Os toasts das telas WEB tambem levam o mesmo icone.
  */
 object AvisoCurto {
     /** Tempo na tela, pedido literal do usuario: 5 segundos. */
     const val DURACAO_MS = 5_000L
     private val handler = Handler(Looper.getMainLooper())
-    private var atual: TextView? = null
+    private var atual: View? = null
     private val remover = Runnable { esconder() }
 
-    fun mostrar(activity: Activity, texto: String) {
+    fun mostrar(context: Context, texto: String) {
         handler.post {
+            val activity = context as? Activity ?: return@post
             if (activity.isFinishing || activity.isDestroyed) return@post
             esconder()
             val densidade = activity.resources.displayMetrics.density
             val tela = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
-            val aviso = TextView(activity)
-            aviso.text = texto
-            aviso.setTextColor(Color.parseColor("#B5FB2A"))
-            aviso.textSize = 13f
-            aviso.gravity = Gravity.CENTER
-            aviso.setPadding(
-                (16 * densidade).toInt(), (12 * densidade).toInt(),
-                (16 * densidade).toInt(), (12 * densidade).toInt()
-            )
-            aviso.background = GradientDrawable().apply {
-                cornerRadius = 20 * densidade
-                setColor(Color.parseColor("#F20D2230"))
-                setStroke((1 * densidade).toInt(), Color.parseColor("#B5FB2A"))
+            val aviso = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(
+                    (12 * densidade).toInt(), (10 * densidade).toInt(),
+                    (16 * densidade).toInt(), (10 * densidade).toInt()
+                )
+                background = GradientDrawable().apply {
+                    cornerRadius = 20 * densidade
+                    setColor(Color.parseColor("#F20D2230"))
+                    setStroke((1 * densidade).toInt(), Color.parseColor("#B5FB2A"))
+                }
             }
+            val icone = ImageView(activity).apply {
+                setImageResource(R.mipmap.ic_launcher_round)
+                val lado = (26 * densidade).toInt()
+                layoutParams = LinearLayout.LayoutParams(lado, lado).apply {
+                    marginEnd = (10 * densidade).toInt()
+                }
+            }
+            val rotulo = TextView(activity).apply {
+                text = texto
+                setTextColor(Color.parseColor("#B5FB2A"))
+                textSize = 13f
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            aviso.addView(icone)
+            aviso.addView(rotulo)
             val params = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
             )

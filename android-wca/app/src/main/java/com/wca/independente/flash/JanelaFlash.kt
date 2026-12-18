@@ -293,7 +293,7 @@ object JanelaFlash {
                 runCatching {
                     val area = c.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     area.setPrimaryClip(android.content.ClipData.newPlainText("Flash WCA", cartao.json))
-                    android.widget.Toast.makeText(c, t(c, "JSON copiado"), android.widget.Toast.LENGTH_SHORT).show()
+                    com.wca.independente.AvisoCurto.mostrar(c, t(c, "JSON copiado"))
                 }
                 // Copiar não fecha o cartão: o teste ainda pode querer ler na tela.
             }

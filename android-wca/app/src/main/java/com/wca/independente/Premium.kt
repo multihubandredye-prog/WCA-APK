@@ -8,7 +8,6 @@ import android.graphics.drawable.GradientDrawable
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
-import android.widget.Toast
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -230,7 +229,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             buscarAvatar(true, false)
         }
     }
-    private fun aviso(text: String) { Toast.makeText(activity, IdiomaWca.t(activity, text), Toast.LENGTH_LONG).show() }
+    private fun aviso(text: String) { AvisoCurto.mostrar(activity, IdiomaWca.t(activity, text)) }
     private fun buscarAvatar(force: Boolean, feedback: Boolean) {
         if (!avatarEmAndamento.compareAndSet(false, true)) { if (feedback) aviso("A atualização da foto já está em andamento."); return }
         worker.execute {

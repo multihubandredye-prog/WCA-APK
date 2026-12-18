@@ -1022,7 +1022,7 @@ class MainActivity : Activity() {
                 runCatching {
                     val area = getSystemService(android.content.ClipboardManager::class.java)
                     area.setPrimaryClip(android.content.ClipData.newPlainText("Flash WCA", cartao.json))
-                    android.widget.Toast.makeText(this, t("JSON copiado"), android.widget.Toast.LENGTH_SHORT).show()
+                    AvisoCurto.mostrar(this, t("JSON copiado"))
                 }
             }
             val linhaJson = LinearLayout(this).apply {
@@ -1435,7 +1435,7 @@ class MainActivity : Activity() {
                 // So' anuncia quando o historico confirmou o pagamento: "atendido"
                 // e' fato. Em cancelamento ou consulta comum ninguem e' notificado.
                 if (pago && resultado.getOrNull()?.confirmado == true) {
-                    android.widget.Toast.makeText(this@MainActivity, IdiomaWca.t(this@MainActivity, "Pedido Premium atendido. Assinatura verificada."), android.widget.Toast.LENGTH_LONG).show()
+                    AvisoCurto.mostrar(this@MainActivity, IdiomaWca.t(this@MainActivity, "Pedido Premium atendido. Assinatura verificada."))
                 }
             }
         }

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -92,7 +91,7 @@ object ChavePix {
     fun copiar(activity: Activity, dados: Dados) {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(dados)))
-        Toast.makeText(activity, IdiomaWca.t(activity, "Chave Pix copiada"), Toast.LENGTH_SHORT).show()
+        AvisoCurto.mostrar(activity, IdiomaWca.t(activity, "Chave Pix copiada"))
     }
 
     /**
@@ -116,7 +115,7 @@ object ChavePix {
     fun copiarTexto(activity: Activity, texto: String, aviso: String = "Chave Pix copiada") {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", texto))
-        Toast.makeText(activity, IdiomaWca.t(activity, aviso), Toast.LENGTH_SHORT).show()
+        AvisoCurto.mostrar(activity, IdiomaWca.t(activity, aviso))
     }
 
     private fun baixar(): Dados? {
