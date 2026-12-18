@@ -1327,11 +1327,34 @@ class MainActivity : Activity() {
             "review" to { Avaliacoes(this, worker).abrir() },
             "update" to { verificarAtualizacoes(true) },
             "reinstall" to { confirmarReinstalacaoApi() },
+            "media" to { baixarMidias() },
             "toggle" to { if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) iniciarApi() else confirmarDesabilitar() },
             "restart" to { confirmarReinicio() },
             "premium" to { solicitarPremium() }
         ))
     }
+    /**
+     * Baixa TODAS as midias do repositorio (resources/media) para o aparelho --
+     * imagens, toques e videos que o aplicativo usa. Serve tambem para trazer de
+     * volta o que foi apagado sem querer (18/12).
+     */
+    private fun baixarMidias() {
+        val progress = ProgressoReinicio(this, "BAIXANDO MÍDIA", "Baixando as mídias do repositório…")
+        progress.mostrar()
+        worker.execute {
+            val n = MidiasWca.baixarTudo(applicationContext)
+            ui {
+                progress.fechar()
+                if (n >= 0) {
+                    AvisoCurto.mostrar(this, IdiomaWca.t(this, "Mídia baixada") + " ($n)")
+                    if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias()
+                } else {
+                    AvisoCurto.mostrar(this, IdiomaWca.t(this, "Não foi possível baixar a mídia."))
+                }
+            }
+        }
+    }
+
     /** Consulta as releases e mostra o resultado em uma janela com os links. */
     private fun verificarAtualizacoes(forcar: Boolean) {
         val progress = ProgressoReinicio(this, "VERIFICANDO ATUALIZAÇÕES", "Consultando o repositório…")
@@ -1505,6 +1528,8 @@ class MainActivity : Activity() {
                             ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
+                        runCatching { MidiasWca.baixarTudo(applicationContext) }
+                        ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                         ui { runCatching { ServicoApi.iniciar(this) } }
                         var result = reiniciarApiComEspera()
                         var prova = confirmarVersaoEmExecucao()
@@ -1532,6 +1557,8 @@ class MainActivity : Activity() {
                             ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                         }
                         getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_pausado", false).commit()
+                        runCatching { MidiasWca.baixarTudo(applicationContext) }
+                        ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                         ui { runCatching { ServicoApi.iniciar(this) } }
                         var result = reiniciarApiComEspera()
                         var prova = confirmarVersaoEmExecucao()
@@ -1610,6 +1637,10 @@ class MainActivity : Activity() {
                     ui { cartaoProgresso.atualizar(p.etapa, p.texto, p.percentual) }
                 }
                 ui { cartaoProgresso.concluido(message.take(90)); atualizarInstalacao(true) }
+                // A instalacao tambem traz as midias do repositorio (18/12): o
+                // que faltar e' baixado, o que ja' existe e' pulado.
+                runCatching { MidiasWca.baixarTudo(applicationContext) }
+                ui { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
                 ui { runCatching { ServicoApi.iniciar(this) } }
                 val api = try { ApiLocal.iniciar(applicationContext) { update -> ui { apiStatus.text = update } } }
                 catch (e: Exception) { IdiomaWca.t(this@MainActivity, "API OFFLINE —") + " " + (e.message ?: IdiomaWca.t(this@MainActivity, "erro inesperado")) + "." }

@@ -49,6 +49,10 @@ body.checando .n[data-s=chk]::before{opacity:1}
 .pt[data-s=on]{--c:#2bff88}.pt[data-s=off]{--c:#ff4d5e}.pt[data-s=chk]{--c:#ffc233}
 .pt small{font-size:1.730769rem;opacity:.75;letter-spacing:.04em;white-space:nowrap}
 body.pausado *{animation-play-state:paused!important}
+
+.rob{display:none;justify-content:center;align-items:center;padding:.769231rem 0 0}
+.rob.on{display:flex}
+.rob img{width:clamp(7.692308rem,28%,13.846154rem);height:auto;aspect-ratio:1/1}
 </style>
 </head>
 <body>
@@ -58,6 +62,7 @@ body.pausado *{animation-play-state:paused!important}
     <div class="ln" id="ln" data-s="chk"><div class="tr"></div><div class="fl" id="fl"></div><div class="pk"></div><div class="pk"></div></div>
     <div class="nw"><div class="n" id="nw" data-s="chk">WA<i class="bd"></i></div><small>WhatsApp</small></div>
   </div>
+  <div class="rob" id="ro"><img id="rb" alt=""></div>
   <div class="trilha" id="tr">
     <div class="pt" data-s="chk"><i></i><small>ARQUIVOS</small></div>
     <div class="pt" data-s="chk"><i></i><small>API</small></div>
@@ -86,6 +91,17 @@ window.WCA=function(){
   // os estados continuam os REAIS; nenhum estado nasce do relogio.
   // 18/12: a barra de progresso que ficava abaixo da trilha saiu por pedido.
   var MO=['chk','chk','chk','chk','chk'],ALVO=['chk','chk','chk','chk','chk'],timer=0,parado=false;
+  var rob='',rb=null;
+  // 18/12: o robo so' aparece com os DOIS nos e os CINCO pontos em 'on' (tudo
+  // OK de verdade) e com o gif ja' baixado. Qualquer coisa faltando, nada e'
+  // exibido -- nem a imagem quebrada.
+  function verRobo(){
+    if(!rb)rb=$('rb');
+    var ok=$('na').dataset.s==='on'&&$('nw').dataset.s==='on';
+    for(var i=0;i<5;i++)if(MO[i]!=='on')ok=false;
+    var ro=$('ro');
+    if(ro)ro.classList.toggle('on',!!(ok&&rob));
+  }
   function pintar(){
     var n=0;
     while(n<5&&MO[n]!=='chk')n++;
@@ -110,6 +126,7 @@ window.WCA=function(){
         break;
       }
     }
+    verRobo();
     if(aplicou||pendente())timer=setTimeout(passo,1000);
   }
   return {
@@ -122,7 +139,9 @@ window.WCA=function(){
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
       if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,1000)}
+      if(o.robo){rob=o.robo;var el=$('rb');if(el)el.src=rob;}
       if(o.rotulos){var ls=document.querySelectorAll('.pt small');for(var j=0;j<ls.length&&j<o.rotulos.length;j++)ls[j].textContent=o.rotulos[j]}
+      verRobo();
       document.body.classList.remove('pausado');
     },
     pausar:function(p){

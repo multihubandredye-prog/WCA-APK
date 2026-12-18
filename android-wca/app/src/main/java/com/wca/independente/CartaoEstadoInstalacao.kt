@@ -45,6 +45,11 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     // verde/vermelho conforme a checagem REAL correspondente.
     private var arquivosEstado = "chk" // chk | on | off
     private var listaEstado = "chk"    // chk | on | off
+    // Robo do "tudo OK": animacao baixada do repositorio (resources/media),
+    // mostrada no meio do cartao so' quando as cinco fases e os dois nos estao
+    // verdes. Sem o arquivo, nada aparece (18/12).
+    private var paginaPronta = false
+    private var roboEnviado = false
 
     init {
         orientation = VERTICAL
@@ -72,7 +77,9 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         // CSS px = dp neste WebView (useWideViewPort desligado), entao o valor
         // medido ja' serve direto. O chute inicial so' vale ate o HTML carregar.
         web.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) { ajustarAltura() }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                paginaPronta = true; ajustarAltura(); injetarRobo()
+            }
         }
         web.loadUrl("file:///android_asset/status-conexao.html")
     }
@@ -89,6 +96,27 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             val lp = web.layoutParams ?: return@evaluateJavascript
             if (lp.height != alvo) { lp.height = alvo; web.layoutParams = lp }
         }
+    }
+
+    /**
+     * Manda o GIF do robo (se ja' baixado) para o diagrama, uma unica vez por
+     * carregamento de pagina. O HTML decide sozinho quando mostra: so' com tudo
+     * OK. Arquivo ausente = nenhuma injecao = nada exibido.
+     */
+    private fun injetarRobo() {
+        if (roboEnviado || !paginaPronta) return
+        val f = MidiasWca.arquivo(context, "robot-ok.gif") ?: return
+        val b64 = runCatching {
+            android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)
+        }.getOrNull() ?: return
+        roboEnviado = true
+        avaliar("window.WCA&&WCA.definir({robo:'data:image/gif;base64,$b64'})")
+    }
+
+    /** O botao "Baixar midia" acabou de trazer arquivos novos: rele o robo. */
+    fun recarregarMidias() {
+        roboEnviado = false
+        injetarRobo()
     }
 
     fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String) {
@@ -148,6 +176,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")
+        injetarRobo()
         ajustarAltura()
     }
 
