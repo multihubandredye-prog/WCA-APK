@@ -48,6 +48,9 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     private var currentDevices: List<JSONObject> = emptyList()
     private val monitor = android.os.Handler(android.os.Looper.getMainLooper())
     private var pairingGeneration = 0
+    // Telefone usado no pareamento por código; permite renovar o código sozinho
+    // quando o contador de 30 s termina (mesma ideia do QR Code).
+    private var telefonePareamento = ""
     fun encerrar() { pairingGeneration++; monitor.removeCallbacksAndMessages(null) }
     fun ocupado(): Boolean = busy
     fun exibirIndisponivel(motivo: String?) {
@@ -245,6 +248,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 val login = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login-with-code?phone=${Uri.encode(phone)}", id).optJSONObject("results")
                 val code = login?.optString("pair_code").orEmpty()
                 check(code.matches(Regex("[A-Za-z0-9-]{6,20}"))) { "O código não foi recebido. Use a aba Conexões para continuar com o dispositivo criado." }
+                telefonePareamento = phone
                 ui { progresso("Código recebido. Confirme no WhatsApp."); mostrarCodigo(id, code, true) }
             } catch (e: Exception) {
                 ui { progresso(IdiomaWca.t(activity, "Não foi possível concluir:") + " " + e.message.orEmpty() + " " + IdiomaWca.t(activity, "Confira Conexões antes de tentar novamente.")) }
@@ -288,6 +292,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "GERAR CÓDIGO"); setOnClickListener {
             val phone = input.text.toString().filter { it.isDigit() }
             if (phone.length !in 12..13) { input.error = "Informe 12 ou 13 dígitos, com país e DDD."; return@setOnClickListener }
+            telefonePareamento = phone
             dialog.dismiss(); status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Solicitando código ao WhatsApp…")
             job(refreshAfter = true) {
                 val encoded = Uri.encode(phone)
@@ -312,7 +317,8 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         }.map { (pkg, nome) -> nome to pkg }
     }
 
-    private fun mostrarCodigo(id: String, code: String, automatico: Boolean = false) {
+    private fun mostrarCodigo(id: String, inicial: String, automatico: Boolean = false) {
+        var code = inicial
         status.visibility = View.VISIBLE
         status.text = IdiomaWca.t(activity, "Código recebido. A conclusão depende da confirmação no WhatsApp.")
         // O código vai para a área de transferência assim que aparece: ao abrir o WhatsApp,
@@ -341,7 +347,9 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         }
         card.addView(message)
 
-        val legenda = text("O código é temporário e vale por 30 segundos. Confirme a conexão no WhatsApp.", 13f).apply {
+        // Contador real: "Válido por 30 s" diminui de segundo em segundo e, ao
+        // terminar, um código novo é pedido à API sozinho (máximo de 30 s por código).
+        val legenda = text("", 13f).apply {
             gravity = android.view.Gravity.CENTER; setPadding(0, 0, 0, dp(14))
         }
         card.addView(legenda)
@@ -370,16 +378,53 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         card.addView(copy); card.addView(open)
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "FECHAR"); setOnClickListener { dialog.dismiss() } })
 
-        val expiration = android.os.Handler(android.os.Looper.getMainLooper())
-        val expired = Runnable {
-            if (dialog.isShowing) {
-                message.text = IdiomaWca.t(activity, "Código expirado. Feche e solicite outro.")
-                chip.text = IdiomaWca.t(activity, "CÓDIGO EXPIRADO"); chip.setTextColor(0xffffb66e.toInt())
-                copy.isEnabled = false; open.isEnabled = false
+        val relogio = android.os.Handler(android.os.Looper.getMainLooper())
+        var restantes = 30
+        var renovando = false
+        fun pintar() { legenda.text = IdiomaWca.t(activity, "Válido por") + " $restantes s" }
+        fun expirarSemRenovacao() {
+            message.text = IdiomaWca.t(activity, "Código expirado. Feche e solicite outro.")
+            chip.text = IdiomaWca.t(activity, "CÓDIGO EXPIRADO"); chip.setTextColor(0xffffb66e.toInt())
+            copy.isEnabled = false; open.isEnabled = false
+        }
+        fun renovar() {
+            if (renovando) return
+            val telefone = telefonePareamento
+            if (telefone.length !in 12..13) { expirarSemRenovacao(); return }
+            renovando = true
+            worker.execute {
+                val novo = try {
+                    val encoded = Uri.encode(telefone)
+                    val result = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login-with-code?phone=$encoded", id).optJSONObject("results")
+                    val codigo = result?.optString("pair_code").orEmpty()
+                    check(codigo.matches(Regex("[A-Za-z0-9-]{6,20}"))) { "A API não retornou um código válido." }
+                    codigo
+                } catch (_: Exception) { null }
+                ui {
+                    renovando = false
+                    if (!dialog.isShowing) return@ui
+                    if (novo == null) {
+                        // Falha temporária: tenta de novo em 3 s, sem congelar o contador.
+                        restantes = 3; pintar()
+                    } else {
+                        code = novo; message.text = novo
+                        chip.text = IdiomaWca.t(activity, "COPIADO AUTOMATICAMENTE"); chip.setTextColor(0xffb5fb2a.toInt())
+                        copy.isEnabled = true; open.isEnabled = true
+                        copiarCodigo(code, silencioso = true)
+                        restantes = 30; pintar()
+                    }
+                }
             }
         }
-        dialog.setOnDismissListener { pairingGeneration++; expiration.removeCallbacks(expired); atualizar(true) }
-        dialog.show(); expiration.postDelayed(expired, 30_000); acompanharConexao(id, dialog)
+        val tick = object : Runnable {
+            override fun run() {
+                if (!dialog.isShowing) return
+                if (restantes <= 0) renovar() else { restantes--; pintar() }
+                relogio.postDelayed(this, 1000)
+            }
+        }
+        dialog.setOnDismissListener { relogio.removeCallbacksAndMessages(null); pairingGeneration++; atualizar(true) }
+        pintar(); dialog.show(); relogio.postDelayed(tick, 1000); acompanharConexao(id, dialog)
         // Nada de abrir o WhatsApp sozinho: o usuario le o codigo, ve o passo a passo
         // e toca em ABRIR WHATSAPP quando quiser. O codigo ja esta copiado para colar.
         if (automatico) status.text = IdiomaWca.t(activity, "Código copiado. Toque em ABRIR WHATSAPP quando quiser conectar.")
@@ -557,17 +602,119 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                 job(refreshAfter = true) {
                     val result = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login", id).optJSONObject("results")
                     val url = result?.optString("qr_link").orEmpty()
-                    val seconds = result?.optInt("qr_duration", 0) ?: 0
                     val bitmap: Bitmap = ApiLocal.imagemQr(url)
                     ui {
                         status.text = IdiomaWca.t(activity, "QR gerado. Consulte novamente as conexões após a confirmação.")
-                        val image = ImageView(activity).apply { setImageBitmap(bitmap); adjustViewBounds = true; layoutParams = ViewGroup.LayoutParams(-1, -2) }
-                        val dialog = DialogoWca.Builder(activity).setTitle("QR Code${if (seconds > 0) " • válido por aproximadamente $seconds s" else ""}")
-                            .setView(image).setPositiveButton("FECHAR", null).create()
-                        dialog.setOnDismissListener { pairingGeneration++; atualizar(true) }
-                        dialog.show(); acompanharConexao(id, dialog)
+                        mostrarQr(id, bitmap)
                     }
                 }
             }.show()
+    }
+    /** Janela do QR Code: contador real de 30 s (ao terminar, um QR novo é
+     *  pedido sozinho), dois toques expandem a imagem e a pinça controla o
+     *  tamanho dela. */
+    private fun mostrarQr(id: String, primeiro: Bitmap) {
+        val display = activity.resources.displayMetrics
+        val dialog = DialogoAnimado(activity)
+        val web = android.webkit.WebView(activity).apply {
+            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundColor(Color.TRANSPARENT)
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false; settings.allowContentAccess = false; settings.blockNetworkLoads = true
+            WebViewEscala.dialogo(this)
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: android.webkit.WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                    val uri = request?.url ?: return true
+                    if (uri.scheme == "wca-qr" && uri.host == "fechar") dialog.dismiss()
+                    return true
+                }
+            }
+        }
+        var codigo: Bitmap = primeiro
+        var restantes = 30
+        var renovando = false
+        val relogio = android.os.Handler(android.os.Looper.getMainLooper())
+        fun montar() {
+            val bytes = java.io.ByteArrayOutputStream().also { codigo.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+            val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+            val prefixo = JSONObject.quote(IdiomaWca.t(activity, "Válido por"))
+            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{font-size:2.222222rem}
+                *{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;font-family:system-ui,sans-serif;color:#d7e9eb}
+                body{display:flex;align-items:center;justify-content:center;padding:1.111111rem;overflow:hidden}
+                .frame{width:100%;max-height:100%;padding:0.277778rem;background:linear-gradient(120deg,#0f9dcb,#b5fb2a,#0d2030);border-radius:3.194444rem;animation:glow 3s ease-in-out infinite alternate}
+                @keyframes glow{from{box-shadow:0 0 1.111111rem #0f9dcb55}to{box-shadow:0 0 2.777778rem #b5fb2a55}}
+                main{border-radius:2.916667rem;background:#0a1822;padding:3.055556rem;max-height:calc(100vh - 2.777778rem);overflow-y:auto;overscroll-behavior:contain}
+                h2{color:#b5fb2a;text-align:center;font-size:2.638889rem;margin:0 0 1.388889rem}
+                .tempo{text-align:center;color:#a7bac1;font-size:1.805556rem;margin:0 0 1.666667rem}
+                .qrd{width:38.888889rem;max-width:100%;height:38.888889rem;max-height:54vh;margin:0 auto;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center}
+                .qr{max-width:100%;max-height:100%;transform-origin:center center;will-change:transform}
+                .actions{display:flex;gap:1.388889rem;margin-top:2.222222rem}.action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
+html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
+</style></head><body><div class="frame"><main><h2>QR Code</h2><div class="tempo" id="restante"></div>
+<div class="qrd"><img class="qr" id="qr" alt="QR Code" src='data:image/png;base64,$b64'></div>
+<div class="actions"><button class="action" onclick="location.href='wca-qr://fechar'">FECHAR</button></div></main></div>
+<script>
+var PREFIXO=$prefixo;
+function atualizar(n){document.getElementById('restante').textContent=PREFIXO+' '+n+' s'}
+atualizar($restantes);
+var img=document.getElementById('qr'),area=document.querySelector('.qrd'),esc=1,tx=0,ty=0,ultimo=0,d0=0,pt=null,inicio=null;
+function aplicar(){img.style.transform='translate('+tx+'px,'+ty+'px) scale('+esc+')'}
+function dist(t){var a=t[0],b=t[1];return Math.sqrt((a.clientX-b.clientX)*(a.clientX-b.clientX)+(a.clientY-b.clientY)*(a.clientY-b.clientY))}
+area.addEventListener('touchstart',function(e){
+  if(e.touches.length==2){d0=dist(e.touches);pt=null;inicio=null}
+  else if(e.touches.length==1){pt=e.touches[0];inicio={x:pt.clientX,y:pt.clientY}}
+},{passive:true});
+area.addEventListener('touchmove',function(e){
+  if(e.touches.length==2&&d0>0){esc=Math.min(4,Math.max(.5,esc*dist(e.touches)/d0));d0=dist(e.touches);aplicar();e.preventDefault()}
+  else if(e.touches.length==1&&pt&&esc>1){tx+=e.touches[0].clientX-pt.clientX;ty+=e.touches[0].clientY-pt.clientY;pt=e.touches[0];aplicar();e.preventDefault()}
+},{passive:false});
+area.addEventListener('touchend',function(e){
+  if(e.touches.length==0){
+    if(inicio&&e.changedTouches.length==1){
+      var fim=e.changedTouches[0];
+      if(Math.abs(fim.clientX-inicio.x)<12&&Math.abs(fim.clientY-inicio.y)<12){
+        var agora=Date.now();
+        if(agora-ultimo<320){esc=esc>1.05?1:2.2;if(esc==1){tx=0;ty=0}aplicar()}
+        ultimo=agora;
+      }
+    }
+    d0=0;pt=null;inicio=null;
+  }
+});
+</script></body></html>"""
+            web.loadDataWithBaseURL("https://dialogo.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
+        }
+        fun renovar() {
+            if (renovando) return
+            renovando = true
+            worker.execute {
+                val novo = try {
+                    val result = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login", id).optJSONObject("results")
+                    ApiLocal.imagemQr(result?.optString("qr_link").orEmpty())
+                } catch (_: Exception) { null }
+                ui {
+                    renovando = false
+                    if (!dialog.isShowing) return@ui
+                    if (novo == null) { restantes = 3; web.evaluateJavascript("atualizar($restantes)", null) }
+                    else { codigo = novo; restantes = 30; montar() }
+                }
+            }
+        }
+        val tick = object : Runnable {
+            override fun run() {
+                if (!dialog.isShowing) return
+                if (restantes <= 0) renovar() else { restantes--; web.evaluateJavascript("atualizar($restantes)", null) }
+                relogio.postDelayed(this, 1000)
+            }
+        }
+        dialog.setContentView(web)
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setOnShowListener {
+            val largura = (display.widthPixels - dp(32)).coerceAtMost(dp(480))
+            dialog.window?.setLayout(largura, (display.heightPixels * 0.80f).toInt())
+        }
+        dialog.setOnDismissListener { relogio.removeCallbacksAndMessages(null); web.destroy(); pairingGeneration++; atualizar(true) }
+        montar(); dialog.show(); relogio.postDelayed(tick, 1000); acompanharConexao(id, dialog)
     }
 }
