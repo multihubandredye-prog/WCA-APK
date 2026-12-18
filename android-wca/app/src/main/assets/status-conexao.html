@@ -42,9 +42,6 @@ body.checando .n[data-s=chk]::before{opacity:1}
 @keyframes ang{to{--a:360deg}}
 @keyframes po{to{transform:scale(1)}}
 @keyframes bu{from{transform:scale(1);opacity:.9}to{transform:scale(1.7);opacity:0}}
-.bar{width:calc(100% - 2.307692rem);height:0.769231rem;background:#ffffff14;border-radius:0.384615rem;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#ffc233;transition:width .18s linear}
-.bar.on i{background:#2bff88}.bar.off i{background:#ff4d5e}
 .trilha{display:flex;justify-content:space-between;width:100%;padding:0 1.153846rem;position:relative}
 .trilha::before{content:"";position:absolute;left:3.076923rem;right:3.076923rem;top:0.961538rem;border-top:0.384615rem dashed #ffffff30}
 .pt{display:grid;gap:0.769231rem;justify-items:center;position:relative;z-index:1}
@@ -68,7 +65,6 @@ body.pausado *{animation-play-state:paused!important}
     <div class="pt" data-s="chk"><i></i><small>WHATSAPP</small></div>
     <div class="pt" data-s="chk"><i></i><small>OK</small></div>
   </div>
-  <div class="bar" id="br"><i id="bf"></i></div>
 </div>
 <script>
 window.WCA=function(){
@@ -85,25 +81,23 @@ window.WCA=function(){
     });
   });
   // 1.1.153 (pedido de 18/12): a trilha anda SEMPRE na ordem, um ponto a cada
-  // 200 ms, e a barra conta as etapas JA' CONCLUIDAS -- comeca em 0% (analisando
-  // ARQUIVOS) e so' chega a 100% com tudo assentado (OK). Antes a barra batia
-  // no fim antes da hora e voltava atras. O ritmo e' SO' de apresentacao: os
-  // estados continuam os REAIS; nenhum estado nasce do relogio.
+  // 200 ms, assentando as etapas JA' CONCLUIDAS. O ritmo e' SO' de apresentacao:
+  // os estados continuam os REAIS; nenhum estado nasce do relogio.
+  // 18/12: a barra de progresso que ficava abaixo da trilha saiu por pedido.
   var MO=['chk','chk','chk','chk','chk'],ALVO=['chk','chk','chk','chk','chk'],timer=0,parado=false;
   function pintar(){
     var n=0;
     while(n<5&&MO[n]!=='chk')n++;
     var w=(n/5*100)+'%';
-    $('fl').style.width=w;$('bf').style.width=w;
+    $('fl').style.width=w;
   }
   function pendente(){for(var i=0;i<5;i++)if(MO[i]!==ALVO[i])return true;return false}
   function passo(){
     timer=0;
     if(parado)return;
-    // 1.1.154 (pedido de 18/12): a barra SO' se move 200 ms DEPOIS de o passo
-    // concluir -- primeiro o ponto cai, espera 200 ms, entao a barra avanca e
-    // o proximo passo comeca. Ela conta as etapas ja' concluidas e chega a
-    // 100% so' no fim (um ultimo pulso fecha a barra).
+    // 1.1.154 (pedido de 18/12): o proximo passo SO' comeca 200 ms DEPOIS de o
+    // anterior concluir -- primeiro o ponto cai, espera 200 ms, entao o passo
+    // seguinte roda.
     pintar();
     var aplicou=false;
     for(var i=0;i<5;i++){
@@ -124,7 +118,6 @@ window.WCA=function(){
       if(o.wa){mudar($('nw'),o.wa,ant.wa);ant.wa=o.wa}
       if(o.linha){
         $('ln').dataset.s=o.linha;
-        $('br').className='bar'+(o.linha==='on'?' on':o.linha==='off'?' off':'');
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
       if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,200)}
