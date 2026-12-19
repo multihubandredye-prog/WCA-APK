@@ -93,9 +93,14 @@ class RoboDoTudoOk(unittest.TestCase):
 
     def test_o_robo_e_arrastavel_estilo_mascote(self):
         self.assertIn('postDelayed(levantarRobo, 3000)', self.main)
+        self.assertIn('postDelayed(prepararRobo, 1500)', self.main)
         self.assertIn('"wca_robo"', self.main)
         self.assertIn('if (!roboArrastando) SomCliques.naJanela', self.main)
         self.assertIn('prefsRobo.edit().putInt("x", lp.leftMargin)', self.main)
+        # o gesto nao pode ser roubado pela rolagem nem morrer no meio
+        self.assertIn('requestDisallowInterceptTouchEvent(true)', self.main)
+        self.assertIn('overlay.addView(roboTudoOk', self.main)
+        self.assertNotIn('scaledTouchSlop', self.main, 'o segurar nao desiste por tremor do dedo')
 
     def test_o_video_roda_mudo_em_loop_e_o_preto_some(self):
         self.assertIn('MediaPlayer', self.gifv)
