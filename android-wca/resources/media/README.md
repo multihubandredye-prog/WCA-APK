@@ -6,9 +6,9 @@ mídia** do menu (que baixa tudo de novo, para recuperar o que foi apagado).
 
 ## Pastas
 
-- `images/` — imagens e GIFs (ex.: `robot-ok.gif`, o robô do "tudo OK").
+- `images/` — imagens e GIFs.
 - `audio/` — toques e sons (ex.: os toques de clique das configurações).
-- `video/` — vídeos.
+- `video/` — vídeos (ex.: `robot-ok.mp4`, o robô do "tudo OK" que aparece no cantinho do cartão).
 
 ## Como adicionar mídia nova
 

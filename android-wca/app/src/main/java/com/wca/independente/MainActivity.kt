@@ -361,14 +361,14 @@ class MainActivity : Activity() {
             rotuloVersoes = versaoCabecalho
         }
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
-        // O robo do tudo-OK no cantinho do cartao (18/12): quadrado, nao muito
-        // grande, e so' aparece quando as cinco fases e os nos estao verdes.
-        val roboTudoOk = RoboGifView(this).apply {
+        // O robo do tudo-OK no cantinho do cartao (18/12): o VIDEO baixado roda
+        // ali em loop, e so' aparece quando as cinco fases e os nos estao verdes.
+        val roboTudoOk = RoboView(this).apply {
             visibility = View.GONE
             contentDescription = IdiomaWca.t(this@MainActivity, "Tudo OK")
         }
         header.addView(roboTudoOk, FrameLayout.LayoutParams(
-            (46 * headerDensity).toInt(), (46 * headerDensity).toInt(),
+            (40 * headerDensity).toInt(), (40 * headerDensity).toInt(),
             android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply {
             rightMargin = (50 * headerDensity).toInt()
         })
@@ -643,11 +643,14 @@ class MainActivity : Activity() {
         panel.addView(cartaoAtualizacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         resumoInstalacao = CartaoEstadoInstalacao(this).apply { visibility = View.GONE }
         resumoInstalacao.aoAlternarRobo = { ok ->
-            val tem = MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
+            val tem = MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4") != null ||
+                MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
             roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
         }
         resumoInstalacao.aoRecarregarMidias = {
-            roboTudoOk.carregar(MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
+            roboTudoOk.carregar(
+                MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")
+                    ?: MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
         }
         panel.addView(resumoInstalacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         primeiroNumero.addTextChangedListener(object : android.text.TextWatcher {

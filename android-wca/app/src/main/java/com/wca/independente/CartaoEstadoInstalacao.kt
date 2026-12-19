@@ -52,7 +52,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     private var paginaPronta = false
     /** Liga/desliga o robo do cantinho conforme o veredito REAL da trilha. */
     var aoAlternarRobo: ((Boolean) -> Unit)? = null
-    /** As midias mudaram: hora de relel o GIF do robo. */
+    /** As midias mudaram: hora de relel o robo. */
     var aoRecarregarMidias: (() -> Unit)? = null
 
     init {

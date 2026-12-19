@@ -27,6 +27,7 @@ class PastasDoRepositorio(unittest.TestCase):
         linhas = [l.strip() for l in (media / 'lista.txt').read_text(encoding='utf-8').splitlines() if l.strip()]
         self.assertTrue(any(l.startswith('audio/') for l in linhas), 'lista.txt sem os toques')
         self.assertTrue(any(l.startswith('images/') for l in linhas), 'lista.txt sem as imagens')
+        self.assertTrue(any(l.startswith('video/') for l in linhas), 'lista.txt sem os videos')
 
 
 class DownloadDasMidias(unittest.TestCase):
@@ -79,17 +80,25 @@ class RoboDoTudoOk(unittest.TestCase):
         self.html = (ASSETS / 'status-conexao.html').read_text(encoding='utf-8')
         self.card = (JAVA / 'CartaoEstadoInstalacao.kt').read_text(encoding='utf-8')
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.gifv = (JAVA / 'RoboGifView.kt').read_text(encoding='utf-8')
+        self.gifv = (JAVA / 'RoboView.kt').read_text(encoding='utf-8')
 
     def test_o_robo_mora_no_cantinho_do_cabecalho(self):
-        self.assertIn('RoboGifView(this)', self.main)
+        self.assertIn('RoboView(this)', self.main)
         self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main)
+        self.assertIn('MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")', self.main)
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
-        self.assertIn('Movie.decodeStream', self.gifv)
-        self.assertIn('postInvalidateOnAnimation()', self.gifv)
         # o robo saiu do diagrama: nada de duplo robo na tela
         self.assertNotIn('id="rb"', self.html)
         self.assertNotIn('id="ro"', self.html)
+
+    def test_o_video_roda_mudo_em_loop_e_o_preto_some(self):
+        self.assertIn('MediaPlayer', self.gifv)
+        self.assertIn('TextureView', self.gifv)
+        self.assertIn('isLooping = true', self.gifv)
+        self.assertIn('setVolume(0f, 0f)', self.gifv)
+        self.assertIn('PorterDuff.Mode.SCREEN', self.gifv)
+        self.assertIn('Movie.decodeStream', self.gifv, 'reserva: o GIF antigo')
+        self.assertIn('postInvalidateOnAnimation()', self.gifv)
 
     def test_soh_aparece_com_tudo_ok(self):
         self.assertIn('val tudoOk = arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"', self.card)
