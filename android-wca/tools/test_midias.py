@@ -94,13 +94,20 @@ class RoboDoTudoOk(unittest.TestCase):
     def test_o_robo_e_arrastavel_estilo_mascote(self):
         self.assertIn('postDelayed(levantarRobo, 3000)', self.main)
         self.assertIn('postDelayed(prepararRobo, 1500)', self.main)
-        self.assertIn('"wca_robo"', self.main)
         self.assertIn('if (!roboArrastando) SomCliques.naJanela', self.main)
-        self.assertIn('prefsRobo.edit().putInt("x", lp.leftMargin)', self.main)
         # o gesto nao pode ser roubado pela rolagem nem morrer no meio
         self.assertIn('requestDisallowInterceptTouchEvent(true)', self.main)
         self.assertIn('overlay.addView(roboTudoOk', self.main)
         self.assertNotIn('scaledTouchSlop', self.main, 'o segurar nao desiste por tremor do dedo')
+
+    def test_a_casa_do_robo_e_o_cantinho_do_cartao(self):
+        self.assertIn('fun roboNoCanto()', self.main)
+        self.assertIn('roboNoCanto()', self.main)
+        self.assertIn('ultimaMarcacao', self.main, 'dois toques devolvem para o cantinho')
+        self.assertIn('desvioX = (ev.rawX - loc[0]).toInt()', self.main, 'a pegada e medida no toque')
+        # nada de lembrar posicao antiga: o robo sempre nasce no cantinho
+        self.assertNotIn('"wca_robo"', self.main)
+        self.assertNotIn('prefsRobo', self.main)
 
     def test_o_video_roda_mudo_em_loop_e_o_preto_some(self):
         self.assertIn('MediaPlayer', self.gifv)

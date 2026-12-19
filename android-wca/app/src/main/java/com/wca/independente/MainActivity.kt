@@ -372,16 +372,34 @@ class MainActivity : Activity() {
             contentDescription = IdiomaWca.t(this@MainActivity, "Tudo OK")
         }
         // Mascote arrastavel (pedido de 19/12): segurar o robo por 3 segundos o
-        // levanta e ele acompanha o dedo para qualquer lugar da tela; onde o
-        // dedo soltar, e' onde ele fica. O segurar NAO desiste por tremor do
-        // dedo -- somente soltar o dedo (ou o toque ser cancelado) desiste. O
-        // robo vive na raiz da tela para o gesto nao ser roubado pela rolagem.
-        val prefsRobo = getSharedPreferences("wca_robo", MODE_PRIVATE)
+        // levanta e ele acompanha o dedo para qualquer lugar da tela. O segurar
+        // NAO desiste por tremor do dedo. A casa dele e' o cantinho do cartao:
+        // sempre nasce la' e DOIS TOQUES nele devolvem para la'. O robo vive na
+        // raiz da tela para o gesto nao ser roubado pela rolagem.
         val relogioRobo = android.os.Handler(android.os.Looper.getMainLooper())
         var dedoX = 0f
         var dedoY = 0f
         var desvioX = 0
         var desvioY = 0
+        var ultimaMarcacao = 0L
+        fun roboNoCanto() {
+            val lpCanto = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return
+            val alturaRobo = lpCanto.height
+            lpCanto.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+            lpCanto.leftMargin = 0
+            lpCanto.topMargin = (8 * headerDensity).toInt()
+            lpCanto.rightMargin = (50 * headerDensity).toInt()
+            roboTudoOk.layoutParams = lpCanto
+            header.post {
+                val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
+                val locH = IntArray(2); header.getLocationOnScreen(locH)
+                val locR = IntArray(2); overlay.getLocationOnScreen(locR)
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
+                lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
+                roboTudoOk.layoutParams = lp
+            }
+        }
         fun posicionarRobo(x: Float, y: Float) {
             val raiz = overlay
             val locRaiz = IntArray(2); raiz.getLocationOnScreen(locRaiz)
@@ -397,14 +415,16 @@ class MainActivity : Activity() {
         val levantarRobo = Runnable {
             roboArrastando = true
             roboTudoOk.animate().scaleX(1.12f).scaleY(1.12f).setDuration(130).start()
-            val loc = IntArray(2); roboTudoOk.getLocationOnScreen(loc)
-            desvioX = (dedoX - loc[0]).toInt(); desvioY = (dedoY - loc[1]).toInt()
             posicionarRobo(dedoX, dedoY)
         }
         roboTudoOk.setOnTouchListener { v, ev ->
             when (ev.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
                     dedoX = ev.rawX; dedoY = ev.rawY
+                    // A pegada e' medida aqui: o robo acompanha o DESLOCAMENTO do
+                    // dedo, sem nunca pular para cima dele.
+                    val loc = IntArray(2); v.getLocationOnScreen(loc)
+                    desvioX = (ev.rawX - loc[0]).toInt(); desvioY = (ev.rawY - loc[1]).toInt()
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                     relogioRobo.removeCallbacks(prepararRobo)
                     relogioRobo.removeCallbacks(levantarRobo)
@@ -423,10 +443,16 @@ class MainActivity : Activity() {
                     if (roboArrastando) {
                         roboArrastando = false
                         v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()
-                        val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams
-                        if (lp != null) prefsRobo.edit().putInt("x", lp.leftMargin).putInt("y", lp.topMargin).apply()
                     } else {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+                        // Dois toques seguidos = de volta para o cantinho de casa.
+                        val agora = android.os.SystemClock.uptimeMillis()
+                        if (ev.actionMasked == android.view.MotionEvent.ACTION_UP && agora - ultimaMarcacao < 400) {
+                            ultimaMarcacao = 0
+                            roboNoCanto()
+                        } else {
+                            ultimaMarcacao = agora
+                        }
                     }
                     v.parent?.requestDisallowInterceptTouchEvent(false)
                     true
@@ -787,36 +813,15 @@ class MainActivity : Activity() {
         }
         setContentView(overlay)
         TemaWca.instalarEm(overlay)
-        // O robo mora solto sobre a tela desde o comeco. Com posicao guardada,
-        // volta para onde o dedo soltou; sem ela, comeca no cantinho do cartao.
+        // O robo mora solto sobre a tela e SEMPRE nasce no cantinho do cartao
+        // (19/12: nada de lembrar posicao antiga -- a casa e' o cantinho).
         overlay.addView(roboTudoOk, FrameLayout.LayoutParams(
             (40 * headerDensity).toInt(), (40 * headerDensity).toInt(),
             android.view.Gravity.TOP or android.view.Gravity.END).apply {
             rightMargin = (50 * headerDensity).toInt()
             topMargin = (8 * headerDensity).toInt()
         })
-        if (prefsRobo.contains("x") && prefsRobo.contains("y")) {
-            val lpGuardado = roboTudoOk.layoutParams as FrameLayout.LayoutParams
-            lpGuardado.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-            lpGuardado.leftMargin = prefsRobo.getInt("x", 0)
-            lpGuardado.topMargin = prefsRobo.getInt("y", 0)
-            roboTudoOk.layoutParams = lpGuardado
-            overlay.post {
-                val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
-                lp.leftMargin = lp.leftMargin.coerceIn(0, (overlay.width - roboTudoOk.width).coerceAtLeast(0))
-                lp.topMargin = lp.topMargin.coerceIn(0, (overlay.height - roboTudoOk.height).coerceAtLeast(0))
-                roboTudoOk.layoutParams = lp
-            }
-        } else {
-            header.post {
-                val lpCanto = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
-                val locH = IntArray(2); header.getLocationOnScreen(locH)
-                val locR = IntArray(2); overlay.getLocationOnScreen(locR)
-                lpCanto.topMargin = locH[1] - locR[1] + (header.height - roboTudoOk.height) / 2
-                lpCanto.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
-                roboTudoOk.layoutParams = lpCanto
-            }
-        }
+        roboNoCanto()
         // Uma passada depois da medição: nenhum rótulo cortado nem título sobreposto.
         overlay.post { AjusteTexto.aplicar(overlay) }
         // Gancho global: todo TextView/Button/hint da tela (inclusive os criados
