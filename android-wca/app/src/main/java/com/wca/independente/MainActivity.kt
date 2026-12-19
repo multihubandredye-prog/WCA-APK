@@ -361,6 +361,17 @@ class MainActivity : Activity() {
             rotuloVersoes = versaoCabecalho
         }
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
+        // O robo do tudo-OK no cantinho do cartao (18/12): quadrado, nao muito
+        // grande, e so' aparece quando as cinco fases e os nos estao verdes.
+        val roboTudoOk = RoboGifView(this).apply {
+            visibility = View.GONE
+            contentDescription = IdiomaWca.t(this@MainActivity, "Tudo OK")
+        }
+        header.addView(roboTudoOk, FrameLayout.LayoutParams(
+            (46 * headerDensity).toInt(), (46 * headerDensity).toInt(),
+            android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply {
+            rightMargin = (50 * headerDensity).toInt()
+        })
         // Sem caixa e sem brilho: o quadrado com borda verde tinha o mesmo peso do
         // titulo do aplicativo, e os dois disputavam a atencao na mesma linha.
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, (2*headerDensity).toInt(), 0) })
@@ -631,6 +642,13 @@ class MainActivity : Activity() {
         cartaoAtualizacao = CartaoAtualizacao(this).apply { visibility = View.GONE }
         panel.addView(cartaoAtualizacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         resumoInstalacao = CartaoEstadoInstalacao(this).apply { visibility = View.GONE }
+        resumoInstalacao.aoAlternarRobo = { ok ->
+            val tem = MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
+            roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
+        }
+        resumoInstalacao.aoRecarregarMidias = {
+            roboTudoOk.carregar(MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
+        }
         panel.addView(resumoInstalacao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (12*d).toInt() })
         primeiroNumero.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -1350,7 +1368,7 @@ class MainActivity : Activity() {
         val progress = ProgressoReinicio(this, "BAIXANDO MÍDIA", "Baixando as mídias do repositório…")
         progress.mostrar()
         worker.execute {
-            val n = MidiasWca.baixarTudo(applicationContext) { texto, _ -> ui { runCatching { progress.etapa(texto) } } }
+            val n = MidiasWca.baixarTudo(applicationContext, forcar = true) { texto, _ -> ui { runCatching { progress.etapa(texto) } } }
             ui {
                 progress.fechar()
                 if (n >= 0) {

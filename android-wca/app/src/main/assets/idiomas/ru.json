@@ -4255,6 +4255,8 @@
   "Som do clique: escolhe qual dos toques baixados toca ao clicar. Tocar na opção já faz o som sair, para conferir antes de fechar.": "Звук щелчка: выбирает, какой из скачанных звуков звучит при нажатии. Нажатие на вариант уже проигрывает его, чтобы услышать до закрытия.",
   "Toque ao clicar em botões: liga ou silencia o som que toca ao clicar em qualquer botão do aplicativo.": "Звук при нажатии кнопок: включает или выключает звук при нажатии любой кнопки приложения.",
   "Baixando {a} de {b}": "Загрузка {a} из {b}",
+  "Tudo OK": "Всё ОК",
+  "Quando as cinco fases terminam em OK e o WhatsApp está conectado, uma animação do robô aparece no cantinho do cartão. Ela vem das mídias baixadas do repositório pelo botão Baixar mídia do menu: se o arquivo faltar, nada é exibido.": "Когда пять фаз заканчиваются статусом OK и WhatsApp подключен, анимация робота появляется в углу карточки. Она берется из медиа, скачанных из репозитория кнопкой Скачать медиа в меню: если файла нет, ничего не показывается.",
   "Baixe as mídia pelo menu primeiro": "Сначала скачайте медиа через меню",
   "Nenhum som baixado": "Ни один звук не загружен",
   "Som do clique": "Звук щелчка",

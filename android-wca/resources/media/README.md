@@ -22,8 +22,7 @@ mídia** do menu (que baixa tudo de novo, para recuperar o que foi apagado).
 ## Toques de clique
 
 Os arquivos de `audio/` aparecem em Configurações do aplicativo › **Som do
-clique**. Escolha o som padrão ali; o interruptor **Toque ao clicar em botões**
-silencia tudo quando quiser. O padrão de fábrica é `click-sound.mp3`.
+clique**. O padrão de fábrica é `button-ui.mp3`.
 
 ## Não apague o README nem o lista.txt
 

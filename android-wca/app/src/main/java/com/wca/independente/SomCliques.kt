@@ -18,7 +18,7 @@ import android.view.Window
  * no fundo.
  */
 object SomCliques {
-    private const val PADRAO = "click-sound.mp3"
+    private const val PADRAO = "button-ui.mp3"
     private var pool: SoundPool? = null
     private var somId = 0
     private var carregadoDe = ""

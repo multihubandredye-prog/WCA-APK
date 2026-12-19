@@ -50,8 +50,8 @@ object MidiasWca {
         relativo.isNotBlank() && !relativo.startsWith("/") && !relativo.contains("..") &&
             !relativo.contains("\\") && relativo.count { it == '/' } <= 1
 
-    /** Caminhos (relativos a pasta das midias) de todas as midias do repositorio. */
-    private fun listar(): List<String> {
+    /** Pares (caminho relativo, sha) de todas as midias do repositorio. */
+    private fun listar(): List<Pair<String, String>> {
         val daArvore = runCatching {
             val c = http(ARVORE)
             val txt = try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
@@ -62,8 +62,8 @@ object MidiasWca {
                 if (o.optString("type") != "blob") return@mapNotNull null
                 val raiz = RAIZES.firstOrNull { caminho.startsWith("$it/") } ?: return@mapNotNull null
                 val relativo = caminho.removePrefix("$raiz/")
-                if (util(relativo)) null else relativo
-            }.distinct()
+                if (util(relativo)) null else relativo to o.optString("sha")
+            }.distinctBy { it.first }
         }.getOrDefault(emptyList())
         if (daArvore.isNotEmpty()) return daArvore
         return runCatching {
@@ -73,29 +73,52 @@ object MidiasWca {
                     try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
                 }.getOrNull()
             } ?: ""
-            txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !util(it) }.distinct()
+            txt.lines().map { it.trim() }.filter { it.isNotEmpty() && !util(it) }.distinct().map { it to "" }
         }.getOrDefault(emptyList())
+    }
+
+    /** O que ja' baixamos e de qual versao -- para trocar midia MUDADA sozinha. */
+    private fun mapaShas(context: Context): MutableMap<String, String> {
+        val m = mutableMapOf<String, String>()
+        runCatching {
+            val f = File(dir(context), ".midias.json")
+            if (f.isFile) {
+                val o = JSONObject(f.readText())
+                for (k in o.keys()) m[k] = o.optString(k)
+            }
+        }
+        return m
+    }
+
+    private fun salvarShas(context: Context, mapa: Map<String, String>) {
+        runCatching {
+            val o = JSONObject()
+            for ((k, v) in mapa) o.put(k, v)
+            File(dir(context), ".midias.json").writeText(o.toString())
+        }
     }
 
     /**
      * Baixa TODAS as midias para `filesDir/media` (mesmas subpastas) e devolve
-     * quantas estao prontas no fim (-1 = nao deu nem para listar). Arquivo ja'
-     * baixado e' pulado. [progresso] recebe o texto pronto e a porcentagem.
-     * Rodar FORA da thread da tela.
+     * quantas estao prontas no fim (-1 = nao deu nem para listar). O que ja'
+     * baixamos na versao certa e' pulado; midia trocada no repositorio baixa
+     * de novo sozinha. [forcar] refaz tudo (o botao Baixar midia do menu).
+     * [progresso] recebe o texto pronto e a porcentagem. Rodar FORA da tela.
      */
-    fun baixarTudo(context: Context, progresso: ((String, Int) -> Unit)? = null): Int {
+    fun baixarTudo(context: Context, forcar: Boolean = false, progresso: ((String, Int) -> Unit)? = null): Int {
         val lista = listar()
         if (lista.isEmpty()) return -1
         val alvo = dir(context)
         if (!alvo.isDirectory && !alvo.mkdirs()) return -1
+        val shas = mapaShas(context)
         var prontos = 0
         var indice = 0
-        for (relativo in lista) {
+        for ((relativo, sha) in lista) {
             indice++
             if (!caminhoSeguro(relativo)) continue
             val f = File(alvo, relativo)
             f.parentFile?.mkdirs()
-            if (f.isFile && f.length() > 0) { prontos++; continue }
+            if (!forcar && f.isFile && f.length() > 0 && (sha.isEmpty() || shas[relativo] == sha)) { prontos++; continue }
             progresso?.invoke(
                 IdiomaWca.t(context, "Baixando {a} de {b}").replace("{a}", "$indice").replace("{b}", "${lista.size}"),
                 indice * 100 / lista.size)
@@ -111,8 +134,12 @@ object MidiasWca {
                     deuCerto
                 }.getOrDefault(false)
             }
-            if (ok) prontos++
+            if (ok) {
+                prontos++
+                if (sha.isNotEmpty()) shas[relativo] = sha
+            }
         }
+        salvarShas(context, shas)
         return prontos
     }
 

@@ -44,9 +44,14 @@ class DownloadDasMidias(unittest.TestCase):
         self.assertIn('"android-wca/resources/media"', self.midias)
         self.assertIn('"resources/media"', self.midias)
         self.assertIn('RAIZES.firstOrNull { caminho.startsWith("$it/") }', self.midias)
-        self.assertIn('fun baixarTudo(context: Context, progresso: ((String, Int) -> Unit)? = null): Int', self.midias)
+        self.assertIn('fun baixarTudo(context: Context, forcar: Boolean = false, progresso: ((String, Int) -> Unit)? = null): Int', self.midias)
         self.assertIn('filesDir, "media"', self.midias)
         self.assertIn('prontos++', self.midias)
+
+    def test_midia_mudada_baixa_de_novo_e_o_botao_refaz_tudo(self):
+        self.assertIn('.midias.json', self.midias)
+        self.assertIn('shas[relativo] == sha', self.midias)
+        self.assertIn('forcar = true', self.main, 'o botao Baixar midia refaz tudo')
 
     def test_subpastas_e_caminho_seguro(self):
         self.assertIn("relativo.count { it == '/' } <= 1", self.midias)
@@ -60,7 +65,7 @@ class DownloadDasMidias(unittest.TestCase):
         self.assertIn('MidiasWca.baixarTudo(applicationContext)', self.main)
 
     def test_instalar_atualizar_reinstalar_e_abrir_trazem_as_midias(self):
-        self.assertGreaterEqual(self.main.count('MidiasWca.baixarTudo(applicationContext)'), 5,
+        self.assertGreaterEqual(self.main.count('MidiasWca.baixarTudo(applicationContext'), 5,
                                 'instalar, atualizar, reinstalar, menu e abertura do app')
         self.assertIn('SomCliques.preparar(applicationContext)', self.main)
 
@@ -73,19 +78,34 @@ class RoboDoTudoOk(unittest.TestCase):
     def setUp(self):
         self.html = (ASSETS / 'status-conexao.html').read_text(encoding='utf-8')
         self.card = (JAVA / 'CartaoEstadoInstalacao.kt').read_text(encoding='utf-8')
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.gifv = (JAVA / 'RoboGifView.kt').read_text(encoding='utf-8')
 
-    def test_o_robo_aparece_so_com_tudo_ok(self):
-        self.assertIn('id="rb"', self.html)
-        self.assertIn('id="ro"', self.html)
-        self.assertIn("ro.classList.toggle('on',!!(ok&&rob))", self.html)
-        self.assertIn("$('na').dataset.s==='on'&&$('nw').dataset.s==='on'", self.html)
-        self.assertIn("for(var i=0;i<5;i++)if(MO[i]!=='on')ok=false", self.html)
-        self.assertIn('.rob{display:none', self.html)
+    def test_o_robo_mora_no_cantinho_do_cabecalho(self):
+        self.assertIn('RoboGifView(this)', self.main)
+        self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main)
+        self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
+        self.assertIn('Movie.decodeStream', self.gifv)
+        self.assertIn('postInvalidateOnAnimation()', self.gifv)
+        # o robo saiu do diagrama: nada de duplo robo na tela
+        self.assertNotIn('id="rb"', self.html)
+        self.assertNotIn('id="ro"', self.html)
 
-    def test_o_gif_vem_do_arquivo_baixado(self):
-        self.assertIn('MidiasWca.arquivo(context, "images/robot-ok.gif")', self.card)
-        self.assertIn('data:image/gif;base64,', self.card)
+    def test_soh_aparece_com_tudo_ok(self):
+        self.assertIn('val tudoOk = arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"', self.card)
+        self.assertIn('aoAlternarRobo', self.card)
         self.assertIn('fun recarregarMidias()', self.card)
+        self.assertIn('if (ok && tem) View.VISIBLE else View.GONE', self.main)
+
+    def test_o_gif_nao_deixa_imagem_fantasma(self):
+        try:
+            from PIL import Image, ImageSequence
+        except ImportError:
+            self.skipTest('Pillow ausente')
+        gif = Image.open(str(ROOT / 'resources/media/images/robot-ok.gif'))
+        disp = {getattr(fr, 'disposal_method', None) for fr in ImageSequence.Iterator(gif)}
+        self.assertEqual(disp, {2}, 'todo quadro restaura o fundo: sem fantasma')
+        self.assertGreaterEqual(gif.n_frames, 2)
 
 
 class ToquesDeClique(unittest.TestCase):
@@ -96,7 +116,7 @@ class ToquesDeClique(unittest.TestCase):
         self.animado = (JAVA / 'DialogoAnimado.kt').read_text(encoding='utf-8')
 
     def test_o_som_padrao_e_o_escolhido(self):
-        self.assertIn('PADRAO = "click-sound.mp3"', self.som)
+        self.assertIn('PADRAO = "button-ui.mp3"', self.som)
         self.assertIn('fun somEscolhido(context: Context): String', self.som)
         self.assertIn('fun definirSom(context: Context, nome: String)', self.som)
         self.assertIn('SoundPool', self.som)

@@ -4255,6 +4255,8 @@
   "Som do clique: escolhe qual dos toques baixados toca ao clicar. Tocar na opção já faz o som sair, para conferir antes de fechar.": "Click sound: chooses which of the downloaded taps plays when clicking. Tapping the option already plays it, so you can hear it before closing.",
   "Toque ao clicar em botões: liga ou silencia o som que toca ao clicar em qualquer botão do aplicativo.": "Sound when tapping buttons: turns on or mutes the sound that plays when tapping any button in the app.",
   "Baixando {a} de {b}": "Downloading {a} of {b}",
+  "Tudo OK": "All OK",
+  "Quando as cinco fases terminam em OK e o WhatsApp está conectado, uma animação do robô aparece no cantinho do cartão. Ela vem das mídias baixadas do repositório pelo botão Baixar mídia do menu: se o arquivo faltar, nada é exibido.": "When the five phases end in OK and WhatsApp is connected, a robot animation appears in the corner of the card. It comes from the media downloaded from the repository by the Download media button in the menu: if the file is missing, nothing is shown.",
   "Baixe as mídia pelo menu primeiro": "Download the media from the menu first",
   "Nenhum som baixado": "No sound downloaded",
   "Som do clique": "Click sound",
