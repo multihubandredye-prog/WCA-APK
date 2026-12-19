@@ -734,6 +734,12 @@ class MainActivity : Activity() {
             val tem = MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4") != null ||
                 MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
             roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
+            // Vigia: visivel mas sem midia carregada = recarrega do zero.
+            if (ok && tem && !roboTudoOk.pronto()) {
+                roboTudoOk.carregar(
+                    MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")
+                        ?: MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
+            }
         }
         resumoInstalacao.aoRecarregarMidias = {
             roboTudoOk.carregar(

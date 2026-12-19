@@ -71,11 +71,13 @@ class ToqueSoNoClique(unittest.TestCase):
 class RoboSeCuraSozinho(unittest.TestCase):
     def test_o_robo_volta_depois_de_limpar_os_recentes(self):
         robo = (JAVA / 'RoboView.kt').read_text(encoding='utf-8')
-        self.assertIn('erroDeMidia', robo, 'erro de midia nao pode virar laco de retry')
-        self.assertIn('if (mp == null && !erroDeMidia', robo, 'o video se recria ao tocar de novo')
-        self.assertIn('fun jaEstaCarregado', robo, 'recarregar nao reinicia a danca')
+        self.assertIn('removeView(video)', robo, 'a superficie do video e recriada a cada carregar')
+        self.assertIn('addView(video', robo)
+        self.assertIn('fun pronto(): Boolean', robo)
+        self.assertIn('if (mp == null && arquivo != null && isAvailable)', robo, 'o video se recria ao tocar de novo')
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.assertGreaterEqual(main.count('roboTudoOk.carregar('), 2, 'carrega na criacao e ao recarregar')
+        self.assertGreaterEqual(main.count('roboTudoOk.carregar('), 3, 'criacao, recarregar e o vigia')
+        self.assertIn('!roboTudoOk.pronto()', main, 'o vigia recarrega quando falta midia')
         self.assertIn('resumoInstalacao.recarregarMidias()', main, 'reavalia o robo ao voltar do segundo plano')
 
 
