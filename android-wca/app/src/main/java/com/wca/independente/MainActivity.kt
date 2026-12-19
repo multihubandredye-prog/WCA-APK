@@ -177,6 +177,9 @@ class MainActivity : Activity() {
     private var swipeY = 0f
     private var swipeAtivo = false
     private lateinit var overlay: FrameLayout
+    // O robo do tudo-OK virou mascote arrastavel (19/12): enquanto o dedo o
+    // arrasta, o toque de clique fica mudo para nao soar clique em falso.
+    private var roboArrastando = false
     private lateinit var primeiroNumero: android.widget.EditText
     private lateinit var primeiroNome: android.widget.EditText
     private lateinit var primeiroNomeGrupo: LinearLayout
@@ -372,6 +375,71 @@ class MainActivity : Activity() {
             android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply {
             rightMargin = (50 * headerDensity).toInt()
         })
+        // Mascote arrastavel (pedido de 19/12): segurar o robo por 3 segundos o
+        // levanta e ele acompanha o dedo para qualquer lugar da tela; onde o
+        // dedo soltar, e' onde ele fica -- igual a um mascote solto na tela.
+        val prefsRobo = getSharedPreferences("wca_robo", MODE_PRIVATE)
+        val relogioRobo = android.os.Handler(android.os.Looper.getMainLooper())
+        val toqueSobra = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        var dedoX = 0f
+        var dedoY = 0f
+        var comecoX = 0f
+        var comecoY = 0f
+        var desvioX = 0
+        var desvioY = 0
+        fun posicionarRobo(x: Float, y: Float) {
+            val raiz = overlay
+            val locRaiz = IntArray(2); raiz.getLocationOnScreen(locRaiz)
+            val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return
+            lp.leftMargin = (x - desvioX - locRaiz[0]).toInt().coerceIn(0, (raiz.width - roboTudoOk.width).coerceAtLeast(0))
+            lp.topMargin = (y - desvioY - locRaiz[1]).toInt().coerceIn(0, (raiz.height - roboTudoOk.height).coerceAtLeast(0))
+            roboTudoOk.layoutParams = lp
+        }
+        val levantarRobo = Runnable {
+            roboArrastando = true
+            roboTudoOk.animate().scaleX(1.12f).scaleY(1.12f).setDuration(130).start()
+            val raiz = overlay
+            if (roboTudoOk.parent !== raiz) {
+                (roboTudoOk.parent as? ViewGroup)?.removeView(roboTudoOk)
+                val velho = roboTudoOk.layoutParams
+                raiz.addView(roboTudoOk, FrameLayout.LayoutParams(velho.width, velho.height,
+                    android.view.Gravity.TOP or android.view.Gravity.START))
+            }
+            posicionarRobo(dedoX, dedoY)
+        }
+        roboTudoOk.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    comecoX = ev.rawX; comecoY = ev.rawY
+                    dedoX = ev.rawX; dedoY = ev.rawY
+                    val loc = IntArray(2); v.getLocationOnScreen(loc)
+                    desvioX = (ev.rawX - loc[0]).toInt(); desvioY = (ev.rawY - loc[1]).toInt()
+                    relogioRobo.removeCallbacks(levantarRobo)
+                    relogioRobo.postDelayed(levantarRobo, 3000)
+                    true
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    dedoX = ev.rawX; dedoY = ev.rawY
+                    if (roboArrastando) {
+                        posicionarRobo(dedoX, dedoY)
+                    } else {
+                        val dx = ev.rawX - comecoX; val dy = ev.rawY - comecoY
+                        if (dx * dx + dy * dy > toqueSobra * toqueSobra) relogioRobo.removeCallbacks(levantarRobo)
+                    }
+                    true
+                }
+                else -> {
+                    relogioRobo.removeCallbacks(levantarRobo)
+                    if (roboArrastando) {
+                        roboArrastando = false
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()
+                        val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams
+                        if (lp != null) prefsRobo.edit().putInt("x", lp.leftMargin).putInt("y", lp.topMargin).apply()
+                    }
+                    true
+                }
+            }
+        }
         // Sem caixa e sem brilho: o quadrado com borda verde tinha o mesmo peso do
         // titulo do aplicativo, e os dois disputavam a atencao na mesma linha.
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, (2*headerDensity).toInt(), 0) })
@@ -725,6 +793,21 @@ class MainActivity : Activity() {
         }
         setContentView(overlay)
         TemaWca.instalarEm(overlay)
+        // O robo guardado em qualquer lugar da tela volta para onde o dedo soltou.
+        if (prefsRobo.contains("x") && prefsRobo.contains("y")) {
+            (roboTudoOk.parent as? ViewGroup)?.removeView(roboTudoOk)
+            val lpRobo = FrameLayout.LayoutParams(roboTudoOk.layoutParams.width, roboTudoOk.layoutParams.height,
+                android.view.Gravity.TOP or android.view.Gravity.START)
+            lpRobo.leftMargin = prefsRobo.getInt("x", 0)
+            lpRobo.topMargin = prefsRobo.getInt("y", 0)
+            overlay.addView(roboTudoOk, lpRobo)
+            overlay.post {
+                val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
+                lp.leftMargin = lp.leftMargin.coerceIn(0, (overlay.width - roboTudoOk.width).coerceAtLeast(0))
+                lp.topMargin = lp.topMargin.coerceIn(0, (overlay.height - roboTudoOk.height).coerceAtLeast(0))
+                roboTudoOk.layoutParams = lp
+            }
+        }
         // Uma passada depois da medição: nenhum rótulo cortado nem título sobreposto.
         overlay.post { AjusteTexto.aplicar(overlay) }
         // Gancho global: todo TextView/Button/hint da tela (inclusive os criados
@@ -832,7 +915,7 @@ class MainActivity : Activity() {
         return false
     }
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        SomCliques.naJanela(this, window, event)
+        if (!roboArrastando) SomCliques.naJanela(this, window, event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 swipeX = event.rawX; swipeY = event.rawY

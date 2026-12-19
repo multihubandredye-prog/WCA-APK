@@ -91,6 +91,12 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertNotIn('id="rb"', self.html)
         self.assertNotIn('id="ro"', self.html)
 
+    def test_o_robo_e_arrastavel_estilo_mascote(self):
+        self.assertIn('postDelayed(levantarRobo, 3000)', self.main)
+        self.assertIn('"wca_robo"', self.main)
+        self.assertIn('if (!roboArrastando) SomCliques.naJanela', self.main)
+        self.assertIn('prefsRobo.edit().putInt("x", lp.leftMargin)', self.main)
+
     def test_o_video_roda_mudo_em_loop_e_o_preto_some(self):
         self.assertIn('MediaPlayer', self.gifv)
         self.assertIn('TextureView', self.gifv)
