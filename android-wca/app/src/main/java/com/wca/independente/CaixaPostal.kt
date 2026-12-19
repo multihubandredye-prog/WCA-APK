@@ -103,7 +103,9 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         check(f.isFile && f.length() in 1..262144) { "Configuração indisponível." }
                         val lines=f.readLines()
                         fun value(k:String):String { val found=lines.mapNotNull { Regex("^[ \t]*"+Regex.escape(k)+"[ \t]*=(.*)$").find(it)?.groupValues?.get(1) }; check(found.size<=1) { "Configuração duplicada: $k" }; return found.firstOrNull()?.trim()?.removeSurrounding("\"").orEmpty() }
+                        val padrao = MidiasWca.arquivo(activity, "audio/voicemail.ogg")
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",value("WHATSAPP_AUTO_ANSWER_AUDIO"))
+                            .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null)
                     }
                     ui { if(dialog.isShowing) r.onSuccess { web.evaluateJavascript("estadoInicial($it)",null) }.onFailure { web.evaluateJavascript("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }

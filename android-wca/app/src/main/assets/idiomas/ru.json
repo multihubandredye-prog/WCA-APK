@@ -4614,5 +4614,11 @@
   "O aplicativo continua abrindo, cadastrando o número e mostrando as conexões; o que fica bloqueado é o que mexe no WhatsApp — o envio falha com o motivo, e o que chega é recusado antes de entrar em RECEBIMENTOS.": "Приложение по-прежнему открывается, регистрирует номер и показывает подключения; блокируется то, что трогает WhatsApp — отправка падает с причиной, а входящее отклоняется до попадания в ПРИЁМЫ.",
   "Licença vencida; renove o Premium para o WCA agir.": "Лицензия истекла; продлите Премиум, чтобы WCA действовал.",
   "A licença vencida agora fecha as quatro portas do WhatsApp, não só o envio. Antes, desde a 1.1.124, o aplicativo deixava o evento entrar: ele era gravado em RECEBIMENTOS, virava aviso na barra, acendia o Flash e chegava aos perfis, e o perfil de horário nem passava por ali. Agora, sem licença válida, o aviso é recusado na entrada (a contagem de recusos da própria tela mostra o motivo), nenhum perfil dispara — horário, notificação ou retomada — e cada tentativa de enviar responde com o motivo. O que continua aberto é o caminho de volta: iniciar a API, cadastrar o número, ver as conexões, o QR, as telas e pedir a renovação.": "Истёкшая лицензия теперь закрывает четыре двери WhatsApp, а не только отправку. Раньше — с 1.1.124 — приложение всё ещё пропускало событие: оно попадало в ПРИЁМЫ, становилось уведомлением в строке, зажигало Flash и доходило до профилей, а профиль по времени вообще туда не заходил. Теперь без действительной лицензии уведомление отклоняется на входе (счёт отказов на самом экране показывает причину), ни один профиль не срабатывает — по времени, по уведомлению или при возобновлении, — и каждая попытка отправить отвечает причиной. Открытым остаётся путь назад: запустить API, зарегистрировать номер, смотреть подключения, QR, экраны и запросить продление.",
-"Válido por": "Действует"
+  "Válido por": "Действует",
+  "RESETAR PADRÃO": "СБРОСИТЬ НА СТАНДАРТНЫЙ",
+  "Resetar o áudio padrão?": "Сбросить на стандартный аудио?",
+  "O áudio escolhido por você será substituído pelo áudio padrão (voicemail). Suas regras e contatos não mudam.": "Выбранный вами аудио будет заменён стандартным аудио (voicemail). Ваши правила и контакты не изменятся.",
+  "Áudio padrão restaurado. Salve as configurações.": "Стандартный аудио восстановлен. Сохраните настройки.",
+  "O áudio padrão ainda não foi baixado. Use BAIXAR MÍDIA no menu.": "Стандартный аудио ещё не скачан. Используйте СКАЧАТЬ МЕДИА в меню.",
+  "Áudio padrão (voicemail).": "Стандартный аудио (voicemail)."
 }

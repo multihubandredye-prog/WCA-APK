@@ -4614,5 +4614,11 @@
   "O aplicativo continua abrindo, cadastrando o número e mostrando as conexões; o que fica bloqueado é o que mexe no WhatsApp — o envio falha com o motivo, e o que chega é recusado antes de entrar em RECEBIMENTOS.": "The app keeps opening, registering the number and showing the connections; what gets blocked is what touches WhatsApp — sending fails with the reason, and what arrives is refused before it enters RECEIPTS.",
   "Licença vencida; renove o Premium para o WCA agir.": "Licence expired; renew Premium for WCA to act.",
   "A licença vencida agora fecha as quatro portas do WhatsApp, não só o envio. Antes, desde a 1.1.124, o aplicativo deixava o evento entrar: ele era gravado em RECEBIMENTOS, virava aviso na barra, acendia o Flash e chegava aos perfis, e o perfil de horário nem passava por ali. Agora, sem licença válida, o aviso é recusado na entrada (a contagem de recusos da própria tela mostra o motivo), nenhum perfil dispara — horário, notificação ou retomada — e cada tentativa de enviar responde com o motivo. O que continua aberto é o caminho de volta: iniciar a API, cadastrar o número, ver as conexões, o QR, as telas e pedir a renovação.": "The expired licence now closes the four WhatsApp doors, not just sending. Before -- since 1.1.124 -- the app still let the event in: it was stored in RECEIPTS, became a status bar notice, lit the Flash and reached the profiles, and the timed profile never went through any of those paths. Now, with no valid licence, the alert is refused at the entrance (the refusal count on the screen itself shows the reason), no profile fires -- timed, notification or resumed -- and every attempt to send answers with the reason. What stays open is the way back: starting the API, registering the number, viewing the connections, the QR, the screens and asking for renewal.",
-"Válido por": "Valid for"
+  "Válido por": "Valid for",
+  "RESETAR PADRÃO": "RESET TO DEFAULT",
+  "Resetar o áudio padrão?": "Reset to the default audio?",
+  "O áudio escolhido por você será substituído pelo áudio padrão (voicemail). Suas regras e contatos não mudam.": "The audio you chose will be replaced by the default audio (voicemail). Your rules and contacts will not change.",
+  "Áudio padrão restaurado. Salve as configurações.": "Default audio restored. Save the settings.",
+  "O áudio padrão ainda não foi baixado. Use BAIXAR MÍDIA no menu.": "The default audio has not been downloaded yet. Use DOWNLOAD MEDIA in the menu.",
+  "Áudio padrão (voicemail).": "Default audio (voicemail)."
 }

@@ -30,6 +30,25 @@ class PastasDoRepositorio(unittest.TestCase):
         self.assertTrue(any(l.startswith('video/') for l in linhas), 'lista.txt sem os videos')
 
 
+class AudioPadraoDaCaixaPostal(unittest.TestCase):
+    def test_o_voicemail_e_o_padrao_baixado_com_as_midias(self):
+        media = ROOT / 'resources/media'
+        self.assertTrue((media / 'audio' / 'voicemail.ogg').is_file(), 'voicemail.ogg no repositorio')
+        linhas = [l.strip() for l in (media / 'lista.txt').read_text(encoding='utf-8').splitlines() if l.strip()]
+        self.assertIn('audio/voicemail.ogg', linhas, 'o padrao da caixa postal baixa com as midias')
+        midias = (JAVA / 'MidiasWca.kt').read_text(encoding='utf-8')
+        self.assertIn('fun arquivo(', midias, 'caminho das midias baixadas')
+        postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.assertIn('audio/voicemail.ogg', postal, 'o padrao e o voicemail')
+        self.assertIn('"padrao"', postal)
+        self.assertIn('padraoExiste', postal)
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('id="resetAudio"', html, 'botao de resetar o padrao')
+        self.assertIn('id="resetOverlay"', html, 'o reset pede confirmacao')
+        self.assertIn('RESETAR PADRÃO', html)
+        self.assertIn('x.audio||padraoAudio', html, 'sem audio salvo, abre ja com o padrao')
+
+
 class DownloadDasMidias(unittest.TestCase):
     def setUp(self):
         self.midias = (JAVA / 'MidiasWca.kt').read_text(encoding='utf-8')
