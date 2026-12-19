@@ -52,6 +52,9 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     private var paginaPronta = false
     /** Liga/desliga o robo do cantinho conforme o veredito REAL da trilha. */
     var aoAlternarRobo: ((Boolean) -> Unit)? = null
+    /** O veredito REAL da trilha, na hora que for perguntado (o vigia do robo le). */
+    fun tudoOk(): Boolean =
+        arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"
     /** As midias mudaram: hora de relel o robo. */
     var aoRecarregarMidias: (() -> Unit)? = null
 
@@ -166,8 +169,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")
         // O robo do cantinho segue o MESMO veredito do diagrama (18/12).
-        val tudoOk = arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"
-        aoAlternarRobo?.invoke(tudoOk)
+        aoAlternarRobo?.invoke(tudoOk())
         ajustarAltura()
     }
 

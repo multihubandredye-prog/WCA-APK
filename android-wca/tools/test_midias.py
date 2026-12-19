@@ -79,6 +79,13 @@ class RoboSeCuraSozinho(unittest.TestCase):
         self.assertGreaterEqual(main.count('roboTudoOk.carregar('), 3, 'criacao, recarregar e o vigia')
         self.assertIn('!roboTudoOk.pronto()', main, 'o vigia recarrega quando falta midia')
         self.assertIn('resumoInstalacao.recarregarMidias()', main, 'reavalia o robo ao voltar do segundo plano')
+        self.assertIn('vigiaRobo', main, 'vigia proprio do robo, fora do diagrama')
+        self.assertIn('roboTudoOk.estaTocando()', main, 'o vigia so recarrega quando nao esta tocando')
+        self.assertIn('addOnLayoutChangeListener', main, 'a posicao se refaz quando o cabecalho re-lanca o layout')
+        self.assertIn('roboEmCasa', main)
+        estado = (JAVA / 'CartaoEstadoInstalacao.kt').read_text(encoding='utf-8')
+        self.assertIn('fun tudoOk(): Boolean', estado, 'o vigia le o veredito direto')
+        self.assertIn('fun estaTocando(): Boolean', robo)
 
 
 class AudioPadraoDaCaixaPostal(unittest.TestCase):
@@ -170,7 +177,8 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('postInvalidateOnAnimation()', self.gifv)
 
     def test_soh_aparece_com_tudo_ok(self):
-        self.assertIn('val tudoOk = arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"', self.card)
+        self.assertIn('fun tudoOk(): Boolean', self.card)
+        self.assertIn('arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"', self.card)
         self.assertIn('aoAlternarRobo', self.card)
         self.assertIn('fun recarregarMidias()', self.card)
         self.assertIn('if (ok && tem) View.VISIBLE else View.GONE', self.main)

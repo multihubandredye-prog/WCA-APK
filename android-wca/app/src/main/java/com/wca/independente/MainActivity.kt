@@ -382,24 +382,25 @@ class MainActivity : Activity() {
         var desvioX = 0
         var desvioY = 0
         var ultimaMarcacao = 0L
-        fun roboNoCanto() {
-            val lpCanto = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return
-            val alturaRobo = lpCanto.height
-            lpCanto.gravity = android.view.Gravity.TOP or android.view.Gravity.END
-            lpCanto.leftMargin = 0
-            lpCanto.topMargin = (8 * headerDensity).toInt()
-            lpCanto.rightMargin = (50 * headerDensity).toInt()
-            roboTudoOk.layoutParams = lpCanto
+        // A casa do robo e' o cantinho; enquanto ele estiver em casa, todo
+        // re-layout do cabecalho recompoe a posicao (o rotulo de versoes e'
+        // reescrito depois do primeiro calculo e mudava o lugar dele, 19/12).
+        var roboEmCasa = true
+        fun posicionarNoCanto() {
+            val alturaRobo = (roboTudoOk.layoutParams as? FrameLayout.LayoutParams)?.height ?: return
             header.post {
                 val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
+                if (header.height <= 0 || overlay.width <= 0) { header.post { posicionarNoCanto() }; return@post }
                 val locH = IntArray(2); header.getLocationOnScreen(locH)
                 val locR = IntArray(2); overlay.getLocationOnScreen(locR)
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                lp.leftMargin = 0
                 lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
                 lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
                 roboTudoOk.layoutParams = lp
             }
         }
+        fun roboNoCanto() { roboEmCasa = true; posicionarNoCanto() }
         fun posicionarRobo(x: Float, y: Float) {
             val raiz = overlay
             val locRaiz = IntArray(2); raiz.getLocationOnScreen(locRaiz)
@@ -442,6 +443,7 @@ class MainActivity : Activity() {
                     relogioRobo.removeCallbacks(levantarRobo)
                     if (roboArrastando) {
                         roboArrastando = false
+                        roboEmCasa = false
                         v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()
                     } else {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
@@ -828,6 +830,28 @@ class MainActivity : Activity() {
             topMargin = (8 * headerDensity).toInt()
         })
         roboNoCanto()
+        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (roboEmCasa && !roboArrastando) posicionarNoCanto()
+        }
+        // Vigia do robo (19/12): independente do diagrama e do poll, a cada 2 s
+        // confere se ele deve aparecer e se o video esta' rodando de verdade --
+        // foi o que faltou quando o app voltava dos recentes sem o robo.
+        val vigiaRobo = object : Runnable {
+            override fun run() {
+                if (isFinishing || isDestroyed) return
+                val ok = ::resumoInstalacao.isInitialized && resumoInstalacao.tudoOk()
+                val tem = MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4") != null ||
+                    MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
+                roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
+                if (ok && tem && !roboTudoOk.estaTocando()) {
+                    roboTudoOk.carregar(
+                        MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")
+                            ?: MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
+                }
+                timer.postDelayed(this, 2000)
+            }
+        }
+        timer.postDelayed(vigiaRobo, 2000)
         roboTudoOk.carregar(
             MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")
                 ?: MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
@@ -2082,6 +2106,10 @@ class MainActivity : Activity() {
         if (dialogoEnvios?.isShowing == true) telaEnvios?.atualizar()
         if (::avisos.isInitialized) avisos.iniciar()
         timer.removeCallbacks(poll); timer.post(poll)
+        // Volta do segundo plano: o robo recria o video do zero (19/12: ele
+        // sumia depois de limpar os recentes). Antes de qualquer chamada que
+        // possa falhar, para o onResume nunca morrer antes disto.
+        runCatching { if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias() }
         if (apiOnlineReported) iniciarAviso()
         if (::permissionSection.isInitialized) atualizarPermissoes()
         if (::infoAparelho.isInitialized) infoAparelho.atualizar()
@@ -2092,9 +2120,6 @@ class MainActivity : Activity() {
         // Voltando da tela que libera "instalar apps desconhecidos": retoma o download.
         runCatching { baixarAtualizacao?.aoVoltar() }
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
-        // Volta do segundo plano: o robô do tudo-OK se reavalia e se recria se
-        // preciso (19/12: ele sumia depois de limpar os recentes).
-        if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias()
         // O dominó volta a passar a cada 1 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)
 

@@ -79,6 +79,9 @@ class RoboView(context: Context) : FrameLayout(context) {
     /** Tem midia carregada (video pronto ou GIF decodificado)? */
     fun pronto(): Boolean = gif.filme != null || video.pronto()
 
+    /** O video esta' de fato rodando (ou o GIF reserva esta' carregado)? */
+    fun estaTocando(): Boolean = gif.filme != null || video.estaTocando()
+
     override fun setVisibility(visibility: Int) {
         super.setVisibility(visibility)
         if (visibility == VISIBLE) video.continuar() else video.pausar()
@@ -101,6 +104,9 @@ class RoboView(context: Context) : FrameLayout(context) {
 
         /** Ha' reprodutor vivo? */
         fun pronto(): Boolean = mp != null
+
+        /** O reprodutor existe e esta' tocando? */
+        fun estaTocando(): Boolean = mp?.isPlaying == true
 
         fun carregar(f: File) {
             soltar()
