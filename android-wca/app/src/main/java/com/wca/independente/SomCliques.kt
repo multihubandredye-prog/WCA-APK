@@ -64,15 +64,33 @@ object SomCliques {
         }
     }
 
+    private var toqueX = 0f
+    private var toqueY = 0f
+    private var arrastou = false
+
     /**
      * Chamado do `dispatchTouchEvent` da janela: toca quando o toque termina em
-     * cima de um elemento clicavel (botao, aba, item de lista...).
+     * cima de um elemento clicavel (botao, aba, item de lista...) E sem o dedo
+     * ter arrastado -- rolar o menu ou a ajuda e' arrastar, e nao e' clique
+     * (19/12: o som disparava sozinho ao rolar as telas).
      */
     fun naJanela(context: Context, janela: Window?, ev: MotionEvent) {
-        if (ev.actionMasked != MotionEvent.ACTION_UP || !ligado(context)) return
-        runCatching {
-            val raiz = janela?.decorView ?: return
-            if (emClicavel(raiz, ev.rawX.toInt(), ev.rawY.toInt())) tocar(context)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { toqueX = ev.rawX; toqueY = ev.rawY; arrastou = false }
+            MotionEvent.ACTION_MOVE -> {
+                if (!arrastou) {
+                    val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+                    if (Math.abs(ev.rawX - toqueX) > slop || Math.abs(ev.rawY - toqueY) > slop) arrastou = true
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                if (arrastou || !ligado(context)) return
+                runCatching {
+                    val raiz = janela?.decorView ?: return
+                    if (emClicavel(raiz, ev.rawX.toInt(), ev.rawY.toInt())) tocar(context)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> arrastou = false
         }
     }
 

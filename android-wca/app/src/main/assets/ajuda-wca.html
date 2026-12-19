@@ -444,6 +444,28 @@ summary .tag{font-size:clamp(1rem,2.6vw,1.15rem);letter-spacing:.08em;font-weigh
 <li>Não empilhe menus: espere a resposta antes de mandar o próximo.</li>
 </ul>
 </div></details>
+<details><summary>Variáveis nos textos e legendas<span class="seta">›</span></summary><div class="corpo">
+<p>Variável é um nome entre chaves — {nome} — que o WCA troca pelo valor na hora de enviar. Funciona em mensagens de texto, legendas de imagens, vídeos, áudios, documentos e notas de vídeo, opções de botão, pergunta de enquete e PIX.</p>
+<table><tr><th>Variável</th><th>O que vira</th></tr>
+<tr><td>{name} · {nome} · {sender}</td><td>Nome de quem acionou o perfil.</td></tr>
+<tr><td>{number} · {numero} · {phone}</td><td>Número de quem acionou.</td></tr>
+<tr><td>{message} · {texto} · {mensagem}</td><td>Texto da mensagem recebida.</td></tr>
+<tr><td>{group} · {grupo}</td><td>Nome do grupo.</td></tr>
+<tr><td>{group_jid}</td><td>Identificador do grupo.</td></tr>
+<tr><td>{is_group}</td><td>Se a conversa é de grupo.</td></tr>
+<tr><td>{event} · {evento} · {type}</td><td>Evento e tipo do aviso.</td></tr>
+<tr><td>{message_id}</td><td>Identificador da mensagem.</td></tr>
+<tr><td>{poll_question} · {poll_answer}</td><td>Pergunta e voto em enquete.</td></tr>
+<tr><td>{button} · {list_item}</td><td>Botão ou item de lista escolhido.</td></tr>
+<tr><td>{quoted} · {replied_to}</td><td>Mensagem citada e a resposta.</td></tr>
+<tr><td>{interactive_text} · {lid} · {device} · {chat}</td><td>Texto interativo, LID, aparelho e conversa.</td></tr>
+<tr><td>{caption} · {legenda}</td><td>Legenda da mídia recebida.</td></tr>
+<tr><td>{time} · {date} · {datetime} · {weekday}</td><td>Hora, data, data com hora e dia da semana do evento.</td></tr>
+<tr><td>{year} · {month} · {day} · {timestamp}</td><td>Ano, mês, dia e carimbo do evento.</td></tr></table>
+<p>Variáveis próprias: você cria até 50, com um nome e um texto, pelo botão ADICIONAR VARIÁVEL dentro do editor de tarefas. O nome vale para o aparelho inteiro — qualquer perfil pode usar — e segue as regras: minúsculo, começa com letra, só letras, números e sublinhado, até 40 caracteres. O texto pode ter até 2.000 caracteres e pode conter outras variáveis (até 4 níveis).</p>
+<p>O valor da variável própria pode apontar para outra variável própria; o ciclo se corta sozinho. Nome que já responde ao evento (como {name}) não pode ser recriado — o valor de quem acionou sempre vale mais. Nome que ninguém conhece fica escrito do jeito que está.</p>
+<span class="dica">Tarefa avulsa e tarefa de horário não têm evento: só as variáveis próprias e as de data e hora respondem nelas.</span>
+</div></details>
 </section>
 <section class="secao" id="s6">
 <h2><span class="num">6</span>Mensagens — 14 tarefas que enviam pela conversa</h2>

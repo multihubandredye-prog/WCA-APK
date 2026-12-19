@@ -46,10 +46,26 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         self.assertIn('id="resetAudio"', html, 'botao de resetar o padrao')
         self.assertIn('id="resetOverlay"', html, 'o reset pede confirmacao')
         self.assertIn('RESETAR PADRÃO', html)
-        self.assertIn('x.audio||padraoAudio', html, 'sem audio salvo, abre ja com o padrao')
+        self.assertIn('definirAudio(x.audio||padraoAudio)', html, 'sem audio salvo, abre ja com o padrao')
+        self.assertIn('function nomeDe(', html, 'o campo mostra o nome, nao o caminho')
+        self.assertIn('audioPath', html)
         guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
         self.assertIn('Áudio padrão', guia, 'a guia fala do audio padrao')
         self.assertIn('RESETAR PADRÃO volta para ele, pedindo confirmação antes', guia)
+        self.assertIn('Variáveis nos textos e legendas', guia, 'a guia documenta as variaveis')
+        self.assertIn('ADICIONAR VARIÁVEL', guia)
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('audio-botoes', html, 'selecionar e ouvir lado a lado')
+        self.assertIn('title="RESETAR PADRÃO"', html, 'reset vira so icone')
+        self.assertIn('#resetOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
+
+
+class ToqueSoNoClique(unittest.TestCase):
+    def test_o_som_nao_toca_ao_arrastar_ou_rolar(self):
+        sons = (JAVA / 'SomCliques.kt').read_text(encoding='utf-8')
+        self.assertIn('arrastou', sons, 'rolar o menu nao e clique')
+        self.assertIn('scaledTouchSlop', sons)
+        self.assertIn('ACTION_MOVE', sons)
 
 
 class RoboSeCuraSozinho(unittest.TestCase):
