@@ -4620,5 +4620,7 @@
   "O áudio escolhido por você será substituído pelo áudio padrão (voicemail). Suas regras e contatos não mudam.": "L’audio que vous avez choisi sera remplacé par l’audio par défaut (voicemail). Vos règles et contacts ne changent pas.",
   "Áudio padrão restaurado. Salve as configurações.": "Audio par défaut restauré. Enregistrez les réglages.",
   "O áudio padrão ainda não foi baixado. Use BAIXAR MÍDIA no menu.": "L’audio par défaut n’a pas encore été téléchargé. Utilisez TÉLÉCHARGER LES MÉDIAS dans le menu.",
-  "Áudio padrão (voicemail).": "Audio par défaut (voicemail)."
+  "Áudio padrão (voicemail).": "Audio par défaut (voicemail).",
+  "Áudio padrão": "Audio par défaut",
+  "Já vem escolhido o voicemail — o áudio padrão baixa junto com as mídias (primeira instalação e Baixar mídia). O botão RESETAR PADRÃO volta para ele, pedindo confirmação antes.": "Le voicemail est déjà choisi — l’audio par défaut se télécharge avec les médias (première installation et TÉLÉCHARGER LES MÉDIAS). Le bouton RÉINITIALISER PAR DÉFAUT y revient, en demandant une confirmation au préalable."
 }

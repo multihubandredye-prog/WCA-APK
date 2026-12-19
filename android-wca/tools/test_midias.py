@@ -47,9 +47,23 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         self.assertIn('id="resetOverlay"', html, 'o reset pede confirmacao')
         self.assertIn('RESETAR PADRÃO', html)
         self.assertIn('x.audio||padraoAudio', html, 'sem audio salvo, abre ja com o padrao')
+        guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        self.assertIn('Áudio padrão', guia, 'a guia fala do audio padrao')
+        self.assertIn('RESETAR PADRÃO volta para ele, pedindo confirmação antes', guia)
 
 
-class DownloadDasMidias(unittest.TestCase):
+class RoboSeCuraSozinho(unittest.TestCase):
+    def test_o_robo_volta_depois_de_limpar_os_recentes(self):
+        robo = (JAVA / 'RoboView.kt').read_text(encoding='utf-8')
+        self.assertIn('erroDeMidia', robo, 'erro de midia nao pode virar laco de retry')
+        self.assertIn('if (mp == null && !erroDeMidia', robo, 'o video se recria ao tocar de novo')
+        self.assertIn('fun jaEstaCarregado', robo, 'recarregar nao reinicia a danca')
+        main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertGreaterEqual(main.count('roboTudoOk.carregar('), 2, 'carrega na criacao e ao recarregar')
+        self.assertIn('resumoInstalacao.recarregarMidias()', main, 'reavalia o robo ao voltar do segundo plano')
+
+
+class AudioPadraoDaCaixaPostal(unittest.TestCase):
     def setUp(self):
         self.midias = (JAVA / 'MidiasWca.kt').read_text(encoding='utf-8')
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')

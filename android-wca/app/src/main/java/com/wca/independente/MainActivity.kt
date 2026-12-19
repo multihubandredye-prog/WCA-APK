@@ -822,6 +822,9 @@ class MainActivity : Activity() {
             topMargin = (8 * headerDensity).toInt()
         })
         roboNoCanto()
+        roboTudoOk.carregar(
+            MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")
+                ?: MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif"))
         // Uma passada depois da medição: nenhum rótulo cortado nem título sobreposto.
         overlay.post { AjusteTexto.aplicar(overlay) }
         // Gancho global: todo TextView/Button/hint da tela (inclusive os criados
@@ -2083,6 +2086,9 @@ class MainActivity : Activity() {
         // Voltando da tela que libera "instalar apps desconhecidos": retoma o download.
         runCatching { baixarAtualizacao?.aoVoltar() }
         if (::pedidoPremiumHome.isInitialized) pedidoPremiumHome.atualizar()
+        // Volta do segundo plano: o robô do tudo-OK se reavalia e se recria se
+        // preciso (19/12: ele sumia depois de limpar os recentes).
+        if (::resumoInstalacao.isInitialized) resumoInstalacao.recarregarMidias()
         // O dominó volta a passar a cada 1 s (o ciclo foi parado no onPause).
         val vistas = findViewById<android.view.View>(android.R.id.content)
 

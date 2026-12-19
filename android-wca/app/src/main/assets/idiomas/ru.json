@@ -4620,5 +4620,7 @@
   "O áudio escolhido por você será substituído pelo áudio padrão (voicemail). Suas regras e contatos não mudam.": "Выбранный вами аудио будет заменён стандартным аудио (voicemail). Ваши правила и контакты не изменятся.",
   "Áudio padrão restaurado. Salve as configurações.": "Стандартный аудио восстановлен. Сохраните настройки.",
   "O áudio padrão ainda não foi baixado. Use BAIXAR MÍDIA no menu.": "Стандартный аудио ещё не скачан. Используйте СКАЧАТЬ МЕДИА в меню.",
-  "Áudio padrão (voicemail).": "Стандартный аудио (voicemail)."
+  "Áudio padrão (voicemail).": "Стандартный аудио (voicemail).",
+  "Áudio padrão": "Стандартный аудио",
+  "Já vem escolhido o voicemail — o áudio padrão baixa junto com as mídias (primeira instalação e Baixar mídia). O botão RESETAR PADRÃO volta para ele, pedindo confirmação antes.": "Voicemail уже выбран — стандартный аудио скачивается вместе с медиа (первая установка и СКАЧАТЬ МЕДИА). Кнопка СБРОСИТЬ НА СТАНДАРТНЫЙ возвращает к нему, предварительно запросив подтверждение."
 }

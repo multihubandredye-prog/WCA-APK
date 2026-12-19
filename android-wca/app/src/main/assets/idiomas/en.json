@@ -4620,5 +4620,7 @@
   "O áudio escolhido por você será substituído pelo áudio padrão (voicemail). Suas regras e contatos não mudam.": "The audio you chose will be replaced by the default audio (voicemail). Your rules and contacts will not change.",
   "Áudio padrão restaurado. Salve as configurações.": "Default audio restored. Save the settings.",
   "O áudio padrão ainda não foi baixado. Use BAIXAR MÍDIA no menu.": "The default audio has not been downloaded yet. Use DOWNLOAD MEDIA in the menu.",
-  "Áudio padrão (voicemail).": "Default audio (voicemail)."
+  "Áudio padrão (voicemail).": "Default audio (voicemail).",
+  "Áudio padrão": "Default audio",
+  "Já vem escolhido o voicemail — o áudio padrão baixa junto com as mídias (primeira instalação e Baixar mídia). O botão RESETAR PADRÃO volta para ele, pedindo confirmação antes.": "The voicemail comes already chosen — the default audio downloads together with the media (first install and DOWNLOAD MEDIA). The RESET TO DEFAULT button returns to it, asking for confirmation first."
 }

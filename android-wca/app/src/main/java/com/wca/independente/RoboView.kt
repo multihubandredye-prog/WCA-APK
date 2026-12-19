@@ -48,6 +48,9 @@ class RoboView(context: Context) : FrameLayout(context) {
 
     /** Carrega o video (ou o GIF reserva) ja' baixado; null = esvazia. */
     fun carregar(arquivo: File?) {
+        // Mesmo arquivo, ja' carregado e saudavel: nao reinicia a danca (o
+        // recarregamento acontece a cada volta do segundo plano).
+        if (arquivo != null && video.jaEstaCarregado(arquivo)) return
         video.soltar()
         gif.filme = null
         gif.visibility = GONE
@@ -79,15 +82,29 @@ class RoboView(context: Context) : FrameLayout(context) {
     private class RoboVideo(context: Context) : TextureView(context), TextureView.SurfaceTextureListener {
         private var mp: MediaPlayer? = null
         private var arquivo: File? = null
+        private var carregadoTamanho = 0L
+        private var carregadoTempo = 0L
+        // Erro de midia de verdade (arquivo quebrado): para de tentar sozinho
+        // ate' o proximo carregar. Sem isto, cada tentativa virava um MediaPlayer
+        // novo a cada 5 s para sempre.
+        private var erroDeMidia = false
         var aoTamanho: ((Int, Int) -> Unit)? = null
 
         init {
             surfaceTextureListener = this
         }
 
+        /** True quando este mesmo arquivo ja' esta' carregado e pronto. */
+        fun jaEstaCarregado(f: File): Boolean =
+            mp != null && !erroDeMidia && f == arquivo &&
+                f.length() == carregadoTamanho && f.lastModified() == carregadoTempo
+
         fun carregar(f: File) {
             soltar()
             arquivo = f
+            carregadoTamanho = f.length()
+            carregadoTempo = f.lastModified()
+            erroDeMidia = false
             if (isAvailable) surfaceTexture?.let { preparar(it) }
         }
 
@@ -99,22 +116,36 @@ class RoboView(context: Context) : FrameLayout(context) {
                     setDataSource(f.absolutePath)
                     isLooping = true
                     setVolume(0f, 0f)
-                    setOnErrorListener { _, _, _ -> soltar(); true }
+                    setOnErrorListener { _, _, _ -> soltar(); erroDeMidia = true; true }
                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) aoTamanho?.invoke(w, h) }
                     prepareAsync()
                     setOnPreparedListener { if (visibility == VISIBLE) start() }
                 }
             }.getOrNull()
+            if (mp == null) erroDeMidia = true
         }
 
-        fun continuar() { runCatching { mp?.start() } }
+        fun continuar() {
+            // Cura sozinha (19/12): depois de limpar os recentes/ir para o
+            // segundo plano, o reprodutor podia morrer e o robo ficava INVISIVEL
+            // (preto no SCREEN) ate' parar o app. Se morreu sem ser erro de
+            // midia, volta a preparar aqui -- que roda a cada veredito do
+            // diagrama.
+            if (mp == null && !erroDeMidia && arquivo != null && isAvailable) {
+                surfaceTexture?.let { preparar(it) }
+            }
+            runCatching { mp?.start() }
+        }
         fun pausar() { runCatching { mp?.pause() } }
         fun soltar() {
             runCatching { mp?.release() }
             mp = null
         }
 
-        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) { preparar(st) }
+        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+            erroDeMidia = false
+            preparar(st)
+        }
         override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
         override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean { soltar(); return true }
         override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
