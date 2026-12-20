@@ -98,6 +98,7 @@ class BaixarAtualizacao(
             // disponível no meio do download já em andamento.
             .setPositiveButton("BAIXAR E INSTALAR", null)
             .create()
+        dialogo?.let { TituloConfirmacao.aplicar(it) }
         dialogo?.setOnDismissListener { baixando = false; emAndamento = false }
         emAndamento = true
         dialogo?.show()

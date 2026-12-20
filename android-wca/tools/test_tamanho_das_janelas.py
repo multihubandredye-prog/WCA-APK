@@ -96,19 +96,20 @@ class AvaliacoesTelaInteiraTest(unittest.TestCase):
         texto = (JAVA / 'Avaliacoes.kt').read_text(encoding='utf-8')
         self.assertNotIn('TamanhoPainel', texto, 'Avaliações voltou para a janela grande')
         self.assertIn('setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)', texto)
+        self.assertIn('FLAG_FULLSCREEN', texto, 'a barra de status abriu vão em cima do quadro')
 
     def test_janelas_de_confirmacao_sao_pequenas(self):
         # LIMPAR e LIGAR (20/12): confirmação em janela pequena, como RESETAR PADRÃO.
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{', html)
         self.assertIn('width:min(52rem,100%)', html, 'caixas de confirmacao maiores que as antigas 36rem')
-        # 20/12 (tarde): o TITULO das confirmacoes tambem era minusculo em todas
-        # as telas -- caixa postal, configuracoes da API e avaliacoes.
-        self.assertIn('.overlay .selected h3{font-size:3.055556rem', html, 'titulo maior que o texto do corpo')
+        # 20/12 (tarde): o TITULO das confirmacoes segue o padrao do
+        # "Desabilitar WCA?" (DialogoWca): verde #b5fb2a, centralizado, 2.638889rem.
+        self.assertIn('#resetOverlay h3,#clearOverlay h3,#delOverlay h3{color:#b5fb2a;text-align:center;font-size:2.638889rem', html, 'titulo das confirmacoes fora do padrao')
         api = (ASSETS / 'configuracoes-api.html').read_text(encoding='utf-8')
-        self.assertIn('.confirm h3{font-size:3.055556rem', api, 'as confirmacoes da API com o mesmo titulo maior')
+        self.assertIn('.confirm h3{color:#b5fb2a;text-align:center;font-size:2.638889rem', api, 'as confirmacoes da API fora do padrao')
         av = (ASSETS / 'avaliacoes.html').read_text(encoding='utf-8')
-        self.assertIn('.confirm h3{font-size:3.055556rem', av, 'a confirmacao das Avaliacoes tambem')
+        self.assertIn('.confirm h3{color:#b5fb2a;text-align:center;font-size:2.638889rem', av, 'a confirmacao das Avaliacoes fora do padrao')
 
 
 class MolduraSegueAJanelaTest(unittest.TestCase):

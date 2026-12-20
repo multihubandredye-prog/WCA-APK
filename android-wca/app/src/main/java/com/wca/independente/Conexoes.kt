@@ -583,7 +583,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                     check(!current().any { it.optString("id") == id }) { "A API ainda mostra este dispositivo. Aguarde alguns segundos e confira a lista." }
                     removed++; confirmados.add(d)
                 }
-                ui { status.text = "$removed " + IdiomaWca.t(activity, "dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp.") }
+                ui { AvisoCurto.mostrar(activity, "$removed " + IdiomaWca.t(activity, "dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp.")) }
             } catch (e: Exception) {
                 ui { status.text = IdiomaWca.t(activity, "Remoção não concluída:") + " $removed " + IdiomaWca.t(activity, "removido(s).") + " " + (e.message ?: IdiomaWca.t(activity, "Confira a lista.")) }
             } finally {

@@ -118,6 +118,7 @@ class ResponsividadeTest(unittest.TestCase):
                               'a caixa nativa foi trocada de novo por uma janela própria -- no aparelho ela não apareceu')
                 self.assertNotIn('DialogoWca', trecho, relativo + ': onJsConfirm ainda chama DialogoWca')
                 self.assertIn('.setTitle(IdiomaWca.t(activity,"Confirmação"))', trecho)
+                self.assertIn('TituloConfirmacao.aplicar(d)', trecho, relativo + ': o titulo da caixa nativa saiu do padrao')
                 self.assertIn('d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result)', trecho,
                               relativo + ': o dismiss voltou a não limpar a referência')
 

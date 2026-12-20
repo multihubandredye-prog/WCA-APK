@@ -18,6 +18,7 @@ import com.wca.independente.AvatarCache
 import com.wca.independente.RegistroDispositivos
 import com.wca.independente.DialogoWca
 import com.wca.independente.IdiomaWca
+import com.wca.independente.TituloConfirmacao
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ExecutorService
@@ -473,6 +474,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     .create()
                 d.setOnCancelListener { if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
                 d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
+                TituloConfirmacao.aplicar(d)
                 confirmacao=d; d.show(); return true
             }
         }

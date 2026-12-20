@@ -170,6 +170,10 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
         }, "ReviewBridge")
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        // Tela inteira inclusive em cima (20/12): a barra de status não pode abrir
+        // um vão sobre o quadro; a janela cobre a faixa do topo até o notch.
+        dialog.window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN, android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        if (android.os.Build.VERSION.SDK_INT >= 27) { val a = dialog.window?.attributes; if (a != null) { a.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; dialog.window?.attributes = a } }
         dialog.setOnShowListener { dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
         web.loadDataWithBaseURL("https://avaliacoes.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
