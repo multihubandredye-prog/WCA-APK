@@ -38,6 +38,8 @@ object RegistroChamadas {
         Executors.newSingleThreadExecutor { r -> Thread(r, "WCA-chamadas").apply { isDaemon = true } }
     }
     private val pendentes = LinkedHashMap<String, JSONObject>()
+    /** Fins ja' registrados: o webhook repete avisos e o fim repetido nao duplica linha. */
+    private val encerradas = LinkedHashMap<String, Boolean>()
 
     private fun arquivo(c: Context) = File(c.filesDir, "audio-call/chamadas.json")
 
@@ -78,27 +80,39 @@ object RegistroChamadas {
         val instante = carimbo(body, p)
         if (evento == "call.offer") {
             val de = digitos(p.optString("From"))
-            if (de.isEmpty()) return
-            val oferta = JSONObject()
-                .put("num", de)
-                .put("tipo", p.optString("CallType").trim().lowercase())
-                .put("ini", instante)
-                .put("conta", conta)
-                .put("auto", p.optBoolean("AutoRejected", false))
-                .put("ativo", caixaAtiva(c))
+            val tipo = p.optString("CallType").trim().lowercase()
+            val ativo = caixaAtiva(c)
             synchronized(lock) {
-                pendentes[id] = oferta
-                while (pendentes.size > MAX_PENDENTES) pendentes.remove(pendentes.keys.first())
+                if (de.isNotEmpty()) {
+                    val oferta = JSONObject()
+                        .put("num", de)
+                        .put("tipo", tipo)
+                        .put("ini", instante)
+                        .put("conta", conta)
+                        .put("auto", p.optBoolean("AutoRejected", false))
+                        .put("ativo", ativo)
+                    pendentes[id] = oferta
+                    while (pendentes.size > MAX_PENDENTES) pendentes.remove(pendentes.keys.first())
+                }
+                // As duas entregas sao independentes: o fim pode chegar ANTES da
+                // oferta, e a linha ja gravada se completa quando ela chega.
+                completarAtrasadas(c, id, tipo, instante)
             }
             return
         }
-        val oferta = synchronized(lock) { pendentes.remove(id) }
-        val ativo = caixaAtiva(c) || oferta?.optBoolean("ativo") == true
-        if (!ativo) return
+        val ativo = caixaAtiva(c)
+        val oferta = synchronized(lock) {
+            if (encerradas.containsKey(id)) return
+            encerradas[id] = true
+            while (encerradas.size > MAX_PENDENTES) encerradas.remove(encerradas.keys.first())
+            pendentes.remove(id)
+        }
+        if (!(ativo || oferta?.optBoolean("ativo") == true)) return
         // No fim, quem ligou vem em TerminatedBy (o JID do parceiro).
         val de = digitos(p.optString("TerminatedBy")).ifBlank { oferta?.optString("num").orEmpty() }
         if (de.isEmpty()) return
         val linha = JSONObject()
+            .put("id", id)
             .put("num", de)
             .put("nome", runCatching { AgendaContatos.nome(c, de) }.getOrDefault(""))
             .put("tipo", oferta?.optString("tipo").orEmpty())
@@ -108,6 +122,20 @@ object RegistroChamadas {
             .put("auto", oferta?.optBoolean("auto") ?: false)
             .put("motivo", p.optString("ShutdownCauser").trim().take(60))
         synchronized(lock) { guardar(c, linha) }
+    }
+
+    /** O fim chegou antes da oferta: a linha gravada se completa quando ela chega. */
+    private fun completarAtrasadas(c: Context, id: String, tipo: String, ini: Long) {
+        if (id.isEmpty() || tipo.isEmpty()) return
+        val arr = ler(c)
+        for (i in 0 until minOf(arr.length(), 5)) {
+            val x = arr.optJSONObject(i) ?: continue
+            if (x.optString("id") == id && x.optString("tipo").isEmpty()) {
+                x.put("tipo", tipo).put("ini", ini)
+                escrever(c, arr)
+                return
+            }
+        }
     }
 
     private fun guardar(c: Context, linha: JSONObject) {

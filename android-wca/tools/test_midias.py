@@ -240,8 +240,13 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('WHATSAPP_AUTO_ANSWER_CALL', registro, 'so registra com a caixa postal ativa')
         self.assertIn('AgendaContatos.nome', registro, 'o nome vem da agenda')
         self.assertIn('fun listar(', registro)
+        self.assertIn('completarAtrasadas', registro, 'o fim antes da oferta nao perde o tipo')
+        self.assertIn('encerradas', registro, 'o fim repetido nao duplica a linha')
         receptor = (JAVA / 'receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
         self.assertIn('RegistroChamadas.receber(context, event)', receptor, 'o registro escuta o webhook')
+        self.assertLess(receptor.find('RegistroChamadas.receber(context, event)'),
+                        receptor.find('HistoricoReceiver.jaExiste'),
+                        'o registro escuta ANTES da deduplicacao do historico')
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('RegistroChamadas.listar(', postal)
         self.assertIn('"dd/MM HH:mm"', postal, 'o horario chega pronto para a tela')
@@ -249,6 +254,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('id="callLog"', html)
         self.assertIn('LIGAR', html)
         self.assertIn('Chamadas registradas', html)
+        self.assertIn('setInterval', html, 'a lista se atualiza sozinha enquanto a tela esta aberta')
 
     def test_o_botao_ligar_abre_o_whatsapp_do_aparelho(self):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')

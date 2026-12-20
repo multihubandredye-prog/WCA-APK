@@ -113,6 +113,10 @@ object ServidorReceiver {
                 // Repetido = ja' esta' no historico: responde 200 (a API nao deve
                 // reenviar) e nao repete no historico, no Flash nem nos perfis.
                 // A primeira copia continua valendo do mesmo jeito.
+                // 1.1.181: o registro das chamadas e' o PRIMEIRO a ver o aviso, antes
+                // da deduplicacao do historico: a oferta repetida do atendimento
+                // automatico nunca some do registro (que deduplica por conta propria).
+                runCatching { RegistroChamadas.receber(context, event) }
                 if (HistoricoReceiver.jaExiste(context, event)) { resposta("200 OK"); descartou(); return }
                 event.put("variaveis", ParserTasker.parse(event.getJSONObject("dados").toString()))
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
@@ -123,10 +127,6 @@ object ServidorReceiver {
                 // mesmo JSON que a tela RECEBIMENTOS mostra, entao nao ha mais duas
                 // versoes do aviso. Nao atrasa a resposta ao webhook: sai numa thread.
                 runCatching { RedirecionamentoWca.enviarAsync(context, event) }
-                // 1.1.180: as chamadas enquanto a caixa postal esta' ativa viram
-                // registro proprio (nome, numero, tipo e hora) para o usuario poder
-                // retornar depois. Fora da thread do webhook, como o redirecionamento.
-                runCatching { RegistroChamadas.receber(context, event) }
                 // Modo de diagnóstico do Flash: mostra TODO evento recebido, sem
                 // depender de perfil. Desligado por padrão; só age quando ligado.
                 // O JSON do Flash e' o ORIGINAL da API (os mesmos bytes que a aba
