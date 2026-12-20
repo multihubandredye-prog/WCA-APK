@@ -4659,5 +4659,11 @@
   "{interactive_text} · {lid} · {device} · {chat}": "{interactive_text} · {lid} · {device} · {chat}",
   "{caption} · {legenda}": "{caption} · {legenda}",
   "{time} · {date} · {datetime} · {weekday}": "{time} · {date} · {datetime} · {weekday}",
-  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}"
+  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}",
+  "Chamadas registradas": "Appels enregistrés",
+  "Enquanto a caixa postal estava ativa": "Pendant que la messagerie vocale était active",
+  "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Aucun appel enregistré pendant que la messagerie vocale était active.",
+  "LIGAR": "APPELER",
+  "Ligar com": "Appeler avec",
+  "Não foi possível abrir o WhatsApp.": "Impossible d'ouvrir WhatsApp."
 }

@@ -4659,5 +4659,11 @@
   "{interactive_text} · {lid} · {device} · {chat}": "{interactive_text} · {lid} · {device} · {chat}",
   "{caption} · {legenda}": "{caption} · {legenda}",
   "{time} · {date} · {datetime} · {weekday}": "{time} · {date} · {datetime} · {weekday}",
-  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}"
+  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}",
+  "Chamadas registradas": "Chamadas registradas",
+  "Enquanto a caixa postal estava ativa": "Enquanto a caixa postal estava ativa",
+  "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Nenhuma chamada registrada enquanto a caixa postal estava ativa.",
+  "LIGAR": "LIGAR",
+  "Ligar com": "Ligar com",
+  "Não foi possível abrir o WhatsApp.": "Não foi possível abrir o WhatsApp."
 }

@@ -16,12 +16,29 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
 import org.json.JSONObject
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import com.wca.independente.receiver.RegistroChamadas
 import java.util.concurrent.ExecutorService
 
 /** Caixa postal independente; alterações são gravadas somente após validação. */
 class CaixaPostal(private val activity: Activity, private val worker: ExecutorService, private val reiniciar: ((String) -> Unit) -> String) {
     private val handler = Handler(Looper.getMainLooper())
     private fun ui(f: () -> Unit) = handler.post { if (!activity.isDestroyed && !activity.isFinishing) f() }
+
+    /** Os WhatsApps instalados no aparelho (a mesma lista da aba Conexoes). */
+    private fun whatsappsInstalados(): List<Pair<String, String>> {
+        val nomes = linkedMapOf(
+            "com.whatsapp" to "WhatsApp",
+            "com.whatsapp.w4b" to "WhatsApp Business",
+            "com.whatsapp.w4b.enterprise" to "WhatsApp Business (empresa)"
+        )
+        return nomes.filter { (pkg, _) ->
+            runCatching { activity.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
+        }.map { (pkg, nome) -> nome to pkg }
+    }
+
     fun abrir() {
         val web = WebView(activity)
         var audioPlayer: MediaPlayer? = null
@@ -37,6 +54,9 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
         web.settings.allowFileAccess=false; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
+        fun erroLigar(msg: String) {
+            if (dialog.isShowing) web.evaluateJavascript("error(${JSONObject.quote(msg)})", null)
+        }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { ui { if (dialog.isShowing && !saving.get()) dialog.dismiss() } }
             @JavascriptInterface fun pararAudio() { ui {
@@ -89,10 +109,15 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                         require(total>0) { "O áudio está vazio." }
                                     }
                                 }
-                                tmp.absolutePath
+                                val nome = runCatching {
+                                    activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                                        if (c.moveToFirst()) c.getString(0) ?: "" else ""
+                                    } ?: ""
+                                }.getOrDefault("").ifBlank { uri.lastPathSegment ?: "" }.trim().take(120)
+                                tmp.absolutePath to nome
                             } catch(e: Exception) { tmp.delete(); throw e }
                         }
-                        ui { if (dialog.isShowing) result.onSuccess { web.evaluateJavascript("audioSelecionado(${JSONObject.quote(it)})", null) }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
+                        ui { if (dialog.isShowing) result.onSuccess { (caminho, nome) -> web.evaluateJavascript("audioSelecionado(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null) }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
                     }
                 }
             } }
@@ -104,7 +129,15 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         val lines=f.readLines()
                         fun value(k:String):String { val found=lines.mapNotNull { Regex("^[ \t]*"+Regex.escape(k)+"[ \t]*=(.*)$").find(it)?.groupValues?.get(1) }; check(found.size<=1) { "Configuração duplicada: $k" }; return found.firstOrNull()?.trim()?.removeSurrounding("\"").orEmpty() }
                         val padrao = MidiasWca.arquivo(activity, "audio/voicemail.ogg")
-                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",value("WHATSAPP_AUTO_ANSWER_AUDIO"))
+                        val audioSalvo = value("WHATSAPP_AUTO_ANSWER_AUDIO")
+                        // 1.1.180: o nome que o usuario escolheu sobrevive ao salvamento
+                        // (o alvo salvo e' sempre auto-call.mp3); sem sidecar, o nome do
+                        // proprio arquivo.
+                        val nomeSalvo = runCatching {
+                            val n = File(activity.filesDir, "audio-call/auto-call.nome")
+                            if (audioSalvo.endsWith("auto-call.mp3") && n.isFile) n.readText().trim().take(120) else ""
+                        }.getOrDefault("").ifBlank { audioSalvo.substringAfterLast('/') }
+                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioSalvo).put("nome",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null)
                     }
                     ui { if(dialog.isShowing) r.onSuccess { web.evaluateJavascript("estadoInicial($it)",null) }.onFailure { web.evaluateJavascript("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
@@ -148,6 +181,12 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                 val atomic=android.util.AtomicFile(target); val out=atomic.startWrite()
                                 try { tmp.inputStream().use { it.copyTo(out) }; atomic.finishWrite(out) } catch(e:Exception) { atomic.failWrite(out); throw e }
                                 targetAudio=target.absolutePath
+                                // 1.1.180: o nome do arquivo escolhido fica ao lado do alvo,
+                                // para a caixa postal mostrar o nome de verdade (o arquivo
+                                // salvo e' sempre auto-call.mp3).
+                                val nomeUsuario = data.optString("nome").trim().take(120)
+                                val alvoNome=android.util.AtomicFile(File(dir,"auto-call.nome")); val outNome=alvoNome.startWrite()
+                                try { outNome.write(nomeUsuario.toByteArray(Charsets.UTF_8)); alvoNome.finishWrite(outNome) } catch(e:Exception) { alvoNome.failWrite(outNome) }
                             } finally { tmp.delete() }
                         }
                         ui { progresso?.etapa("Salvando configurações da API…") }
@@ -217,6 +256,55 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     }
                 }
             }
+            @JavascriptInterface fun chamadas() {
+                worker.execute {
+                    val result = runCatching {
+                        val arr = RegistroChamadas.listar(activity.applicationContext)
+                        val saida = JSONArray()
+                        val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US)
+                        for (i in 0 until arr.length()) {
+                            val x = arr.optJSONObject(i) ?: continue
+                            val quando = x.optLong("fim").takeIf { it > 0 } ?: x.optLong("ini")
+                            saida.put(JSONObject().put("num", x.optString("num")).put("nome", x.optString("nome"))
+                                .put("tipo", x.optString("tipo")).put("data", fmt.format(java.util.Date(quando))))
+                        }
+                        saida
+                    }
+                    ui { if (dialog.isShowing) web.evaluateJavascript("chamadas(${result.getOrDefault(JSONArray())})", null) }
+                }
+            }
+            @JavascriptInterface fun ligar(numero: String) { ui {
+                if (!dialog.isShowing) return@ui
+                val n = numero.filter { it.isDigit() }.take(20)
+                if (n.length < 5) { erroLigar(IdiomaWca.t(activity, "Informe um número válido com código do país.")); return@ui }
+                val alvos = whatsappsInstalados()
+                when {
+                    alvos.isEmpty() -> erroLigar(IdiomaWca.t(activity, "WhatsApp não encontrado neste aparelho."))
+                    alvos.size == 1 -> ligarEm(n, alvos[0].second)
+                    else -> {
+                        val arr = JSONArray()
+                        alvos.forEach { (nome, pacote) -> arr.put(JSONObject().put("nome", nome).put("pacote", pacote)) }
+                        web.evaluateJavascript("escolherLigar(${JSONObject.quote(n)},$arr)", null)
+                    }
+                }
+            } }
+            @JavascriptInterface fun ligarEm(numero: String, pacote: String) { ui {
+                if (!dialog.isShowing) return@ui
+                val n = numero.filter { it.isDigit() }.take(20)
+                if (n.length < 5) return@ui
+                val pm = activity.packageManager
+                for ((uri, pkg) in listOf(
+                    "whatsapp://call?phone=$n" to pacote,
+                    "whatsapp://send?phone=$n" to pacote,
+                    "whatsapp://send?phone=$n" to "",
+                    "https://wa.me/$n" to ""
+                )) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply { if (pkg.isNotEmpty()) setPackage(pkg) }
+                    if (runCatching { intent.resolveActivity(pm) == null }.getOrDefault(true)) continue
+                    if (runCatching { activity.startActivity(intent); true }.getOrDefault(false)) return@ui
+                }
+                erroLigar(IdiomaWca.t(activity, "Não foi possível abrir o WhatsApp."))
+            } }
         },"Postal")
         val html=activity.assets.open("caixa-postal.html").bufferedReader().use{it.readText()}
         dialog.setContentView(web);dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.setCanceledOnTouchOutside(true)

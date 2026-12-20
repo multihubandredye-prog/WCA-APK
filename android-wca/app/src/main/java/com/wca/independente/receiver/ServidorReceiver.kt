@@ -123,6 +123,10 @@ object ServidorReceiver {
                 // mesmo JSON que a tela RECEBIMENTOS mostra, entao nao ha mais duas
                 // versoes do aviso. Nao atrasa a resposta ao webhook: sai numa thread.
                 runCatching { RedirecionamentoWca.enviarAsync(context, event) }
+                // 1.1.180: as chamadas enquanto a caixa postal esta' ativa viram
+                // registro proprio (nome, numero, tipo e hora) para o usuario poder
+                // retornar depois. Fora da thread do webhook, como o redirecionamento.
+                runCatching { RegistroChamadas.receber(context, event) }
                 // Modo de diagnóstico do Flash: mostra TODO evento recebido, sem
                 // depender de perfil. Desligado por padrão; só age quando ligado.
                 // O JSON do Flash e' o ORIGINAL da API (os mesmos bytes que a aba

@@ -46,7 +46,7 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         self.assertIn('id="resetAudio"', html, 'botao de resetar o padrao')
         self.assertIn('id="resetOverlay"', html, 'o reset pede confirmacao')
         self.assertIn('RESETAR PADRÃO', html)
-        self.assertIn('definirAudio(x.audio||padraoAudio)', html, 'sem audio salvo, abre ja com o padrao')
+        self.assertIn("definirAudio(x.audio||padraoAudio,x.nome||'')", html, 'sem audio salvo, abre ja com o padrao; o nome do escolhido vem junto')
         self.assertIn('function nomeDe(', html, 'o campo mostra o nome, nao o caminho')
         self.assertIn('audioPath', html)
         guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
@@ -88,7 +88,7 @@ class RoboSeCuraSozinho(unittest.TestCase):
         self.assertIn('fun estaTocando(): Boolean', robo)
 
 
-class AudioPadraoDaCaixaPostal(unittest.TestCase):
+class MidiasBaixadasDoRepositorio(unittest.TestCase):
     def setUp(self):
         self.midias = (JAVA / 'MidiasWca.kt').read_text(encoding='utf-8')
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
@@ -231,3 +231,40 @@ class ToquesDeClique(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
+    def test_as_chamadas_encerradas_viram_registro_com_nome_numero_e_hora(self):
+        registro = (JAVA / 'receiver/RegistroChamadas.kt').read_text(encoding='utf-8')
+        self.assertIn('call.offer', registro, 'a oferta traz quem ligou e o tipo')
+        self.assertIn('call.terminate', registro, 'so o fim e registrado')
+        self.assertIn('chamadas.json', registro)
+        self.assertIn('WHATSAPP_AUTO_ANSWER_CALL', registro, 'so registra com a caixa postal ativa')
+        self.assertIn('AgendaContatos.nome', registro, 'o nome vem da agenda')
+        self.assertIn('fun listar(', registro)
+        receptor = (JAVA / 'receiver/ServidorReceiver.kt').read_text(encoding='utf-8')
+        self.assertIn('RegistroChamadas.receber(context, event)', receptor, 'o registro escuta o webhook')
+        postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.assertIn('RegistroChamadas.listar(', postal)
+        self.assertIn('"dd/MM HH:mm"', postal, 'o horario chega pronto para a tela')
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('id="callLog"', html)
+        self.assertIn('LIGAR', html)
+        self.assertIn('Chamadas registradas', html)
+
+    def test_o_botao_ligar_abre_o_whatsapp_do_aparelho(self):
+        postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.assertIn('fun ligar(', postal)
+        self.assertIn('fun ligarEm(', postal)
+        self.assertIn('whatsapp://call?phone=', postal, 'tenta a tela de ligacao primeiro')
+        self.assertIn('whatsapp://send?phone=', postal, 'cai na conversa do contato')
+        self.assertIn('"com.whatsapp" to "WhatsApp"', postal, 'dois WhatsApps = escolher; um = direto')
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('escolherLigar(', html)
+        self.assertIn('id="callOverlay"', html)
+
+    def test_o_nome_do_audio_escolhido_e_o_do_arquivo(self):
+        postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.assertIn('OpenableColumns.DISPLAY_NAME', postal, 'o nome vem do seletor de arquivos')
+        self.assertIn('auto-call.nome', postal, 'o nome do usuario sobrevive ao salvar')
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('audioSelecionado(path,nome)', html)
+        self.assertIn('nome:audioNome', html, 'o nome vai junto no salvamento')

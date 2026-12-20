@@ -4659,5 +4659,11 @@
   "{interactive_text} · {lid} · {device} · {chat}": "{interactive_text} · {lid} · {device} · {chat}",
   "{caption} · {legenda}": "{caption} · {legenda}",
   "{time} · {date} · {datetime} · {weekday}": "{time} · {date} · {datetime} · {weekday}",
-  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}"
+  "{year} · {month} · {day} · {timestamp}": "{year} · {month} · {day} · {timestamp}",
+  "Chamadas registradas": "Зарегистрированные звонки",
+  "Enquanto a caixa postal estava ativa": "Пока автоответчик был включён",
+  "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Нет звонков, записанных пока автоответчик был включён.",
+  "LIGAR": "ПОЗВОНИТЬ",
+  "Ligar com": "Позвонить через",
+  "Não foi possível abrir o WhatsApp.": "Не удалось открыть WhatsApp."
 }
