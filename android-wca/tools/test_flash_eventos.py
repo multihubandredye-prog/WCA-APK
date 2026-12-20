@@ -624,8 +624,9 @@ class CaixasProporcionaisTest(unittest.TestCase):
         # A caixa de marcar continua no desenho de 22dp; o idioma deixou de ser
         # uma lista de radios e virou campo de selecao (um desenho so').
         self.assertEqual(self.config.count("buttonDrawable=caixaRedonda()"), 1)
-        self.assertEqual(self.config.count("buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)"), 1)
-        self.assertIn('val larguraCaixa=dp(22)', self.config)
+        self.assertEqual(self.config.count("buttonDrawable?.setBounds(0,0,dp(22),dp(22))"), 1)
+        # 20/12: a medida e' relida a cada montagem (a janela reescala aberta).
+        self.assertNotIn('val larguraCaixa', self.config, 'nada de medida cativa fora do dp() vivo')
 
     def test_caixa_no_padrao_do_painel_da_api(self):
         # O "box" da tela Configurações da API não tem altura mínima e usa
@@ -638,7 +639,7 @@ class CaixasProporcionaisTest(unittest.TestCase):
 
     def test_amostra_de_cor_do_mesmo_tamanho(self):
         self.assertIn('dp(22),dp(22)', self.config)
-        self.assertIn('val larguraCaixa=dp(22)', self.config)
+        self.assertIn('minWidth=dp(22)', self.config)
         self.assertNotIn('dp(34)', self.config)
 
     def test_idiomas_com_a_mesma_largura(self):

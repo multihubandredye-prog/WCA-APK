@@ -10,8 +10,9 @@ porque as telas HTML medem em vw/rem e por isso não seguem a densidade:
 - EscalaTela: `escalaUsuario` multiplicando a densidade em `aplicar()`;
 - WebViewEscala: o mesmo fator multiplicando o textZoom;
 - ConfiguracoesApp: linha "Tamanho da interface" com [−] [%] [+] em toque
-  único (cada toque recria a tela já no novo tamanho e reabre a janela);
-- MainActivity: `ConfiguracoesApp.aoRecriar(this)` no fim do onCreate.
+  único (cada toque reescala a JANELA ABERTA no lugar, sem fechar);
+- EscalaTela: `aplicarAoVivo` muda a densidade ao vivo (idempotente pela base
+  crua guardada em `dpiBase`); o recreate acontece só quando o usuário fecha.
 """
 import json
 import unittest
@@ -49,6 +50,15 @@ class RaizDeEscalaTest(unittest.TestCase):
         self.assertIn('f.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)', self.escala)
         self.assertIn('fun definirEscalaUsuario(', self.escala)
 
+    def test_aplicar_ao_vivo_e_idempotente(self):
+        # 20/12: a escala muda com a janela ABERTA (sem recreate). A conta sai
+        # sempre da densidade crua guardada -- aplicar 2x nao dobra a escala.
+        self.assertIn('CHAVE_DPI_BASE', self.escala)
+        self.assertIn('fun dpiBase(', self.escala)
+        self.assertIn('fun aplicarAoVivo(activity: Activity)', self.escala)
+        self.assertIn('dpiBase(base, base.resources.displayMetrics) * fatorFinal', self.escala,
+                      'aplicar mede a partir da base crua')
+
 
 class ZoomHtmlTest(unittest.TestCase):
     def setUp(self):
@@ -72,12 +82,21 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
     def test_linha_na_tela_de_configuracoes(self):
         self.assertIn('t("Tamanho da interface")', self.conf)
         self.assertIn('EscalaTela.definirEscalaUsuario(activity, novo)', self.conf)
-        # toque único: cada toque recria no novo tamanho e reabre a janela
-        self.assertIn('reabrirDepois = true', self.conf)
-        self.assertIn('fun aoRecriar(activity: Activity)', self.conf)
+        # 20/12 (tarde): cada toque reescala a JANELA ABERTA no lugar -- nada de
+        # fechar/recriar/reabrir (o usuario nao quer a janela sumindo).
+        self.assertIn('EscalaTela.aplicarAoVivo(activity)', self.conf)
+        self.assertIn('dialog.setContentView(conteudo())', self.conf)
+        self.assertNotIn('reabrirDepois', self.conf, 'a janela nao fecha mais ao mudar o tamanho')
+        self.assertNotIn('fun aoRecriar', self.conf)
 
-    def test_reabre_apos_o_recreate(self):
-        self.assertIn('ConfiguracoesApp.aoRecriar(this)', self.main)
+    def test_a_janela_nao_sumir_ao_mudar_o_tamanho(self):
+        # O recreate so' acontece quando o usuario FECHA a janela (a tela de tras
+        # acompanha a escala nova); enquanto mexe no tamanho, ela fica aberta.
+        self.assertNotIn('ConfiguracoesApp.aoRecriar(this)', self.main, 'sem reabertura pos-recreate')
+        corpo = self.conf.split('fun aplicarEscala(novo: Float) {')[1].split('\n        }')[0]
+        self.assertNotIn('dialog.dismiss()', corpo, 'mudar o tamanho nao pode fechar a janela')
+        self.assertIn('aplicarAoVivo', corpo)
+        self.assertIn('setContentView(conteudo())', corpo)
 
     def test_limites_no_botao(self):
         self.assertIn('.coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)', self.conf)

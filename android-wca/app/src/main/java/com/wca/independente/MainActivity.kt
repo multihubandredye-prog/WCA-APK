@@ -909,8 +909,6 @@ class MainActivity : Activity() {
             apiStatus.text = if (online) "" else IdiomaWca.t(this, msg)
             apiStatus.visibility = if (online) View.GONE else View.VISIBLE
         }
-        // Reabre as Configurações quando o "Tamanho da interface" pediu recreate.
-        ConfiguracoesApp.aoRecriar(this)
     }
     /**
      * Números do resumo: perfis ativos, envios salvos e recebidos guardados.

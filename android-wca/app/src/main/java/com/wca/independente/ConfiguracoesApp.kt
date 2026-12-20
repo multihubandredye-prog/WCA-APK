@@ -144,19 +144,6 @@ object ConfiguracoesApp {
         dialog.show()
     }
 
-    /**
-     * As Configurações reabrem sozinhas quando o controle de tamanho pediu o
-     * recreate: cada toque em −/+ muda tudo na hora e a janela volta já no
-     * tamanho novo (a atividade nova chama isto no fim do onCreate).
-     */
-    private var reabrirDepois = false
-
-    fun aoRecriar(activity: Activity) {
-        if (!reabrirDepois) return
-        reabrirDepois = false
-        if (!activity.isFinishing && !activity.isDestroyed) abrir(activity)
-    }
-
     fun abrir(activity: Activity) {
         // Uma passada so', de proposito. A montagem custa pouco agora que o
         // catalogo de idiomas fica em cache (antes cada t() relia 330 KB do
@@ -173,8 +160,10 @@ object ConfiguracoesApp {
     private fun montar(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
         val t: (String)->String = { IdiomaWca.t(activity,it) }
-        val p=TemaWca.paleta(activity);val d=activity.resources.displayMetrics.density
-        fun dp(n:Int)=(n*d).toInt()
+        val p=TemaWca.paleta(activity)
+        // 20/12: a densidade e' lida A CADA medida -- o "Tamanho da interface"
+        // reescala a janela aberta refeito o conteudo no lugar.
+        fun dp(n:Int)=(n*activity.resources.displayMetrics.density).toInt()
         fun shape(color:Int,stroke:Int)=GradientDrawable().apply { cornerRadius=dp(11).toFloat();setColor(color);setStroke(dp(1).coerceAtLeast(1),stroke) }
         // Caixas de marcar e radios REDONDOS, como os do editor de perfis (HTML).
         // O CheckBox nativo desenha o quadrado com o \u2713, e o tint do Material
@@ -227,7 +216,6 @@ object ConfiguracoesApp {
             addState(intArrayOf(android.R.attr.state_checked), redondo(true))
             addState(intArrayOf(), redondo(false))
         }
-        val larguraCaixa=dp(22)
         /**
          * Caixa de marcar IGUAL à das Configurações da API (painel HTML).
          *
@@ -240,9 +228,9 @@ object ConfiguracoesApp {
                 setText(texto)
                 textSize=13f;setTextColor(p.texto)
                 buttonDrawable=caixaRedonda()
-                minWidth=larguraCaixa
+                minWidth=dp(22)
                 setPadding(dp(2),dp(6),dp(6),dp(6))
-                buttonDrawable?.setBounds(0,0,larguraCaixa,larguraCaixa)
+                buttonDrawable?.setBounds(0,0,dp(22),dp(22))
                 isChecked=marcado
                 setOnCheckedChangeListener { _,on -> aoMudar(on) }
             }
@@ -286,6 +274,9 @@ object ConfiguracoesApp {
         val dialog=DialogoAnimado(activity);dialog.setCanceledOnTouchOutside(true)
         var visualAlterado=false
         dialog.setOnDismissListener { if (visualAlterado && !activity.isFinishing && !activity.isDestroyed) activity.recreate() }
+        // (20/12) O conteudo vira FUNCAO: o "Tamanho da interface" reescala a
+        // janela ABERTA refazendo o conteudo no lugar -- nada de fechar/reabrir.
+        fun conteudo(): ScrollView {
         val box=CartaoAnimado(activity).apply { tag="wca_theme_manual" }
         box.addView(TextView(activity).apply { text=t("Configurações do aplicativo");textSize=19f;setTypeface(null,Typeface.BOLD);setTextColor(p.acento);gravity=Gravity.CENTER })
         // 20/12: a porta vira um selo logo abaixo do titulo -- so o numero, um
@@ -293,13 +284,13 @@ object ConfiguracoesApp {
         box.addView(TextView(activity).apply {
             val porta = com.wca.independente.ApiLocal.portaAtual()
             text = porta.toString()
-            textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
+            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
             gravity = Gravity.CENTER
             background = shape(p.interno, p.borda)
-            setPadding(dp(18), dp(2), dp(18), dp(2))
+            setPadding(dp(14), dp(1), dp(14), dp(1))
             contentDescription = t("Porta conectada") + ": " + porta
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10); bottomMargin = dp(12)
         })
         fun heading(label:String)=TextView(activity).apply { text=t(label);textSize=14f;setTypeface(null,Typeface.BOLD);setTextColor(p.texto);setPadding(0,dp(10),0,dp(8)) }
         // ---- Tema e idioma em CAMPOS DE SELEÇÃO.
@@ -346,9 +337,12 @@ object ConfiguracoesApp {
         // recria a tela já no novo tamanho — por isso toque único, sem segurar.
         fun aplicarEscala(novo: Float) {
             EscalaTela.definirEscalaUsuario(activity, novo)
+            EscalaTela.aplicarAoVivo(activity)
             visualAlterado = true
-            reabrirDepois = true
-            dialog.dismiss()
+            // A janela ABERTA se reescala no lugar: o conteudo refeito mede com
+            // a densidade nova. O recreate acontece so' quando o usuario FECHA.
+            dialog.setContentView(conteudo())
+            dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(460)), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         // O número do tamanho é também o REDEFINIR: um toque volta tudo a 100%
         // (17/12, pedido do usuario -- antes so' dava para voltar no tapa-tapa).
@@ -589,13 +583,14 @@ object ConfiguracoesApp {
             }
         })
         box.addView(Button(activity).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
-        val scroll=object:ScrollView(activity) {
+        return object:ScrollView(activity) {
             override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int) {
                 val max=(activity.resources.displayMetrics.heightPixels*.78f).toInt()
                 super.onMeasure(widthMeasureSpec,View.MeasureSpec.makeMeasureSpec(max,View.MeasureSpec.AT_MOST))
             }
         }.apply { isFillViewport=false;addView(box) }
-        dialog.setContentView(scroll);dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.window?.setGravity(Gravity.CENTER)
+        }
+        dialog.setContentView(conteudo());dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.window?.setGravity(Gravity.CENTER)
         dialog.setOnShowListener { dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels-dp(32)).coerceAtMost(dp(480)),ViewGroup.LayoutParams.WRAP_CONTENT) }
         dialog.show()
     }

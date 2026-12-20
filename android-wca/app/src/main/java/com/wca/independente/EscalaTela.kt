@@ -1,6 +1,7 @@
 package com.wca.independente
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Paint
@@ -59,12 +60,10 @@ object EscalaTela {
      * demais: os textos e as abas cresceriam todos juntos e a sensação seria de
      * "tudo grande demais" — o print de 1.0.25 mostrou exatamente isso.
      */
-    private fun referencia(metricas: DisplayMetrics): Float {
-        val larguraDp = metricas.widthPixels / metricas.density
+    private fun referencia(larguraDp: Float): Float =
         // 0,85 = fonte raiz 15% menor em TODO o app (pedido do usuario: estava
         // grande demais). Nas telas HTML o mesmo ajuste vem do font-size:1.7vw.
-        return min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP) * ESCALA_TEXTO
-    }
+        min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP) * ESCALA_TEXTO
 
     /** Redução única da fonte raiz do aplicativo (1 = tamanho antigo). */
     const val ESCALA_TEXTO = 0.85f
@@ -74,6 +73,23 @@ object EscalaTela {
     const val ESCALA_USUARIO_MAX = 1.4f
     private const val PREF_ESCALA = "escala_tela"
     private const val CHAVE_ESCALA = "usuario"
+    private const val CHAVE_DPI_BASE = "dpi_base"
+
+    /**
+     * A densidade CRUA do aparelho, guardada na primeira leitura (20/12).
+     *
+     * O "Tamanho da interface" muda a densidade AO VIVO (sem recriar a tela);
+     * a base guardada e' o que mantem a conta idempotente -- tudo e' medido a
+     * partir do bruto, entao aplicar duas vezes (ou recriar a atividade depois)
+     * nao duplica a escala.
+     */
+    private fun dpiBase(context: Context, metricas: DisplayMetrics): Int {
+        val prefs = context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE)
+        val salvo = prefs.getInt(CHAVE_DPI_BASE, -1)
+        if (salvo > 0) return salvo
+        prefs.edit().putInt(CHAVE_DPI_BASE, metricas.densityDpi).apply()
+        return metricas.densityDpi
+    }
 
     /** Fator do usuário sobre o tamanho padrão (1 = não mexer). */
     fun escalaUsuario(context: Context): Float {
@@ -86,15 +102,20 @@ object EscalaTela {
             .putFloat(CHAVE_ESCALA, fator.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)).apply()
     }
 
-    /** Fator aplicado sobre a densidade atual (1 = nada a fazer). */
+    /** Fator aplicado sobre a densidade BASE (1 = nada a fazer). */
     fun fator(context: Context): Float {
         val metricas = context.resources.displayMetrics
-        if (metricas.widthPixels <= 0 || metricas.density <= 0f) return 1f
-        // Medida na densidade ATUAL, antes de qualquer troca (dp = px / densidade).
-        val densidadeAlvo = metricas.widthPixels / referencia(metricas)
-        val fator = densidadeAlvo / metricas.density
+        if (metricas.widthPixels <= 0) return 1f
+        // 20/12: a conta sai SEMPRE da densidade crua ([dpiBase]) -- o tamanho da
+        // interface muda a densidade ao vivo e a medida tem de ser idempotente.
+        val baseDpi = dpiBase(context, metricas).toFloat()
+        if (baseDpi <= 0f) return 1f
+        val densidadeBase = baseDpi / 160f
+        val larguraDp = metricas.widthPixels / densidadeBase
+        val densidadeAlvo = metricas.widthPixels / referencia(larguraDp)
+        val fator = densidadeAlvo / densidadeBase
         if (fator.isNaN() || fator.isInfinite() || fator <= 0f) return 1f
-        val densidadeFinal = metricas.densityDpi * fator
+        val densidadeFinal = baseDpi * fator
         if (densidadeFinal < DENSIDADE_MINIMA || densidadeFinal > DENSIDADE_MAXIMA) return 1f
         // Fora de 40% de ajuste não há ganho que justifique o risco de distorcer.
         if (fator !in 0.6f..1.4f) return 1f
@@ -141,11 +162,36 @@ object EscalaTela {
         val configuracao = Configuration(base.resources.configuration)
         val fatorFinal = fator * usuario
         if (fatorFinal != 1f) configuracao.densityDpi =
-            (configuracao.densityDpi * fatorFinal).toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
+            (dpiBase(base, base.resources.displayMetrics) * fatorFinal).toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
         // Com fontScale = 1f, scaledDensity passa a ser igual a density: os
         // textos em sp e as medidas em dp caem na mesma regua do CSS (1rem).
         configuracao.fontScale = FONT_SCALE_FIXO
         return runCatching { base.createConfigurationContext(configuracao) }.getOrDefault(base)
+    }
+
+    /**
+     * Aplica a escala do usuário AO VIVO nos Resources da atividade (20/12).
+     *
+     * O "Tamanho da interface" reescala a janela aberta no lugar, sem recriar a
+     * tela (o usuário não quer a janela sumindo a cada toque). A conta sai da
+     * MESMA receita do [aplicar] -- base x fator x usuario -- a partir da
+     * densidade crua de [dpiBase]: rodar de novo (ou recriar a atividade
+     * depois) não duplica a escala. A atividade ainda se refaz quando a janela
+     * fecha, só para a tela de trás acompanhar o tamanho novo.
+     */
+    @Suppress("DEPRECATION")
+    fun aplicarAoVivo(activity: Activity) {
+        val metricas = activity.resources.displayMetrics
+        val alvo = (dpiBase(activity, metricas) * fator(activity) * escalaUsuario(activity))
+            .toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
+        if (alvo <= 0 || alvo == metricas.densityDpi) return
+        val configuracao = Configuration(activity.resources.configuration)
+        configuracao.densityDpi = alvo
+        configuracao.fontScale = FONT_SCALE_FIXO
+        metricas.densityDpi = alvo
+        metricas.density = alvo / 160f
+        metricas.scaledDensity = metricas.density
+        activity.resources.updateConfiguration(configuracao, metricas)
     }
 
     /** Medida de referência (dp) para pixels, com a densidade já corrigida. */

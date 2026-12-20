@@ -33,7 +33,10 @@ class EscalaDpiTest(unittest.TestCase):
     def test_densidade_vem_da_largura_da_tela(self):
         self.assertIn('LARGURA_MINIMA_DP = 360f', self.escala)
         self.assertIn('LARGURA_MAXIMA_DP = 392f', self.escala)
-        self.assertIn('metricas.widthPixels / referencia(metricas)', self.escala)
+        # 20/12: a largura em dp sai da densidade BASE (a crua guardada) -- a
+        # densidade muda ao vivo com o "Tamanho da interface".
+        self.assertIn('metricas.widthPixels / densidadeBase', self.escala)
+        self.assertIn('metricas.widthPixels / referencia(larguraDp)', self.escala)
 
     def test_referencia_tem_limite_como_o_clamp(self):
         """Acompanha o vw, mas para em 392 dp.

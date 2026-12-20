@@ -372,6 +372,10 @@ class PortaNasConfiguracoesTest(unittest.TestCase):
         # rotulo continua existindo para o leitor de tela (contentDescription).
         self.assertIn('contentDescription = t("Porta conectada")', self.conf)
         self.assertNotIn('text = t("Porta conectada")', self.conf, 'o rotulo nao pode voltar para a tela')
+        # 20/12 (tarde): o selo estava colado no titulo e grande demais --
+        # ganhou respiro acima (topMargin) e ficou um pouco menor.
+        self.assertIn('gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10); bottomMargin = dp(12)', self.conf)
+        self.assertIn('text = porta.toString()\n            textSize = 17f', self.conf)
 
     def test_a_chave_esta_nos_cinco_catalogos(self):
         import json
