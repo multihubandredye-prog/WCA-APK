@@ -100,8 +100,8 @@ class AvaliacoesTelaInteiraTest(unittest.TestCase):
     def test_janelas_de_confirmacao_sao_pequenas(self):
         # LIMPAR e LIGAR (20/12): confirmação em janela pequena, como RESETAR PADRÃO.
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
-        self.assertIn('#resetOverlay .selected{', html)
-        self.assertIn('#clearOverlay .selected,#callOverlay .selected{', html)
+        self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{', html)
+        self.assertIn('width:min(52rem,100%)', html, 'caixas de confirmacao maiores que as antigas 36rem')
 
 
 class MolduraSegueAJanelaTest(unittest.TestCase):

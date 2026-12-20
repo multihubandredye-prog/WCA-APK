@@ -57,7 +57,9 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
         self.assertIn('audio-botoes', html, 'selecionar e ouvir lado a lado')
         self.assertIn('title="RESETAR PADRÃO"', html, 'reset vira so icone')
-        self.assertIn('#resetOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
+        self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
+        self.assertIn('.overlay .selected h3{font-size:', html, 'titulo das caixas de confirmacao com tamanho proprio, maior que o texto')
+        self.assertIn('<button class="btn" id="refresh">ATUALIZAR WHATSAPPS</button><div id="devices"></div>', html, 'atualizar whatsapps e a primeira opcao do cartao, antes da lista de contas')
 
 
 class ToqueSoNoClique(unittest.TestCase):
