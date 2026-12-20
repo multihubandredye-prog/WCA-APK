@@ -140,9 +140,16 @@ class RoboDoTudoOk(unittest.TestCase):
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
         self.gifv = (JAVA / 'RoboView.kt').read_text(encoding='utf-8')
 
-    def test_o_robo_mora_no_cantinho_do_cabecalho(self):
+    def test_o_robo_mora_em_cima_da_linha_do_diagrama(self):
+        # 20/12 (pedido com print): a posicao PADRAO do bonequinho que danca
+        # (o do video) e' EM CIMA DA LINHA do diagrama; o cantinho do cabecalho
+        # virou so' a espera enquanto a pagina mede.
         self.assertIn('RoboView(this)', self.main)
-        self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main)
+        self.assertIn('fun posicionarNaLinha()', self.main)
+        self.assertIn('centroDaLinhaNaTela', self.main)
+        self.assertIn('pt[1] - locR[1] - alturaRobo', self.main, 'os pes do robo ficam na linha')
+        self.assertIn('pt[0] - locR[0] - lp.width / 2', self.main, 'centralizado na linha')
+        self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main, 'a espera e o cantinho antigo')
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")', self.main)
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
         # o robo saiu do diagrama: nada de duplo robo na tela
@@ -158,12 +165,14 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('overlay.addView(roboTudoOk', self.main)
         self.assertNotIn('scaledTouchSlop', self.main, 'o segurar nao desiste por tremor do dedo')
 
-    def test_a_casa_do_robo_e_o_cantinho_do_cartao(self):
-        self.assertIn('fun roboNoCanto()', self.main)
-        self.assertIn('roboNoCanto()', self.main)
-        self.assertIn('ultimaMarcacao', self.main, 'dois toques devolvem para o cantinho')
+    def test_a_casa_do_robo_e_a_linha_do_diagrama(self):
+        self.assertIn('fun roboNaLinha()', self.main)
+        self.assertIn('roboNaLinha()', self.main)
+        self.assertIn('ultimaMarcacao', self.main, 'dois toques devolvem para a linha')
         self.assertIn('desvioX = (ev.rawX - loc[0]).toInt()', self.main, 'a pegada e medida no toque')
-        # nada de lembrar posicao antiga: o robo sempre nasce no cantinho
+        self.assertIn('fun centroDaLinhaNaTela', self.card, 'o cartao mede onde a linha esta')
+        self.assertIn("getElementById('ln')", self.card, 'a medida e a propria linha do diagrama')
+        # nada de lembrar posicao antiga: o robo sempre nasce na linha
         self.assertNotIn('"wca_robo"', self.main)
         self.assertNotIn('prefsRobo', self.main)
 

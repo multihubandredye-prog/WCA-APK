@@ -45,8 +45,9 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     // verde/vermelho conforme a checagem REAL correspondente.
     private var arquivosEstado = "chk" // chk | on | off
     private var listaEstado = "chk"    // chk | on | off
-    // Robo do tudo-OK: a animacao baixada do repositorio mora no cantinho do
-    // cabecalho (vista nativa, 18/12). Quem mostra/oculta e' o MainActivity,
+    // Robo do tudo-OK: a animacao baixada do repositorio mora EM CIMA DA LINHA
+    // do diagrama (vista nativa; casa em 20/12, pedido com print — antes era o
+    // cantinho do cabecalho, 18/12). Quem mostra/oculta e' o MainActivity,
     // respondendo a [aoAlternarRobo] -- e so' com as cinco fases e os dois nos
     // verdes; sem o arquivo, nada aparece.
     private var paginaPronta = false
@@ -55,6 +56,27 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     /** O veredito REAL da trilha, na hora que for perguntado (o vigia do robo le). */
     fun tudoOk(): Boolean =
         arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"
+
+    /**
+     * Centro da linha do diagrama em coordenadas de tela. Desde 20/12 (pedido do
+     * usuario, com print) o mascote do tudo-OK mora EM CIMA da linha — essa e' a
+     * posicao padrao dele. Null enquanto a pagina nao mede.
+     */
+    fun centroDaLinhaNaTela(apos: (IntArray?) -> Unit) {
+        if (!paginaPronta || web.width <= 0 || web.height <= 0) { apos(null); return }
+        web.evaluateJavascript(
+            "(function(){var l=document.getElementById('ln');if(!l)return '';var r=l.getBoundingClientRect();return (r.left+r.width/2)+','+(r.top+r.height/2);})()"
+        ) { v ->
+            val txt = v?.trim('"') ?: ""
+            val virgula = txt.indexOf(',')
+            val cssX = txt.takeIf { virgula > 0 }?.take(virgula)?.toFloatOrNull()
+            val cssY = txt.takeIf { virgula > 0 }?.substring(virgula + 1)?.toFloatOrNull()
+            if (cssX == null || cssY == null) { apos(null); return@evaluateJavascript }
+            val loc = IntArray(2); web.getLocationOnScreen(loc)
+            // CSS px = dp neste WebView (useWideViewPort desligado).
+            apos(intArrayOf(loc[0] + (cssX * density).toInt(), loc[1] + (cssY * density).toInt()))
+        }
+    }
     /** As midias mudaram: hora de relel o robo. */
     var aoRecarregarMidias: (() -> Unit)? = null
 
@@ -168,7 +190,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
         avaliar("window.WCA&&WCA.definir($o)")
-        // O robo do cantinho segue o MESMO veredito do diagrama (18/12).
+        // O robo da linha segue o MESMO veredito do diagrama (18/12).
         aoAlternarRobo?.invoke(tudoOk())
         ajustarAltura()
     }

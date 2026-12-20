@@ -366,41 +366,52 @@ class MainActivity : Activity() {
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
         // O robo do tudo-OK (18/12): o VIDEO baixado roda em loop e so' aparece
         // quando as cinco fases e os nos estao verdes. Ele mora SOLTO sobre a
-        // tela (19/12), comecando no cantinho do cartao.
+        // tela (19/12). A POSICAO PADRAO dele e' EM CIMA DA LINHA do diagrama
+        // (pedido de 20/12, com print): nasce la' e DOIS TOQUES devolvem la'.
         val roboTudoOk = RoboView(this).apply {
             visibility = View.GONE
             contentDescription = IdiomaWca.t(this@MainActivity, "Tudo OK")
         }
         // Mascote arrastavel (pedido de 19/12): segurar o robo por 3 segundos o
         // levanta e ele acompanha o dedo para qualquer lugar da tela. O segurar
-        // NAO desiste por tremor do dedo. A casa dele e' o cantinho do cartao:
-        // sempre nasce la' e DOIS TOQUES nele devolvem para la'. O robo vive na
-        // raiz da tela para o gesto nao ser roubado pela rolagem.
+        // NAO desiste por tremor do dedo. O robo vive na raiz da tela para o
+        // gesto nao ser roubado pela rolagem.
         val relogioRobo = android.os.Handler(android.os.Looper.getMainLooper())
         var dedoX = 0f
         var dedoY = 0f
         var desvioX = 0
         var desvioY = 0
         var ultimaMarcacao = 0L
-        // A casa do robo e' o cantinho; enquanto ele estiver em casa, todo
-        // re-layout do cabecalho recompoe a posicao (o rotulo de versoes e'
-        // reescrito depois do primeiro calculo e mudava o lugar dele, 19/12).
+        // Enquanto ele estiver em casa, todo re-layout recompoe a posicao (o
+        // rotulo de versoes e' reescrito depois do primeiro calculo e mudava o
+        // lugar dele, 19/12). Casa = em cima da linha do diagrama (20/12).
         var roboEmCasa = true
-        fun posicionarNoCanto() {
+        fun posicionarNaLinha() {
             val alturaRobo = (roboTudoOk.layoutParams as? FrameLayout.LayoutParams)?.height ?: return
             header.post {
                 val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
-                if (header.height <= 0 || overlay.width <= 0) { header.post { posicionarNoCanto() }; return@post }
-                val locH = IntArray(2); header.getLocationOnScreen(locH)
+                if (header.height <= 0 || overlay.width <= 0) { header.post { posicionarNaLinha() }; return@post }
                 val locR = IntArray(2); overlay.getLocationOnScreen(locR)
-                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
-                lp.leftMargin = 0
-                lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
-                lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
-                roboTudoOk.layoutParams = lp
+                resumoInstalacao.centroDaLinhaNaTela { pt ->
+                    if (pt == null || resumoInstalacao.height <= 0) {
+                        // Sem a linha medida ainda (pagina abrindo): espera no
+                        // cantinho do cabecalho ate o proximo re-layout.
+                        val locH = IntArray(2); header.getLocationOnScreen(locH)
+                        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                        lp.leftMargin = 0
+                        lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
+                        lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
+                    } else {
+                        // Casa: em cima da linha, centralizado (o print de 20/12).
+                        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
+                        lp.leftMargin = pt[0] - locR[0] - lp.width / 2
+                        lp.topMargin = pt[1] - locR[1] - alturaRobo + (2 * headerDensity).toInt()
+                    }
+                    roboTudoOk.layoutParams = lp
+                }
             }
         }
-        fun roboNoCanto() { roboEmCasa = true; posicionarNoCanto() }
+        fun roboNaLinha() { roboEmCasa = true; posicionarNaLinha() }
         fun posicionarRobo(x: Float, y: Float) {
             val raiz = overlay
             val locRaiz = IntArray(2); raiz.getLocationOnScreen(locRaiz)
@@ -447,11 +458,11 @@ class MainActivity : Activity() {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()
                     } else {
                         v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
-                        // Dois toques seguidos = de volta para o cantinho de casa.
+                        // Dois toques seguidos = de volta para a linha (casa).
                         val agora = android.os.SystemClock.uptimeMillis()
                         if (ev.actionMasked == android.view.MotionEvent.ACTION_UP && agora - ultimaMarcacao < 400) {
                             ultimaMarcacao = 0
-                            roboNoCanto()
+                            roboNaLinha()
                         } else {
                             ultimaMarcacao = agora
                         }
@@ -736,6 +747,7 @@ class MainActivity : Activity() {
             val tem = MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4") != null ||
                 MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
             roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
+            if (ok && tem) roboNaLinha()
             // Vigia: visivel mas sem midia carregada = recarrega do zero.
             if (ok && tem && !roboTudoOk.pronto()) {
                 roboTudoOk.carregar(
@@ -821,17 +833,17 @@ class MainActivity : Activity() {
         }
         setContentView(overlay)
         TemaWca.instalarEm(overlay)
-        // O robo mora solto sobre a tela e SEMPRE nasce no cantinho do cartao
-        // (19/12: nada de lembrar posicao antiga -- a casa e' o cantinho).
+        // O robo mora solto sobre a tela e SEMPRE nasce na linha do diagrama
+        // (20/12: nada de lembrar posicao antiga -- a casa e' a linha).
         overlay.addView(roboTudoOk, FrameLayout.LayoutParams(
             (40 * headerDensity).toInt(), (40 * headerDensity).toInt(),
             android.view.Gravity.TOP or android.view.Gravity.END).apply {
             rightMargin = (50 * headerDensity).toInt()
             topMargin = (8 * headerDensity).toInt()
         })
-        roboNoCanto()
+        roboNaLinha()
         header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (roboEmCasa && !roboArrastando) posicionarNoCanto()
+            if (roboEmCasa && !roboArrastando) posicionarNaLinha()
         }
         // Vigia do robo (19/12): independente do diagrama e do poll, a cada 2 s
         // confere se ele deve aparecer e se o video esta' rodando de verdade --
