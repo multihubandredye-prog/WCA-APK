@@ -1,0 +1,67 @@
+# -*- coding: utf-8 -*-
+"""1.1.189 — pedido de 20/12 (noite):
+
+(a) o bonequinho arrastado tem que FIXAR onde o usuario solta (a atualizacao
+    da tela o puxava de volta para a linha) e subir um pouquinho para a linha
+    nao cortar as pernas;
+(b) biblioteca de audios na caixa postal: o campo de audio vira um seletor
+    (sem digitar), todo audio escolhido fica guardado para troca rapida e da'
+    para excluir os adicionados (o padrao nunca).
+"""
+import pathlib
+import unittest
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+JAVA = RAIZ / 'android-wca/app/src/main/java/com/wca/independente'
+ASSETS = RAIZ / 'android-wca/app/src/main/assets'
+
+
+class RoboFixadoOndeOUsuarioSolta(unittest.TestCase):
+    def test_o_atualizar_da_tela_nao_puxa_o_robo_de_volta(self):
+        main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('if (ok && tem && roboEmCasa) roboNaLinha()', main,
+                      "so recompoe a posicao quando ele esta em casa")
+        self.assertIn('roboEmCasa = false', main, 'arrastar tira ele de casa')
+
+    def test_a_linha_nao_corta_as_pernas(self):
+        main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('alturaRobo - (6 * headerDensity).toInt()', main,
+                      'os pes ficam acima da linha')
+
+
+class BibliotecaDeAudios(unittest.TestCase):
+    def setUp(self):
+        self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+
+    def test_o_escolhido_fica_guardado_na_biblioteca(self):
+        self.assertIn('"audio-call/biblioteca"', self.kt)
+        self.assertIn('listaAudiosJson', self.kt)
+        self.assertIn('.writeText(nome)', self.kt, 'o nome real fica ao lado do arquivo')
+        self.assertIn('fun excluirAudio(caminho: String)', self.kt)
+        self.assertIn('Só áudios da lista podem ser excluídos.', self.kt)
+
+    def test_o_campo_de_audio_vira_seletor(self):
+        self.assertIn("$('audio').readOnly=true", self.html, 'nao digita no campo')
+        self.assertIn("$('audio').onclick=()=>abrirListaAudios()", self.html)
+        self.assertIn('id="audioOverlay"', self.html)
+        self.assertIn('id="delOverlay"', self.html)
+        self.assertIn('function abrirListaAudios()', self.html)
+        self.assertIn('function atualizarAudios(l)', self.html)
+        self.assertIn('Postal.excluirAudio(x.caminho)', self.html)
+
+    def test_a_lista_vem_no_estado_e_troca_por_toque(self):
+        self.assertIn('Array.isArray(x.audios)', self.html)
+        self.assertIn('.put("audios",lista)', self.kt)
+        self.assertIn('definirAudio(x.caminho,x.nome)', self.html, 'toque no nome troca o audio')
+        self.assertIn("trUi('Padrão')", self.html, 'o padrao vem marcado')
+
+    def test_o_padrao_nao_e_excluido_e_o_guia_explica(self):
+        self.assertIn('if(!x.padrao)', self.html, 'o x so aparece nos adicionados')
+        self.assertIn('o áudio padrão não pode ser excluído', self.guia)
+        self.assertIn('<td>Lista de áudios</td>', self.guia)
+
+
+if __name__ == '__main__':
+    unittest.main()

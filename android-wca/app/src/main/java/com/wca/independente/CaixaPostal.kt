@@ -42,6 +42,25 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         d.digest().joinToString("") { "%02x".format(it) }
     }.getOrDefault("")
 
+    /**
+     * A biblioteca de áudios da caixa postal (1.1.189, pedido do usuario): o
+     * padrão primeiro e, depois, cada arquivo escolhido pelo usuário, guardado
+     * no aparelho para troca rápida pelo seletor da tela.
+     */
+    private fun listaAudiosJson(): JSONArray {
+        val arr = JSONArray()
+        val padrao = MidiasWca.arquivo(activity, "audio/voicemail.ogg")
+        if (padrao != null) arr.put(JSONObject().put("nome", padrao.name).put("caminho", padrao.absolutePath).put("padrao", true))
+        val biblioteca = File(activity.filesDir, "audio-call/biblioteca")
+        val arquivos = (biblioteca.listFiles() ?: emptyArray()).filter { it.isFile && !it.name.endsWith(".nome") }.sortedBy { it.lastModified() }
+        for (f in arquivos) {
+            val n = File(biblioteca, f.name + ".nome")
+            val nome = runCatching { if (n.isFile) n.readText().trim().take(120) else "" }.getOrDefault("").ifBlank { f.name }
+            arr.put(JSONObject().put("nome", nome).put("caminho", f.absolutePath).put("padrao", false))
+        }
+        return arr
+    }
+
     /** A lista pronta para a tela: agrupada por quem ligou E por tipo (áudio e
      *  vídeo são linhas separadas, pedido de 20/12), com a contagem. */
     private fun montarLista(): JSONArray {
@@ -204,11 +223,41 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                         if (c.moveToFirst()) c.getString(0) ?: "" else ""
                                     } ?: ""
                                 }.getOrDefault("").ifBlank { uri.lastPathSegment ?: "" }.trim().take(120)
-                                tmp.absolutePath to nome
+                                // 1.1.189: o escolhido entra na BIBLIOTECA de audios (troca
+                                // rapida pelo seletor). O caminho retornado e' o da biblioteca
+                                // — nada de arquivo temporario que some entre sessoes.
+                                val biblioteca = File(dir, "biblioteca"); check(biblioteca.isDirectory || biblioteca.mkdirs())
+                                val ext = nome.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }.take(6)
+                                val alvo = File(biblioteca, "a" + System.currentTimeMillis() + if (ext.isEmpty()) "" else "." + ext)
+                                check(tmp.renameTo(alvo) || run { tmp.copyTo(alvo, overwrite = true); tmp.delete(); true }) { "Não foi possível guardar o áudio." }
+                                File(biblioteca, alvo.name + ".nome").writeText(nome)
+                                alvo.absolutePath to nome
                             } catch(e: Exception) { tmp.delete(); throw e }
                         }
-                        ui { if (dialog.isShowing) result.onSuccess { (caminho, nome) -> web.evaluateJavascript("audioSelecionado(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null) }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
+                        ui { if (dialog.isShowing) result.onSuccess { (caminho, nome) ->
+                            web.evaluateJavascript("audioSelecionado(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null)
+                            val l = listaAudiosJson()
+                            web.evaluateJavascript("atualizarAudios($l)", null)
+                        }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
                     }
+                }
+            } }
+            @JavascriptInterface fun excluirAudio(caminho: String) { ui {
+                if (!dialog.isShowing) return@ui
+                worker.execute {
+                    val result = runCatching {
+                        val biblioteca = File(activity.filesDir, "audio-call/biblioteca").canonicalFile
+                        val f = File(caminho).canonicalFile
+                        check(f.path.startsWith(biblioteca.path + File.separator)) { "Só áudios da lista podem ser excluídos." }
+                        check(f.isFile) { "Áudio não encontrado." }
+                        f.delete()
+                        File(biblioteca, f.name + ".nome").delete()
+                        listaAudiosJson()
+                    }
+                    ui { if (dialog.isShowing) result.onSuccess { l ->
+                        web.evaluateJavascript("atualizarAudios($l)", null)
+                        web.evaluateJavascript("audioState(false,${JSONObject.quote("Áudio excluído.")})", null)
+                    }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao excluir o áudio.")})", null) } }
                 }
             } }
             @JavascriptInterface fun inicializar() {
@@ -239,13 +288,19 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         val envenenada = orig.isFile && convertido.isFile && orig.length() == convertido.length() &&
                             resumoArquivo(orig) == resumoArquivo(convertido)
                         val origBom = orig.isFile && orig.length() in 1..20_000_000 && !envenenada
+                        // 1.1.189: a biblioteca guarda cada escolhido para troca rapida;
+                        // a entrada com o nome salvo e' a ativa.
+                        val lista = listaAudiosJson()
+                        val daBiblioteca = (0 until lista.length()).mapNotNull { lista.optJSONObject(it) }
+                            .firstOrNull { !it.optBoolean("padrao") && it.optString("nome") == nomeSalvo }
                         val audioTela = when {
+                            daBiblioteca != null -> daBiblioteca.optString("caminho")
                             origBom -> orig.absolutePath
                             padrao != null && nomeSalvo == padrao.name -> padrao.absolutePath
                             else -> audioSalvo
                         }
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("nome",nomeSalvo)
-                            .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null)
+                            .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",lista)
                     }
                     ui { if(dialog.isShowing) r.onSuccess { web.evaluateJavascript("estadoInicial($it)",null) }.onFailure { web.evaluateJavascript("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }

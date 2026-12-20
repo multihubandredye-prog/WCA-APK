@@ -403,9 +403,10 @@ class MainActivity : Activity() {
                         lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
                     } else {
                         // Casa: em cima da linha, centralizado (o print de 20/12).
+                        // 6dp acima: a linha nao pode cortar as pernas do robo.
                         lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
                         lp.leftMargin = pt[0] - locR[0] - lp.width / 2
-                        lp.topMargin = pt[1] - locR[1] - alturaRobo + (2 * headerDensity).toInt()
+                        lp.topMargin = pt[1] - locR[1] - alturaRobo - (6 * headerDensity).toInt()
                     }
                     roboTudoOk.layoutParams = lp
                 }
@@ -747,7 +748,9 @@ class MainActivity : Activity() {
             val tem = MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4") != null ||
                 MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif") != null
             roboTudoOk.visibility = if (ok && tem) View.VISIBLE else View.GONE
-            if (ok && tem) roboNaLinha()
+            // So' recompoe a posicao quando ele esta' EM CASA: o que o usuario
+            // arrastou fica onde ele soltou (20/12, segunda rodada).
+            if (ok && tem && roboEmCasa) roboNaLinha()
             // Vigia: visivel mas sem midia carregada = recarrega do zero.
             if (ok && tem && !roboTudoOk.pronto()) {
                 roboTudoOk.carregar(
