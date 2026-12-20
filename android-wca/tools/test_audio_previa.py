@@ -19,3 +19,20 @@ class AudioPreviaTest(unittest.TestCase):
         s=(BASE/'java/com/wca/independente/CaixaPostal.kt').read_text()
         for part in ('/call/auto-policy','"PUT"','WHATSAPP_AUTO_REJECT_CALL','AtomicFile(file)','file.readText()==original','reiniciar { update','20_000_000','id in idPermitidos.get()'):
             self.assertIn(part,s)
+    def test_a_previa_toca_o_arquivo_original(self):
+        # 1.1.186: depois de salvar/atualizar a previa tocava o convertido de
+        # chamada (16 kHz mono) e soava "distorcida/espacial" no alto-falante.
+        # A previa passa a tocar SEMPRE o original escolhido; o convertido
+        # (auto-call.mp3) continua existindo so' para tocar dentro da chamada.
+        s=(BASE/'java/com/wca/independente/CaixaPostal.kt').read_text()
+        self.assertIn('auto-call.orig', s, 'o original escolhido fica guardado ao lado do convertido')
+        self.assertIn('FileInputStream(source).use { it.copyTo(outOrig) }', s,
+                      'o salvamento guarda uma copia fiel do que o usuario escolheu')
+        self.assertIn('val audioTela = if (orig.isFile', s,
+                      'a tela mostra o original quando existe')
+        self.assertIn('orig.absolutePath else audioSalvo', s,
+                      'sem copia fiel, a tela mostra o convertido (comportamento antigo)')
+        self.assertIn('.put("audio",audioTela)', s)
+        guia=(BASE/'assets/ajuda-wca.html').read_text()
+        self.assertIn('A prévia toca o arquivo escolhido como ele é.', guia,
+                      'o guia avisa que a chamada soa na qualidade da chamada')

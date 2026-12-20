@@ -212,7 +212,11 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                             val n = File(activity.filesDir, "audio-call/auto-call.nome")
                             if (audioSalvo.endsWith("auto-call.mp3") && n.isFile) n.readText().trim().take(120) else ""
                         }.getOrDefault("").ifBlank { audioSalvo.substringAfterLast('/') }
-                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioSalvo).put("nome",nomeSalvo)
+                        // 1.1.186: a previa toca o ORIGINAL escolhido (auto-call.orig).
+                        // So' sem a copia fiel e' que a tela mostra o convertido de chamada.
+                        val orig = File(activity.filesDir, "audio-call/auto-call.orig")
+                        val audioTela = if (orig.isFile && orig.length() in 1..20_000_000) orig.absolutePath else audioSalvo
+                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("nome",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null)
                     }
                     ui { if(dialog.isShowing) r.onSuccess { web.evaluateJavascript("estadoInicial($it)",null) }.onFailure { web.evaluateJavascript("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
@@ -262,6 +266,12 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                 val nomeUsuario = data.optString("nome").trim().take(120)
                                 val alvoNome=android.util.AtomicFile(File(dir,"auto-call.nome")); val outNome=alvoNome.startWrite()
                                 try { outNome.write(nomeUsuario.toByteArray(Charsets.UTF_8)); alvoNome.finishWrite(outNome) } catch(e:Exception) { alvoNome.failWrite(outNome) }
+                                // 1.1.186: a PREVIA toca o arquivo original. O convertido
+                                // (auto-call.mp3) e' so' para tocar dentro da chamada — em
+                                // 16 kHz mono ele soa abafado/estranho no alto-falante.
+                                // Guardamos uma copia fiel do que o usuario escolheu.
+                                val alvoOrig=android.util.AtomicFile(File(dir,"auto-call.orig")); val outOrig=alvoOrig.startWrite()
+                                try { FileInputStream(source).use { it.copyTo(outOrig) }; alvoOrig.finishWrite(outOrig) } catch(e:Exception) { alvoOrig.failWrite(outOrig) }
                             } finally { tmp.delete() }
                         }
                         ui { progresso?.etapa("Salvando configurações da API…") }
