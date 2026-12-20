@@ -78,11 +78,13 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 val quando = runCatching { java.time.Instant.parse(m.optString("timestamp")).toEpochMilli() }.getOrDefault(0L)
                 if (de.isEmpty() || quando < limite) continue
                 val meta = runCatching { JSONObject(m.optString("call_metadata")) }.getOrNull()
+                val tipo = meta?.optString("call_type", "") ?: ""
                 RegistroChamadas.upsertLinha(c, idBruto.removePrefix("call:"), JSONObject()
                     .put("num", de)
                     .put("nome", runCatching { com.wca.independente.tarefas.AgendaContatos.nome(c, de) }.getOrDefault(""))
                     .put("ini", quando)
                     .put("conta", device.filter { it.isDigit() })
+                    .put("tipo", tipo)
                     .put("auto", meta?.optBoolean("auto_rejected") ?: false)
                     .put("ativo", true))
                 n++
@@ -147,7 +149,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     player.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     FileInputStream(arquivo).use { player.setDataSource(it.fd) }
                     player.setOnPreparedListener { p ->
-                        if (dialog.isShowing && audioPlayer === p) { p.start(); web.evaluateJavascript("audioState(true,${JSONObject.quote("Reproduzindo no aparelho. Isso não é uma chamada.")})", null) }
+                        if (dialog.isShowing && audioPlayer === p) { p.start(); web.evaluateJavascript("audioState(true,${JSONObject.quote("Reproduzindo no aparelho.")})", null) }
                     }
                     player.setOnCompletionListener { p ->
                         if (audioPlayer === p) { liberarPlayer(); if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote("")})", null) }

@@ -18,6 +18,11 @@ De onde vinha o 800 (a régua bate casa a casa):
 "exatamente como o tamanho dessa". As três janelas grandes passaram a dividir a
 MESMA regra (96% × 92%), medida no print dele: moldura em x 25..1054 (1030 px
 visíveis) e y 199..2324 (2126 px).
+
+20/12 — as Avaliações deixaram de ser janela grande: "é um aplicativo" e a tela
+abre inteira (setLayout MATCH_PARENT). A regra única passou a valer para as duas
+janelas que restaram (Caixa postal e Configurações da API), e as confirmações da
+Caixa postal (LIMPAR, LIGAR) viraram janela pequena como a do RESETAR PADRÃO.
 """
 import re
 import unittest
@@ -27,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java/com/wca/independente'
 ASSETS = ROOT / 'app/src/main/assets'
 CHAMADA = 'TamanhoPainel.aplicar(activity, dialog.window)'
-ARQUIVOS_GRANDES = ('CaixaPostal.kt', 'ConfiguracoesApi.kt', 'Avaliacoes.kt')
+ARQUIVOS_GRANDES = ('CaixaPostal.kt', 'ConfiguracoesApi.kt')
 MEDIDAS = {nome: (JAVA / nome).read_text(encoding='utf-8') for nome in ARQUIVOS_GRANDES}
 TETO_NOVO = 'max-width:100%'
 MOLDURAS = {
@@ -38,9 +43,9 @@ MOLDURAS = {
 DENSIDADE = 1.857  # a do aparelho do usuário (bate com as duas medidas acima)
 
 
-class AsTresJanelasTemOMesmoTamanhoTest(unittest.TestCase):
+class AsJanelasGrandesTemOMesmoTamanhoTest(unittest.TestCase):
     def test_a_chamada_e_identica(self):
-        # "exatamente como o tamanho dessa": a mesma linha nas tres, sem fracao
+        # "exatamente como o tamanho dessa": a mesma linha nas duas, sem fracao
         # propria -- se uma delas ganhar argumento de novo, o encaixe torto volta.
         linhas = {}
         for nome, texto in MEDIDAS.items():
@@ -49,7 +54,7 @@ class AsTresJanelasTemOMesmoTamanhoTest(unittest.TestCase):
             self.assertNotIn(CHAMADA + ',', aches[0], f'{nome} voltou a passar tamanho próprio')
             linhas[nome] = aches[0]
         diferentes = [n for n, l in linhas.items() if l != linhas['CaixaPostal.kt']]
-        self.assertEqual([], diferentes, 'as três janelas não chamam TamanhoPainel do mesmo jeito')
+        self.assertEqual([], diferentes, 'as janelas grandes não chamam TamanhoPainel do mesmo jeito')
 
     def test_as_fracoes_medidas_no_print(self):
         painel = (JAVA / 'TamanhoPainel.kt').read_text(encoding='utf-8')
@@ -66,7 +71,7 @@ class AsTresJanelasTemOMesmoTamanhoTest(unittest.TestCase):
         teto = float(re.search(r'LARGURA_MAXIMA_DP = ([0-9]+)f', painel).group(1))
         self.assertLess(1080 * 0.96, teto * DENSIDADE, 'o dp ceiling encostou no telefone')
 
-    def test_as_tres_janelas_usam_a_regra_unica(self):
+    def test_as_janelas_usam_a_regra_unica(self):
         for nome, texto in MEDIDAS.items():
             self.assertIn('TamanhoPainel', texto, f'{nome} saiu da regra única')
 
@@ -81,6 +86,22 @@ class AsTresJanelasTemOMesmoTamanhoTest(unittest.TestCase):
         for nome, texto in MEDIDAS.items():
             self.assertNotIn('val dm ', texto, f'{nome} ficou com medir sobrando')
             self.assertNotIn('val dm=', texto, f'{nome} ficou com medir sobrando')
+
+
+class AvaliacoesTelaInteiraTest(unittest.TestCase):
+    """Avaliações (20/12): "é um aplicativo" — a janela abre a tela inteira,
+    fora do TamanhoPainel das janelas grandes."""
+
+    def test_avaliacoes_ocupa_a_tela_inteira(self):
+        texto = (JAVA / 'Avaliacoes.kt').read_text(encoding='utf-8')
+        self.assertNotIn('TamanhoPainel', texto, 'Avaliações voltou para a janela grande')
+        self.assertIn('setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)', texto)
+
+    def test_janelas_de_confirmacao_sao_pequenas(self):
+        # LIMPAR e LIGAR (20/12): confirmação em janela pequena, como RESETAR PADRÃO.
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('#resetOverlay .selected{', html)
+        self.assertIn('#clearOverlay .selected,#callOverlay .selected{', html)
 
 
 class MolduraSegueAJanelaTest(unittest.TestCase):

@@ -10,6 +10,16 @@ class AnimacaoDialogoTest(unittest.TestCase):
   for name in ('MenuWca','DialogoWca','CaixaPostal','ConfiguracoesApi','Avaliacoes','Avisos','RenovacaoPremium','ResultadoPremium','Premium','Conexoes','MainActivity','ProgressoReinicio'):
    self.assertIn('DialogoAnimado(', (BASE/(name+'.kt')).read_text(),name)
 
+ def test_aviso_curto_entra_na_janela_da_frente(self):
+  # 20/12: "toasts atrás das janelas" — o aviso entra no decorView do dialogo
+  # que esta' por cima de todas agora, nunca atras dele.
+  s=(BASE/'DialogoAnimado.kt').read_text()
+  a=(BASE/'AvisoCurto.kt').read_text()
+  self.assertIn('fun topo()', s)
+  self.assertIn('abertos.addLast(this)', s)
+  self.assertIn('synchronized(abertos) { abertos.remove(this) }', s)
+  self.assertIn('DialogoAnimado.topo()', a, 'o aviso nunca fica atras de um dialogo')
+  self.assertLess(a.index('DialogoAnimado.topo()'), a.index('android.R.id.content'))
  def test_borda_de_premium_em_telas_html(self):
   s=(BASE/'MolduraDialogo.kt').read_text()
   for text in ('transform:scale(.55)','requestAnimationFrame(quadro)','wcaEntrada','wcaBorda','wcaSaida','240% 240%','linear-gradient(115deg,#11a5c0,#b5fb2a,#e0bf4d,#11a5c0)'):

@@ -317,11 +317,13 @@ func (r *incomingRegistry) autoAnswer(id, path string, open func(string) (meowca
 	e := r.calls[id]
 	device, phone := "", ""
 	required := false
+	video := false
 	var firstObserved time.Time
 	var done <-chan struct{}
 	if e != nil {
 		device, phone, required = e.deviceKey, e.callerPhone, e.identityRequired
 		firstObserved, done = e.firstObserved, e.done
+		video = e.video || (e.call != nil && e.call.IsVideo())
 	}
 	r.mu.Unlock()
 	if e == nil {
@@ -357,6 +359,19 @@ func (r *incomingRegistry) autoAnswer(id, path string, open func(string) (meowca
 				return
 			}
 		}
+	}
+	// Chamada de video (pedido de 20/12): nao ha' audio para tocar nela, mas ela
+	// tambem nao pode ficar chamando o aparelho — com a caixa postal ativa e'
+	// ENCERRADA assim que a politica manda atender.
+	if video {
+		r.mu.Lock()
+		alvo := r.calls[id]
+		r.mu.Unlock()
+		if alvo != nil && alvo.call != nil {
+			logrus.Infof("Incoming video call %s ended by the voicemail policy", id)
+			_ = alvo.call.Hangup()
+		}
+		return
 	}
 	src, err := open(path)
 	if err != nil {

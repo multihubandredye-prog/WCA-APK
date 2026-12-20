@@ -92,7 +92,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
     fun abrir() {
         val current = phone()
         if (current.length !in 7..15) {
-            DialogoWca.Builder(activity).setTitle("Conexão necessária").setMessage("Conecte um número principal para avaliar o projeto.").setPositiveButton("FECHAR", null).show(); return
+            DialogoWca.Builder(activity).setTitle("Conexão necessária").setMessage("Conecte um número principal para avaliar o aplicativo.").setPositiveButton("FECHAR", null).show(); return
         }
         val license = runCatching { LicencaLocal.atual(activity) }.getOrNull()
         val name = license?.nome?.takeUnless { it == "Teste" }.orEmpty()
@@ -170,7 +170,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
         }, "ReviewBridge")
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window) }
+        dialog.setOnShowListener { dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
         web.loadDataWithBaseURL("https://avaliacoes.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
 }

@@ -13,6 +13,12 @@ import android.view.WindowManager
 
 /** Zoom explícito no conteúdo; não depende da animação de janela do sistema. */
 open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
+    companion object {
+        /** Janelas abertas, da mais de fundo para a mais à frente. */
+        private val abertos = ArrayDeque<DialogoAnimado>()
+        /** A janela que está por cima de todas agora (o aviso curto entra nela). */
+        fun topo(): Dialog? = synchronized(abertos) { abertos.lastOrNull() }
+    }
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         SomCliques.naJanela(owner, window, event)
         return super.dispatchTouchEvent(event)
@@ -50,6 +56,7 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     override fun show() {
         if (isShowing) return
         fechando=false;finalizado=false;val ticket=++sequencia
+        synchronized(abertos) { abertos.remove(this); abertos.addLast(this) }
         window?.setWindowAnimations(0)
         super.show()
         val content=conteudo() ?: return
@@ -79,6 +86,7 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     private fun finalizar() {
         if (finalizado) return
         finalizado=true
+        synchronized(abertos) { abertos.remove(this) }
         try { aoFechar() } finally {
             super.dismiss()
             window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)

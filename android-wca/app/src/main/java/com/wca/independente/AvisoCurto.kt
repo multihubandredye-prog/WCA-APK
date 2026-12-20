@@ -40,7 +40,10 @@ object AvisoCurto {
             if (activity.isFinishing || activity.isDestroyed) return@post
             esconder()
             val densidade = activity.resources.displayMetrics.density
-            val tela = activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
+            // O aviso entra na janela que está por cima de todas agora: nunca
+            // pode ficar atrás de um diálogo aberto (pedido de 20/12).
+            val janelaTopo = DialogoAnimado.topo()?.window?.decorView as? ViewGroup
+            val tela = janelaTopo ?: activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
             val aviso = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

@@ -28,6 +28,7 @@ type fakeInbound struct {
 	answerErr     error
 	answers       atomic.Int32
 	subscriptions atomic.Int32
+	hangups       atomic.Int32
 	ready         func()
 	end           func(string)
 }
@@ -43,7 +44,7 @@ func (c *fakeInbound) IsVideo() bool                { return c.video }
 func (c *fakeInbound) OnReady(f func())             { c.ready = f }
 func (c *fakeInbound) OnEnd(f func(string))         { c.end = f }
 func (c *fakeInbound) Answer() error                { c.answers.Add(1); return c.answerErr }
-func (*fakeInbound) Hangup() error                  { return nil }
+func (c *fakeInbound) Hangup() error                { c.hangups.Add(1); return nil }
 func (c *fakeInbound) Subscribe(*meowcaller.Player) { c.subscriptions.Add(1) }
 func TestIncomingAnswerLifecycle(t *testing.T) {
 	config.WhatsappAutoRejectCall = false
@@ -203,6 +204,17 @@ func TestAutoRejectsUnsupportedCallAndInvalidSource(t *testing.T) {
 			})
 			if c.answers.Load() != 0 {
 				t.Fatal("unsupported or invalid audio was answered")
+			}
+			if tc.video {
+				// 20/12: a chamada de video e ENCERRADA pela caixa postal e o
+				// audio nem chega a ser aberto.
+				if c.hangups.Load() != 1 {
+					t.Fatal("video call was not ended")
+				}
+				if src.closed.Load() != 0 {
+					t.Fatal("video call opened the audio source")
+				}
+				return
 			}
 			if !tc.badAudio && src.closed.Load() != 1 {
 				t.Fatal("unsupported audio source not closed")

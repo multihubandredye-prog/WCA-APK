@@ -11,6 +11,7 @@ import (
 	domainChatStorage "github.com/multihubandredye-prog/WCA-APK/api/domains/chatstorage"
 	"github.com/multihubandredye-prog/WCA-APK/api/infrastructure/whatsapp"
 	"github.com/multihubandredye-prog/WCA-APK/api/pkg/utils"
+	"github.com/purpshell/meowcaller/signaling"
 	"github.com/sirupsen/logrus"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
@@ -1406,6 +1407,11 @@ func (r *SQLiteRepository) CreateIncomingCallRecord(ctx context.Context, evt *ev
 	meta := map[string]any{
 		"call_id":       evt.CallID,
 		"auto_rejected": autoRejected,
+		// O aplicativo usa o tipo para identificar chamada de video na lista.
+		"call_type": "audio",
+	}
+	if evt.Data != nil && signaling.OfferHasVideo(evt.Data) {
+		meta["call_type"] = "video"
 	}
 	if evt.RemotePlatform != "" {
 		meta["remote_platform"] = evt.RemotePlatform

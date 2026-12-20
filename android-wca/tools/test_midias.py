@@ -261,6 +261,21 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('Limpar a lista de chamadas?', html)
         self.assertIn('Postal.sincronizar()', html, 'a lista se reconcilia com o que a API guardou')
 
+    def test_a_lista_fica_curta_com_rolagem_e_sem_instrucoes_na_tela(self):
+        # 20/12: o historico rola DENTRO do cartao (~10 linhas) e os avisos de
+        # instrucao sairam da tela — viveram no guia de ajuda.
+        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('max-height:70rem;overflow-y:auto', html,
+                      'a lista rola dentro do cartao, sem esticar a tela')
+        for fora in ('Enquanto a caixa postal estava ativa',
+                     'Cada WhatsApp possui suas próprias regras.'):
+            self.assertNotIn(fora, html, f'"{fora}" nao pode ser exibido na tela')
+        guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        self.assertIn('A lista registra as chamadas enquanto a caixa postal estava ativa.', guia)
+        self.assertIn('Chamadas de vídeo são encerradas quando a caixa postal está ativa e aparecem marcadas na lista.', guia)
+        postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+        self.assertIn('optString("call_type"', postal, 'a reconciliacao identifica chamada de video')
+
     def test_o_botao_ligar_abre_o_whatsapp_do_aparelho(self):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('fun ligar(', postal)

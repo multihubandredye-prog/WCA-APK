@@ -224,7 +224,11 @@ class ConexoesTest(unittest.TestCase):
         html=(BASE/'assets/avaliacoes.html').read_text()
         for v in ('overlay.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):
             self.assertIn(v,main)
-        self.assertIn('Avaliar o projeto', (BASE/'assets/menu-wca.html').read_text())
+        self.assertIn('Avaliar o aplicativo', (BASE/'assets/menu-wca.html').read_text())
+        self.assertNotIn('Avaliar o projeto', (BASE/'assets/menu-wca.html').read_text())
+        avHtml=(BASE/'assets/avaliacoes.html').read_text()
+        self.assertIn('Avaliações do aplicativo', avHtml)
+        self.assertNotIn('projeto', avHtml, '20/12: é aplicativo, não projeto')
         for v in ('INFORMAÇÕES', 'ARMAZENAMENTO', 'Build.SUPPORTED_ABIS', 'StatFs', 'availableProcessors()'):
             self.assertIn(v,info)
         for v in ('vercel-api-wca-reviews.vercel.app/api/reviews', 'blockNetworkLoads = true', 'telefonePrincipal', 'json.optBoolean("success", false)', 'instanceFollowRedirects = false', 'SocketTimeoutException'):

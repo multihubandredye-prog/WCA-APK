@@ -229,5 +229,30 @@ class FrasesNosCincoIdiomas(unittest.TestCase):
             self.assertEqual(vazias, [], f'{idi}: valores vazios {vazias}')
 
 
+class ChamadaDeVideoEncerradaTest(unittest.TestCase):
+    """20/12: chamada de vídeo tem de ser ENCERRADA (caixa postal ativa) e
+    identificada no histórico. Antes o auto-atendimento só recusava atender
+    (ErrCallUnsupported) e ela ficava chamando sem dono."""
+
+    API = pathlib.Path(__file__).resolve().parents[2] / 'api'
+
+    def test_o_motor_encerra_a_videochamada(self):
+        s = (self.API / 'infrastructure/whatsapp/incoming_audio.go').read_text()
+        self.assertIn('if e.group || e.video || e.call.IsVideo() {', s,
+                      'a recusa de atender video continua (nao toca audio)')
+        self.assertIn('video = e.video || (e.call != nil && e.call.IsVideo())', s,
+                      'o auto-atendimento lembra que a chamada e de video')
+        self.assertIn('video call %s ended by the voicemail policy', s,
+                      'com a politica mandando atender, a videochamada e encerrada')
+        self.assertIn('alvo.call.Hangup()', s)
+
+    def test_o_registro_identifica_o_tipo_da_chamada(self):
+        s = (self.API / 'infrastructure/chatstorage/sqlite_repository.go').read_text()
+        self.assertIn('"call_type"', s, 'o meta da chamada carrega o tipo para a reconciliacao')
+        self.assertIn('signaling.OfferHasVideo(evt.Data)', s)
+        postal = pathlib.Path(__file__).resolve().parents[1] / 'app/src/main/java/com/wca/independente/CaixaPostal.kt'
+        self.assertIn('optString("call_type"', postal.read_text())
+
+
 if __name__ == '__main__':
     unittest.main()
