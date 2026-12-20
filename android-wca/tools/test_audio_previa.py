@@ -28,11 +28,27 @@ class AudioPreviaTest(unittest.TestCase):
         self.assertIn('auto-call.orig', s, 'o original escolhido fica guardado ao lado do convertido')
         self.assertIn('FileInputStream(source).use { it.copyTo(outOrig) }', s,
                       'o salvamento guarda uma copia fiel do que o usuario escolheu')
-        self.assertIn('val audioTela = if (orig.isFile', s,
-                      'a tela mostra o original quando existe')
-        self.assertIn('orig.absolutePath else audioSalvo', s,
-                      'sem copia fiel, a tela mostra o convertido (comportamento antigo)')
+        self.assertIn('val audioTela = when {', s, 'a tela escolhe a melhor fonte da previa')
+        self.assertIn('orig.absolutePath', s)
+        self.assertIn('else -> audioSalvo', s, 'sem original recuperavel mostra o convertido (nao mente)')
         self.assertIn('.put("audio",audioTela)', s)
         guia=(BASE/'assets/ajuda-wca.html').read_text()
         self.assertIn('A prévia toca o arquivo escolhido como ele é.', guia,
                       'o guia avisa que a chamada soa na qualidade da chamada')
+
+    def test_a_copia_fiel_nao_envenena(self):
+        # 1.1.188: quem atualizou e salvou SEM original guardado fazia o app
+        # copiar o proprio convertido como "copia fiel" — a previa continuava
+        # "convertida" para sempre. Agora: (a) a copia nunca nasce do convertido
+        # nem de si mesma; (b) uma copia igual ao convertido e' descartada; (c) o
+        # nome salvo igual ao do padrao leva a previa de volta para o padrao.
+        s=(BASE/'java/com/wca/independente/CaixaPostal.kt').read_text()
+        self.assertIn('source.canonicalPath != target.canonicalPath', s,
+                      'nunca guarda como original uma copia do convertido')
+        self.assertIn('source.canonicalPath != origAtual.canonicalPath', s,
+                      'nunca regrava a copia a partir de si mesma')
+        self.assertIn('val envenenada =', s, 'a copia igual ao convertido e descartada')
+        self.assertIn('resumoArquivo', s, 'a comparacao e de bytes de verdade')
+        self.assertIn('nomeSalvo == padrao.name', s,
+                      'o voicemail padrao se cura sozinho, sem precisar salvar')
+        self.assertIn('padrao.absolutePath', s)

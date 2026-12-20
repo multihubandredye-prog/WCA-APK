@@ -27,6 +27,21 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
     private val handler = Handler(Looper.getMainLooper())
     private fun ui(f: () -> Unit) = handler.post { if (!activity.isDestroyed && !activity.isFinishing) f() }
 
+    /** Resumo SHA-256 do arquivo; vazio se nao der para ler. Serve para saber se
+     *  a "copia fiel" e' uma copia do proprio convertido (envenenada). */
+    private fun resumoArquivo(f: File): String = runCatching {
+        val d = java.security.MessageDigest.getInstance("SHA-256")
+        FileInputStream(f).use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                d.update(buf, 0, n)
+            }
+        }
+        d.digest().joinToString("") { "%02x".format(it) }
+    }.getOrDefault("")
+
     /** A lista pronta para a tela: agrupada por quem ligou E por tipo (áudio e
      *  vídeo são linhas separadas, pedido de 20/12), com a contagem. */
     private fun montarLista(): JSONArray {
@@ -213,9 +228,22 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                             if (audioSalvo.endsWith("auto-call.mp3") && n.isFile) n.readText().trim().take(120) else ""
                         }.getOrDefault("").ifBlank { audioSalvo.substringAfterLast('/') }
                         // 1.1.186: a previa toca o ORIGINAL escolhido (auto-call.orig).
-                        // So' sem a copia fiel e' que a tela mostra o convertido de chamada.
+                        // 1.1.188: a copia fiel podia nascer ENVENENADA (uma copia do
+                        // proprio convertido, quando a tela ainda apontava para ele) e a
+                        // previa voltava a soar "convertida". Aqui a copia igual ao
+                        // convertido e' descartada e a previa cai no original de verdade:
+                        // o padrao, quando o nome salvo e' o dele; sem como recuperar,
+                        // mostra o convertido com todas as letras (nao mente).
                         val orig = File(activity.filesDir, "audio-call/auto-call.orig")
-                        val audioTela = if (orig.isFile && orig.length() in 1..20_000_000) orig.absolutePath else audioSalvo
+                        val convertido = File(activity.filesDir, "audio-call/auto-call.mp3")
+                        val envenenada = orig.isFile && convertido.isFile && orig.length() == convertido.length() &&
+                            resumoArquivo(orig) == resumoArquivo(convertido)
+                        val origBom = orig.isFile && orig.length() in 1..20_000_000 && !envenenada
+                        val audioTela = when {
+                            origBom -> orig.absolutePath
+                            padrao != null && nomeSalvo == padrao.name -> padrao.absolutePath
+                            else -> audioSalvo
+                        }
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("nome",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null)
                     }
@@ -270,8 +298,14 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                 // (auto-call.mp3) e' so' para tocar dentro da chamada — em
                                 // 16 kHz mono ele soa abafado/estranho no alto-falante.
                                 // Guardamos uma copia fiel do que o usuario escolheu.
-                                val alvoOrig=android.util.AtomicFile(File(dir,"auto-call.orig")); val outOrig=alvoOrig.startWrite()
-                                try { FileInputStream(source).use { it.copyTo(outOrig) }; alvoOrig.finishWrite(outOrig) } catch(e:Exception) { alvoOrig.failWrite(outOrig) }
+                                // 1.1.188: nunca a partir do proprio convertido nem da copia
+                                // antiga — isso envenenava a copia fiel e a previa voltava a
+                                // soar "convertida"; o que ja' esta' guardado continua valendo.
+                                val origAtual = File(dir, "auto-call.orig")
+                                if (source.canonicalPath != target.canonicalPath && source.canonicalPath != origAtual.canonicalPath) {
+                                    val alvoOrig=android.util.AtomicFile(origAtual); val outOrig=alvoOrig.startWrite()
+                                    try { FileInputStream(source).use { it.copyTo(outOrig) }; alvoOrig.finishWrite(outOrig) } catch(e:Exception) { alvoOrig.failWrite(outOrig) }
+                                }
                             } finally { tmp.delete() }
                         }
                         ui { progresso?.etapa("Salvando configurações da API…") }
