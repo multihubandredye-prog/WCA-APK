@@ -154,5 +154,25 @@ class IdsNegativos(unittest.TestCase):
         self.assertNotIn('if (preferred > 0)', f, 'o caminho direto grava id negativo e ele seria ignorado')
 
 
+class VersaoDoBinarioConfereComARelease(unittest.TestCase):
+    """20/12: "A API não trocou" aparecia para sempre. O binário era novo, mas se
+    anunciava com a versão antiga: o AppVersion gravado no código não acompanhava
+    a tag da release (o aplicativo compara os dois). O workflow agora recusa
+    publicar assim; a compilação continua com as flags originais do W-C_A_GO."""
+
+    def test_o_workflow_trava_a_versao_divergente(self):
+        wf = (RAIZ / '.github/workflows/binarios.yml').read_text(encoding='utf-8')
+        self.assertIn('A versão do código bate com a tag?', wf)
+        self.assertIn('AppVersion', wf)
+        self.assertIn('-ldflags="-s -w"', wf, 'as flags da compilação continuam as mesmas')
+        self.assertNotIn('-X ', wf, 'sem carimbo extra: a versão vem do código')
+
+    def test_o_binario_se_anuncia_com_a_versao_do_codigo(self):
+        fonte = (RAIZ / 'api/config/settings.go').read_text(encoding='utf-8')
+        m = re.search(r'AppVersion\s*=\s*"([0-9.]+)"', fonte)
+        self.assertIsNotNone(m, 'config/settings.go perdeu o AppVersion')
+        self.assertRegex(m.group(1), r'^\d+\.\d+\.\d+$')
+
+
 if __name__ == '__main__':
     unittest.main()

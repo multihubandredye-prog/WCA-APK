@@ -63,6 +63,15 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/api-$V" >/dev/null 2>&1 \
             || { echo "::error::A tag api-$V não existe. Crie a tag para publicar esta versão."; exit 1; }
 
+      - name: A versão do código bate com a tag?
+        env:
+          V: ${{ steps.versao.outputs.versao }}
+        run: |
+          set -eu
+          CODIGO=$(grep -oE 'AppVersion[[:space:]]*=[[:space:]]*"[0-9.]+"' api/config/settings.go | grep -oE '[0-9.]+' | head -1)
+          echo "Versão gravada no binário: $CODIGO · versão da release: $V"
+          test "$CODIGO" = "$V" || { echo "::error::api/config/settings.go está em $CODIGO e a release pede $V. Atualize o AppVersion no commit antes de publicar."; exit 1; }
+
       - uses: actions/setup-go@v6
         with:
           # A mesma faixa do projeto original: 1.26.x. Compilar com outra versão do Go
