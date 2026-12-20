@@ -7,6 +7,7 @@ import (
 
 	"github.com/multihubandredye-prog/WCA-APK/api/config"
 	domainChatStorage "github.com/multihubandredye-prog/WCA-APK/api/domains/chatstorage"
+	"github.com/purpshell/meowcaller/signaling"
 	"github.com/sirupsen/logrus"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types/events"
@@ -31,6 +32,39 @@ func handleCallOffer(ctx context.Context, evt *events.CallOffer, chatStorageRepo
 		} else {
 			autoRejected = true
 			logrus.Infof("Auto-rejected call from %s (CallID: %s)", evt.CallCreator.String(), evt.CallID)
+		}
+	}
+
+	// Caixa postal (pedido de 20/12): chamada de VIDEO nao tem recado para
+	// tocar — ela precisa ser ENCERRADA. O meowcaller nao apresenta chamadas de
+	// video ao autoAnswer (o Hangup de la' nunca rodava e a chamada ficava
+	// tocando, so' aparecia no historico). Aqui o encerramento acontece no
+	// proprio protocolo, com o mesmo RejectCall da recusa automatica, respeitando
+	// a politica (quem atender, horario) e o tipo escolhido em call_types.
+	if !autoRejected && config.WhatsappAutoAnswerCall && !config.WhatsappAutoRejectCall &&
+		evt.Data != nil && signaling.OfferHasVideo(evt.Data) {
+		deviceKey := ""
+		if client != nil && client.Store != nil && client.Store.ID != nil {
+			deviceKey = client.Store.ID.ToNonAD().String()
+		}
+		phone := ""
+		if peer := NormalizeJIDFromLID(ctx, evt.CallCreator, client).ToNonAD(); peer.Server == "s.whatsapp.net" {
+			phone = peer.User
+		}
+		if path, pathErr := autoCallPoliciesPath(); pathErr == nil {
+			if policy, polErr := loadDevicePolicy(path, deviceKey); polErr == nil && policy.TrataVideo() {
+				if allowed, allErr := policy.Allows(phone, time.Now()); allErr == nil && allowed {
+					rejectCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+					err := client.RejectCall(rejectCtx, evt.CallCreator, evt.CallID)
+					cancel()
+					if err != nil {
+						logrus.Errorf("Failed to end voicemail video call from %s: %v", evt.CallCreator.String(), err)
+					} else {
+						autoRejected = true
+						logrus.Infof("Voicemail ended incoming video call from %s (CallID: %s)", evt.CallCreator.String(), evt.CallID)
+					}
+				}
+			}
 		}
 	}
 

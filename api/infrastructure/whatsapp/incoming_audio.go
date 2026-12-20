@@ -344,6 +344,17 @@ func (r *incomingRegistry) autoAnswer(id, path string, open func(string) (meowca
 			logrus.Infof("Automatic call skipped by policy")
 			return
 		}
+		// call_types (pedido de 20/12): o usuario escolhe o que a caixa postal
+		// trata — audio (atender com o recado) e/ou video (encerrar). O que nao
+		// esta' elegivel toca normalmente.
+		if video && !policy.TrataVideo() {
+			logrus.Infof("Automatic call skipped: video calls not selected")
+			return
+		}
+		if !video && !policy.TrataAudio() {
+			logrus.Infof("Automatic call skipped: audio calls not selected")
+			return
+		}
 		remaining := time.Until(firstObserved.Add(time.Duration(policy.AnswerDelaySeconds) * time.Second))
 		if remaining > 0 {
 			timer := time.NewTimer(remaining)

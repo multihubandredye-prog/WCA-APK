@@ -27,7 +27,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
     private val handler = Handler(Looper.getMainLooper())
     private fun ui(f: () -> Unit) = handler.post { if (!activity.isDestroyed && !activity.isFinishing) f() }
 
-    /** A lista pronta para a tela: agrupada por quem ligou, com a contagem. */
+    /** A lista pronta para a tela: agrupada por quem ligou E por tipo (áudio e
+     *  vídeo são linhas separadas, pedido de 20/12), com a contagem. */
     private fun montarLista(): JSONArray {
         val arr = RegistroChamadas.listar(activity.applicationContext)
         val saida = JSONArray()
@@ -37,11 +38,13 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             val x = arr.optJSONObject(i) ?: continue
             val num = x.optString("num")
             if (num.isEmpty()) continue
-            val g = grupos[num]
+            val tipo = x.optString("tipo").trim().lowercase()
+            val chave = num + "|" + tipo
+            val g = grupos[chave]
             if (g == null) {
                 val quando = x.optLong("fim").takeIf { it > 0 } ?: x.optLong("ini")
-                grupos[num] = JSONObject().put("num", num).put("nome", x.optString("nome"))
-                    .put("tipo", x.optString("tipo")).put("data", fmt.format(java.util.Date(quando)))
+                grupos[chave] = JSONObject().put("num", num).put("nome", x.optString("nome"))
+                    .put("tipo", tipo).put("data", fmt.format(java.util.Date(quando)))
                     .put("qtd", 1)
             } else {
                 g.put("qtd", g.optInt("qtd") + 1)

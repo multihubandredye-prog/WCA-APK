@@ -25,6 +25,24 @@ type AutoCallPolicy struct {
 	Start               string   `json:"start"`    // HH:MM, inclusive
 	End                 string   `json:"end"`      // HH:MM, exclusive; before start means overnight
 	Timezone            string   `json:"timezone"` // IANA name
+	// CallTypes escolhe quais tipos de chamada a caixa postal trata:
+	// "audio_video" (padrao, tambem quando vazio), "audio" ou "video".
+	// Chamada tratada de AUDIO e' atendida com o recado; chamada tratada de
+	// VIDEO e' ENCERRADA (nao ha' recado para tocar em video).
+	CallTypes string `json:"call_types"`
+}
+
+// TrataAudio diz se chamadas de audio sao atendidas com o recado. O padrao
+// (vazio ou valor desconhecido) trata os dois tipos; "video" desliga o audio.
+func (p AutoCallPolicy) TrataAudio() bool {
+	return p.CallTypes != "video"
+}
+
+// TrataVideo diz se chamadas de video sao encerradas pela caixa postal. O
+// padrao (vazio ou valor desconhecido) trata os dois tipos; "audio" deixa o
+// video tocar normalmente.
+func (p AutoCallPolicy) TrataVideo() bool {
+	return p.CallTypes != "audio"
 }
 
 var internationalDigits = regexp.MustCompile(`^[1-9][0-9]{6,14}$`)
