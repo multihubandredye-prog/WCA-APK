@@ -174,5 +174,20 @@ class VersaoDoBinarioConfereComARelease(unittest.TestCase):
         self.assertRegex(m.group(1), r'^\d+\.\d+\.\d+$')
 
 
+class ProgressoTerminadoNaoFicaNaTela(unittest.TestCase):
+    """20/12: "quando atualiza, essa informação não some da tela" -- o cartão de
+    progresso ficava em 100% Pronto para sempre depois de ATUALIZAR/REINSTALAR
+    (o instalar já concluía e escondia o cartão sozinho)."""
+
+    def test_atualizar_e_reinstalar_concluem_o_cartao(self):
+        m = (PKG / 'MainActivity.kt').read_text(encoding='utf-8')
+        for marcador in ('setMessage("API atualizada.', 'setMessage("Reinstalação concluída.'):
+            i = m.index(marcador)
+            trecho = m[max(0, i - 220):i]
+            self.assertIn('cartaoProgresso.concluido()', trecho, marcador)
+        # o instalar continua concluindo tambem
+        self.assertIn('cartaoProgresso.concluido(message.take(90))', m)
+
+
 if __name__ == '__main__':
     unittest.main()

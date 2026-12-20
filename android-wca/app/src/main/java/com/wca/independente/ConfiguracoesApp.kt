@@ -287,7 +287,20 @@ object ConfiguracoesApp {
         var visualAlterado=false
         dialog.setOnDismissListener { if (visualAlterado && !activity.isFinishing && !activity.isDestroyed) activity.recreate() }
         val box=CartaoAnimado(activity).apply { tag="wca_theme_manual" }
-        box.addView(TextView(activity).apply { text=t("Configurações do aplicativo");textSize=19f;setTypeface(null,Typeface.BOLD);setTextColor(p.acento);gravity=Gravity.CENTER;setPadding(0,0,0,dp(14)) })
+        box.addView(TextView(activity).apply { text=t("Configurações do aplicativo");textSize=19f;setTypeface(null,Typeface.BOLD);setTextColor(p.acento);gravity=Gravity.CENTER })
+        // 20/12: a porta vira um selo logo abaixo do titulo -- so o numero, um
+        // pouco maior e sem rotulo; a linha "Porta conectada 3000" ficava esquisita.
+        box.addView(TextView(activity).apply {
+            val porta = com.wca.independente.ApiLocal.portaAtual()
+            text = porta.toString()
+            textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
+            gravity = Gravity.CENTER
+            background = shape(p.interno, p.borda)
+            setPadding(dp(18), dp(2), dp(18), dp(2))
+            contentDescription = t("Porta conectada") + ": " + porta
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(12)
+        })
         fun heading(label:String)=TextView(activity).apply { text=t(label);textSize=14f;setTypeface(null,Typeface.BOLD);setTextColor(p.texto);setPadding(0,dp(10),0,dp(8)) }
         // ---- Tema e idioma em CAMPOS DE SELEÇÃO.
         // Antes eram 15 cartões (14 temas + o padrão) numa grade de duas colunas
@@ -324,23 +337,9 @@ object ConfiguracoesApp {
                 }
             }
         })
-        // ---- Porta conectada: a porta que o servico local esta usando neste
-        // aparelho agora (a configurada, ou a adotada quando ela estava ocupada).
-        val linhaPorta = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(2))
-        }
-        linhaPorta.addView(TextView(activity).apply {
-            text = t("Porta conectada"); textSize = 13f; setTextColor(p.texto)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        linhaPorta.addView(TextView(activity).apply {
-            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
-            gravity = Gravity.CENTER
-            val porta = com.wca.independente.ApiLocal.portaAtual()
-            text = porta.toString()
-            contentDescription = t("Porta conectada") + ": " + porta
-        })
-        box.addView(linhaPorta)
+        // ---- Porta: agora e' o selo no alto da janela (20/12); a linha antiga
+        // ("Porta conectada 3000") saiu porque ficava esquisita no meio da lista.
+        box.addView(View(activity), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)))
         // ---- Tamanho da interface: o "DPI" do aplicativo. Multiplica a
         // densidade (EscalaTela) e o zoom das telas HTML (WebViewEscala): ao
         // aumentar, TUDO aumenta; ao diminuir, tudo diminui. Cada toque grava e

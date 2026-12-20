@@ -1701,7 +1701,7 @@ class MainActivity : Activity() {
                             result = reiniciarApiComEspera()
                             prova = confirmarVersaoEmExecucao()
                         }
-                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
+                        ui { cartaoProgresso.concluido(); atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("API atualizada. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível atualizar a API: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
                 }
@@ -1733,7 +1733,7 @@ class MainActivity : Activity() {
                             result = reiniciarApiComEspera()
                             prova = confirmarVersaoEmExecucao()
                         }
-                        ui { atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
+                        ui { cartaoProgresso.concluido(); atualizarInstalacao(true); setApiStatus(result); DialogoWca.Builder(this).setMessage("Reinstalação concluída. $result" + "\n\n" + prova.first).setPositiveButton("OK", null).show() }
                     } catch (e: Exception) { ui { cartaoProgresso.falhou("Não foi possível reinstalar: ${e.message.orEmpty()}") } }
                     finally { ui { install.isEnabled = true; startApi.isEnabled = true } }
                 }

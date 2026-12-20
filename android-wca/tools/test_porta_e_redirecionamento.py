@@ -366,6 +366,13 @@ class PortaNasConfiguracoesTest(unittest.TestCase):
         # o valor vem da porta efetiva em memoria -- nunca relendo o .env na janela
         self.assertNotIn('portaDe(', self.conf)
 
+    def test_a_porta_vira_selos_no_titulo_sem_rotulo_na_tela(self):
+        # 20/12: "ficou muito esquisito" a linha "Porta conectada 3000" -- agora
+        # e' so o numero, um pouco maior, num selo logo abaixo do titulo. O
+        # rotulo continua existindo para o leitor de tela (contentDescription).
+        self.assertIn('contentDescription = t("Porta conectada")', self.conf)
+        self.assertNotIn('text = t("Porta conectada")', self.conf, 'o rotulo nao pode voltar para a tela')
+
     def test_a_chave_esta_nos_cinco_catalogos(self):
         import json
         for lang in ('pt', 'en', 'fr', 'it', 'ru'):
