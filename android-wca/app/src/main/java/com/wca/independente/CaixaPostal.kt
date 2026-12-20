@@ -27,6 +27,70 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
     private val handler = Handler(Looper.getMainLooper())
     private fun ui(f: () -> Unit) = handler.post { if (!activity.isDestroyed && !activity.isFinishing) f() }
 
+    /** A lista pronta para a tela: agrupada por quem ligou, com a contagem. */
+    private fun montarLista(): JSONArray {
+        val arr = RegistroChamadas.listar(activity.applicationContext)
+        val saida = JSONArray()
+        val grupos = LinkedHashMap<String, JSONObject>()
+        val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US)
+        for (i in 0 until arr.length()) {
+            val x = arr.optJSONObject(i) ?: continue
+            val num = x.optString("num")
+            if (num.isEmpty()) continue
+            val g = grupos[num]
+            if (g == null) {
+                val quando = x.optLong("fim").takeIf { it > 0 } ?: x.optLong("ini")
+                grupos[num] = JSONObject().put("num", num).put("nome", x.optString("nome"))
+                    .put("tipo", x.optString("tipo")).put("data", fmt.format(java.util.Date(quando)))
+                    .put("qtd", 1)
+            } else {
+                g.put("qtd", g.optInt("qtd") + 1)
+            }
+        }
+        for (g in grupos.values) saida.put(g)
+        return saida
+    }
+
+    /**
+     * Puxa da API as chamadas que ela guardou (media_type "call", o mesmo
+     * CallID do webhook) e completa o registro. A entrega do webhook e' de uma
+     * tentativa so': uma chamada perdida la' volta por aqui. Janela de 24 h,
+     * e so' com a caixa postal ativa (a regra da lista).
+     */
+    private fun sincronizarConta(c: android.content.Context, device: String): Int {
+        val limite = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+        var n = 0
+        val chats = ApiLocal.requisicao(c, "GET", "/chats?limit=8", device)
+        val data = chats.optJSONObject("results")?.optJSONArray("data") ?: return 0
+        for (i in 0 until data.length()) {
+            val chat = data.optJSONObject(i) ?: continue
+            val jid = chat.optString("jid")
+            if (jid.isEmpty()) continue
+            val jidCod = java.net.URLEncoder.encode(jid, "UTF-8")
+            val msgs = ApiLocal.requisicao(c, "GET", "/chat/$jidCod/messages?limit=5&is_from_me=false&search=Incoming%20call", device)
+            val linhas = msgs.optJSONObject("results")?.optJSONArray("data") ?: continue
+            for (j in 0 until linhas.length()) {
+                val m = linhas.optJSONObject(j) ?: continue
+                if (!m.optString("media_type").equals("call", true)) continue
+                val idBruto = m.optString("id")
+                if (!idBruto.startsWith("call:")) continue
+                val de = m.optString("sender_jid").substringBefore('@').substringBefore(':').filter { it.isDigit() }
+                val quando = runCatching { java.time.Instant.parse(m.optString("timestamp")).toEpochMilli() }.getOrDefault(0L)
+                if (de.isEmpty() || quando < limite) continue
+                val meta = runCatching { JSONObject(m.optString("call_metadata")) }.getOrNull()
+                RegistroChamadas.upsertLinha(c, idBruto.removePrefix("call:"), JSONObject()
+                    .put("num", de)
+                    .put("nome", runCatching { com.wca.independente.tarefas.AgendaContatos.nome(c, de) }.getOrDefault(""))
+                    .put("ini", quando)
+                    .put("conta", device.filter { it.isDigit() })
+                    .put("auto", meta?.optBoolean("auto_rejected") ?: false)
+                    .put("ativo", true))
+                n++
+            }
+        }
+        return n
+    }
+
     /** Os WhatsApps instalados no aparelho (a mesma lista da aba Conexoes). */
     private fun whatsappsInstalados(): List<Pair<String, String>> {
         val nomes = linkedMapOf(
@@ -56,6 +120,12 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
         fun erroLigar(msg: String) {
             if (dialog.isShowing) web.evaluateJavascript("error(${JSONObject.quote(msg)})", null)
+        }
+        fun publicarChamadas() {
+            worker.execute {
+                val result = runCatching { montarLista() }
+                ui { if (dialog.isShowing) web.evaluateJavascript("chamadas(${result.getOrDefault(JSONArray())})", null) }
+            }
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { ui { if (dialog.isShowing && !saving.get()) dialog.dismiss() } }
@@ -256,21 +326,29 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     }
                 }
             }
-            @JavascriptInterface fun chamadas() {
+            @JavascriptInterface fun chamadas() { publicarChamadas() }
+            @JavascriptInterface fun limparChamadas() {
                 worker.execute {
-                    val result = runCatching {
-                        val arr = RegistroChamadas.listar(activity.applicationContext)
-                        val saida = JSONArray()
-                        val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US)
-                        for (i in 0 until arr.length()) {
-                            val x = arr.optJSONObject(i) ?: continue
-                            val quando = x.optLong("fim").takeIf { it > 0 } ?: x.optLong("ini")
-                            saida.put(JSONObject().put("num", x.optString("num")).put("nome", x.optString("nome"))
-                                .put("tipo", x.optString("tipo")).put("data", fmt.format(java.util.Date(quando))))
+                    runCatching { RegistroChamadas.limpar(activity.applicationContext) }
+                    ui { if (dialog.isShowing) web.evaluateJavascript("chamadas([])", null) }
+                }
+            }
+            @JavascriptInterface fun sincronizar() {
+                worker.execute {
+                    runCatching {
+                        val app = activity.applicationContext
+                        if (!RegistroChamadas.caixaAtivaAgora(app)) return@runCatching 0
+                        val lista = ApiLocal.listaDispositivos(ApiLocal.requisicao(app, "GET", "/devices"))
+                        var n = 0
+                        for (i in 0 until lista.length()) {
+                            val d = lista.optJSONObject(i) ?: continue
+                            val id = d.optString("id"); val jid = d.optString("jid").takeUnless { it == "null" }.orEmpty()
+                            if (id.isBlank() || jid.isBlank() || !d.optString("state").equals("logged_in", true)) continue
+                            runCatching { n += sincronizarConta(app, id) }
                         }
-                        saida
+                        n
                     }
-                    ui { if (dialog.isShowing) web.evaluateJavascript("chamadas(${result.getOrDefault(JSONArray())})", null) }
+                    ui { publicarChamadas() }
                 }
             }
             @JavascriptInterface fun ligar(numero: String) { ui {
@@ -294,7 +372,6 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 if (n.length < 5) return@ui
                 val pm = activity.packageManager
                 for ((uri, pkg) in listOf(
-                    "whatsapp://call?phone=$n" to pacote,
                     "whatsapp://send?phone=$n" to pacote,
                     "whatsapp://send?phone=$n" to "",
                     "https://wa.me/$n" to ""

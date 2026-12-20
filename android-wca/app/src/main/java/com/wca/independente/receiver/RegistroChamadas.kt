@@ -10,36 +10,28 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Registro das chamadas que a caixa postal atendeu e encerrou (1.1.180, pedido
- * de 20/12: "ir armazenando as ligações recebidas quando ela está ativada...
- * nome, número... com seu respectivo horário... chamadas que foram encerradas",
- * para o usuario poder retornar depois -- o caso da reuniao).
+ * Registro das chamadas recebidas enquanto a caixa postal esta' ativa
+ * (1.1.180-182).
  *
- * O webhook da API entrega call.offer (a oferta: quem ligou, o tipo e a hora) e
- * call.terminate (o fim: o parceiro em TerminatedBy, o motivo em ShutdownCauser
- * -- ver InterpretadorEvento.lerChamada). Os dois se encontram pelo CallID; sem
- * a oferta (aplicativo aberto no meio da chamada) o fim ainda vira linha, com o
- * tipo em branco. A oferta fica PENDENTE ate' o fim chegar: so' o fim e'
- * registrado, que e' o que o pedido pediu.
+ * Cada chamada e' UMA linha, identificada pelo CallID. A oferta (call.offer)
+ * cria a linha na hora em que a chamada toca; o fim (call.terminate) completa o
+ * horario do fim e o motivo. A ordem de chegada nao importa -- os dois gravam
+ * na mesma linha -- e o aviso repetido do auto-atendimento nao duplica nada.
+ * A lista sai sempre ordenada da chamada mais recente para a mais antiga,
+ * pela hora REAL da chamada (1.1.182: a ordem de chegada do webhook punha
+ * chamadas antigas na frente).
  *
- * Guarda so' enquanto a caixa postal esta' ATIVADA (o .env diz), cobrindo os
- * dois lados da corrida: oferta com ela ligada OU fim com ela ligada. As
- * ofertas repetidas do auto-atendimento caem na mesma chave (CallID) e a gravação
- * roda numa thread propria: o webhook responde 200 na hora e o PhoneLookup da
- * agenda fica longe da fila do recebimento.
+ * Se o webhook se perder (a entrega e' de uma tentativa so'), a chamada volta
+ * pela reconciliacao com a API (CaixaPostal.sincronizar): a propria API guarda
+ * cada chamada recebida com o mesmo CallID.
  */
 object RegistroChamadas {
-    /** O que fica guardado; passar disso recomeça do mais recente. */
+    /** O que fica guardado; passar disso, sai a mais antiga. */
     private const val MAX = 200
-    /** Ofertas sem fim ainda; tambem evita duplicar a mesma oferta. */
-    private const val MAX_PENDENTES = 50
     private val lock = Any()
     private val fila by lazy {
         Executors.newSingleThreadExecutor { r -> Thread(r, "WCA-chamadas").apply { isDaemon = true } }
     }
-    private val pendentes = LinkedHashMap<String, JSONObject>()
-    /** Fins ja' registrados: o webhook repete avisos e o fim repetido nao duplica linha. */
-    private val encerradas = LinkedHashMap<String, Boolean>()
 
     private fun arquivo(c: Context) = File(c.filesDir, "audio-call/chamadas.json")
 
@@ -52,6 +44,22 @@ object RegistroChamadas {
         val app = context.applicationContext
         runCatching { fila.execute { runCatching { tratar(app, body, p, tipo) } } }
     }
+
+    /** Linha nova ou reforco da linha do mesmo CallID (a reconciliacao usa). */
+    fun upsertLinha(c: Context, id: String, campos: JSONObject) {
+        synchronized(lock) { atualizarOuCriar(c, id, campos) }
+    }
+
+    /** A reconciliacao so' faz sentido com a caixa postal ativa (a regra da lista). */
+    fun caixaAtivaAgora(c: Context): Boolean = caixaAtiva(c)
+
+    /** A lista esvaziada; chamadas novas continuam sendo registradas. */
+    fun limpar(c: Context) {
+        synchronized(lock) { escrever(c, JSONArray()) }
+    }
+
+    /** As chamadas registradas, da mais recente para a mais antiga. */
+    fun listar(c: Context): JSONArray = synchronized(lock) { ler(c) }
 
     private fun digitos(jid: String): String =
         jid.substringBefore('@').substringBefore(':').filter { it.isDigit() }
@@ -76,83 +84,75 @@ object RegistroChamadas {
 
     private fun tratar(c: Context, body: JSONObject, p: JSONObject, evento: String) {
         val conta = digitos(body.optString("DeviceID"))
-        val id = p.optString("CallID").ifBlank { p.optString("ID") }.ifBlank { "s" + System.nanoTime() }
+        val bruto = p.optString("CallID").ifBlank { p.optString("ID") }
         val instante = carimbo(body, p)
+        val ativo = caixaAtiva(c)
         if (evento == "call.offer") {
             val de = digitos(p.optString("From"))
-            val tipo = p.optString("CallType").trim().lowercase()
-            val ativo = caixaAtiva(c)
+            if (de.isEmpty()) return
+            val campos = JSONObject()
+                .put("num", de)
+                .put("nome", runCatching { AgendaContatos.nome(c, de) }.getOrDefault(""))
+                .put("tipo", p.optString("CallType").trim().lowercase())
+                .put("ini", instante)
+                .put("conta", conta)
+                .put("auto", p.optBoolean("AutoRejected", false))
+                .put("ativo", ativo)
             synchronized(lock) {
-                if (de.isNotEmpty()) {
-                    val oferta = JSONObject()
-                        .put("num", de)
-                        .put("tipo", tipo)
-                        .put("ini", instante)
-                        .put("conta", conta)
-                        .put("auto", p.optBoolean("AutoRejected", false))
-                        .put("ativo", ativo)
-                    pendentes[id] = oferta
-                    while (pendentes.size > MAX_PENDENTES) pendentes.remove(pendentes.keys.first())
-                }
-                // As duas entregas sao independentes: o fim pode chegar ANTES da
-                // oferta, e a linha ja gravada se completa quando ela chega.
-                completarAtrasadas(c, id, tipo, instante)
+                atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
             }
             return
         }
-        val ativo = caixaAtiva(c)
-        val oferta = synchronized(lock) {
-            if (encerradas.containsKey(id)) return
-            encerradas[id] = true
-            while (encerradas.size > MAX_PENDENTES) encerradas.remove(encerradas.keys.first())
-            pendentes.remove(id)
+        val de = digitos(p.optString("TerminatedBy")).ifBlank { digitos(p.optString("From")) }
+        synchronized(lock) {
+            val id = if (bruto.isNotEmpty()) bruto else "f" + instante
+            val existe = achar(ler(c), id) != null
+            if (!ativo && !existe) return
+            val campos = JSONObject()
+                .put("num", de)
+                .put("nome", if (de.isNotEmpty()) runCatching { AgendaContatos.nome(c, de) }.getOrDefault("") else "")
+                .put("fim", instante)
+                .put("motivo", p.optString("ShutdownCauser").trim().take(60))
+                .put("conta", conta)
+                .put("ativo", ativo)
+            atualizarOuCriar(c, id, campos)
         }
-        if (!(ativo || oferta?.optBoolean("ativo") == true)) return
-        // No fim, quem ligou vem em TerminatedBy (o JID do parceiro).
-        val de = digitos(p.optString("TerminatedBy")).ifBlank { oferta?.optString("num").orEmpty() }
-        if (de.isEmpty()) return
-        val linha = JSONObject()
-            .put("id", id)
-            .put("num", de)
-            .put("nome", runCatching { AgendaContatos.nome(c, de) }.getOrDefault(""))
-            .put("tipo", oferta?.optString("tipo").orEmpty())
-            .put("ini", oferta?.optLong("ini")?.takeIf { it > 0 } ?: instante)
-            .put("fim", instante)
-            .put("conta", oferta?.optString("conta").orEmpty().ifBlank { conta })
-            .put("auto", oferta?.optBoolean("auto") ?: false)
-            .put("motivo", p.optString("ShutdownCauser").trim().take(60))
-        synchronized(lock) { guardar(c, linha) }
     }
 
-    /** O fim chegou antes da oferta: a linha gravada se completa quando ela chega. */
-    private fun completarAtrasadas(c: Context, id: String, tipo: String, ini: Long) {
-        if (id.isEmpty() || tipo.isEmpty()) return
-        val arr = ler(c)
-        for (i in 0 until minOf(arr.length(), 5)) {
+    private fun achar(arr: JSONArray, id: String): JSONObject? {
+        if (id.isEmpty()) return null
+        for (i in 0 until arr.length()) {
             val x = arr.optJSONObject(i) ?: continue
-            if (x.optString("id") == id && x.optString("tipo").isEmpty()) {
-                x.put("tipo", tipo).put("ini", ini)
-                escrever(c, arr)
-                return
+            if (x.optString("id") == id) return x
+        }
+        return null
+    }
+
+    /**
+     * Cria ou completa a linha do CallID. Campos novos preenchem so' o que esta'
+     * vazio, exceto hora/motivo/numero, que atualizam (e' a mesma chamada); o
+     * [ativo] e o [auto] ficam verdadeiros se QUALQUER momento diz que sim.
+     */
+    private fun atualizarOuCriar(c: Context, id: String, campos: JSONObject) {
+        val arr = ler(c)
+        val linha = achar(arr, id) ?: JSONObject().put("id", id).also { arr.put(it) }
+        for (k in campos.keys()) {
+            val v = campos.opt(k) ?: continue
+            if (v is String && v.isEmpty()) continue
+            val atual = linha.opt(k)
+            val vazio = atual == null || (atual is String && atual.isEmpty())
+            when {
+                k == "ativo" || k == "auto" -> linha.put(k, atual == true || v == true)
+                k == "nome" -> if (vazio) linha.put(k, v)
+                else -> linha.put(k, v)
             }
         }
-    }
-
-    private fun guardar(c: Context, linha: JSONObject) {
-        val arr = ler(c)
+        val lista = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .sortedByDescending { maxOf(it.optLong("fim"), it.optLong("ini")) }
         val novo = JSONArray()
-        novo.put(linha)
-        var i = 0
-        while (i < arr.length() && novo.length() < MAX) {
-            val x = arr.optJSONObject(i)
-            if (x != null) novo.put(x)
-            i++
-        }
+        for (x in lista) if (novo.length() < MAX) novo.put(x)
         escrever(c, novo)
     }
-
-    /** As chamadas registradas, a mais recente primeiro. */
-    fun listar(c: Context): JSONArray = synchronized(lock) { ler(c) }
 
     private fun ler(c: Context): JSONArray = runCatching {
         val f = arquivo(c)

@@ -4665,5 +4665,7 @@
   "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Nenhuma chamada registrada enquanto a caixa postal estava ativa.",
   "LIGAR": "LIGAR",
   "Ligar com": "Ligar com",
-  "Não foi possível abrir o WhatsApp.": "Não foi possível abrir o WhatsApp."
+  "Não foi possível abrir o WhatsApp.": "Não foi possível abrir o WhatsApp.",
+  "Limpar a lista de chamadas?": "Limpar a lista de chamadas?",
+  "As chamadas registradas serão apagadas. Novas chamadas continuam sendo registradas.": "As chamadas registradas serão apagadas. Novas chamadas continuam sendo registradas."
 }

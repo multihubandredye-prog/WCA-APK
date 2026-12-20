@@ -4665,5 +4665,7 @@
   "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "No calls recorded while the voicemail was active.",
   "LIGAR": "CALL",
   "Ligar com": "Call with",
-  "Não foi possível abrir o WhatsApp.": "Could not open WhatsApp."
+  "Não foi possível abrir o WhatsApp.": "Could not open WhatsApp.",
+  "Limpar a lista de chamadas?": "Clear the call list?",
+  "As chamadas registradas serão apagadas. Novas chamadas continuam sendo registradas.": "Recorded calls will be deleted. New calls continue to be recorded."
 }

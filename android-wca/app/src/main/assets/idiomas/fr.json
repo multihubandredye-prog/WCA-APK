@@ -4665,5 +4665,7 @@
   "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Aucun appel enregistré pendant que la messagerie vocale était active.",
   "LIGAR": "APPELER",
   "Ligar com": "Appeler avec",
-  "Não foi possível abrir o WhatsApp.": "Impossible d'ouvrir WhatsApp."
+  "Não foi possível abrir o WhatsApp.": "Impossible d'ouvrir WhatsApp.",
+  "Limpar a lista de chamadas?": "Vider la liste des appels ?",
+  "As chamadas registradas serão apagadas. Novas chamadas continuam sendo registradas.": "Les appels enregistrés seront supprimés. Les nouveaux appels continuent d'être enregistrés."
 }

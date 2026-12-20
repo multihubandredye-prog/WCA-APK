@@ -4665,5 +4665,7 @@
   "Nenhuma chamada registrada enquanto a caixa postal estava ativa.": "Нет звонков, записанных пока автоответчик был включён.",
   "LIGAR": "ПОЗВОНИТЬ",
   "Ligar com": "Позвонить через",
-  "Não foi possível abrir o WhatsApp.": "Не удалось открыть WhatsApp."
+  "Não foi possível abrir o WhatsApp.": "Не удалось открыть WhatsApp.",
+  "Limpar a lista de chamadas?": "Очистить список звонков?",
+  "As chamadas registradas serão apagadas. Novas chamadas continuam sendo registradas.": "Зарегистрированные звонки будут удалены. Новые звонки продолжат записываться."
 }
