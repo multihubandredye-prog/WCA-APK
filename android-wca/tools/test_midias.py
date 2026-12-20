@@ -60,6 +60,7 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
         self.assertIn('.overlay .selected h3{font-size:', html, 'titulo das caixas de confirmacao com tamanho proprio, maior que o texto')
         self.assertIn('<button class="btn" id="refresh">ATUALIZAR WHATSAPPS</button><div id="devices"></div>', html, 'atualizar whatsapps e a primeira opcao do cartao, antes da lista de contas')
+        self.assertIn('<div class="scroll"><section class="card"><div class="heading">WhatsApp', html, 'o cartao do WhatsApp e o PRIMEIRO da caixa postal, logo no topo')
 
 
 class ToqueSoNoClique(unittest.TestCase):
@@ -154,6 +155,13 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main, 'a espera e o cantinho antigo')
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")', self.main)
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
+        # 20/12 (Tamanho da interface 115%): o robo se MANTENEm cima da linha ao
+        # rolar a tela e quando a pagina termina de medir; a conta css->px e'
+        # medida (clientWidth), nao chutada pela densidade.
+        self.assertIn('setOnScrollChangeListener', self.main, 'rolar a tela nao deixa o robo pra tras')
+        self.assertIn('roboEmCasa && !roboArrastando', self.main, 'o arrastado continua fixo onde o usuario soltou')
+        self.assertIn('aoPaginaPronta', self.card, 'reposiciona quando a pagina mede')
+        self.assertIn('document.documentElement.clientWidth', self.card, 'fator css->px medido')
         # o robo saiu do diagrama: nada de duplo robo na tela
         self.assertNotIn('id="rb"', self.html)
         self.assertNotIn('id="ro"', self.html)

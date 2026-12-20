@@ -65,20 +65,27 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     fun centroDaLinhaNaTela(apos: (IntArray?) -> Unit) {
         if (!paginaPronta || web.width <= 0 || web.height <= 0) { apos(null); return }
         web.evaluateJavascript(
-            "(function(){var l=document.getElementById('ln');if(!l)return '';var r=l.getBoundingClientRect();return (r.left+r.width/2)+','+(r.top+r.height/2);})()"
+            "(function(){var l=document.getElementById('ln');if(!l)return '';var r=l.getBoundingClientRect();var c=document.documentElement.clientWidth||0;return (r.left+r.width/2)+','+(r.top+r.height/2)+','+c;})()"
         ) { v ->
             val txt = v?.trim('"') ?: ""
-            val virgula = txt.indexOf(',')
-            val cssX = txt.takeIf { virgula > 0 }?.take(virgula)?.toFloatOrNull()
-            val cssY = txt.takeIf { virgula > 0 }?.substring(virgula + 1)?.toFloatOrNull()
+            val p = txt.split(',')
+            val cssX = p.getOrNull(0)?.toFloatOrNull()
+            val cssY = p.getOrNull(1)?.toFloatOrNull()
+            val cssL = p.getOrNull(2)?.toFloatOrNull()
             if (cssX == null || cssY == null) { apos(null); return@evaluateJavascript }
             val loc = IntArray(2); web.getLocationOnScreen(loc)
-            // CSS px = dp neste WebView (useWideViewPort desligado).
-            apos(intArrayOf(loc[0] + (cssX * density).toInt(), loc[1] + (cssY * density).toInt()))
+            // Fator UNICO css->px: a largura real da vista pela largura da pagina
+            // em css. A escala e' uniforme, entao o mesmo fator vale para x e y
+            // e acompanha qualquer zoom ("Tamanho da interface" 20/12: acima de
+            // 100% o robo saia fora da linha com a conta pronta da densidade).
+            val f = if (cssL != null && cssL > 0f) web.width.toFloat() / cssL else density
+            apos(intArrayOf(loc[0] + (cssX * f).toInt(), loc[1] + (cssY * f).toInt()))
         }
     }
     /** As midias mudaram: hora de relel o robo. */
     var aoRecarregarMidias: (() -> Unit)? = null
+    /** A pagina terminou de medir: o robo se recompo na linha (MainActivity). */
+    var aoPaginaPronta: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
@@ -107,7 +114,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         // medido ja' serve direto. O chute inicial so' vale ate o HTML carregar.
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
-                paginaPronta = true; ajustarAltura(); aoRecarregarMidias?.invoke()
+                paginaPronta = true; ajustarAltura(); aoRecarregarMidias?.invoke(); aoPaginaPronta?.invoke()
             }
         }
         web.loadUrl("file:///android_asset/status-conexao.html")
@@ -117,11 +124,16 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
 
     private fun ajustarAltura() {
         web.evaluateJavascript(
-            "(function(){var b=document.body,h=document.documentElement;return Math.ceil(Math.max(b?b.scrollHeight:0,h?h.scrollHeight:0));})()"
+            "(function(){var b=document.body,h=document.documentElement;var c=document.documentElement.clientWidth||0;return Math.ceil(Math.max(b?b.scrollHeight:0,h?h.scrollHeight:0))+','+c;})()"
         ) { v ->
-            val css = v?.trim('"')?.toIntOrNull() ?: return@evaluateJavascript
+            val txt = v?.trim('"') ?: return@evaluateJavascript
+            val p = txt.split(',')
+            val css = p.getOrNull(0)?.toIntOrNull() ?: return@evaluateJavascript
             if (css <= 0) return@evaluateJavascript
-            val alvo = dp(css)
+            val cssL = p.getOrNull(1)?.toFloatOrNull()
+            // Mesmo fator css->px do [centroDaLinhaNaTela]: escala uniforme.
+            val f = if (cssL != null && cssL > 0f && web.width > 0) web.width.toFloat() / cssL else density
+            val alvo = (css * f).toInt()
             val lp = web.layoutParams ?: return@evaluateJavascript
             if (lp.height != alvo) { lp.height = alvo; web.layoutParams = lp }
         }

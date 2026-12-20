@@ -787,7 +787,8 @@ class MainActivity : Activity() {
         Notificacoes.manager(this).cancel(1001) // Remove aviso pontual de versões anteriores.
         atualizarPermissoes()
         overlay = FrameLayout(this)
-        overlay.addView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+        val telaRolagem = ScrollView(this).apply { isFillViewport = true; addView(root) }
+        overlay.addView(telaRolagem)
         val configDensity = resources.displayMetrics.density
         val configApp = android.widget.ImageView(this).apply {
             setImageResource(com.wca.independente.R.drawable.ic_ajustes_wca)
@@ -845,9 +846,17 @@ class MainActivity : Activity() {
             topMargin = (8 * headerDensity).toInt()
         })
         roboNaLinha()
-        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        val reposicionarRobo = {
             if (roboEmCasa && !roboArrastando) posicionarNaLinha()
         }
+        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reposicionarRobo() }
+        // A linha acompanha a ROlagem da tela (20/12, 115%): com "Tamanho da
+        // interface" acima de 100% a pagina passa a rolar e o robo ficava pelo
+        // caminho, sem se manter em cima da linha.
+        telaRolagem.setOnScrollChangeListener { _, _, _, _, _ -> reposicionarRobo() }
+        // O cartao do diagrama muda de tamanho quando a pagina mede; refaz tambem.
+        resumoInstalacao.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reposicionarRobo() }
+        resumoInstalacao.aoPaginaPronta = { reposicionarRobo() }
         // Vigia do robo (19/12): independente do diagrama e do poll, a cada 2 s
         // confere se ele deve aparecer e se o video esta' rodando de verdade --
         // foi o que faltou quando o app voltava dos recentes sem o robo.

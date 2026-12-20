@@ -102,6 +102,13 @@ class AvaliacoesTelaInteiraTest(unittest.TestCase):
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{', html)
         self.assertIn('width:min(52rem,100%)', html, 'caixas de confirmacao maiores que as antigas 36rem')
+        # 20/12 (tarde): o TITULO das confirmacoes tambem era minusculo em todas
+        # as telas -- caixa postal, configuracoes da API e avaliacoes.
+        self.assertIn('.overlay .selected h3{font-size:3.055556rem', html, 'titulo maior que o texto do corpo')
+        api = (ASSETS / 'configuracoes-api.html').read_text(encoding='utf-8')
+        self.assertIn('.confirm h3{font-size:3.055556rem', api, 'as confirmacoes da API com o mesmo titulo maior')
+        av = (ASSETS / 'avaliacoes.html').read_text(encoding='utf-8')
+        self.assertIn('.confirm h3{font-size:3.055556rem', av, 'a confirmacao das Avaliacoes tambem')
 
 
 class MolduraSegueAJanelaTest(unittest.TestCase):
