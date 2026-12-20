@@ -50,6 +50,11 @@ class BibliotecaDeAudios(unittest.TestCase):
         self.assertIn('function abrirListaAudios()', self.html)
         self.assertIn('function atualizarAudios(l)', self.html)
         self.assertIn('Postal.excluirAudio(x.caminho)', self.html)
+        # 20/12 (tarde): a lista abre como um SELECT pequeno -- tocar no audio ja
+        # escolhe e fecha; nada de CONCLUIR nem de janela de tela inteira.
+        self.assertIn('#audioOverlay .selected{height:auto;width:min(46rem,100%)', self.html, 'janela pequena, tipo select')
+        self.assertIn("definirAudio(x.caminho,x.nome);$('audioOverlay').hidden=true", self.html, 'toque escolhe e fecha')
+        self.assertNotIn('id="audioDone"', self.html, 'sem CONCLUIR')
 
     def test_a_lista_vem_no_estado_e_troca_por_toque(self):
         self.assertIn('Array.isArray(x.audios)', self.html)
