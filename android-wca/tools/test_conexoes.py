@@ -198,7 +198,7 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v,m)
         for v in ('prazoEmDias(hoje, it.expiracao)', 'VENCE HOJE', '1 dia restante', 'dias restantes', 'ultimaDataExibida'):
             self.assertIn(v,p)
-        for v in ('SweepGradient', '3_000_000_000L', 'removeFrameCallback', 'R.drawable.ic_whats_wca'):
+        for v in ('SweepGradient', 'SystemClock.uptimeMillis()', 'postInvalidateOnAnimation()', 'R.drawable.ic_whats_wca'):
             self.assertIn(v,logo)
         # A marca agora e' vetorial: nitida em qualquer tamanho.
         self.assertTrue((BASE/'res/drawable/ic_whats_wca.xml').exists())

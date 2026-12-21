@@ -156,5 +156,24 @@ class CatalogosTest(unittest.TestCase):
         self.assertEqual(len(set(tamanhos.values())), 1, tamanhos)
 
 
+class TituloEscaladoComAInterface(unittest.TestCase):
+    """21/12: em 136% o texto do cabecalho NAO acompanhava o zoom (a media era em
+    pixels fixos) e o titulo passava por baixo do robozinho. O texto tem que
+    escalar COM a interface e deixar a zona do robo sempre livre."""
+
+    def setUp(self):
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+
+    def test_o_texto_do_cabecalho_escala_com_a_densidade(self):
+        self.assertIn('val escala = resources.displayMetrics.density', self.main)
+        self.assertNotIn('scaledDensity', self.main)
+
+    def test_a_versao_encolhe_ate_caber_no_zoom_maximo(self):
+        self.assertIn('(6 * escala).toInt(), (11 * escala).toInt()', self.main,
+                      'a versao encolhe ate caber ao lado do robo no zoom maximo')
+        self.assertIn('(24*headerDensity).toInt(), 0, (96*headerDensity).toInt()', self.main,
+                      'direita reserva a zona do robo; esquerda leve para sobrar caixa')
+
+
 if __name__ == '__main__':
     unittest.main()

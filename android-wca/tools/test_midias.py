@@ -257,6 +257,24 @@ class ToquesDeClique(unittest.TestCase):
                 self.assertIn(chave, d, '%s sem %r' % (lang, chave))
 
 
+class AnelDoWhatsAnimado(unittest.TestCase):
+    """21/12: o anel do WhatsApp (LogoWhatsAnimado) estava FIXO na janela ("quando
+    rola a pagina fica ali por cima das informacoes") e PARADO ("eu nao tenho
+    animacao ao redor dele")."""
+
+    def setUp(self):
+        self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.logo = (JAVA / 'LogoWhatsAnimado.kt').read_text(encoding='utf-8')
+
+    def test_o_anel_rola_com_a_pagina(self):
+        self.assertIn('root.addView(logo', self.main)
+        self.assertNotIn('overlay.addView(logo', self.main)
+
+    def test_a_orbita_fica_viva(self):
+        self.assertIn('postInvalidateOnAnimation()', self.logo)
+        self.assertIn('SystemClock.uptimeMillis()', self.logo)
+
+
 if __name__ == '__main__':
     unittest.main()
 class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):

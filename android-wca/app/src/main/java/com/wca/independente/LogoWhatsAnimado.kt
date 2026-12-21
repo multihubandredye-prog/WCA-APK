@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.SweepGradient
-import android.view.Choreographer
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,31 +28,17 @@ class LogoWhatsAnimado(context: Context) : View(context) {
     // impedir o aplicativo de abrir.
     private val icon = runCatching { context.getDrawable(R.drawable.ic_whats_wca)?.mutate() }.getOrNull()
     private var angle = 0f
-    private var running = false
-    private var lastFrame = 0L
-    private val callback = object : Choreographer.FrameCallback {
-        override fun doFrame(time: Long) {
-            if (!running) return
-            if (time - lastFrame >= 30_000_000L) {
-                lastFrame = time; angle = (time % 3_000_000_000L) * 360f / 3_000_000_000f; invalidate()
-            }
-            Choreographer.getInstance().postFrameCallback(this)
-        }
-    }
-    private fun sync() {
-        val visible = isAttachedToWindow && windowVisibility == VISIBLE && isShown
-        if (visible && !running) { running = true; Choreographer.getInstance().postFrameCallback(callback) }
-        else if (!visible && running) { running = false; Choreographer.getInstance().removeFrameCallback(callback) }
-    }
     init { contentDescription = "WhatsApp" }
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); sync() }
-    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); sync() }
-    override fun onDetachedFromWindow() { running = false; Choreographer.getInstance().removeFrameCallback(callback); super.onDetachedFromWindow() }
     /** Raio do anel: cabe na View com folga para os pontos da orbita. */
     private fun raio(): Float = minOf(30 * density, height / 2f - 16 * density).coerceAtLeast(8 * density)
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        // 21/12: "eu nao tenho animacao ao redor dele" — a orbita CONGELAVA porque
+        // dependia de um Choreographer com portoes de visibilidade. Agora o proprio
+        // desenho reagenda o proximo frame enquanto o anel esta' na tela: sempre
+        // anima quando visivel e para sozinho quando sai.
+        angle = (android.os.SystemClock.uptimeMillis() % 3_000L) * 360f / 3_000f
         val x = width / 2f; val y = height / 2f; val radius = raio()
         val gradient = SweepGradient(x, y, intArrayOf(0x00000000, TemaWca.acento(context,0xff0f9dcb.toInt()), TemaWca.acento(context,0xffb5fb2a.toInt()), 0x00000000, 0x00000000), floatArrayOf(0f, 60f/360f, 120f/360f, 200f/360f, 1f))
         val matrix = Matrix(); matrix.setRotate(angle, x, y); gradient.setLocalMatrix(matrix)
@@ -78,5 +63,6 @@ class LogoWhatsAnimado(context: Context) : View(context) {
             canvas.drawCircle(px, py, (1.9f + 1.1f * pulso) * density, pincel)
         }
         pincel.alpha = 255
+        if (isAttachedToWindow && isShown) postInvalidateOnAnimation()
     }
 }

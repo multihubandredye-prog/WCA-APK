@@ -328,7 +328,11 @@ class MainActivity : Activity() {
         }
         val card = CartaoAnimado(this); conteudo.addView(card)
         val headerDensity = resources.displayMetrics.density
-        val escala = resources.displayMetrics.scaledDensity
+            // 21/12: a medida do texto tem que escalar COM a interface. Usar
+        // a medida de fonte do sistema aqui deixava o texto com tamanho FIXO em
+        // pixels enquanto o resto crescia no zoom — em 136% o titulo passava por
+        // baixo do robo.
+        val escala = resources.displayMetrics.density
         val header = FrameLayout(this).apply { clipChildren = false; clipToPadding = false; setPadding(0, (6*headerDensity).toInt(), 0, (6*headerDensity).toInt()) }
         // Titulo com a VERSAO ao lado (ex.: "WHATS CONNECT API · v1.0.0"). A versao vem do
         // proprio pacote instalado, entao nunca fica defasada em relacao ao APK.
@@ -343,9 +347,10 @@ class MainActivity : Activity() {
             setTextColor(TemaWca.adaptar(this@MainActivity, 0xfff0f6f2.toInt(), true)); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
-            // Direita = 96dp: os 50dp do robo + 40dp do robo + folga (21/12: "uma
-            // forma mais inteligente" de o titulo NUNCA passar por baixo dele).
-            setPadding((56*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
+            // Direita = 96dp: a zona do robo (50dp de margem + 40dp dele) + folga.
+            // Esquerda leve (24dp): com reservas enormes dos DOIS lados nao sobra
+            // caixa pro texto no zoom maximo e ele estourava por cima do robo.
+            setPadding((24*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
         }
         val versaoCabecalho = TextView(this).apply {
             // As DUAS versoes na linha do titulo: "Aplicativo 1.1.41 · API 1.3.52".
@@ -354,8 +359,8 @@ class MainActivity : Activity() {
             text = rotuloDasVersoes(); textSize = 11f; letterSpacing = .18f; gravity = android.view.Gravity.CENTER
             setTextColor(0xff7fb0a8.toInt()); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
-                (8 * escala).toInt(), (11 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
-            setPadding((56*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
+                (6 * escala).toInt(), (11 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
+            setPadding((24*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
         }
         val titulos = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
@@ -820,13 +825,13 @@ class MainActivity : Activity() {
         }
         val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
         footerParams.bottomMargin = (15 * resources.displayMetrics.density).toInt(); overlay.addView(footer, footerParams)
-        // O anel do WhatsApp desce para o rodape, logo acima da assinatura. Antes ele
-        // morava no meio do conteudo: num aparelho alto sobrava um vazio de ~30% da
-        // tela entre o fim do cartao e o nome, com o anel perdido no meio do buraco.
+        // O anel do WhatsApp no FIM DO CONTEUDO (21/12): ele era fixo na janela e
+        // "quando rola a pagina fica ali por cima das informacoes". Agora mora
+        // dentro do conteudo e rola junto com a tela, como todo o resto.
         val logo = LogoWhatsAnimado(this)
-        val logoParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (74 * configDensity).toInt(), android.view.Gravity.BOTTOM)
-        logoParams.bottomMargin = (15 * configDensity).toInt() + (28 * configDensity).toInt()
-        overlay.addView(logo, logoParams)
+        root.addView(logo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (74 * configDensity).toInt()).apply {
+            topMargin = (10 * configDensity).toInt()
+        })
         avisos = Avisos(this, overlay) { visivel ->
             if (visivel != avisoPublicoVisivel) {
                 val delta = (120 * resources.displayMetrics.density).toInt() * if (visivel) 1 else -1
