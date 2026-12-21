@@ -61,12 +61,16 @@ object EscalaTela {
      * "tudo grande demais" — o print de 1.0.25 mostrou exatamente isso.
      */
     private fun referencia(larguraDp: Float): Float =
-        // 0,85 = fonte raiz 15% menor em TODO o app (pedido do usuario: estava
-        // grande demais). Nas telas HTML o mesmo ajuste vem do font-size:1.7vw.
-        min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP) * ESCALA_TEXTO
-
-    /** Redução única da fonte raiz do aplicativo (1 = tamanho antigo). */
-    const val ESCALA_TEXTO = 0.85f
+        // 21/12 noite: saiu o `* ESCALA_TEXTO` (0,85). A intenção de 1.1.98 era
+        // deixar a fonte 15% MENOR ("estava grande demais"), mas a constante
+        // entrou no DIVISOR da conta (larguraPx / referencia) e ampliava tudo
+        // ~18% -- o Redmi do print desenhava a 539 dpi sobre os 440 do sistema,
+        // tudo 22,5% maior que os demais apps ("a escala esta' muito esquisita",
+        // com tudo em padrao). Sem ela o app segue a DPI do sistema -- mais os
+        // 4% do "Tamanho da interface" em 100% (ESCALA_PADRAO 1,04 = pedido do
+        // usuario), como qualquer aplicativo. As telas HTML nunca usaram esta
+        // constante (medem por vw/rem e textZoom).
+        min(maxOf(larguraDp, LARGURA_MINIMA_DP), LARGURA_MAXIMA_DP)
 
     /** Padrão REAL do tamanho da interface: 1,04. A tela mostra 100% — o número
      *  exibido anda sempre 4 pontos abaixo do real (pedido de 21/12: "o padrão
