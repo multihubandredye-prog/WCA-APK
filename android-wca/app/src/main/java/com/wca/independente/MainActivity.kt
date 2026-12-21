@@ -343,7 +343,9 @@ class MainActivity : Activity() {
             setTextColor(TemaWca.adaptar(this@MainActivity, 0xfff0f6f2.toInt(), true)); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (9 * escala).toInt(), (19 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
-            setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
+            // Direita = 96dp: os 50dp do robo + 40dp do robo + folga (21/12: "uma
+            // forma mais inteligente" de o titulo NUNCA passar por baixo dele).
+            setPadding((56*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
         }
         val versaoCabecalho = TextView(this).apply {
             // As DUAS versoes na linha do titulo: "Aplicativo 1.1.41 · API 1.3.52".
@@ -353,7 +355,7 @@ class MainActivity : Activity() {
             setTextColor(0xff7fb0a8.toInt()); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (8 * escala).toInt(), (11 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
-            setPadding((56*headerDensity).toInt(), 0, (56*headerDensity).toInt(), 0)
+            setPadding((56*headerDensity).toInt(), 0, (96*headerDensity).toInt(), 0)
         }
         val titulos = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
@@ -364,6 +366,10 @@ class MainActivity : Activity() {
             rotuloVersoes = versaoCabecalho
         }
         header.addView(titulos, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER_VERTICAL))
+        // Envelope do CONTEUDO rolavel (21/12): o robo vive AQUI DENTRO — junto do
+        // conteudo, ele rola com a tela como qualquer coisa ("nao deveria ser fixa,
+        // deveria ter a movimentacao normal como e' movimentado toda a tela").
+        val envoltorioTela = FrameLayout(this).apply { clipChildren = false; clipToPadding = false }
         // O robo do tudo-OK (18/12): o VIDEO baixado roda em loop e so' aparece
         // quando as cinco fases e os nos estao verdes. Ele mora SOLTO sobre a
         // tela (19/12). A POSICAO PADRAO dele e' EM CIMA DA LINHA do diagrama
@@ -390,8 +396,8 @@ class MainActivity : Activity() {
             val alturaRobo = (roboTudoOk.layoutParams as? FrameLayout.LayoutParams)?.height ?: return
             header.post {
                 val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
-                if (header.height <= 0 || overlay.width <= 0) { header.post { posicionarNaLinha() }; return@post }
-                val locR = IntArray(2); overlay.getLocationOnScreen(locR)
+                if (header.height <= 0 || envoltorioTela.width <= 0) { header.post { posicionarNaLinha() }; return@post }
+                val locR = IntArray(2); envoltorioTela.getLocationOnScreen(locR)
                 // Casa = o cantinho do cabecalho (pedido de 21/12: "voltar ao que
                 // tava antes, nessa posicao aqui da imagem, por causa da posicao
                 // padrao dele" — o robo fica ao lado do menu; a linha do diagrama
@@ -400,13 +406,13 @@ class MainActivity : Activity() {
                 lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
                 lp.leftMargin = 0
                 lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
-                lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
+                lp.rightMargin = (locR[0] + envoltorioTela.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
                 roboTudoOk.layoutParams = lp
             }
         }
         fun roboNaLinha() { roboEmCasa = true; posicionarNaLinha() }
         fun posicionarRobo(x: Float, y: Float) {
-            val raiz = overlay
+            val raiz = envoltorioTela
             val locRaiz = IntArray(2); raiz.getLocationOnScreen(locRaiz)
             val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
@@ -779,7 +785,8 @@ class MainActivity : Activity() {
         Notificacoes.manager(this).cancel(1001) // Remove aviso pontual de versões anteriores.
         atualizarPermissoes()
         overlay = FrameLayout(this)
-        val telaRolagem = ScrollView(this).apply { isFillViewport = true; addView(root) }
+        envoltorioTela.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val telaRolagem = ScrollView(this).apply { isFillViewport = true; addView(envoltorioTela) }
         overlay.addView(telaRolagem)
         val configDensity = resources.displayMetrics.density
         val configApp = android.widget.ImageView(this).apply {
@@ -831,7 +838,7 @@ class MainActivity : Activity() {
         TemaWca.instalarEm(overlay)
         // O robo mora solto sobre a tela e SEMPRE nasce na linha do diagrama
         // (20/12: nada de lembrar posicao antiga -- a casa e' a linha).
-        overlay.addView(roboTudoOk, FrameLayout.LayoutParams(
+        envoltorioTela.addView(roboTudoOk, FrameLayout.LayoutParams(
             (40 * headerDensity).toInt(), (40 * headerDensity).toInt(),
             android.view.Gravity.TOP or android.view.Gravity.END).apply {
             rightMargin = (50 * headerDensity).toInt()
@@ -842,9 +849,9 @@ class MainActivity : Activity() {
             if (roboEmCasa && !roboArrastando) posicionarNaLinha()
         }
         header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reposicionarRobo() }
-        // A linha acompanha a ROlagem da tela (20/12, 115%): com "Tamanho da
-        // interface" acima de 100% a pagina passa a rolar e o robo ficava pelo
-        // caminho, sem se manter em cima da linha.
+        // Cinto de seguranca (21/12): com o robo dentro do conteudo ele ja' rola
+        // junto com a tela; o re-posicionamento so' recompoe a CASA em mudancas
+        // de layout/zoom.
         telaRolagem.setOnScrollChangeListener { _, _, _, _, _ -> reposicionarRobo() }
         // O cartao do diagrama muda de tamanho quando a pagina mede; refaz tambem.
         resumoInstalacao.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> reposicionarRobo() }

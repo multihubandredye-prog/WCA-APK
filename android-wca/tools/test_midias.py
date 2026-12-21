@@ -166,13 +166,21 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertNotIn('id="rb"', self.html)
         self.assertNotIn('id="ro"', self.html)
 
+    def test_o_robo_rola_com_a_pagina(self):
+        # 21/12: "ela nao deveria ser fixa, deveria ter a movimentacao normal como
+        # e' movimentado toda a tela" — o robo vive dentro do CONTEUDO rolavel.
+        self.assertIn('envoltorioTela.addView(roboTudoOk', self.main)
+        self.assertIn('addView(envoltorioTela)', self.main)
+        self.assertIn('(96*headerDensity).toInt()', self.main,
+                      'reserva no titulo: em qualquer zoom o texto nunca cobre o robo')
+
     def test_o_robo_e_arrastavel_estilo_mascote(self):
         self.assertIn('postDelayed(levantarRobo, 3000)', self.main)
         self.assertIn('postDelayed(prepararRobo, 1500)', self.main)
         self.assertIn('if (!roboArrastando) SomCliques.naJanela', self.main)
         # o gesto nao pode ser roubado pela rolagem nem morrer no meio
         self.assertIn('requestDisallowInterceptTouchEvent(true)', self.main)
-        self.assertIn('overlay.addView(roboTudoOk', self.main)
+        self.assertIn('envoltorioTela.addView(roboTudoOk', self.main)
         self.assertNotIn('scaledTouchSlop', self.main, 'o segurar nao desiste por tremor do dedo')
 
     def test_a_casa_do_robo_e_o_cantinho(self):

@@ -164,10 +164,19 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 if (paginaCarregada.get()) web.evaluateJavascript(js, cb) else entregas.addLast(js to cb)
             }
         }
+        // Libera a fila SEMPRE que chamada (21/12): idempotente — se a pagina ja'
+        // pediu, nao ha' nada; se ela MORREU antes de pedir (como o erro de "tr"
+        // fazia), o onPageFinished la' embaixo garante a entrega mesmo assim.
+        fun liberarFila() {
+            val lote = synchronized(entregas) {
+                val copia = java.util.ArrayList(entregas); entregas.clear(); paginaCarregada.set(true); copia
+            }
+            lote.forEach { (js, cb) -> web.evaluateJavascript(js, cb) }
+        }
         val dialog = object : DialogoAnimado(activity) {
             override fun aoFechar() { liberarPlayer(); web.removeJavascriptInterface("Postal"); web.destroy(); fila.shutdown() }
         }
-        var generation = 0
+        val dispositivosRodando = java.util.concurrent.atomic.AtomicBoolean(false)
         // Sincronizacao em voo unico (21/12): ela roda no arranque e a cada 30 s;
         // em serie, os pedidos de /devices (130 s cada) enterravam a lista de
         // contas da tela em "Carregando WhatsApps...".
@@ -178,7 +187,15 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT)
         web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
         web.settings.allowFileAccess=false; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
-        web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
+            // Rede de seguranca (21/12): se a pagina morrer antes de chamar
+            // Postal.paginaPronta(), as mensagens nao podem ficar presas pra sempre.
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                web.postDelayed({ liberarFila() }, 700)
+            }
+        }
         fun erroLigar(msg: String) {
             if (dialog.isShowing) entregar("error(${JSONObject.quote(msg)})", null)
         }
@@ -423,20 +440,17 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 }
             }
             /** A pagina terminou de montar: libera a fila de mensagens. */
-            @JavascriptInterface fun paginaPronta() {
-                val lote = synchronized(entregas) {
-                    if (paginaCarregada.getAndSet(true)) return
-                    val copia = java.util.ArrayList(entregas); entregas.clear(); copia
-                }
-                lote.forEach { (js, cb) -> ui { web.evaluateJavascript(js, cb) } }
-            }
+            @JavascriptInterface fun paginaPronta() { ui { liberarFila() } }
             /** A lista de áudios sempre fresca: a tela pede ao abrir o seletor. */
             @JavascriptInterface fun audios() { naFila {
                 val l = listaAudiosJson()
                 ui { if (dialog.isShowing) entregar("atualizarAudios($l)", null) }
             } }
             @JavascriptInterface fun dispositivos() {
-                val seq = synchronized(this@CaixaPostal) { ++generation }
+                // Voo unico (21/12): o retry da propria pagina (contasTentar) comecava
+                // um pedido novo antes do antigo terminar e TODA resposta era tratada
+                // como velha — a lista de contas nunca chegava na tela.
+                if (!dispositivosRodando.compareAndSet(false, true)) return
                 naFila {
                     val result = runCatching {
                         val response=ApiLocal.requisicao(activity.applicationContext,"GET","/devices", leituraMs = 20_000)
@@ -454,7 +468,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         out to ids.toSet()
                     }
                     ui {
-                        if (!dialog.isShowing || synchronized(this@CaixaPostal) { seq != generation }) return@ui
+                        dispositivosRodando.set(false)
+                        if (!dialog.isShowing) return@ui
                         result.onSuccess { (items, ids) -> idPermitidos.set(ids); entregar("devices($items)",null) }
                             .onFailure { entregar("error(${JSONObject.quote("Não foi possível carregar os WhatsApps. Verifique se a API está online.")})",null) }
                     }

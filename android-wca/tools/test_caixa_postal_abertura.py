@@ -108,5 +108,27 @@ class EntregaAPaginaPronta(unittest.TestCase):
         self.assertIn('else AvisoCurto.mostrar(activity, msg)', self.kt)
 
 
+class FilaComRedeDeSeguranca(unittest.TestCase):
+    """21/12 (quarta rodada): a pagina MORRIA num erro de digitacao (tr() no lugar
+    de trUi()) antes de pedir os dados — e a fila segurava as respostas pra sempre.
+    Agora o carregamento tambem libera a fila, mesmo se a pagina morrer de novo."""
+
+    def setUp(self):
+        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+
+    def test_o_erro_de_digitacao_que_matava_a_pagina(self):
+        self.assertIn("trUi('Atualizar WhatsApps')", self.html)
+        self.assertNotIn("ariaLabel=tr('", self.html)
+
+    def test_a_fila_tem_rede_de_seguranca(self):
+        self.assertIn('fun liberarFila()', self.kt)
+        self.assertIn('paginaPronta() { ui { liberarFila() } }', self.kt)
+        self.assertIn('postDelayed({ liberarFila() }', self.kt,
+                      'se a pagina morrer antes de pedir, o fim do carregamento libera a fila')
+        self.assertIn('dispositivosRodando', self.kt,
+                      'contas em voo unico: o retry da pagina nao invalida a propria resposta')
+
+
 if __name__ == '__main__':
     unittest.main()
