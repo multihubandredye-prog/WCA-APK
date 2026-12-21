@@ -59,7 +59,8 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         self.assertIn('title="RESETAR PADRÃO"', html, 'reset vira so icone')
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
         self.assertIn('.overlay .selected h3{font-size:', html, 'titulo das caixas de confirmacao com tamanho proprio, maior que o texto')
-        self.assertIn('<button class="btn" id="refresh">ATUALIZAR WHATSAPPS</button><div id="devices"></div>', html, 'atualizar whatsapps e a primeira opcao do cartao, antes da lista de contas')
+        self.assertIn('<div class="heading">WhatsApp <span>Escolha a conta <button class="btn" id="refresh" type="button"><svg', html, 'o atualizar virou icone pequeno na linha WhatsApp - Escolha a conta')
+        self.assertNotIn('>ATUALIZAR WHATSAPPS</button>', html, 'o botao gigante ATUALIZAR WHATSAPPS saiu')
         self.assertIn('<div class="scroll"><section class="card"><div class="heading">WhatsApp', html, 'o cartao do WhatsApp e o PRIMEIRO da caixa postal, logo no topo')
 
 

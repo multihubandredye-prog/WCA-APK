@@ -958,7 +958,20 @@ class MainActivity : Activity() {
             val recebidos = runCatching {
                 com.wca.independente.receiver.HistoricoReceiver.recebidasHoje(applicationContext)
             }.getOrDefault(0)
-            ui { if (::resumoApp.isInitialized && pedido == resumoLeitura) resumoApp.atualizar(perfis, envios, recebidos) }
+            // "Chamadas recebidas" (pedido de 21/12): chamadas de HOJE no log da
+            // caixa postal, a mesma lista que a tela da caixa postal mostra. So'
+            // existe com a caixa postal ativa; fora disso a coluna some (null).
+            val chamadas: Int? = runCatching {
+                if (!com.wca.independente.receiver.RegistroChamadas.caixaAtivaAgora(applicationContext)) null
+                else {
+                    val hoje = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM"))
+                    val arr = com.wca.independente.receiver.RegistroChamadas.listar(applicationContext)
+                    (0 until arr.length()).count {
+                        (arr.optJSONObject(it)?.optString("data") ?: "").startsWith(hoje)
+                    }
+                }
+            }.getOrNull()
+            ui { if (::resumoApp.isInitialized && pedido == resumoLeitura) resumoApp.atualizar(perfis, envios, recebidos, chamadas) }
         }
     }
 

@@ -33,26 +33,21 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         # no teste a validade continua laranja, so os dias ficam vermelhos
         self.assertNotIn('alerta && !emTeste) vermelho else laranja', self.premium)
 
-    def test_botao_de_renovar_avisa_com_contagem(self):
+    def test_botao_de_renovar_nao_repete_o_aviso(self):
+        # Pedido de 21/12: a contagem de dias ja aparece no topo do cartao; o
+        # botao Renovar Premium nao repete "RENOVE: X dias restantes".
         botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
-        self.assertIn('var avisoPerto', botao)
-        self.assertIn('"RENOVE"', botao)
-        self.assertIn('pararPisca()', botao)
-        self.assertIn('botaoRenovar.avisoPerto = if (alerta) sufixo', self.premium)
+        self.assertNotIn('RENOVE', botao)
+        self.assertNotIn('avisoPerto', botao)
+        self.assertNotIn('botaoRenovar.avisoPerto', self.premium)
 
-    def test_aviso_de_renovacao_e_maior_e_animado(self):
-        """Pedido do usuario: ~10% maior e com animacao que salte aos olhos."""
+    def test_legenda_do_botao_e_fixa(self):
+        """Sem o aviso repetido, a legenda fica so no texto fixo, sem piscar."""
         botao = (BASE / 'java/com/wca/independente/BotaoRenovacaoPremium.kt').read_text()
-        # 11 sp -> 12.1 sp (+10%) so quando o aviso esta ativo
-        self.assertIn('Responsivo.tamanho(legenda, 12.1f)', botao)
-        self.assertIn('Responsivo.tamanho(legenda, 11f)', botao)
-        self.assertIn('Typeface.BOLD', botao)
-        # pulso de escala + brilho, em ciclo curto
-        self.assertIn('PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, 1f)', botao)
-        self.assertIn('PropertyValuesHolder.ofFloat(View.ALPHA, 1f, .45f, 1f)', botao)
-        self.assertIn('duration = 1400', botao)
-        # respeita a opcao de desligar animacoes
-        self.assertIn('if (!IdiomaWca.animacoes(context)) return', botao)
+        self.assertIn('Renovar assinatura e manter acesso', botao)
+        self.assertIn('textoLegenda', botao)
+        self.assertNotIn('comecarPisca', botao)
+        self.assertNotIn('PropertyValuesHolder', botao)
 
     def test_domino_nao_repete_mais(self):
         """07/12: a repetição de 1 s foi recusada junto com a cascata de abertura.

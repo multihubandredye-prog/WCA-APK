@@ -18,42 +18,21 @@ import android.widget.TextView
 
 /** Acesso à renovação com o mesmo destaque dourado do cartão Premium da Central. */
 class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(context) {
-    // 11 -> 12.1 sp: o aviso de vencimento precisa ser lido de relance.
-    private val legenda = TextView(context).apply { Responsivo.tamanho(this, 12.1f); setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
+    private val legenda = TextView(context).apply { Responsivo.tamanho(this, 11f); setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
     private val titulo = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); Responsivo.tamanho(this, 14f); setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
     private val textoLegenda = IdiomaWca.t(context,"Renovar assinatura e manter acesso")
     private val dourado = 0xffffd752.toInt()
     private val laranja = 0xffffa726.toInt()
-    private val vermelho = 0xffff5252.toInt()
     /** Em modo teste o cartao inteiro vira laranja: nada de parecer Premium pago. */
     private var teste = false
 
     /**
-     * Quando o vencimento esta perto, a legenda troca o texto fixo por "RENOVE: 4 dias
-     * restantes" e pisca, como um aviso que aparece e desaparece. Ao sair da faixa, a
-     * legenda volta ao texto normal e para de piscar.
+     * Laranja somente no modo teste; fora dele o cartao e o dourado de sempre.
+     *
+     * A legenda e' fixa ("Renovar assinatura e manter acesso"): o aviso de dias
+     * restantes vive no topo do cartao e nas notificacoes de renovacao (pedido de
+     * 21/12 — nada de repetir a mesma informacao dentro do botao).
      */
-    var avisoPerto: String? = null
-        set(valor) {
-            if (field == valor) return
-            field = valor
-            if (valor.isNullOrBlank()) {
-                pararPisca()
-                legenda.text = textoLegenda
-                Responsivo.tamanho(legenda, 11f)
-                legenda.setTypeface(null, android.graphics.Typeface.NORMAL)
-                legenda.setTextColor(0xffa9c6b8.toInt())
-            } else {
-                // ~10% maior e em negrito: o aviso tem que saltar aos olhos.
-                legenda.text = IdiomaWca.t(context, "RENOVE") + ": " + valor
-                Responsivo.tamanho(legenda, 12.1f)
-                legenda.setTypeface(null, android.graphics.Typeface.BOLD)
-                legenda.setTextColor(if (teste) laranja else vermelho)
-                comecarPisca()
-            }
-        }
-
-    /** Laranja somente no modo teste; fora dele o cartao e o dourado de sempre. */
     fun modoTeste(ativo: Boolean) {
         if (teste == ativo) return
         teste = ativo
@@ -62,33 +41,6 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
             cornerRadius = dp(14).toFloat()
             setColor(if (ativo) 0xff2a2117.toInt() else 0xff242319.toInt())
         }
-        if (!avisoPerto.isNullOrBlank()) legenda.setTextColor(if (ativo) laranja else vermelho)
-    }
-
-    private var pisca: android.animation.ObjectAnimator? = null
-    /**
-     * Ciclo curto de 1,4 s: cresce e encolhe (pulso), clareia e escurece. Sem isso o
-     * aviso passava despercebido; com animacoes desligadas nas configuracoes ele fica
-     * apenas estatico e legivel.
-     */
-    private fun comecarPisca() {
-        legenda.alpha = 1f; legenda.scaleX = 1f; legenda.scaleY = 1f
-        if (!IdiomaWca.animacoes(context)) return
-        if (pisca != null) return
-        legenda.pivotX = 0f                         // cresce a partir do inicio do texto
-        legenda.pivotY = legenda.height / 2f
-        pisca = android.animation.ObjectAnimator.ofPropertyValuesHolder(legenda,
-            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.10f, 1f),
-            android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.10f, 1f),
-            android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 1f, .45f, 1f)).apply {
-            duration = 1400; repeatCount = android.animation.ValueAnimator.INFINITE
-            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
-            start()
-        }
-    }
-    private fun pararPisca() {
-        pisca?.cancel(); pisca = null
-        legenda.alpha = 1f; legenda.scaleX = 1f; legenda.scaleY = 1f
     }
     private val d = resources.displayMetrics.density
     private fun dp(v: Int) = (v*d).toInt()
@@ -131,7 +83,7 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
     override fun onAttachedToWindow() { super.onAttachedToWindow(); atualizarAnimacao() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView,visibility); atualizarAnimacao() }
     override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); atualizarAnimacao() }
-    override fun onDetachedFromWindow() { animando=false; pararPisca(); Choreographer.getInstance().removeFrameCallback(quadro); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { animando=false; Choreographer.getInstance().removeFrameCallback(quadro); super.onDetachedFromWindow() }
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)
         val stroke=2*d; val rect=RectF(stroke/2,stroke/2,width-stroke/2,height-stroke/2)

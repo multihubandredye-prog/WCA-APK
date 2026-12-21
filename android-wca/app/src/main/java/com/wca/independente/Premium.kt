@@ -179,10 +179,9 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         diasValidade.paintFlags = if (alerta) diasValidade.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG else diasValidade.paintFlags and android.graphics.Paint.UNDERLINE_TEXT_FLAG.inv()
         // Destacado de verdade: sublinhado + negrito so nos dias restantes.
         diasValidade.setTypeface(null, if (alerta) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-        // No teste o botao tambem aparece: e a hora de virar Premium.
-        // Com o vencimento perto, o cartao repete o aviso "RENOVE" na legenda.
+        // No teste o botao tambem aparece: e a hora de virar Premium. A contagem
+        // de dias ja' e' dita no topo do cartao; o botao nao' repete (pedido de 21/12).
         botaoRenovar.visibility = if (license != null && license.tipo in listOf("premium", "teste") && dias <= 5L) View.VISIBLE else View.GONE
-        botaoRenovar.avisoPerto = if (alerta) sufixo.replaceFirstChar { it.uppercase() } else null
         botaoRenovar.modoTeste(emTeste)
         if (alerta && IdiomaWca.animacoes(activity)) {
             if (pulso == null) pulso = android.animation.ObjectAnimator.ofPropertyValuesHolder(diasValidade,

@@ -248,7 +248,9 @@ class PosicaoNaTelaTest(unittest.TestCase):
                          'a fileira TELAS mudou de ordem; alinhe o resumo com ela')
         colunas = {'envios': 'cEnvios', 'perfis': 'cPerfis', 'recebimentos': 'cRecebidos'}
         ordem = re.findall(r'linha\.addView\((c[A-Za-z]+), LayoutParams\(0', RESUMO)
-        self.assertEqual(ordem, [colunas[n] for n in lancadores],
+        # A 4a coluna (cChamadas) e' a "Chamadas recebidas" da caixa postal (21/12):
+        # vem por ultimo e so' aparece com a caixa postal ativa.
+        self.assertEqual(ordem, [colunas[n] for n in lancadores] + ['cChamadas'],
                          f'o resumo vem {" ".join(ordem)}, a fileira TELAS vem {" ".join(lancadores)}')
         # cada coluna carrega o SEU numero com o SEU rotulo (trocar aqui e' o que faz
         # "1 perfil ativo" aparecer embaixo de envios).
@@ -259,20 +261,23 @@ class PosicaoNaTelaTest(unittest.TestCase):
     def test_numero_e_rotulo_falham_do_mesu_lado(self):
         # O numero, o rotulo e a traduzao do plural tem de sair da MESMA variavel. Se um dos
         # tres apontar para outra conta, a coluna inteira mente (print de 12/12, 13:47).
-        para = {'perfis': 'perfisAtivos', 'envios': 'enviosSalvos', 'recebidos': 'recebidasHoje'}
+        para = {'perfis': 'perfisAtivos', 'envios': 'enviosSalvos', 'recebidos': 'recebidasHoje',
+                'chamadas': 'chamadasHoje'}
         rotulos = {'rotuloPerfis': ('perfisAtivos', 'perfil ativo', 'perfis ativos'),
                    'rotuloEnvios': ('enviosSalvos', 'envio salvo', 'envios salvos'),
-                   'rotuloRecebidos': ('recebidasHoje', 'recebida hoje', 'recebidas hoje')}
+                   'rotuloRecebidos': ('recebidasHoje', 'recebida hoje', 'recebidas hoje'),
+                   'rotuloChamadas': ('chamadasHoje', 'chamada recebida', 'chamadas recebidas')}
         for variavel, campo in para.items():
             self.assertIn(f'{variavel}.text = {campo}.toString()', RESUMO, variavel)
         for rotulo, (campo, singular, plural) in rotulos.items():
             self.assertIn(f'{rotulo}.text = s({campo}, "{singular}", "{plural}")', RESUMO, rotulo)
         # e a Activity passa os tres na ordem que a assinatura declara
-        self.assertIn('resumoApp.atualizar(perfis, envios, recebidos)', MAIN)
+        self.assertIn('resumoApp.atualizar(perfis, envios, recebidos, chamadas)', MAIN)
         assinatura = RESUMO[RESUMO.index('fun atualizar('):]
         assinatura = assinatura[:assinatura.index(') {')]
         self.assertEqual(re.findall(r'\w+: Int', assinatura),
-                         ['perfisAtivos: Int', 'enviosSalvos: Int', 'recebidasHoje: Int'])
+                         ['perfisAtivos: Int', 'enviosSalvos: Int', 'recebidasHoje: Int',
+                          'chamadasHoje: Int'])
 
     def test_tela_centralizada(self):
         # A coluna ficava no TOPO com todo o vazio embaixo (print de 09/12).

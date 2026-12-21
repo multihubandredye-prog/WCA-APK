@@ -7,7 +7,7 @@ BASE = ROOT / 'android-wca/app/src/main'
 
 
 class LembreteLicencaTest(unittest.TestCase):
-    """Aviso de vencimento: a partir de 5 dias, a cada 2 horas, clicável."""
+    
 
     def ler(self, nome):
         return (BASE / 'java/com/wca/independente' / nome).read_text()
@@ -17,9 +17,10 @@ class LembreteLicencaTest(unittest.TestCase):
         self.assertIn('DIAS_DE_AVISO = 5L', s)
         self.assertIn('dias > DIAS_DE_AVISO', s)
 
-    def test_repete_a_cada_duas_horas(self):
+    def test_repete_a_cada_tres_horas(self):
+        # Pedido de 21/12: o lembrete de renovacao passa a cada 3 horas (era 2).
         s = self.ler('LembreteLicenca.kt')
-        self.assertIn('2L * 60 * 60 * 1000', s)
+        self.assertIn('3L * 60 * 60 * 1000', s)
         # o alarme é reagendado a cada disparo, senão avisa só uma vez
         self.assertIn('agendar(context)', s)
         self.assertGreaterEqual(s.count('reagendar'), 2)

@@ -55,10 +55,13 @@ class TiposDeChamadaNaTela(unittest.TestCase):
         self.assertIn('>Só áudio</button>', html)
         self.assertIn('>Só vídeo</button>', html)
 
-    def test_opcoes_ativas_sem_verde_chamativo(self):
+    def test_opcao_ativa_no_verde_das_demas(self):
+        # Pedido de 21/12: a opcao escolhida em "Tipos de chamada" fica em verde
+        # IGUAL as outras opcoes marcadas do aplicativo (o mesmo verde do .mode.active).
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
-        self.assertIn('.tipo.active{background:#123039;border-color:#c9e8e2;color:#f2fbf9}', html,
-                      'a opcao escolhida se destaca SEM verde chamativo')
+        self.assertIn('.tipo.active{background:#1c3423;border-color:#a1e030;color:#c6fa66}', html,
+                      'a opcao escolhida usa o mesmo verde das outras opcoes marcadas')
+        self.assertIn('.mode.active,.device.active,.delay.active{background:#1c3423;border-color:#a1e030;color:#c6fa66}', html)
 
     def test_estado_padrao_dica_e_salvamento(self):
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')

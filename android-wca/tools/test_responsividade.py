@@ -319,7 +319,8 @@ class MesmaFonteEmQualquerAparelhoTest(unittest.TestCase):
         self.assertNotIn('fun sp(', r)
 
     def test_textos_dos_prints_passam_pelo_helper(self):
-        alvo = {'Premium.kt': 3, 'CartaoResumo.kt': 3, 'BotaoRenovacaoPremium.kt': 5}
+        # BotaoRenovacaoPremium: 3 textos desde que a legenda de RENOVE saiu (21/12).
+        alvo = {'Premium.kt': 3, 'CartaoResumo.kt': 3, 'BotaoRenovacaoPremium.kt': 3}
         for nome, minimo in alvo.items():
             t = (BASE / nome).read_text()
             with self.subTest(arquivo=nome):

@@ -29,9 +29,14 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
     private val perfis = TextView(context)
     private val envios = TextView(context)
     private val recebidos = TextView(context)
+    private val chamadas = TextView(context)
     private val rotuloPerfis = TextView(context)
     private val rotuloEnvios = TextView(context)
     private val rotuloRecebidos = TextView(context)
+    private val rotuloChamadas = TextView(context)
+    /** Quarta coluna (chamadas da caixa postal) + o divisor a esquerda dela. */
+    private val cChamadas: LinearLayout
+    private val divisorChamadas: View
 
     /** Uma coluna do resumo: número grande em cima, rótulo pequeno embaixo. */
     private fun coluna(numero: TextView, rotulo: TextView): LinearLayout {
@@ -89,6 +94,16 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         linha.addView(cPerfis, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         linha.addView(divisor())
         linha.addView(cRecebidos, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        // "Chamadas recebidas" so' aparece com a caixa postal ativa (pedido de
+        // 21/12): e' a contagem de chamadas de HOJE no log que a propria tela da
+        // caixa postal mostra. Sem caixa postal a coluna some, junto com o
+        // divisor, para nao' sobrar buraco entre as outras.
+        divisorChamadas = divisor()
+        cChamadas = coluna(chamadas, rotuloChamadas)
+        linha.addView(divisorChamadas)
+        linha.addView(cChamadas, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        divisorChamadas.visibility = GONE
+        cChamadas.visibility = GONE
         addView(linha)
     }
 
@@ -112,7 +127,11 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
      * [perfisAtivos] vem do INTERRUPTOR de cada perfil (ver MainActivity). Perfil
      * sem o campo `ativo` NAO conta: o número tem de bater com a lista.
      */
-    fun atualizar(perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int) {
+    /**
+     * [chamadasHoje] = chamadas de hoje no log da caixa postal, ou null quando a
+     * caixa postal nao' esta' ativa (ai a coluna fica escondida).
+     */
+    fun atualizar(perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int, chamadasHoje: Int? = null) {
         fun s(n: Int, singular: String, plural: String) = IdiomaWca.t(context, if (n == 1) singular else plural)
         perfis.text = perfisAtivos.toString()
         envios.text = enviosSalvos.toString()
@@ -120,6 +139,13 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         rotuloPerfis.text = s(perfisAtivos, "perfil ativo", "perfis ativos")
         rotuloEnvios.text = s(enviosSalvos, "envio salvo", "envios salvos")
         rotuloRecebidos.text = s(recebidasHoje, "recebida hoje", "recebidas hoje")
+        val mostrarChamadas = chamadasHoje != null
+        cChamadas.visibility = if (mostrarChamadas) VISIBLE else GONE
+        divisorChamadas.visibility = if (mostrarChamadas) VISIBLE else GONE
+        if (chamadasHoje != null) {
+            chamadas.text = chamadasHoje.toString()
+            rotuloChamadas.text = s(chamadasHoje, "chamada recebida", "chamadas recebidas")
+        }
         // "Aplicativo X · API Y" saiu daqui: virou a linha de versao do titulo do
         // cartao (print de 09/12: parecia que a linha pertencia aos lancadores).
     }

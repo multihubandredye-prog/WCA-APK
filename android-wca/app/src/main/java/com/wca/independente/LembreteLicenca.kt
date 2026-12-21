@@ -16,7 +16,7 @@ import java.time.temporal.ChronoUnit
 /**
  * Lembrete de fim de licença.
  *
- * A partir de 5 dias restantes, avisa a cada 2 horas com uma notificação. Clicar
+ * A partir de 5 dias restantes, avisa a cada 3 horas com uma notificação. Clicar
  * nela abre o aplicativo já na tela de renovação. Vale para o Premium (vencimento
  * da assinatura) e para o teste de 7 dias.
  *
@@ -28,7 +28,7 @@ object LembreteLicenca {
     private const val AVISO = 30707
     private const val ALARME = 30708
     const val DIAS_DE_AVISO = 5L
-    private const val INTERVALO_MS = 2L * 60 * 60 * 1000
+    private const val INTERVALO_MS = 3L * 60 * 60 * 1000
 
     fun hoje(): LocalDate = LocalDate.now()
 
@@ -156,7 +156,7 @@ object LembreteLicenca {
     }
 }
 
-/** Recebe o alarme de 2 em 2 horas e republica o aviso. */
+/** Recebe o alarme de 3 em 3 horas e republica o aviso. */
 class LembreteLicencaReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
