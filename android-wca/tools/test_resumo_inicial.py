@@ -100,10 +100,12 @@ class AtalhosTest(unittest.TestCase):
         for id_ in ('"envios"', '"perfis"', '"recebimentos"'):
             self.assertIn(id_, ATALHOS)
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
-        trecho = trecho[:900]
-        self.assertIn('"envios" -> { abrirEnvios(); folhaDaAba(dialogoEnvios) }', trecho)
-        self.assertIn('"perfis" -> { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) }', trecho)
-        self.assertIn('"recebimentos" -> { abrirRecebimentos(); folhaDaAba(dialogoReceiver) }', trecho)
+        trecho = trecho[:1200]
+        # 21/12: cada lancador passou pelo gate da licenca (exigirLicenca) --
+        # assinatura expirada/cancelada nao abre as telas, mostra o dialogo formal.
+        self.assertIn('"envios" -> { if (exigirLicenca()) { abrirEnvios(); folhaDaAba(dialogoEnvios) } }', trecho)
+        self.assertIn('"perfis" -> { if (exigirLicenca()) { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) } }', trecho)
+        self.assertIn('"recebimentos" -> { if (exigirLicenca()) { abrirRecebimentos(); folhaDaAba(dialogoReceiver) } }', trecho)
 
     def test_fileira_de_abas_ficou_com_duas(self):
         self.assertEqual(MAIN.count('AbaAnimada(this)'), 2)
@@ -184,7 +186,7 @@ class FolhaAbaixoDasAbasTest(unittest.TestCase):
 
     def test_os_tres_lancadores_abrem_como_folha(self):
         trecho = MAIN[MAIN.index('AtalhosRapidos(this) { id ->'):]
-        trecho = trecho[:900]
+        trecho = trecho[:1200]
         for alvo in ('folhaDaAba(dialogoEnvios)', 'folhaDaAba(dialogoListaPerfis)', 'folhaDaAba(dialogoReceiver)'):
             self.assertIn(alvo, trecho)
 

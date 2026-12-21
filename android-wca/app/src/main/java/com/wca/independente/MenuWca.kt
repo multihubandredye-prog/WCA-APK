@@ -16,6 +16,11 @@ import android.webkit.WebViewClient
 object MenuWca {
     /** Menu aberto agora: o reinicio o fecha para cair na tela inicial (17/12 18:50). */
     private var atual: Dialog? = null
+    /** 21/12: sem assinatura valida ficam ativos so' Guia de Ajuda, Suporte
+     *  Tecnico, Verificar Premium, Reiniciar WCA e Assinatura Premium (pedido
+     *  com print). Os demais saem apagados e respondem com a mensagem formal
+     *  do motivo (ControleLicenca). */
+    private val SEM_LICENCA = setOf("settings", "voicemail", "update", "review", "reinstall", "media", "toggle")
 
     /** Fecha o menu, se estiver aberto. Sem efeito quando ja' esta' fechado. */
     fun fechar() {
@@ -42,10 +47,16 @@ object MenuWca {
                 if (id != "close" && !acoes.containsKey(id)) return
                 handler.post {
                     if (!dialog.isShowing || activity.isFinishing || activity.isDestroyed) return@post
+                    val bloqueio = if (id in SEM_LICENCA) ControleLicenca.motivo(activity) else null
                     // O menu fecha ao escolher um item (pedido de 21/12): com ele
                     // aberto por tras, um voltar fechava a tela E o menu — "duas telas".
                     dialog.dismiss()
-                    if (id != "close") acoes[id]?.invoke()
+                    if (bloqueio != null) {
+                        runCatching {
+                            DialogoWca.Builder(activity).setTitle("Assinatura Premium")
+                                .setMessage(bloqueio).setPositiveButton("OK", null).show()
+                        }
+                    } else if (id != "close") acoes[id]?.invoke()
                 }
             }
         }, "MenuBridge")
@@ -53,6 +64,7 @@ object MenuWca {
         val versao = runCatching { activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty() }.getOrDefault("")
         val html = activity.assets.open("menu-wca.html").bufferedReader().use { it.readText() }
             .replace("__PAUSED__", paused.toString()).replace("__VERSAO__", versao)
+            .replace("__LICENCA__", (ControleLicenca.motivo(activity) != null).toString())
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((440*d.density).toInt()), (d.heightPixels*.88f).toInt()) }
         web.loadDataWithBaseURL("https://menu.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); atual = dialog; dialog.show()

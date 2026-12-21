@@ -585,9 +585,9 @@ class MainActivity : Activity() {
             // Abre a janela da tela escolhida como FOLHA logo abaixo da fileira de
             // abas (folhaDaAba): a aba continua visível e o resumo não some.
             when (id) {
-                "envios" -> { abrirEnvios(); folhaDaAba(dialogoEnvios) }
-                "perfis" -> { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) }
-                "recebimentos" -> { abrirRecebimentos(); folhaDaAba(dialogoReceiver) }
+                "envios" -> { if (exigirLicenca()) { abrirEnvios(); folhaDaAba(dialogoEnvios) } }
+                "perfis" -> { if (exigirLicenca()) { abrirListaPerfis(); folhaDaAba(dialogoListaPerfis) } }
+                "recebimentos" -> { if (exigirLicenca()) { abrirRecebimentos(); folhaDaAba(dialogoReceiver) } }
             }
             // Sem atualizar aqui: o resumo tem o proprio relogio (5 s). Atualizar
             // no toque fazia o numero velho piscar antes do novo.
@@ -2208,7 +2208,20 @@ class MainActivity : Activity() {
         val vistas = findViewById<android.view.View>(android.R.id.content)
 
     }
+    /** 21/12 (pedido com print): com a assinatura expirada/cancelada as telas
+     *  de Envios, Perfis e Recebimentos NAO abrem -- aparece o dialogo formal
+     *  com o motivo (ControleLicenca.motivo) e o caminho para renovar/ativar. */
+    private fun exigirLicenca(): Boolean {
+        val motivo = ControleLicenca.motivo(this) ?: return true
+        runCatching {
+            DialogoWca.Builder(this).setTitle("Assinatura Premium")
+                .setMessage(motivo).setPositiveButton("OK", null).show()
+        }
+        return false
+    }
+
     private fun abrirRecebimentos() {
+        if (ControleLicenca.motivo(this) != null) return
         if (dialogoReceiver?.isShowing == true || isFinishing || isDestroyed) return
         val dialog = DialogoAnimado(this)
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -2401,6 +2414,7 @@ class MainActivity : Activity() {
         }
     }
     private fun abrirEnvios() {
+        if (ControleLicenca.motivo(this) != null) return
         if (dialogoEnvios != null || isFinishing || isDestroyed) return
         val dialog = DialogoAnimado(this)
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
@@ -2433,6 +2447,7 @@ class MainActivity : Activity() {
     }
 
     private fun abrirListaPerfis() {
+        if (ControleLicenca.motivo(this) != null) return
         if (dialogoListaPerfis?.isShowing == true || isFinishing || isDestroyed) return
         val dialog=DialogoAnimado(this);dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         val density=resources.displayMetrics.density

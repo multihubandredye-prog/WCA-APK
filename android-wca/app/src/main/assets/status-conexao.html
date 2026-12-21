@@ -49,6 +49,10 @@ body.checando .n[data-s=chk]::before{opacity:1}
 .pt[data-s=on]{--c:#2bff88}.pt[data-s=off]{--c:#ff4d5e}.pt[data-s=chk]{--c:#ffc233}
 .pt small{font-size:1.730769rem;opacity:.75;letter-spacing:.04em;white-space:nowrap}
 body.pausado *{animation-play-state:paused!important}
+/* 21/12: licenca expirada/cancelada = atencao (amarelo): "nao deveria ficar
+   OK ja que ta expirado" -- os tres estados viram o amarelo de checagem e o
+   selo de conferencia some. */
+body.atencao [data-s]{--c:#ffc233!important}body.atencao .bd{display:none!important}
 
 </style>
 </head>
@@ -122,6 +126,7 @@ window.WCA=function(){
         $('ln').dataset.s=o.linha;
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
+      if(o.atencao!==undefined)document.body.classList.toggle('atencao',!!o.atencao);
       if(o.pontos){for(var i=0;i<o.pontos.length&&i<5;i++)ALVO[i]=o.pontos[i]||'chk';if(!timer&&!parado)timer=setTimeout(passo,300)}
       if(o.rotulos){var ls=document.querySelectorAll('.pt small');for(var j=0;j<ls.length&&j<o.rotulos.length;j++)ls[j].textContent=o.rotulos[j]}
       document.body.classList.remove('pausado');

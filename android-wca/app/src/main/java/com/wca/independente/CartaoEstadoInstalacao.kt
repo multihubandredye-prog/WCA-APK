@@ -54,8 +54,11 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     /** Liga/desliga o robo do cantinho conforme o veredito REAL da trilha. */
     var aoAlternarRobo: ((Boolean) -> Unit)? = null
     /** O veredito REAL da trilha, na hora que for perguntado (o vigia do robo le). */
+    /** 21/12: com a assinatura expirada/cancelada NADA esta' "ok" -- o diagrama
+     *  vira o amarelo de atencao e o mascote do tudo-OK nao aparece. */
+    private var licencaBloqueada = false
     fun tudoOk(): Boolean =
-        arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"
+        !licencaBloqueada && arquivosEstado == "on" && listaEstado == "on" && apiEstado == "on" && waEstado == "on"
 
     /**
      * Centro da linha do diagrama em coordenadas de tela. Desde 20/12 (pedido do
@@ -146,6 +149,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     }
 
     fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String) {
+        licencaBloqueada = ControleLicenca.motivo(context) != null
         arquivosEstado = arquivos
         listaEstado = lista
         apiEstado = when {
@@ -193,6 +197,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         val o = JSONObject()
             .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
             .put("checando", checando)
+            .put("atencao", licencaBloqueada)
             // Trilha de cinco pontos: onde cada verificacao esta'.
             .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, linha)))
             .put("rotulos", JSONArray(listOf(

@@ -129,3 +129,50 @@ class ControleLicencaTest(unittest.TestCase):
         configs = (ROOT / 'assets/configuracoes-api.html').read_text()
         self.assertIn("e.target===e.currentTarget)fecharConfirm()", configs)
         self.assertIn("e.target===e.currentTarget)document.getElementById('eventNo').click()", configs)
+
+
+class UsoBloqueadoSemLicenca(unittest.TestCase):
+    """21/12 (pedido com print): com a assinatura expirada/cancelada o app entra
+    em modo restrito -- as telas de Envios, Perfis e Recebimentos nao abrem
+    (dialogo formal com o motivo da ControleLicenca), o menu deixa ativos so'
+    Guia de Ajuda, Suporte Tecnico, Verificar Premium, Reiniciar WCA e
+    Assinatura Premium, e o diagrama de status vira o amarelo de atencao
+    ("nao deveria ficar Ok ja que ta expirado")."""
+
+    def test_telas_de_envios_perfis_recebimentos_exigem_licenca(self):
+        ui = (KT / 'MainActivity.kt').read_text(encoding='utf-8')
+        self.assertIn('private fun exigirLicenca()', ui)
+        self.assertIn('"envios" -> { if (exigirLicenca())', ui)
+        self.assertIn('"perfis" -> { if (exigirLicenca())', ui)
+        self.assertIn('"recebimentos" -> { if (exigirLicenca())', ui)
+        # guardas silenciosas em TODO caminho de abertura (inclusive restores)
+        self.assertGreaterEqual(
+            ui.count('if (ControleLicenca.motivo(this) != null) return'), 3)
+
+    def test_menu_deixa_ativos_so_os_cinco_permitidos(self):
+        fonte = (KT / 'MenuWca.kt').read_text(encoding='utf-8')
+        self.assertIn('private val SEM_LICENCA', fonte)
+        for item in ('"settings"', '"voicemail"', '"update"', '"review"',
+                     '"reinstall"', '"media"', '"toggle"'):
+            self.assertIn(item, fonte)
+        self.assertIn('__LICENCA__', fonte)
+        self.assertIn('ControleLicenca.motivo(activity)', fonte)
+        html = (ROOT / 'assets/menu-wca.html').read_text(encoding='utf-8')
+        self.assertIn('atualizarLicenca(__LICENCA__)', html)
+        # livres: Guia de Ajuda, Suporte Tecnico, Verificar Premium, Reiniciar, Premium
+        self.assertIn("a==='help'||a==='support'||a==='verify'||a==='restart'||a==='premium'", html)
+        self.assertIn('.item.off', html)
+
+    def test_diagrama_fica_no_amarelo_de_atencao(self):
+        cartao = (KT / 'CartaoEstadoInstalacao.kt').read_text(encoding='utf-8')
+        self.assertIn('private var licencaBloqueada', cartao)
+        self.assertIn('ControleLicenca.motivo(context) != null', cartao)
+        self.assertIn('.put("atencao", licencaBloqueada)', cartao)
+        self.assertIn('!licencaBloqueada &&', cartao)
+        html = (ROOT / 'assets/status-conexao.html').read_text(encoding='utf-8')
+        self.assertIn('body.atencao [data-s]{--c:#ffc233!important}', html)
+        self.assertIn('o.atencao!==undefined', html)
+
+
+if __name__ == '__main__':
+    unittest.main()
