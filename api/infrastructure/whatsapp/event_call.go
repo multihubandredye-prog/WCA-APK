@@ -35,13 +35,14 @@ func handleCallOffer(ctx context.Context, evt *events.CallOffer, chatStorageRepo
 		}
 	}
 
-	// Caixa postal (pedido de 20/12): chamada de VIDEO nao tem recado para
-	// tocar — ela precisa ser ENCERRADA. O meowcaller nao apresenta chamadas de
-	// video ao autoAnswer (o Hangup de la' nunca rodava e a chamada ficava
-	// tocando, so' aparecia no historico). Aqui o encerramento acontece no
-	// proprio protocolo, com o mesmo RejectCall da recusa automatica, respeitando
-	// a politica (quem atender, horario) e o tipo escolhido em call_types.
+	// Caixa postal: sem vídeo de resposta configurado, a chamada de vídeo não
+	// pode ficar chamando o aparelho — ela é ENCERRADA aqui, no protocolo.
+	// COM vídeo configurado (pedido de 20/12, 1.1.195), quem manda é o
+	// autoAnswer: a chamada é ATENDIDA e o vídeo é exibido para quem chama.
+	// Este bloco NÃO pode recusar nesse caso — era exatamente o que encerrava
+	// a chamada sem mostrar o vídeo.
 	if !autoRejected && config.WhatsappAutoAnswerCall && !config.WhatsappAutoRejectCall &&
+		config.WhatsappAutoAnswerVideo == "" &&
 		evt.Data != nil && signaling.OfferHasVideo(evt.Data) {
 		deviceKey := ""
 		if client != nil && client.Store != nil && client.Store.ID != nil {
@@ -154,7 +155,7 @@ func handleCallTerminate(ctx context.Context, evt *events.CallTerminate, deviceI
 
 	// Forward call terminate event to webhook
 	if len(config.WhatsappWebhook) > 0 {
-		
+
 		// Determine shutdown causer
 		shutdownCauser := evt.Reason
 		if evt.Reason == "rejected_elsewhere" {
@@ -164,13 +165,13 @@ func handleCallTerminate(ctx context.Context, evt *events.CallTerminate, deviceI
 		}
 
 		payload := map[string]any{
-			"CallID":       evt.CallID,
-			"Type":         "CallTerminateMessage",
-			"CallStatus":   "terminated",
-			"TerminatedBy": NormalizeJIDFromLID(ctx, evt.From, client).ToNonAD().String(),
+			"CallID":         evt.CallID,
+			"Type":           "CallTerminateMessage",
+			"CallStatus":     "terminated",
+			"TerminatedBy":   NormalizeJIDFromLID(ctx, evt.From, client).ToNonAD().String(),
 			"ShutdownCauser": shutdownCauser,
 		}
-		
+
 		body := map[string]any{
 			"Event":     "call.terminate",
 			"Timestamp": time.Now().Format(time.RFC3339),
