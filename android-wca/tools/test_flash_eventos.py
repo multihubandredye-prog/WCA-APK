@@ -339,14 +339,14 @@ class CorPersonalizadaTest(unittest.TestCase):
         self.assertIn('aoEscolher', self.roda)
 
     def test_configuracoes_abrem_a_roda(self):
-        self.assertIn('CirculoDeCores(activity)', self.config)
+        self.assertIn('CirculoDeCores(ctx)', self.config)
         self.assertIn('Cor atual', self.config)
         # Sem amostras e sem campo hex: o pedido e' so' tocar e abrir a paleta.
         self.assertNotIn('PALETA_FLASH', self.config)
 
     def test_tres_cores_com_roda(self):
         self.assertEqual(self.config.count('campoCor(t('), 3)
-        self.assertEqual(self.config.count('CirculoDeCores(activity)'), 1)
+        self.assertEqual(self.config.count('CirculoDeCores(ctx)'), 1)
 
 
 class PreviaDeMidiaTest(unittest.TestCase):
@@ -661,7 +661,7 @@ class PaletaGlobalTest(unittest.TestCase):
         self.assertIn('fun paleta(activity: Activity, rotulo: String, atual: String, aoEscolher: (String?) -> Unit)', self.config)
         # Uma roda so', dentro da paleta comum: as Configuracoes e os dois
         # editores chamam a mesma funcao.
-        self.assertEqual(self.config.count('CirculoDeCores(activity)'), 1)
+        self.assertEqual(self.config.count('CirculoDeCores(ctx)'), 1)
 
     def test_ponte_do_android_nos_dois_editores(self):
         for fonte in (self.tarefas, self.avulso):
@@ -690,7 +690,7 @@ class TempoCompactoTest(unittest.TestCase):
         self.assertNotIn('hint=t("Segundos na tela', self.config)
 
     def test_caixinha_com_os_dois_botoes(self):
-        trecho = self.config[self.config.index('val segundos = TextView(activity)'):]
+        trecho = self.config[self.config.index('val segundos = TextView(ctx)'):]
         self.assertIn('botaoPasso("−", -1)', trecho)
         self.assertIn('botaoPasso("+", 1)', trecho)
         # 1 a 300 segundos, como antes.

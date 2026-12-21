@@ -505,3 +505,43 @@ class NenhumTextoMedidoEmSp(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EscalaSemSaturacao(unittest.TestCase):
+    """21/12, o print do Android 14: "colocando 80 para 136 nao mudou em nada" e a
+    tela "gigante" eram o coerceIn(120..960) saturando -- todo valor do slider caia
+    no teto de 960 dpi. O limite agora entra na densidade de DESENHO ja' dividida
+    pela maior escala (curso completo garantido), a base guardada se auto-cura a
+    cada abertura e a janela aberta re-renderiza num contexto com a escala atual."""
+
+    def setUp(self):
+        self.escala = (BASE / 'EscalaTela.kt').read_text(encoding='utf-8')
+        self.config = (BASE / 'ConfiguracoesApp.kt').read_text(encoding='utf-8')
+
+    def test_o_limite_reserva_folga_para_a_escala_do_usuario(self):
+        self.assertIn('private fun densidadeFinal(', self.escala)
+        self.assertIn('DENSIDADE_MINIMA / ESCALA_USUARIO_MIN', self.escala)
+        self.assertIn('DENSIDADE_MAXIMA / ESCALA_USUARIO_MAX', self.escala)
+        # aplicar, aplicarAoVivo e contextoComEscala passam pela mesma receita
+        self.assertGreaterEqual(self.escala.count('densidadeFinal('), 4)
+
+    def test_a_base_guardada_se_auto_cura_a_cada_abertura(self):
+        self.assertIn('putInt(CHAVE_DPI_BASE, bruto).commit()', self.escala)
+        # largura reserva quando o widthPixels vem zerado no attachBaseContext
+        self.assertIn('Resources.getSystem().displayMetrics.widthPixels', self.escala)
+        # guarda assimetrica: 0,2..1,4 -- para baixo compensa densidade inflada;
+        # para cima preserva a decisao do tablet (nao espremer layout de celular)
+        self.assertIn('fator !in 0.2f..1.4f', self.escala)
+
+    def test_janela_aberta_re_renderiza_com_a_escala_atual(self):
+        self.assertIn('fun contextoComEscala(base: Context)', self.escala)
+        self.assertIn('var ctx: android.content.Context = EscalaTela.contextoComEscala(activity)', self.config)
+        self.assertIn('ctx = EscalaTela.contextoComEscala(activity)', self.config)
+        self.assertIn('TextView(ctx)', self.config)
+        self.assertIn('fun dp(n:Int)=(n*ctx.resources.displayMetrics.density).toInt()', self.config)
+        # janelas de dialogo continuam no activity (token de janela)
+        self.assertIn('DialogoAnimado(activity)', self.config)
+
+
+if __name__ == '__main__':
+    unittest.main()

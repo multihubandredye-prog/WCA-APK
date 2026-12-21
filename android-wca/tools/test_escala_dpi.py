@@ -7,7 +7,7 @@ def densidade_final_para(px, dpi_atual=440, referencia=360.0):
     densidade_atual = dpi_atual / 160.0
     fator = densidade_alvo / densidade_atual
     final = dpi_atual * fator
-    return final if 120 <= final <= 960 and 0.6 <= fator <= 1.4 else dpi_atual
+    return final if 120 <= final <= 960 and 0.2 <= fator <= 1.4 else dpi_atual
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 BASE = ROOT / 'android-wca/app/src/main'
@@ -35,8 +35,8 @@ class EscalaDpiTest(unittest.TestCase):
         self.assertIn('LARGURA_MAXIMA_DP = 392f', self.escala)
         # 20/12: a largura em dp sai da densidade BASE (a crua guardada) -- a
         # densidade muda ao vivo com o "Tamanho da interface".
-        self.assertIn('metricas.widthPixels / densidadeBase', self.escala)
-        self.assertIn('metricas.widthPixels / referencia(larguraDp)', self.escala)
+        self.assertIn('larguraPx / densidadeBase', self.escala)
+        self.assertIn('larguraPx / referencia(larguraDp)', self.escala)
 
     def test_referencia_tem_limite_como_o_clamp(self):
         """Acompanha o vw, mas para em 392 dp.
@@ -72,7 +72,7 @@ class EscalaDpiTest(unittest.TestCase):
     def test_limites_de_densidade(self):
         self.assertIn('DENSIDADE_MINIMA = DisplayMetrics.DENSITY_LOW', self.escala)
         self.assertIn('DENSIDADE_MAXIMA = DisplayMetrics.DENSITY_XXHIGH * 2', self.escala)
-        self.assertIn('if (fator !in 0.6f..1.4f) return 1f', self.escala)
+        self.assertIn('if (fator !in 0.2f..1.4f) return 1f', self.escala)
 
     def test_fonte_segue_a_mesma_regua(self):
         """O app define o tamanho da fonte, nao o aparelho (decisao de 11/12/2026).
@@ -119,7 +119,7 @@ class EscalaDpiTest(unittest.TestCase):
             densidade_atual = dpi_atual / 160.0
             fator = densidade_alvo / densidade_atual
             final = dpi_atual * fator
-            return final if 120 <= final <= 960 and 0.6 <= fator <= 1.4 else dpi_atual
+            return final if 120 <= final <= 960 and 0.2 <= fator <= 1.4 else dpi_atual
 
         # DPI de fabrica do Redmi Note 8, DPI reduzida e DPI alta do POCO F3:
         # todas terminam na mesma densidade e o app ocupa a mesma fração da tela.
@@ -135,7 +135,7 @@ class EscalaDpiTest(unittest.TestCase):
         # tablet de 2560 px exigiria 1136 dpi: fora da faixa, mantem o sistema.
         # Melhor ficar como o sistema define do que espremer um layout de celular.
         self.assertEqual(densidade_final_para(2560), 440)
-        self.assertIn('if (fator !in 0.6f..1.4f) return 1f', self.escala)
+        self.assertIn('if (fator !in 0.2f..1.4f) return 1f', self.escala)
 
     def test_nao_mexe_em_densidade_absurda(self):
         # densidade baixíssima (ex.: 100 dpi) exigiria fator fora da faixa: não mexe

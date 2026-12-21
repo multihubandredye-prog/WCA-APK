@@ -109,21 +109,49 @@ object EscalaTela {
     /** Fator aplicado sobre a densidade BASE (1 = nada a fazer). */
     fun fator(context: Context): Float {
         val metricas = context.resources.displayMetrics
-        if (metricas.widthPixels <= 0) return 1f
+        // 21/12: em varios aparelhos o widthPixels ainda vem zerado no
+        // attachBaseContext; a largura REAL do display entra como reserva.
+        val larguraPx = if (metricas.widthPixels > 0) metricas.widthPixels
+            else android.content.res.Resources.getSystem().displayMetrics.widthPixels
+        if (larguraPx <= 0) return 1f
         // 20/12: a conta sai SEMPRE da densidade crua ([dpiBase]) -- o tamanho da
         // interface muda a densidade ao vivo e a medida tem de ser idempotente.
         val baseDpi = dpiBase(context, metricas).toFloat()
         if (baseDpi <= 0f) return 1f
         val densidadeBase = baseDpi / 160f
-        val larguraDp = metricas.widthPixels / densidadeBase
-        val densidadeAlvo = metricas.widthPixels / referencia(larguraDp)
+        val larguraDp = larguraPx / densidadeBase
+        val densidadeAlvo = larguraPx / referencia(larguraDp)
         val fator = densidadeAlvo / densidadeBase
         if (fator.isNaN() || fator.isInfinite() || fator <= 0f) return 1f
-        val densidadeFinal = baseDpi * fator
-        if (densidadeFinal < DENSIDADE_MINIMA || densidadeFinal > DENSIDADE_MAXIMA) return 1f
-        // Fora de 40% de ajuste não há ganho que justifique o risco de distorcer.
-        if (fator !in 0.6f..1.4f) return 1f
+        // 21/12: a guarda e' assimetrica. Para BAIXO abre ate' 0,2 -- a antiga
+        // barreira em 0,6 jogava fora a compensacao exatamente nos aparelhos que
+        // mais precisavam dela (densidade inflada por modo de compatibilidade do
+        // Android, o print do Android 14 "gigante"). Para CIMA continua em 1,4:
+        // tablet largo nao espreme o layout de celular na tela inteira (decisao
+        // registrada em test_tela_muito_larga_fica_no_limite_de_seguranca).
+        if (fator !in 0.2f..1.4f) return 1f
         return fator
+    }
+
+    /**
+     * Densidade final em dpi: a densidade de DESENHO (base x fator) com folga
+     * reservada para a escala do usuario, para o controle nunca grudar num limite.
+     *
+     * 21/12, o print do Android 14: "mesmo colocando 80 para 136 nao mudou em
+     * nada" e a tela "gigante" eram a MESMA causa -- o `coerceIn(120..960)` do
+     * fim saturava: com a densidade de desenho alta, TODO valor do slider caia no
+     * teto de 960 dpi e o "Tamanho da interface" ficava parado. Agora o limite
+     * entra ANTES, ja' dividido pela maior escala possivel: o slider tem curso
+     * completo em qualquer aparelho e o resultado continua dentro de 120..960.
+     */
+    private fun densidadeFinal(context: Context, fator: Float, usuario: Float): Int {
+        val baseDpi = dpiBase(context, context.resources.displayMetrics).toFloat()
+        if (baseDpi <= 0f) return 0
+        val desenho = (baseDpi * fator).coerceIn(
+            DENSIDADE_MINIMA / ESCALA_USUARIO_MIN,
+            DENSIDADE_MAXIMA / ESCALA_USUARIO_MAX
+        )
+        return (desenho * usuario).toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
     }
 
     /**
@@ -156,6 +184,14 @@ object EscalaTela {
     @SuppressLint("NewApi")
     fun aplicar(base: Context): Context {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return base
+        // 21/12: auto-cura da base. O attachBaseContext SEMPRE ve' a densidade crua
+        // do aparelho; gravar ela a cada abertura apaga qualquer cache velho (a DPI
+        // do telefone mudou depois da instalacao, ou uma gravacao antiga saiu de
+        // metricas ja' ajustadas) -- era o que deixava a tela "gigante" e o controle
+        // de tamanho parado num aparelho Android 14.
+        val bruto = base.resources.displayMetrics.densityDpi
+        if (bruto > 0) base.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE)
+            .edit().putInt(CHAVE_DPI_BASE, bruto).commit()
         val fator = fator(base)
         val usuario = escalaUsuario(base)
         val escalaOriginal = base.resources.configuration.fontScale
@@ -164,11 +200,27 @@ object EscalaTela {
         // sistema leva embora locale e os outros campos, e e' assim que o app
         // "esquece" o idioma escolhido.
         val configuracao = Configuration(base.resources.configuration)
-        val fatorFinal = fator * usuario
-        if (fatorFinal != 1f) configuracao.densityDpi =
-            (dpiBase(base, base.resources.displayMetrics) * fatorFinal).toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
+        val alvo = densidadeFinal(base, fator, usuario)
+        if (alvo > 0) configuracao.densityDpi = alvo
         // Com fontScale = 1f, scaledDensity passa a ser igual a density: os
         // textos em sp e as medidas em dp caem na mesma regua do CSS (1rem).
+        configuracao.fontScale = FONT_SCALE_FIXO
+        return runCatching { base.createConfigurationContext(configuracao) }.getOrDefault(base)
+    }
+
+    /**
+     * Contexto ja' com a escala de HOJE aplicada, SEM gravar nada: e' o que
+     * re-renderiza as janelas abertas quando o "Tamanho da interface" muda.
+     *
+     * 21/12: funciona mesmo nos aparelhos em que o `updateConfiguration` nao cola
+     * -- `createConfigurationContext` e' a API suportada e vale em qualquer
+     * Android. A janela aberta se re-escala no lugar (sem recriar a tela) e a de
+     * tras continua se refazendo ao fechar.
+     */
+    fun contextoComEscala(base: Context): Context {
+        val configuracao = Configuration(base.resources.configuration)
+        val alvo = densidadeFinal(base, fator(base), escalaUsuario(base))
+        if (alvo > 0) configuracao.densityDpi = alvo
         configuracao.fontScale = FONT_SCALE_FIXO
         return runCatching { base.createConfigurationContext(configuracao) }.getOrDefault(base)
     }
@@ -186,8 +238,7 @@ object EscalaTela {
     @Suppress("DEPRECATION")
     fun aplicarAoVivo(activity: Activity) {
         val metricas = activity.resources.displayMetrics
-        val alvo = (dpiBase(activity, metricas) * fator(activity) * escalaUsuario(activity))
-            .toInt().coerceIn(DENSIDADE_MINIMA, DENSIDADE_MAXIMA)
+        val alvo = densidadeFinal(activity, fator(activity), escalaUsuario(activity))
         if (alvo <= 0 || alvo == metricas.densityDpi) return
         val configuracao = Configuration(activity.resources.configuration)
         configuracao.densityDpi = alvo

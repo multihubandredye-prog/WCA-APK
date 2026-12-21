@@ -42,13 +42,13 @@ class RaizDeEscalaTest(unittest.TestCase):
 
     def test_fator_do_usuario_na_densidade(self):
         self.assertIn('val usuario = escalaUsuario(base)', self.escala)
-        self.assertIn('val fatorFinal = fator * usuario', self.escala)
+        self.assertIn('val alvo = densidadeFinal(base, fator, usuario)', self.escala)
         self.assertIn('ESCALA_USUARIO_MIN = 0.8f', self.escala)
         self.assertIn('ESCALA_USUARIO_MAX = 1.4f', self.escala)
 
     def test_guardas_naturais_continuam_intactas(self):
         # A correção por largura de tela não pode virar refém da escolha do usuário.
-        self.assertIn('if (fator !in 0.6f..1.4f) return 1f', self.escala)
+        self.assertIn('if (fator !in 0.2f..1.4f) return 1f', self.escala)
         self.assertIn('LARGURA_MINIMA_DP = 360f', self.escala)
         self.assertIn('LARGURA_MAXIMA_DP = 392f', self.escala)
 
@@ -62,7 +62,7 @@ class RaizDeEscalaTest(unittest.TestCase):
         self.assertIn('CHAVE_DPI_BASE', self.escala)
         self.assertIn('fun dpiBase(', self.escala)
         self.assertIn('fun aplicarAoVivo(activity: Activity)', self.escala)
-        self.assertIn('dpiBase(base, base.resources.displayMetrics) * fatorFinal', self.escala,
+        self.assertIn('val alvo = densidadeFinal(base, fator, usuario)', self.escala,
                       'aplicar mede a partir da base crua')
 
 
