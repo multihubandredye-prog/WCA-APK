@@ -156,6 +156,10 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             override fun aoFechar() { liberarPlayer(); web.removeJavascriptInterface("Postal"); web.destroy(); fila.shutdown() }
         }
         var generation = 0
+        // Sincronizacao em voo unico (21/12): ela roda no arranque e a cada 30 s;
+        // em serie, os pedidos de /devices (130 s cada) enterravam a lista de
+        // contas da tela em "Carregando WhatsApps...".
+        val syncRodando = java.util.concurrent.atomic.AtomicBoolean(false)
         val saving = java.util.concurrent.atomic.AtomicBoolean(false)
         var progresso: ProgressoReinicio? = null
         val idPermitidos = java.util.concurrent.atomic.AtomicReference<Set<String>>(emptySet())
@@ -457,21 +461,26 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 }
             }
             @JavascriptInterface fun sincronizar() {
+                if (!syncRodando.compareAndSet(false, true)) return
                 naFila {
-                    runCatching {
-                        val app = activity.applicationContext
-                        if (!RegistroChamadas.caixaAtivaAgora(app)) return@runCatching 0
-                        val lista = ApiLocal.listaDispositivos(ApiLocal.requisicao(app, "GET", "/devices"))
-                        var n = 0
-                        for (i in 0 until lista.length()) {
-                            val d = lista.optJSONObject(i) ?: continue
-                            val id = d.optString("id"); val jid = d.optString("jid").takeUnless { it == "null" }.orEmpty()
-                            if (id.isBlank() || jid.isBlank() || !d.optString("state").equals("logged_in", true)) continue
-                            runCatching { n += sincronizarConta(app, id) }
+                    try {
+                        runCatching {
+                            val app = activity.applicationContext
+                            if (!RegistroChamadas.caixaAtivaAgora(app)) return@runCatching 0
+                            val lista = ApiLocal.listaDispositivos(ApiLocal.requisicao(app, "GET", "/devices", leituraMs = 20_000))
+                            var n = 0
+                            for (i in 0 until lista.length()) {
+                                val d = lista.optJSONObject(i) ?: continue
+                                val id = d.optString("id"); val jid = d.optString("jid").takeUnless { it == "null" }.orEmpty()
+                                if (id.isBlank() || jid.isBlank() || !d.optString("state").equals("logged_in", true)) continue
+                                runCatching { n += sincronizarConta(app, id) }
+                            }
+                            n
                         }
-                        n
+                    } finally {
+                        syncRodando.set(false)
+                        ui { publicarChamadas() }
                     }
-                    ui { publicarChamadas() }
                 }
             }
             @JavascriptInterface fun ligar(numero: String) { ui {

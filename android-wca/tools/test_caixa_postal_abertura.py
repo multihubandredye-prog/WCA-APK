@@ -22,8 +22,11 @@ class ContasSozinhas(unittest.TestCase):
     def test_tenta_de_novo_enquanto_estiver_carregando(self):
         self.assertIn('const statusContasInicial', self.html)
         self.assertIn('setTimeout(contasTentar,8000)', self.html)
-        self.assertIn('setTimeout(contasTentar,16000)', self.html)
-        self.assertIn('setTimeout(contasTentar,24000)', self.html)
+        self.assertIn("if(contasTentativas<6)setTimeout(contasTentar,15000)", self.html)
+        self.assertIn("$('devices').children.length>0", self.html)
+        # 21/12 (tarde): a sincronizacao de fundo nao pode enterrar a lista de contas
+        self.assertIn('syncRodando.compareAndSet(false, true)', self.kt)
+        self.assertIn('leituraMs = 20_000', self.kt)
 
     def test_a_tela_nao_espera_a_fila_comum_do_app(self):
         self.assertIn('Executors.newFixedThreadPool(4)', self.kt)
@@ -67,8 +70,13 @@ class VoltarNaPagina(unittest.TestCase):
         self.assertIn('dialog.setOnKeyListener', self.kt)
 
     def test_a_lista_se_atualiza_ao_abrir(self):
-        self.assertIn('function abrirListaAudios(){try{Postal.audios()}', self.html)
+        self.assertIn('function abrirListaAudios(pede){if(pede!==false){try{Postal.audios()}', self.html)
         self.assertIn('@JavascriptInterface fun audios()', self.kt)
+
+    def test_a_resposta_da_lista_nao_repede_a_lista(self):
+        # 21/12 (tarde): abrirListaAudios pedia a lista fresca e a resposta
+        # (atualizarAudios) reabria a lista — pedido infinito que travava o app.
+        self.assertIn("if(!$('audioOverlay').hidden)abrirListaAudios(false)", self.html)
 
     def test_as_contas_nao_ficam_130_s_presas(self):
         api = (JAVA / 'ApiLocal.kt').read_text(encoding='utf-8')

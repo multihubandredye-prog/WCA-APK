@@ -47,7 +47,7 @@ class BibliotecaDeAudios(unittest.TestCase):
         self.assertIn("$('audio').onclick=()=>abrirListaAudios()", self.html)
         self.assertIn('id="audioOverlay"', self.html)
         self.assertIn('id="delOverlay"', self.html)
-        self.assertIn('function abrirListaAudios()', self.html)
+        self.assertIn('function abrirListaAudios(pede)', self.html)  # pede=false = so re-renderiza (21/12)
         self.assertIn('function atualizarAudios(l)', self.html)
         self.assertIn('Postal.excluirAudio(x.caminho)', self.html)
         # 20/12 (tarde): a lista abre como um SELECT pequeno -- tocar no audio ja
