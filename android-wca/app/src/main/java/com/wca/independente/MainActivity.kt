@@ -2306,6 +2306,9 @@ class MainActivity : Activity() {
         // O gesto entrega o voltar mais de uma vez (cancel + up, as vezes dois ups):
         // sem esta trava, a primeira chamada fecha a camada de cima e a segunda ja
         // fecha a janela inteira.
+        // Trava compartilhada com as janelas (DialogoAnimado.voltarRecente):
+        // um toque de voltar fecha UMA camada so' (pedido de 21/12).
+        if (DialogoAnimado.voltarRecente()) return true
         if (voltarEmAndamento) return true
         voltarEmAndamento = true
         timer.postDelayed({ voltarEmAndamento = false }, 600)

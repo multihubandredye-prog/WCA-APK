@@ -18,6 +18,19 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
         private val abertos = ArrayDeque<DialogoAnimado>()
         /** A janela que está por cima de todas agora (o aviso curto entra nela). */
         fun topo(): Dialog? = synchronized(abertos) { abertos.lastOrNull() }
+        /** Último voltar tratado; compartilhado com MainActivity (21/12). */
+        @Volatile private var ultimoVoltar = 0L
+        /**
+         * O gesto de voltar entrega o evento mais de uma vez (cancel + up, às vezes
+         * dois ups). Sem a trava, um toque fecha a janela e ainda pula uma tela
+         * atrás — "o voltar volta duas telas". true = já houve um voltar há pouco.
+         */
+        fun voltarRecente(): Boolean {
+            val agora = SystemClock.uptimeMillis()
+            if (agora - ultimoVoltar < 600L) return true
+            ultimoVoltar = agora
+            return false
+        }
     }
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         SomCliques.naJanela(owner, window, event)
@@ -52,6 +65,10 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
             if (t >= 1f) aoTerminar() else view.postOnAnimation(this)
         } }
         view.postOnAnimation(quadro)
+    }
+    override fun onBackPressed() {
+        if (voltarRecente()) return
+        super.onBackPressed()
     }
     override fun show() {
         if (isShowing) return

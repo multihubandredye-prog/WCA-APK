@@ -14,7 +14,8 @@ class MenuTest(unittest.TestCase):
         for act in actions - {'close'}: self.assertIn('"'+act+'" to', m)
         for token in ('@keyframes girar', '@keyframes entrar', '<svg', 'data-action="toggle"', 'Habilitar WCA', 'Desabilitar WCA', 'data-action="close"'):
             self.assertIn(token, html)
-        for token in ('!acoes.containsKey(id)', 'settings.blockNetworkLoads = true', 'setCanceledOnTouchOutside(true)', 'if (id == "close") dialog.dismiss() else acoes[id]?.invoke()'):
+        # 21/12: o menu fecha ao escolher o item (senao um voltar fechava duas telas).
+        for token in ('!acoes.containsKey(id)', 'settings.blockNetworkLoads = true', 'setCanceledOnTouchOutside(true)', 'if (id != "close") acoes[id]?.invoke()'):
             self.assertIn(token, bridge)
         for token in ('Choreographer.FrameCallback', '.08f', '2_500_000_000L', 'onDetachedFromWindow', 'removeFrameCallback', 'setShadowLayer'):
             self.assertIn(token, botao)

@@ -42,7 +42,10 @@ object MenuWca {
                 if (id != "close" && !acoes.containsKey(id)) return
                 handler.post {
                     if (!dialog.isShowing || activity.isFinishing || activity.isDestroyed) return@post
-                    if (id == "close") dialog.dismiss() else acoes[id]?.invoke()
+                    // O menu fecha ao escolher um item (pedido de 21/12): com ele
+                    // aberto por tras, um voltar fechava a tela E o menu — "duas telas".
+                    dialog.dismiss()
+                    if (id != "close") acoes[id]?.invoke()
                 }
             }
         }, "MenuBridge")

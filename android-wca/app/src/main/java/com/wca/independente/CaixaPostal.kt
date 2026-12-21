@@ -146,8 +146,14 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         val web = WebView(activity)
         var audioPlayer: MediaPlayer? = null
         fun liberarPlayer() { val anterior=audioPlayer; audioPlayer=null; runCatching { anterior?.reset() }; runCatching { anterior?.release() } }
+        // Fila propria da janela (pedido de 21/12): a lista de contas e a leitura da
+        // configuracao nao podem esperar as tarefas comuns do app (o download de
+        // midias do arranque segurava a tela em "Carregando WhatsApps..." por
+        // minutos). Com 4 threads, uma chamada lenta tampouco segura as demais.
+        val fila = java.util.concurrent.Executors.newFixedThreadPool(4)
+        fun naFila(bloco: () -> Unit) { runCatching { fila.execute { bloco() } } }
         val dialog = object : DialogoAnimado(activity) {
-            override fun aoFechar() { liberarPlayer(); web.removeJavascriptInterface("Postal"); web.destroy() }
+            override fun aoFechar() { liberarPlayer(); web.removeJavascriptInterface("Postal"); web.destroy(); fila.shutdown() }
         }
         var generation = 0
         val saving = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -161,7 +167,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             if (dialog.isShowing) web.evaluateJavascript("error(${JSONObject.quote(msg)})", null)
         }
         fun publicarChamadas() {
-            worker.execute {
+            naFila {
                 val result = runCatching { montarLista() }
                 ui { if (dialog.isShowing) web.evaluateJavascript("chamadas(${result.getOrDefault(JSONArray())})", null) }
             }
@@ -205,7 +211,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 val host = activity as? MainActivity ?: return@ui
                 host.escolherAudioPostal { uri ->
                     if (uri == null) { if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote("Seleção de áudio cancelada.")})", null); return@escolherAudioPostal }
-                    worker.execute {
+                    naFila {
                         val result = runCatching {
                             val dir = File(activity.filesDir, "audio-call"); check(dir.isDirectory || dir.mkdirs())
                             val tmp = File.createTempFile(".selecionado-", ".audio", dir)
@@ -244,7 +250,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             } }
             @JavascriptInterface fun excluirAudio(caminho: String) { ui {
                 if (!dialog.isShowing) return@ui
-                worker.execute {
+                naFila {
                     val result = runCatching {
                         val biblioteca = File(activity.filesDir, "audio-call/biblioteca").canonicalFile
                         val f = File(caminho).canonicalFile
@@ -261,13 +267,21 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 }
             } }
             @JavascriptInterface fun inicializar() {
-                worker.execute {
+                naFila {
                     val r = runCatching {
                         val f=File(Preparacao.raiz(activity.applicationContext),"wca-runtime/.env")
                         check(f.isFile && f.length() in 1..262144) { "Configuração indisponível." }
                         val lines=f.readLines()
                         fun value(k:String):String { val found=lines.mapNotNull { Regex("^[ \t]*"+Regex.escape(k)+"[ \t]*=(.*)$").find(it)?.groupValues?.get(1) }; check(found.size<=1) { "Configuração duplicada: $k" }; return found.firstOrNull()?.trim()?.removeSurrounding("\"").orEmpty() }
                         val padrao = MidiasWca.arquivo(activity, "audio/voicemail.ogg")
+                        // O padrao baixa junto com as midias; em aparelho que so'
+                        // atualizou o app ele pode ainda nao existir. Baixa sozinho
+                        // e a lista de audios se atualiza quando terminar (21/12).
+                        if (padrao == null) naFila {
+                            runCatching { MidiasWca.baixarTudo(activity.applicationContext) }
+                            val l = listaAudiosJson()
+                            ui { if (dialog.isShowing) web.evaluateJavascript("atualizarAudios($l)", null) }
+                        }
                         val audioSalvo = value("WHATSAPP_AUTO_ANSWER_AUDIO")
                         // 1.1.180: o nome que o usuario escolheu sobrevive ao salvamento
                         // (o alvo salvo e' sempre auto-call.mp3); sem sidecar, o nome do
@@ -308,7 +322,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             @JavascriptInterface fun salvar(json: String, restart: Boolean) {
                 if(json.length > 600_000 || !saving.compareAndSet(false,true)) return
                 if (restart) ui { if (dialog.isShowing) { progresso = ProgressoReinicio(activity, "SALVANDO E REINICIANDO", "Preparando configurações…"); progresso?.mostrar() } }
-                worker.execute {
+                naFila {
                     var etapa = "Nenhuma alteração foi gravada."
                     val result=runCatching {
                         val data=JSONObject(json); val enabled=data.getBoolean("enabled"); val id=data.optString("id")
@@ -381,7 +395,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             }
             @JavascriptInterface fun dispositivos() {
                 val seq = synchronized(this@CaixaPostal) { ++generation }
-                worker.execute {
+                naFila {
                     val result = runCatching {
                         val response=ApiLocal.requisicao(activity.applicationContext,"GET","/devices")
                         val list=ApiLocal.listaDispositivos(response);val out=JSONArray();val ids=mutableSetOf<String>()
@@ -406,7 +420,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             }
             @JavascriptInterface fun carregar(id: String) {
                 if (id !in idPermitidos.get()) return
-                worker.execute {
+                naFila {
                     val result=runCatching {
                         val policyResponse=ApiLocal.requisicao(activity.applicationContext,"GET","/call/auto-policy",id)
                         check(policyResponse.optString("code")=="SUCCESS") { "Não foi possível carregar as regras." }
@@ -432,13 +446,13 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             }
             @JavascriptInterface fun chamadas() { publicarChamadas() }
             @JavascriptInterface fun limparChamadas() {
-                worker.execute {
+                naFila {
                     runCatching { RegistroChamadas.limpar(activity.applicationContext) }
                     ui { if (dialog.isShowing) web.evaluateJavascript("chamadas([])", null) }
                 }
             }
             @JavascriptInterface fun sincronizar() {
-                worker.execute {
+                naFila {
                     runCatching {
                         val app = activity.applicationContext
                         if (!RegistroChamadas.caixaAtivaAgora(app)) return@runCatching 0

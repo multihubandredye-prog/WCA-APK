@@ -55,6 +55,18 @@ class BibliotecaDeAudios(unittest.TestCase):
         self.assertIn('#audioOverlay .selected{height:auto;width:min(46rem,100%)', self.html, 'janela pequena, tipo select')
         self.assertIn("definirAudio(x.caminho,x.nome);$('audioOverlay').hidden=true", self.html, 'toque escolhe e fecha')
         self.assertNotIn('id="audioDone"', self.html, 'sem CONCLUIR')
+        # 21/12: o campo e' um seletor de verdade — sem placeholder de caminho,
+        # sem "informe o caminho", com seta de lista.
+        self.assertIn('id="audio" readonly placeholder="—"', self.html)
+        self.assertNotIn('Informe o caminho completo', self.html)
+        self.assertIn('#audio{cursor:pointer', self.html)
+
+    def test_o_audio_em_uso_sempre_aparece_na_lista(self):
+        # Pedido de 21/12: "nao consigo selecionar o audio ja existente" — o audio
+        # em uso entra na lista mesmo fora da biblioteca, e o padrao baixa sozinho.
+        self.assertIn("listaAudios.push({nome:audioNome||nomeDe(audioPath),caminho:audioPath,padrao:false,fixa:true})", self.html)
+        self.assertIn('if (padrao == null) naFila {', self.kt)
+        self.assertIn('MidiasWca.baixarTudo(activity.applicationContext)', self.kt)
 
     def test_a_lista_vem_no_estado_e_troca_por_toque(self):
         self.assertIn('Array.isArray(x.audios)', self.html)
@@ -63,7 +75,9 @@ class BibliotecaDeAudios(unittest.TestCase):
         self.assertIn("trUi('Padrão')", self.html, 'o padrao vem marcado')
 
     def test_o_padrao_nao_e_excluido_e_o_guia_explica(self):
-        self.assertIn('if(!x.padrao)', self.html, 'o x so aparece nos adicionados')
+        # 21/12: o x fica so nos adicionados da biblioteca; o padrao e o audio em
+        # uso fora dela entram fixos (sem x).
+        self.assertIn('if(!x.padrao&&!x.fixa)', self.html, 'o x so aparece nos adicionados')
         self.assertIn('o áudio padrão não pode ser excluído', self.guia)
         self.assertIn('<td>Lista de áudios</td>', self.guia)
 
