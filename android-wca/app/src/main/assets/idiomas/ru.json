@@ -869,7 +869,6 @@
   "Caixa postal de chamadas de áudio": "Голосовая почта для аудиовызовов",
   "Caminho": "Путь",
   "Caminho adesivo": "Путь к стикера",
-  "Caminho de um vídeo no armazenamento do aparelho, exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Путь к видео в памяти устройства, показываемый, когда автоответчик принимает видеовызов. Пустое значение завершает видеовызовы, как всегда.",
   "Caminho do redirecionamento": "Путь перенаправления",
   "Caminho documento": "Путь к документа",
   "Caminho imagem": "Путь к изображения",
@@ -4691,5 +4690,13 @@
   "— os dois abrem a conversa com o atendente.": "— они начинают разговор с дежурным.",
   "— você não perde o acesso por causa de uma falha de rede.": "— вы не потеряете доступ из-за сбоя сети.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Видео, показываемое, когда автоответчик принимает видеозвонок. Пустое поле завершает видеозвонки, как всегда.",
+  "Formato de vídeo não suportado.": "Неподдерживаемый формат видео.",
+  "Não foi possível abrir o vídeo.": "Не удалось открыть видео.",
+  "O vídeo excede 100 MB.": "Видео превышает 100 МБ.",
+  "O vídeo está vazio.": "Видео пустое.",
+  "Não foi possível guardar o vídeo.": "Не удалось сохранить видео.",
+  "Seleção de vídeo cancelada.": "Выбор видео отменён.",
+  "Erro ao selecionar o vídeo.": "Ошибка при выборе видео."
 }

@@ -869,7 +869,6 @@
   "Caixa postal de chamadas de áudio": "Audio call voicemail",
   "Caminho": "Path",
   "Caminho adesivo": "Path to sticker",
-  "Caminho de um vídeo no armazenamento do aparelho, exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Path to a video in the device's storage, shown when the voicemail answers a video call. Empty ends video calls, as always.",
   "Caminho do redirecionamento": "Redirection path",
   "Caminho documento": "Path to document",
   "Caminho imagem": "Path to image",
@@ -4691,5 +4690,13 @@
   "— os dois abrem a conversa com o atendente.": "— the two open the conversation with the attendant.",
   "— você não perde o acesso por causa de uma falha de rede.": "— you don't lose access because of a network failure.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Video shown when the voicemail answers a video call. Empty ends video calls, as always.",
+  "Formato de vídeo não suportado.": "Unsupported video format.",
+  "Não foi possível abrir o vídeo.": "Could not open the video.",
+  "O vídeo excede 100 MB.": "The video exceeds 100 MB.",
+  "O vídeo está vazio.": "The video is empty.",
+  "Não foi possível guardar o vídeo.": "Could not save the video.",
+  "Seleção de vídeo cancelada.": "Video selection cancelled.",
+  "Erro ao selecionar o vídeo.": "Error selecting the video."
 }
