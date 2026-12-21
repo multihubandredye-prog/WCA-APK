@@ -134,10 +134,10 @@ class ControleLicencaTest(unittest.TestCase):
 class UsoBloqueadoSemLicenca(unittest.TestCase):
     """21/12 (pedido com print): com a assinatura expirada/cancelada o app entra
     em modo restrito -- as telas de Envios, Perfis e Recebimentos nao abrem
-    (dialogo formal com o motivo da ControleLicenca), o menu deixa ativos so'
-    Guia de Ajuda, Suporte Tecnico, Verificar Premium, Reiniciar WCA e
-    Assinatura Premium, e o diagrama de status vira o amarelo de atencao
-    ("nao deveria ficar Ok ja que ta expirado")."""
+    (dialogo formal com o motivo da ControleLicenca), o menu deixa ativos Guia
+    de Ajuda, Suporte Tecnico, Verificar atualizacoes, Verificar Premium,
+    Reiniciar WCA e Assinatura Premium, e o diagrama de status vira o amarelo
+    de atencao ("nao deveria ficar Ok ja que ta expirado")."""
 
     def test_telas_de_envios_perfis_recebimentos_exigem_licenca(self):
         ui = (KT / 'MainActivity.kt').read_text(encoding='utf-8')
@@ -149,18 +149,20 @@ class UsoBloqueadoSemLicenca(unittest.TestCase):
         self.assertGreaterEqual(
             ui.count('if (ControleLicenca.motivo(this) != null) return'), 3)
 
-    def test_menu_deixa_ativos_so_os_cinco_permitidos(self):
+    def test_menu_deixa_ativos_so_os_permitidos(self):
         fonte = (KT / 'MenuWca.kt').read_text(encoding='utf-8')
-        self.assertIn('private val SEM_LICENCA', fonte)
-        for item in ('"settings"', '"voicemail"', '"update"', '"review"',
-                     '"reinstall"', '"media"', '"toggle"'):
-            self.assertIn(item, fonte)
+        self.assertIn(
+            'SEM_LICENCA = setOf("settings", "voicemail", "review", "reinstall", "media", "toggle")',
+            fonte)
         self.assertIn('__LICENCA__', fonte)
         self.assertIn('ControleLicenca.motivo(activity)', fonte)
         html = (ROOT / 'assets/menu-wca.html').read_text(encoding='utf-8')
         self.assertIn('atualizarLicenca(__LICENCA__)', html)
-        # livres: Guia de Ajuda, Suporte Tecnico, Verificar Premium, Reiniciar, Premium
-        self.assertIn("a==='help'||a==='support'||a==='verify'||a==='restart'||a==='premium'", html)
+        # livres: Guia de Ajuda, Suporte Tecnico, Verificar atualizacoes,
+        # Verificar Premium, Reiniciar WCA, Assinatura Premium
+        self.assertIn(
+            "a==='help'||a==='support'||a==='update'||a==='verify'||a==='restart'||a==='premium'",
+            html)
         self.assertIn('.item.off', html)
 
     def test_diagrama_fica_no_amarelo_de_atencao(self):

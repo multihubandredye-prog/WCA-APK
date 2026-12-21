@@ -16,11 +16,12 @@ import android.webkit.WebViewClient
 object MenuWca {
     /** Menu aberto agora: o reinicio o fecha para cair na tela inicial (17/12 18:50). */
     private var atual: Dialog? = null
-    /** 21/12: sem assinatura valida ficam ativos so' Guia de Ajuda, Suporte
-     *  Tecnico, Verificar Premium, Reiniciar WCA e Assinatura Premium (pedido
-     *  com print). Os demais saem apagados e respondem com a mensagem formal
-     *  do motivo (ControleLicenca). */
-    private val SEM_LICENCA = setOf("settings", "voicemail", "update", "review", "reinstall", "media", "toggle")
+    /** 21/12: sem assinatura valida ficam ativos Guia de Ajuda, Suporte Tecnico,
+     *  Verificar atualizacoes (pedido da noite: o app precisa poder se atualizar),
+     *  Verificar Premium, Reiniciar WCA e Assinatura Premium (pedido com print).
+     *  Os demais saem apagados e respondem com a mensagem formal do motivo
+     *  (ControleLicenca). */
+    private val SEM_LICENCA = setOf("settings", "voicemail", "review", "reinstall", "media", "toggle")
 
     /** Fecha o menu, se estiver aberto. Sem efeito quando ja' esta' fechado. */
     fun fechar() {
