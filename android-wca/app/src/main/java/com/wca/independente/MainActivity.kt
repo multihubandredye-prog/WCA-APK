@@ -1974,7 +1974,7 @@ class MainActivity : Activity() {
         return Button(this).apply {
             text = IdiomaWca.t(this@MainActivity, label)
             isAllCaps = true
-            Responsivo.tamanho(this, 13.5f)
+            Responsivo.tamanho(this, 12f)
             letterSpacing = .06f
             setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
             // Fundo levemente esverdeado + borda verde: diferente dos demais botoes
@@ -1987,7 +1987,7 @@ class MainActivity : Activity() {
                 setColor(0xff122f26.toInt())
                 setStroke((1 * density).toInt().coerceAtLeast(1), 0x8cb5fb2a.toInt())
             }
-            setPadding(0, (13*density).toInt(), 0, (13*density).toInt())
+            setPadding(0, (9*density).toInt(), 0, (9*density).toInt())
             background = forma
             minHeight = 0; minimumHeight = 0
             stateListAnimator = null
@@ -2007,7 +2007,7 @@ class MainActivity : Activity() {
             }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (2 * density).toInt(); bottomMargin = (10 * density).toInt()
+                topMargin = (2 * density).toInt(); bottomMargin = (6 * density).toInt()
             }
         }
     }
@@ -2123,19 +2123,15 @@ class MainActivity : Activity() {
         }
         if (escolhido != null) {
             val density = resources.displayMetrics.density
-            permissionSection.addView(TextView(this).apply {
-                text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); Responsivo.tamanho(this, 18f); setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
-            })
+            // 21/12 noite (pedido: economizar espaco): sem o titulo "PERMISSÕES
+            // NECESSÁRIAS" e sem o texto de explicacao de cada permissao -- o
+            // passo atual mostra so' o "Etapa X/Y" e o botao.
             if (totalEtapas > 1) permissionSection.addView(TextView(this).apply {
                 text = IdiomaWca.t(this@MainActivity, "Etapa") + " " + (totalEtapas - etapasPendentes.size + 1) + "/" + totalEtapas
                 Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
-                setPadding(0, 0, 0, (6*density).toInt())
+                setPadding(0, (8*density).toInt(), 0, (6*density).toInt())
             })
-            val (labelEtapa, descricaoEtapa, acaoEtapa) = escolhido
-            permissionSection.addView(TextView(this).apply {
-                text = IdiomaWca.t(this@MainActivity, descricaoEtapa); Responsivo.tamanho(this, 14f); setTextColor(0xffd3eeee.toInt())
-                setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
-            })
+            val (labelEtapa, _, acaoEtapa) = escolhido
             permissionSection.addView(permissionButton(labelEtapa) {
                 etapasAdiadas.add(labelEtapa)
                 acaoEtapa()
