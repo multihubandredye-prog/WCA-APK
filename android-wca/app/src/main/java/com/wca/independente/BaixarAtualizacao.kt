@@ -32,7 +32,7 @@ class BaixarAtualizacao(
     private val cinza = 0xffa9c6b8.toInt()
 
     private val texto = TextView(activity).apply {
-        textSize = 14f; setTextColor(cinza); gravity = Gravity.CENTER
+        Responsivo.tamanho(this, 14f); setTextColor(cinza); gravity = Gravity.CENTER
     }
     private val barra = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
         max = 100; progress = 0

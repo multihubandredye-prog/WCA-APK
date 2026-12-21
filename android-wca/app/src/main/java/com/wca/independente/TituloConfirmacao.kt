@@ -23,6 +23,6 @@ object TituloConfirmacao {
         val telaDp = m.widthPixels / m.density
         val janelaDp = minOf(480f, telaDp - 32f)
         val raiz = minOf(6.6f, maxOf(5.2f, janelaDp * 0.015f))
-        titulo.textSize = 2.638889f * raiz * EscalaTela.escalaUsuario(contexto)
+        Responsivo.tamanho(titulo, 2.638889f * raiz * EscalaTela.escalaUsuario(contexto))
     }
 }

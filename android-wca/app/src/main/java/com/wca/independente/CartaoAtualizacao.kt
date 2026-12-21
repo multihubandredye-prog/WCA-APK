@@ -47,21 +47,21 @@ class CartaoAtualizacao(context: Context) : LinearLayout(context) {
         val cabecalho = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         // Sem simbolo grafico: o projeto nao usa emoji nem seta nos textos de tela.
         val marca = TextView(context).apply {
-            text = "WCA"; textSize = 11f; gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD)
+            text = "WCA"; Responsivo.tamanho(this, 11f); gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD)
             setTextColor(t(0xff0d1a0b.toInt()))
             background = shape(0xffb5fb2a.toInt(), 0xffb5fb2a.toInt(), 12)
         }
         cabecalho.addView(marca, LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(12) })
         titulo = TextView(context).apply {
             text = IdiomaWca.t(context, "NOVA ATUALIZAÇÃO DISPONÍVEL")
-            textSize = 13f; letterSpacing = .05f; setTypeface(null, Typeface.BOLD)
+            Responsivo.tamanho(this, 13f); letterSpacing = .05f; setTypeface(null, Typeface.BOLD)
             setTextColor(t(0xffd9ff7a.toInt()))
         }
         cabecalho.addView(titulo, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(cabecalho, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
         detalhe = TextView(context).apply {
-            textSize = 12f; setTextColor(t(0xff9fb08a.toInt())); setPadding(0, dp(8), 0, dp(2))
+            Responsivo.tamanho(this, 12f); setTextColor(t(0xff9fb08a.toInt())); setPadding(0, dp(8), 0, dp(2))
         }
         addView(detalhe, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
@@ -69,7 +69,7 @@ class CartaoAtualizacao(context: Context) : LinearLayout(context) {
         apiLinha = linha()
 
         acao = Button(context).apply {
-            textSize = 13f; isAllCaps = false
+            Responsivo.tamanho(this, 13f); isAllCaps = false
             background = shape(0xffb5fb2a.toInt(), 0xffb5fb2a.toInt(), 14)
             setTextColor(t(0xff102516.toInt()))
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -80,7 +80,7 @@ class CartaoAtualizacao(context: Context) : LinearLayout(context) {
 
     /** Linha "Aplicativo 1.0.44 → 1.0.45"; fica oculta quando aquele item não mudou. */
     private fun linha(): TextView = TextView(context).apply {
-        textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(t(0xffeaf7d4.toInt()))
+        Responsivo.tamanho(this, 13f); setTypeface(null, Typeface.BOLD); setTextColor(t(0xffeaf7d4.toInt()))
         setPadding(0, dp(4), 0, 0)
         addView(this, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }

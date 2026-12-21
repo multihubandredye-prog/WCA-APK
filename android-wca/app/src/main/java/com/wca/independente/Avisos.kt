@@ -159,15 +159,15 @@ class Avisos(private val activity: Activity, private val overlay: FrameLayout, p
         card.removeAllViews()
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val icon = TextView(activity).apply {
-            text = "!"; textSize = 25f; gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff78d6eb.toInt())
+            text = "!"; Responsivo.tamanho(this, 25f); gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff78d6eb.toInt())
             background = GradientDrawable().apply { cornerRadius = 10*d; setColor(0xff173340.toInt()) }
         }
         row.addView(icon, LinearLayout.LayoutParams((40*d).toInt(), (40*d).toInt()).apply { marginEnd = (10*d).toInt() })
         val col = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        col.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Aviso importante"); textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(0xffe9f7fb.toInt()) })
-        col.addView(TextView(activity).apply { text = estado.texto; textSize = 12f; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(0xffaebfcc.toInt()) })
+        col.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Aviso importante"); Responsivo.tamanho(this, 13f); setTypeface(null, Typeface.BOLD); setTextColor(0xffe9f7fb.toInt()) })
+        col.addView(TextView(activity).apply { text = estado.texto; Responsivo.tamanho(this, 12f); maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setTextColor(0xffaebfcc.toInt()) })
         row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Expandir"); textSize = 11f; setTypeface(null, Typeface.BOLD); setTextColor(0xff8ddbea.toInt()); setPadding((8*d).toInt(), 0, 0, 0) })
+        row.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Expandir"); Responsivo.tamanho(this, 11f); setTypeface(null, Typeface.BOLD); setTextColor(0xff8ddbea.toInt()); setPadding((8*d).toInt(), 0, 0, 0) })
         card.addView(row)
     }
     private fun abrir(estado: Estado) {

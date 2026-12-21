@@ -29,7 +29,7 @@ class AtalhosRapidos(context: Context, private val aoTocar: (String) -> Unit) : 
             setStroke(dp(1).coerceAtLeast(1), 0xff285464.toInt())
         })
         addView(TextView(context).apply {
-            text = IdiomaWca.t(context, "Telas"); textSize = 11f; letterSpacing = .14f
+            text = IdiomaWca.t(context, "Telas"); Responsivo.tamanho(this, 11f); letterSpacing = .14f
             setTextColor(TemaWca.adaptar(context, 0xff8ba7ae.toInt(), true)); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(9))
         })
@@ -62,7 +62,7 @@ class AtalhosRapidos(context: Context, private val aoTocar: (String) -> Unit) : 
             }
             peca.addView(ic, LayoutParams(dp(24), dp(24)))
             peca.addView(TextView(context).apply {
-                text = IdiomaWca.t(context, rotulo); textSize = 10.5f
+                text = IdiomaWca.t(context, rotulo); Responsivo.tamanho(this, 10.5f)
                 setTextColor(TemaWca.adaptar(context, 0xffe3f1ed.toInt(), true))
                 gravity = Gravity.CENTER; maxLines = 1
                 setPadding(0, dp(5), 0, 0)

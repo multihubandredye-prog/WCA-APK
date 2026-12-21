@@ -38,12 +38,12 @@ class PedidoPremiumHome(
         setPadding((14*d).toInt(), (13*d).toInt(), (14*d).toInt(), (13*d).toInt())
         background = GradientDrawable().apply { cornerRadius = 12*d; setColor(0xff1e2921.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xffa18c37.toInt()) }
     }
-    private val info = TextView(activity).apply { textSize = 12f; setTextColor(0xffd0ded2.toInt()); setLineSpacing(2*d, 1f) }
+    private val info = TextView(activity).apply { Responsivo.tamanho(this, 12f); setTextColor(0xffd0ded2.toInt()); setLineSpacing(2*d, 1f) }
     // 16/12: o pedido se paga por Pix e nao havia lugar nenhum com a chave para
     // copiar. O cartao entra aqui porque esta' e' a tela do momento do pagamento.
     private val cartaoPix = CartaoPix(activity)
     init {
-        view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); textSize = 14f; setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
+        view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); Responsivo.tamanho(this, 14f); setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
         view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt() })
         val botoes = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
         // Sem CANCELAR aqui o usuario ficava preso: o pedido aparecia na tela principal
@@ -53,11 +53,11 @@ class PedidoPremiumHome(
         // automatico, que ativa sozinho). Ele vira o botao principal do cartao; a
         // chave manual (Copar chave Pix) desce para DEPOIS dos botoes.
         botoes.addView(TextView(activity).apply {
-            text=IdiomaWca.t(activity, "PAGAR COM PIX COPIA E COLA"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff102a29.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
+            text=IdiomaWca.t(activity, "PAGAR COM PIX COPIA E COLA"); Responsivo.tamanho(this, 12f); gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff102a29.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
             background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xffc9f56d.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xffc9f56d.toInt()) }; setOnClickListener { abrir() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (6*d).toInt() })
         botoes.addView(TextView(activity).apply {
-            text=IdiomaWca.t(activity, "CANCELAR PEDIDO"); textSize=12f; gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffffb4b4.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
+            text=IdiomaWca.t(activity, "CANCELAR PEDIDO"); Responsivo.tamanho(this, 12f); gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffffb4b4.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
             background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xff2a1416.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xff8a3a42.toInt()) }
             setOnClickListener { confirmarCancelamento() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))

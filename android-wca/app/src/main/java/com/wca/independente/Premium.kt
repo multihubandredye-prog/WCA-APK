@@ -59,6 +59,19 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
      * e o quarto aviso de "esta conta e' Premium", junto com o selo do avatar e a
      * linha PREMIUM ATIVO logo abaixo. Ficaram dois: o selo e a validade.
      */
+    /** "MODO TESTE · Teste" repetia a palavra (pedido de 21/12): se o nome apos
+     *  o " · " ja' aparece antes dele, a frase fica so' com o inicio. A frase e'
+     *  montada INTEIRA (as chaves do catalogo sao os literais completos) e a
+     *  repeticao e' tratada aqui, no texto pronto. */
+    private fun semRepetir(frase: String): String {
+        val i = frase.indexOf(" · ")
+        if (i < 0) return frase
+        val inicio = frase.substring(0, i)
+        val resto = frase.substring(i + 3)
+        val nome = resto.substringBefore('\n').trim()
+        if (nome.isEmpty() || !inicio.contains(nome, true)) return frase
+        return if (resto.contains('\n')) inicio + "\n" + resto.substringAfter('\n') else inicio
+    }
     private val label = TextView(activity).apply { gravity = Gravity.CENTER; Responsivo.tamanho(this, 17f)
         // "PREMIUM ATIVO" e' uma linha, mas "ASSINATURA EXPIRADA · <nome>" nao:
         // sem largura propria o texto estourava a tela em aparelho estreito.
@@ -154,13 +167,13 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             dias == 1L -> IdiomaWca.t(activity, "1 dia restante")
             else -> "$dias " + IdiomaWca.t(activity, "dias restantes")
         }
-        label.text = when {
+        label.text = semRepetir(when {
             license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"
             ultimoBloqueio?.contains("cancelada", true) == true -> "ASSINATURA CANCELADA · ${license.nome}\nRenove para continuar"
             license.expired -> "ASSINATURA EXPIRADA · ${license.nome}\nVenceu em $data"
             license.tipo == "premium" -> IdiomaWca.t(activity, "PREMIUM ATIVO")
             else -> "MODO TESTE · ${license.nome}"
-        }
+        })
         linhaValidade.visibility = if (valido) View.VISIBLE else View.GONE
         // Sem o " · " no fim: desde a pilha do print do Redmi a data e os dias
         // sao duas linhas, nao duas metades da mesma frase.
@@ -255,8 +268,8 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
     }
     private fun modal(title: String, message: String): Pair<Dialog, CartaoAnimado> {
         val dialog = DialogoAnimado(activity); val card = CartaoAnimado(activity)
-        card.addView(TextView(activity).apply { text = IdiomaWca.t(activity, title); textSize = 18f; gravity = Gravity.CENTER; setTextColor(0xffb5fb2a.toInt()); setPadding(0,0,0,dp(12)) })
-        card.addView(TextView(activity).apply { text = IdiomaWca.t(activity, message); textSize = 14f; gravity = Gravity.CENTER; setTextColor(0xffd0e8e0.toInt()); setPadding(0,0,0,dp(12)) })
+        card.addView(TextView(activity).apply { text = IdiomaWca.t(activity, title); Responsivo.tamanho(this, 18f); gravity = Gravity.CENTER; setTextColor(0xffb5fb2a.toInt()); setPadding(0,0,0,dp(12)) })
+        card.addView(TextView(activity).apply { text = IdiomaWca.t(activity, message); Responsivo.tamanho(this, 14f); gravity = Gravity.CENTER; setTextColor(0xffd0e8e0.toInt()); setPadding(0,0,0,dp(12)) })
         dialog.setContentView(card); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setDimAmount(.85f); dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         dialog.setOnShowListener {

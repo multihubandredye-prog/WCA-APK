@@ -34,12 +34,12 @@ class CartaoProgresso(context: Context) : LinearLayout(context) {
 
         val cabecalho = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         titulo.apply {
-            textSize = 12f; letterSpacing = .08f; setTextColor(0xff8ba7ae.toInt())
+            Responsivo.tamanho(this, 12f); letterSpacing = .08f; setTextColor(0xff8ba7ae.toInt())
             text = IdiomaWca.t(context, "PREPARANDO A API")
             setTypeface(null, Typeface.BOLD)
         }
         porcentagem.apply {
-            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(0xffb5fb2a.toInt())
+            Responsivo.tamanho(this, 13f); setTypeface(null, Typeface.BOLD); setTextColor(0xffb5fb2a.toInt())
             gravity = Gravity.END
         }
         cabecalho.addView(titulo, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
@@ -58,7 +58,7 @@ class CartaoProgresso(context: Context) : LinearLayout(context) {
         addView(barra, LayoutParams(LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(10) })
 
         detalhe.apply {
-            textSize = 12.5f; setTextColor(0xffc6dcdf.toInt()); setPadding(0, dp(10), 0, 0)
+            Responsivo.tamanho(this, 12.5f); setTextColor(0xffc6dcdf.toInt()); setPadding(0, dp(10), 0, 0)
             text = IdiomaWca.t(context, "Aguarde…")
         }
         addView(detalhe)
@@ -71,7 +71,7 @@ class CartaoProgresso(context: Context) : LinearLayout(context) {
             }
             coluna.addView(ponto, LayoutParams(dp(8), dp(8)))
             val rotulo = TextView(context).apply {
-                text = IdiomaWca.t(context, nome.uppercase()); textSize = 9.5f; letterSpacing = .05f
+                text = IdiomaWca.t(context, nome.uppercase()); Responsivo.tamanho(this, 9.5f); letterSpacing = .05f
                 setTextColor(0xff5f7f88.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0)
             }
             coluna.addView(rotulo)

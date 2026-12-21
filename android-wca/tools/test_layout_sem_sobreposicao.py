@@ -34,7 +34,7 @@ class LayoutSemSobreposicaoTest(unittest.TestCase):
 
     def test_botao_reduz_a_fonte_ate_caber(self):
         self.assertIn('medidor.measureText(texto) <= disponivel', self.ajuste)
-        self.assertIn('9.5f, botao.resources.displayMetrics', self.ajuste)
+        self.assertIn('9.5f * botao.resources.displayMetrics.density', self.ajuste)
 
     def test_sem_largura_magica_de_145dp(self):
         # maxWidth fixo presumia a largura dos icones e espremia o texto

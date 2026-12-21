@@ -340,7 +340,7 @@ class MainActivity : Activity() {
         // Antes ficava tudo na mesma linha ("... · v1.0.33"): o texto encolhia para
         // caber ao lado do botao de menu e a versao parecia colada no nome.
         val tituloCabecalho = TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "WHATS CONNECT API"); textSize = 19f; letterSpacing = .12f; gravity = android.view.Gravity.CENTER
+            text = IdiomaWca.t(this@MainActivity, "WHATS CONNECT API"); Responsivo.tamanho(this, 19f); letterSpacing = .12f; gravity = android.view.Gravity.CENTER
             // O nome do aplicativo era lima, como as abas e o menu: tres acentos na
             // mesma area. Aqui ele fica no texto do tema; o verde marca o que e'
             // acionavel (aba ativa, menu) e o estado da conexao.
@@ -356,7 +356,7 @@ class MainActivity : Activity() {
             // As DUAS versoes na linha do titulo: "Aplicativo 1.1.41 · API 1.3.52".
             // Antes ela vivia num rodape dentro do resumo, longe do nome do cartao,
             // e o titulo mostrava so' "v1.1.41" -- a mesma informacao em dois lugares.
-            text = rotuloDasVersoes(); textSize = 11f; letterSpacing = .18f; gravity = android.view.Gravity.CENTER
+            text = rotuloDasVersoes(); Responsivo.tamanho(this, 11f); letterSpacing = .18f; gravity = android.view.Gravity.CENTER
             setTextColor(0xff7fb0a8.toInt()); maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(
                 (6 * escala).toInt(), (11 * escala).toInt(), 1, android.util.TypedValue.COMPLEX_UNIT_PX)
@@ -668,7 +668,7 @@ class MainActivity : Activity() {
         val d = resources.displayMetrics.density
         primeiroCampo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         primeiroCampo.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "NÚMERO DO TELEFONE"); textSize = 11f; letterSpacing = .18f
+            text = IdiomaWca.t(this@MainActivity, "NÚMERO DO TELEFONE"); Responsivo.tamanho(this, 11f); letterSpacing = .18f
             setTextColor(0xff78939f.toInt()); setPadding(0, (12*d).toInt(), 0, (7*d).toInt())
         })
         val caixaNumero = LinearLayout(this).apply {
@@ -676,11 +676,11 @@ class MainActivity : Activity() {
             setPadding((14*d).toInt(), 0, (10*d).toInt(), 0)
             background = GradientDrawable().apply { cornerRadius = 10*d; setColor(0xff050c12.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff1d5064.toInt()) }
         }
-        val hashtag = TextView(this).apply { text = "#"; textSize = 18f; setTextColor(0xff607d89.toInt()); setPadding(0, 0, (12*d).toInt(), 0) }
+        val hashtag = TextView(this).apply { text = "#"; Responsivo.tamanho(this, 18f); setTextColor(0xff607d89.toInt()); setPadding(0, 0, (12*d).toInt(), 0) }
         caixaNumero.addView(hashtag)
         primeiroNumero = android.widget.EditText(this).apply {
             hint = IdiomaWca.t(this@MainActivity, "5581XXXXXXXX"); inputType = android.text.InputType.TYPE_CLASS_PHONE; setSingleLine()
-            textSize = 16f; setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
+            Responsivo.tamanho(this, 16f); setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
             background = null; setPadding(0, (13*d).toInt(), 0, (13*d).toInt())
             filters = arrayOf(android.text.InputFilter.LengthFilter(18))
             onFocusChangeListener = View.OnFocusChangeListener { _, focused ->
@@ -692,7 +692,7 @@ class MainActivity : Activity() {
         primeiroCampo.addView(caixaNumero)
         primeiroNomeGrupo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         primeiroNomeGrupo.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "NOME DA SESSÃO (OPCIONAL)"); textSize = 11f; letterSpacing = .12f
+            text = IdiomaWca.t(this@MainActivity, "NOME DA SESSÃO (OPCIONAL)"); Responsivo.tamanho(this, 11f); letterSpacing = .12f
             setTextColor(0xff78939f.toInt()); setPadding(0, (14*d).toInt(), 0, (7*d).toInt())
         })
         val caixaNome = LinearLayout(this).apply {
@@ -700,15 +700,15 @@ class MainActivity : Activity() {
             setPadding((14*d).toInt(), 0, (10*d).toInt(), 0)
             background = GradientDrawable().apply { cornerRadius = 10*d; setColor(0xff050c12.toInt()); setStroke((1*d).toInt().coerceAtLeast(1), 0xff1d5064.toInt()) }
         }
-        caixaNome.addView(TextView(this).apply { text = "•"; textSize = 18f; setTextColor(0xff81ac84.toInt()); setPadding(0, 0, (12*d).toInt(), 0) })
+        caixaNome.addView(TextView(this).apply { text = "•"; Responsivo.tamanho(this, 18f); setTextColor(0xff81ac84.toInt()); setPadding(0, 0, (12*d).toInt(), 0) })
         primeiroNome = android.widget.EditText(this).apply {
             hint = IdiomaWca.t(this@MainActivity, "Opcional"); setSingleLine(); inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            textSize = 16f; setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
+            Responsivo.tamanho(this, 16f); setTextColor(0xffe7f3f2.toInt()); setHintTextColor(0xff6b8490.toInt())
             background = null; setPadding(0, (13*d).toInt(), 0, (13*d).toInt()); filters = arrayOf(android.text.InputFilter.LengthFilter(80))
         }
         caixaNome.addView(primeiroNome, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         caixaNome.addView(TextView(this).apply {
-            text = "?"; contentDescription = IdiomaWca.t(this@MainActivity, "Ajuda sobre o nome da sessão"); textSize = 15f; gravity = android.view.Gravity.CENTER
+            text = "?"; contentDescription = IdiomaWca.t(this@MainActivity, "Ajuda sobre o nome da sessão"); Responsivo.tamanho(this, 15f); gravity = android.view.Gravity.CENTER
             setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding((10*d).toInt(), (8*d).toInt(), (10*d).toInt(), (8*d).toInt())
             setOnClickListener { DialogoWca.Builder(this@MainActivity).setTitle("Nome da sessão")
                 .setMessage("Nome que o WhatsApp pode exibir em aparelhos conectados. Se deixar vazio, será usado WhatsConnectApi - Tasker.")
@@ -717,7 +717,7 @@ class MainActivity : Activity() {
         primeiroNomeGrupo.addView(caixaNome)
         val erroNomeSessao = TextView(this).apply {
             text = IdiomaWca.t(this@MainActivity, "Nome inválido. Evite aspas, barras e cifrão.")
-            textSize = 13f; setTextColor(if (TemaWca.paleta(this@MainActivity).claro) 0xffaa141e.toInt() else 0xffff7070.toInt()); visibility = View.GONE
+            Responsivo.tamanho(this, 13f); setTextColor(if (TemaWca.paleta(this@MainActivity).claro) 0xffaa141e.toInt() else 0xffff7070.toInt()); visibility = View.GONE
             setPadding(0, (4*d).toInt(), 0, 0)
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -820,7 +820,7 @@ class MainActivity : Activity() {
         val footer = TextView(this).apply {
             // Discreto de proposito: repetia o nome que ja' esta' no cartao Premium e,
             // em lima negrito, era o elemento mais forte do rodape da tela.
-            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; textSize = 12.5f
+            text = "Andredye Oliveira Melo"; gravity = android.view.Gravity.CENTER; Responsivo.tamanho(this, 12.5f)
             setTextColor(TemaWca.adaptar(this@MainActivity, 0xff78939f.toInt(), true)); letterSpacing = .09f
         }
         val footerParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM)
@@ -1083,7 +1083,7 @@ class MainActivity : Activity() {
         // Cabeçalho: segurar e arrastar move o cartão pela tela.
         val tituloFlash = TextView(this).apply {
             text = cartao.titulo
-            textSize = 17f
+            Responsivo.tamanho(this, 17f)
             setTextColor(corDestaque)
             setTypeface(null, android.graphics.Typeface.BOLD)
             maxLines = 2
@@ -1124,7 +1124,7 @@ class MainActivity : Activity() {
         // para mover (ficava tudo da mesma cor).
         val barraFlash = TextView(this).apply {
             text = "≡"
-            textSize = 15f
+            Responsivo.tamanho(this, 15f)
             setTextColor(corDestaque)
             gravity = android.view.Gravity.CENTER
             setPadding(0, 0, dp(8), 0)
@@ -1144,7 +1144,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply { topMargin = dp(2) })
         cartaoView.addView(TextView(this).apply {
             text = t("Flash de teste")
-            textSize = 11f
+            Responsivo.tamanho(this, 11f)
             setTextColor(fraco(corTexto))
             setPadding(0, dp(2), 0, dp(10))
         })
@@ -1172,7 +1172,7 @@ class MainActivity : Activity() {
             val linha = TextView(this).apply {
                 // rotulo vazio = texto livre da tarefa, sem prefixo (16/12)
                 text = if (rotulo.isEmpty()) valor else "$rotulo: $valor"
-                textSize = 13f
+                Responsivo.tamanho(this, 13f)
                 setTextColor(corTexto)
                 setTextIsSelectable(true) // dá para copiar o ID do evento no teste
                 setPadding(0, dp(3), 0, dp(3))
@@ -1188,7 +1188,7 @@ class MainActivity : Activity() {
         if (cartao.json.isNotBlank()) {
             val jsonVista = TextView(this).apply {
                 text = cartao.json
-                textSize = 11f
+                Responsivo.tamanho(this, 11f)
                 setTextColor(corTexto)
                 setTextIsSelectable(true)
                 typeface = android.graphics.Typeface.MONOSPACE
@@ -1197,7 +1197,7 @@ class MainActivity : Activity() {
             }
             val abrirJson = TextView(this).apply {
                 text = t("Expandir JSON")
-                textSize = 12f
+                Responsivo.tamanho(this, 12f)
                 setTextColor(corDestaque)
                 gravity = android.view.Gravity.CENTER
                 setPadding(0, dp(6), 0, dp(6))
@@ -1205,7 +1205,7 @@ class MainActivity : Activity() {
             }
             val copiarJson = TextView(this).apply {
                 text = t("Copiar")
-                textSize = 12f
+                Responsivo.tamanho(this, 12f)
                 setTextColor(corDestaque)
                 gravity = android.view.Gravity.CENTER
                 setPadding(0, dp(6), 0, dp(6))
@@ -1242,7 +1242,7 @@ class MainActivity : Activity() {
         if (com.wca.independente.flash.FlashEventos.podeDesligar(cartao)) {
             rodape.addView(TextView(this).apply {
                 text = t("DESLIGAR")
-                textSize = 11.5f
+                Responsivo.tamanho(this, 11.5f)
                 setTextColor(corDestaque)
                 gravity = android.view.Gravity.CENTER
                 setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -1261,7 +1261,7 @@ class MainActivity : Activity() {
         }
         val contagem = TextView(this).apply {
             text = cartao.segundos.toString() + "s"
-            textSize = 11f
+            Responsivo.tamanho(this, 11f)
             setTextColor(fraco(corTexto))
             gravity = android.view.Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1281,7 +1281,7 @@ class MainActivity : Activity() {
         // guarda o tamanho para os próximos flashes (FlashEventos.definirAltura).
         val alca = TextView(this).apply {
             text = "⤡"
-            textSize = 16f
+            Responsivo.tamanho(this, 16f)
             setTextColor(corDestaque)
             gravity = android.view.Gravity.CENTER
             setPadding(dp(12), dp(4), dp(4), dp(4))
@@ -1968,7 +1968,7 @@ class MainActivity : Activity() {
         return Button(this).apply {
             text = IdiomaWca.t(this@MainActivity, label)
             isAllCaps = true
-            textSize = 13.5f
+            Responsivo.tamanho(this, 13.5f)
             letterSpacing = .06f
             setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
             // Fundo levemente esverdeado + borda verde: diferente dos demais botoes
@@ -2008,7 +2008,7 @@ class MainActivity : Activity() {
     private fun shortcut(label: String, description: String, action: () -> Unit) {
         val density = resources.displayMetrics.density
         permissionSection.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, description); textSize = 14f; setTextColor(0xffd3eeee.toInt())
+            text = IdiomaWca.t(this@MainActivity, description); Responsivo.tamanho(this, 14f); setTextColor(0xffd3eeee.toInt())
             setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
         })
         permissionSection.addView(permissionButton(label, action))
@@ -2066,7 +2066,7 @@ class MainActivity : Activity() {
                 }.show()
         }
         permissionSection.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); textSize = 18f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
+            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); Responsivo.tamanho(this, 18f); setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
         })
         if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -2174,7 +2174,7 @@ class MainActivity : Activity() {
         // ("503 / 5000"). A linha da pagina ("Mostrando X de Y"), logo abaixo, FICA.
         val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")
         val tituloBarra = TextView(this).apply {
-            textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+            Responsivo.tamanho(this, 18f); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
             setTypeface(null, android.graphics.Typeface.BOLD)
             maxLines = 1; text = nomeBarra
         }
@@ -2184,7 +2184,7 @@ class MainActivity : Activity() {
         cabeca.addView(tituloBarra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // A faixa fixa do cabecalho: o que a pagina mostra sobre o que o historico guarda.
         val linhaFixa = TextView(this).apply {
-            textSize = 13f; setTextColor(0xff93afb3.toInt()); maxLines = 2; visibility = View.GONE
+            Responsivo.tamanho(this, 13f); setTextColor(0xff93afb3.toInt()); maxLines = 2; visibility = View.GONE
         }
         fun pintaLinhaFixa(mostrados: Int, total: Int) {
             if (total <= 0) {
@@ -2204,7 +2204,7 @@ class MainActivity : Activity() {
         cabeca.addView(linhaFixa, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         bar.addView(cabeca, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "Limpar"); textSize = 14f; gravity = android.view.Gravity.CENTER
+            text = IdiomaWca.t(this@MainActivity, "Limpar"); Responsivo.tamanho(this, 14f); gravity = android.view.Gravity.CENTER
             setTextColor(0xffff9393.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Limpar histórico de recebimentos")
             isClickable = true; isFocusable = true
             setOnClickListener {
@@ -2228,7 +2228,7 @@ class MainActivity : Activity() {
             }
         }, LinearLayout.LayoutParams((64*density).toInt(), (48*density).toInt()))
         bar.addView(TextView(this).apply {
-            text = "×"; textSize = 30f; gravity = android.view.Gravity.CENTER
+            text = "×"; Responsivo.tamanho(this, 30f); gravity = android.view.Gravity.CENTER
             setTextColor(0xff65cee0.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Fechar recebimentos")
             isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
         }, LinearLayout.LayoutParams((48*density).toInt(), (48*density).toInt()))
@@ -2363,10 +2363,10 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xff091922.toInt()) }
         val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((16*density).toInt(), 0, (8*density).toInt(), 0); setBackgroundColor(0xff0d212b.toInt()) }
         bar.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "ENVIOS"); textSize = 18f; setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setTypeface(null, android.graphics.Typeface.BOLD)
+            text = IdiomaWca.t(this@MainActivity, "ENVIOS"); Responsivo.tamanho(this, 18f); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setTypeface(null, android.graphics.Typeface.BOLD)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         bar.addView(TextView(this).apply {
-            text = "×"; textSize = 30f; gravity = android.view.Gravity.CENTER
+            text = "×"; Responsivo.tamanho(this, 30f); gravity = android.view.Gravity.CENTER
             setTextColor(0xff65cee0.toInt()); contentDescription = IdiomaWca.t(this@MainActivity, "Fechar envios")
             isClickable = true; isFocusable = true; setOnClickListener { dialog.dismiss() }
         }, LinearLayout.LayoutParams((48*density).toInt(), (48*density).toInt()))
@@ -2393,8 +2393,8 @@ class MainActivity : Activity() {
         val density=resources.displayMetrics.density
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
         val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"PERFIS");textSize=16f;setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-        val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"PERFIS");Responsivo.tamanho(this, 16f);setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        val fechar=TextView(this).apply { text="×";Responsivo.tamanho(this, 28f);gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
         bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
@@ -2419,8 +2419,8 @@ class MainActivity : Activity() {
         val density=resources.displayMetrics.density
         val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL;setBackgroundColor(0xff091922.toInt()) }
         val bar=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL;gravity=android.view.Gravity.CENTER_VERTICAL;setPadding((16*density).toInt(),0,(8*density).toInt(),0);setBackgroundColor(0xff0d212b.toInt()) }
-        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"EDITAR PERFIL");textSize=16f;setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-        val fechar=TextView(this).apply { text="×";textSize=28f;gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
+        bar.addView(TextView(this).apply { text=IdiomaWca.t(this@MainActivity,"EDITAR PERFIL");Responsivo.tamanho(this, 16f);setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        val fechar=TextView(this).apply { text="×";Responsivo.tamanho(this, 28f);gravity=android.view.Gravity.CENTER;setTextColor(0xff65cee0.toInt());isClickable=true;isFocusable=true }
         bar.addView(fechar,LinearLayout.LayoutParams((48*density).toInt(),(48*density).toInt()));root.addView(bar)
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,0,1f))
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,

@@ -71,7 +71,7 @@ object AvisoCurto {
             val rotulo = TextView(activity).apply {
                 text = texto
                 setTextColor(Color.parseColor("#B5FB2A"))
-                textSize = 13f
+                Responsivo.tamanho(this, 13f)
                 gravity = Gravity.CENTER_VERTICAL
             }
             aviso.addView(icone)

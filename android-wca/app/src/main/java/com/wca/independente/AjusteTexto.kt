@@ -40,7 +40,9 @@ object AjusteTexto {
             val texto = botao.text?.toString().orEmpty()
             if (texto.isEmpty()) continue
             var tamanho = botao.textSize
-            val minimo = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 9.5f, botao.resources.displayMetrics)
+            // Piso em PX a partir da densidade (21/12): em sp o piso tambem
+            // crescia com a fonte do aparelho e o texto nunca encolhia o bastante.
+            val minimo = 9.5f * botao.resources.displayMetrics.density
             val medidor = android.graphics.Paint(botao.paint)
             while (tamanho > minimo) {
                 medidor.textSize = tamanho

@@ -481,5 +481,27 @@ class QuebraNecessariaTest(unittest.TestCase):
                                         'e sem override — vai cortar no meio da palavra')
 
 
+class NenhumTextoMedidoEmSp(unittest.TestCase):
+    """21/12 (aparelho do testador, MIUI com fonte de fabrica > 100%): as telas
+    NATIVAS ficaram "muito esquisitas" porque textos medidos em sp (`textSize =`)
+    cresciam com a fonte do aparelho. O caminho unico e' Responsivo.tamanho()
+    (px a partir da densidade do projeto). Este teste varre TODOS os arquivos e
+    nao deixa nenhum sp escapar — e' a garantia de "aplicar em todas as telas"."""
+
+    def test_nao_sobra_nenhum_text_size_em_sp(self):
+        import re
+        sobras = []
+        for arq in sorted(BASE.glob('*.kt')):
+            for i, linha in enumerate(arq.read_text(encoding='utf-8').splitlines(), 1):
+                if re.search(r'textSize\s*=\s*\d', linha) and 'paint' not in linha and 'medidor' not in linha:
+                    sobras.append(f'{arq.name}:{i}: {linha.strip()[:70]}')
+        self.assertEqual(sobras, [], 'textSize em sp (cresce com a fonte do aparelho):\n  ' + '\n  '.join(sobras))
+
+    def test_o_caminho_unico_existe(self):
+        resp = (BASE / 'Responsivo.kt').read_text(encoding='utf-8')
+        self.assertIn('fun tamanho(tv: TextView, valorSp: Float)', resp)
+        self.assertIn('COMPLEX_UNIT_PX, valorSp * tv.resources.displayMetrics.density', resp)
+
+
 if __name__ == '__main__':
     unittest.main()

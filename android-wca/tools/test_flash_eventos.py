@@ -633,7 +633,7 @@ class CaixasProporcionaisTest(unittest.TestCase):
         # recuo de 6dp -- era isso que deixava a caixa alta e "esquisita".
         trecho = self.config[self.config.index('fun caixa(texto'):]
         trecho = trecho[:trecho.index('val dialog')]
-        self.assertIn('textSize=13f', trecho)
+        self.assertIn('Responsivo.tamanho(this, 13f)', trecho)
         self.assertIn('setPadding(dp(2),dp(6),dp(6),dp(6))', trecho)
         self.assertNotIn('minHeight=dp(40)', trecho)
 

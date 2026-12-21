@@ -62,13 +62,13 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         val header = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(activity).apply {
-            text = IdiomaWca.t(activity, "Remover todos"); textSize = 12f; setCompoundDrawables(iconeLixeira(15), null, null, null); compoundDrawablePadding = dp(5); contentDescription = IdiomaWca.t(activity, "Remover todos os dispositivos"); setTextColor(0xffe85876.toInt()); setPadding(dp(10), dp(8), dp(10), dp(8))
+            text = IdiomaWca.t(activity, "Remover todos"); Responsivo.tamanho(this, 12f); setCompoundDrawables(iconeLixeira(15), null, null, null); compoundDrawablePadding = dp(5); contentDescription = IdiomaWca.t(activity, "Remover todos os dispositivos"); setTextColor(0xffe85876.toInt()); setPadding(dp(10), dp(8), dp(10), dp(8))
             background = surface(0xff20121d.toInt(), 0xff592639.toInt()); setOnClickListener { confirmarRemocao(null) }
         })
         panel.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14); bottomMargin = dp(12) })
         panel.addView(status); panel.addView(listaStatus); panel.addView(list)
         panel.addView(TextView(activity).apply {
-            text = IdiomaWca.t(activity, "+  CRIAR DISPOSITIVO"); gravity = android.view.Gravity.CENTER; textSize = 15f; letterSpacing = .08f
+            text = IdiomaWca.t(activity, "+  CRIAR DISPOSITIVO"); gravity = android.view.Gravity.CENTER; Responsivo.tamanho(this, 15f); letterSpacing = .08f
             setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xff1aa3c2.toInt()); setPadding(dp(12),dp(16),dp(12),dp(16))
             background = surface(0xff071d28.toInt(), 0xff163c4b.toInt()); setOnClickListener { confirmarCriacao() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(18); bottomMargin = dp(6) })
@@ -129,7 +129,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                     // LED de estado monocromático.
                     nameRow.addView(TextView(activity).apply {
-                        text = if (label == "CONECTADO") "● " + IdiomaWca.t(activity, "ONLINE") else IdiomaWca.t(activity, label); textSize = 10f; setTypeface(null, android.graphics.Typeface.BOLD)
+                        text = if (label == "CONECTADO") "● " + IdiomaWca.t(activity, "ONLINE") else IdiomaWca.t(activity, label); Responsivo.tamanho(this, 10f); setTypeface(null, android.graphics.Typeface.BOLD)
                         setTextColor(if (label == "CONECTADO") 0xffb5fb2a.toInt() else 0xffb3c1c8.toInt()); setPadding(dp(7),dp(3),dp(7),dp(3))
                         background = surface(0xff172813.toInt(), 0xff31451f.toInt())
                     })
@@ -143,7 +143,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                         if (telefonePrincipal.isNotBlank()) {
                             val principal = numero == telefonePrincipal
                             numberRow.addView(TextView(activity).apply {
-                                text = IdiomaWca.t(activity, if (principal) "PRIMÁRIO" else "AUXILIAR"); textSize = 9f; letterSpacing = .04f
+                                text = IdiomaWca.t(activity, if (principal) "PRIMÁRIO" else "AUXILIAR"); Responsivo.tamanho(this, 9f); letterSpacing = .04f
                                 setTypeface(null, android.graphics.Typeface.BOLD)
                                 setTextColor(if (principal) 0xffffd949.toInt() else 0xff73cfe5.toInt())
                                 setPadding(dp(7),dp(3),dp(7),dp(3))
@@ -332,7 +332,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
 
         val chip = TextView(activity).apply {
             text = IdiomaWca.t(activity, "COPIADO AUTOMATICAMENTE")
-            textSize = 10.5f; letterSpacing = .08f; gravity = android.view.Gravity.CENTER
+            Responsivo.tamanho(this, 10.5f); letterSpacing = .08f; gravity = android.view.Gravity.CENTER
             setTextColor(0xffb5fb2a.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()); setStroke(dp(1).coerceAtLeast(1), 0xff3e7a4f.toInt())
@@ -363,12 +363,12 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         fun passo(n: String, texto: String) {
             val linha = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
             linha.addView(TextView(activity).apply {
-                text = n; textSize = 12f; gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
+                text = n; Responsivo.tamanho(this, 12f); gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()) }
             }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10); gravity = android.view.Gravity.TOP })
             linha.addView(TextView(activity).apply {
-                text = texto; textSize = 13f; setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
+                text = texto; Responsivo.tamanho(this, 13f); setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             guia.addView(linha)
         }

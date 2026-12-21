@@ -53,11 +53,11 @@ class InfoAparelho(context: Context) : LinearLayout(context) {
         topo.addView(icone, LayoutParams((16*d).toInt(), (16*d).toInt()))
         addView(topo, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         fun heading(t: String) = TextView(context).apply {
-            text = IdiomaWca.t(context, t); textSize = 11.4f; letterSpacing = .07f; setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
+            text = IdiomaWca.t(context, t); Responsivo.tamanho(this, 11.4f); letterSpacing = .07f; setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             setTextColor(TemaWca.acento(context, 0xffb5fb2a.toInt())); setPadding(0, (8*d).toInt(), 0, (3*d).toInt())
         }
         fun text() = TextView(context).apply {
-            textSize = 11.4f; typeface = Typeface.MONOSPACE
+            Responsivo.tamanho(this, 11.4f); typeface = Typeface.MONOSPACE
             setTextColor(TemaWca.adaptar(context, 0xffd4f3d8.toInt(), true)); setLineSpacing(2*d, 1f)
         }
         detalhes.addView(heading("INFORMAÇÕES DO APARELHO"))

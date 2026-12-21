@@ -375,7 +375,7 @@ class PortaNasConfiguracoesTest(unittest.TestCase):
         # 20/12 (tarde): o selo estava colado no titulo e grande demais --
         # ganhou respiro acima (topMargin) e ficou um pouco menor.
         self.assertIn('gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10); bottomMargin = dp(12)', self.conf)
-        self.assertIn('text = porta.toString()\n            textSize = 17f', self.conf)
+        self.assertIn('text = porta.toString()\n            Responsivo.tamanho(this, 17f)', self.conf)
 
     def test_a_chave_esta_nos_cinco_catalogos(self):
         import json

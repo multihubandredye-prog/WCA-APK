@@ -23,16 +23,16 @@ import android.widget.TextView
 class CartaoPix(private val activity: Activity) {
     private val d = activity.resources.displayMetrics.density
     private val nome = TextView(activity).apply {
-        textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(0xffe8f0e6.toInt())
+        Responsivo.tamanho(this, 13f); setTypeface(null, Typeface.BOLD); setTextColor(0xffe8f0e6.toInt())
     }
     private val linha = TextView(activity).apply {
-        textSize = 12f; setTextColor(0xffd0ded2.toInt())
+        Responsivo.tamanho(this, 12f); setTextColor(0xffd0ded2.toInt())
     }
     private val aviso = TextView(activity).apply {
-        textSize = 12f; setTextColor(0xffffb4b4.toInt()); visibility = View.GONE
+        Responsivo.tamanho(this, 12f); setTextColor(0xffffb4b4.toInt()); visibility = View.GONE
     }
     private val botao = TextView(activity).apply {
-        text = IdiomaWca.t(activity, "Copiar chave Pix"); textSize = 12f
+        text = IdiomaWca.t(activity, "Copiar chave Pix"); Responsivo.tamanho(this, 12f)
         gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffc9f56d.toInt())
         setPadding(0, (11 * d).toInt(), 0, (11 * d).toInt())
         background = GradientDrawable().apply {
@@ -44,7 +44,7 @@ class CartaoPix(private val activity: Activity) {
     // chave (pedido de 17/12 18:55) -- nunca junto do copia-e-colla.
     private val nota = TextView(activity).apply {
         text = IdiomaWca.t(activity, "Aguarde o retorno do desenvolvedor.")
-        textSize = 11f; setTextColor(0xffd0ded2.toInt()); gravity = Gravity.CENTER
+        Responsivo.tamanho(this, 11f); setTextColor(0xffd0ded2.toInt()); gravity = Gravity.CENTER
     }
     private var atual: ChavePix.Dados? = null
 
@@ -60,7 +60,7 @@ class CartaoPix(private val activity: Activity) {
         topo.addView(iconePix(), LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()).apply { marginEnd = (10 * d).toInt() })
         val textos = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         textos.addView(TextView(activity).apply {
-            text = IdiomaWca.t(activity, "Ou pague com a chave Pix"); textSize = 10f; setTextColor(0xffe9d35e.toInt())
+            text = IdiomaWca.t(activity, "Ou pague com a chave Pix"); Responsivo.tamanho(this, 10f); setTextColor(0xffe9d35e.toInt())
         })
         textos.addView(nome)
         textos.addView(linha)
