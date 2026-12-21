@@ -2090,7 +2090,6 @@
   "LID da conversa": "LID da conversa",
   "LID do destinatário": "LID do destinatário",
   "LID do remetente": "LID do remetente",
-  "LIGAR": "LIGAR",
   "LIMPAR": "LIMPAR",
   "LIMPAR TUDO": "LIMPAR TUDO",
   "LINK": "LINK",
@@ -2134,7 +2133,6 @@
   "Liga, desliga ou inverte o estado dos perfis escolhidos": "Liga, desliga ou inverte o estado dos perfis escolhidos",
   "Ligado para todo evento recebido": "Ligado para todo evento recebido",
   "Ligar": "Ligar",
-  "Ligar com": "Ligar com",
   "Ligar para o número e tocar um áudio quando a pessoa atender": "Ligar para o número e tocar um áudio quando a pessoa atender",
   "Ligar:": "Ligar:",
   "Limite": "Limite",
@@ -4689,5 +4687,7 @@
   "— os dois abrem a conversa com o atendente.": "— os dois abrem a conversa com o atendente.",
   "— você não perde o acesso por causa de uma falha de rede.": "— você não perde o acesso por causa de uma falha de rede.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "CONVERSAR": "CONVERSAR",
+  "Conversar com": "Conversar com"
 }

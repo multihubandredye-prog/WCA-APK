@@ -272,7 +272,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('"dd/MM HH:mm"', postal, 'o horario chega pronto para a tela')
         html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
         self.assertIn('id="callLog"', html)
-        self.assertIn('LIGAR', html)
+        self.assertIn('CONVERSAR', html, 'o botao abre a conversa, nao faz ligacao')
         self.assertIn('Chamadas registradas', html)
         self.assertIn('setInterval', html, 'a lista se atualiza sozinha enquanto a tela esta aberta')
         self.assertIn(" ('+x.qtd+')'", html, 'quantidade de vezes que o mesmo numero ligou')

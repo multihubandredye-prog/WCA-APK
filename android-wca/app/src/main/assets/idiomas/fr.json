@@ -2090,7 +2090,6 @@
   "LID da conversa": "LID de la conversation",
   "LID do destinatário": "LID du destinataire",
   "LID do remetente": "LID de l’expéditeur",
-  "LIGAR": "APPELER",
   "LIMPAR": "EFFACER",
   "LIMPAR TUDO": "TOUT EFFACER",
   "LINK": "LIEN",
@@ -2134,7 +2133,6 @@
   "Liga, desliga ou inverte o estado dos perfis escolhidos": "Active, désactive ou inverse l'état des profils choisis",
   "Ligado para todo evento recebido": "Actif pour chaque événement reçu",
   "Ligar": "Appeler",
-  "Ligar com": "Appeler avec",
   "Ligar para o número e tocar um áudio quando a pessoa atender": "Appeler le numéro et lire un audio quand la personne répond",
   "Ligar:": "Connectez-vous :",
   "Limite": "Limite",
@@ -4689,5 +4687,7 @@
   "— os dois abrem a conversa com o atendente.": "— les deux ouvrent la conversation avec le préposé.",
   "— você não perde o acesso por causa de uma falha de rede.": "— vous ne perdez pas l'accès en raison d'une panne de réseau.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "CONVERSAR": "DISCUTER",
+  "Conversar com": "Discuter avec"
 }

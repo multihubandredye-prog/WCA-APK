@@ -2090,7 +2090,6 @@
   "LID da conversa": "Conversation LID",
   "LID do destinatário": "Recipient LID",
   "LID do remetente": "Sender LID",
-  "LIGAR": "CALL",
   "LIMPAR": "CLEAR",
   "LIMPAR TUDO": "CLEAR ALL",
   "LINK": "LINK",
@@ -2134,7 +2133,6 @@
   "Liga, desliga ou inverte o estado dos perfis escolhidos": "Turns the chosen profiles on, off or inverts their state",
   "Ligado para todo evento recebido": "On for every received event",
   "Ligar": "Call",
-  "Ligar com": "Call with",
   "Ligar para o número e tocar um áudio quando a pessoa atender": "Call the number and play an audio when they answer",
   "Ligar:": "Connect:",
   "Limite": "Limit",
@@ -4689,5 +4687,7 @@
   "— os dois abrem a conversa com o atendente.": "— the two open the conversation with the attendant.",
   "— você não perde o acesso por causa de uma falha de rede.": "— you don't lose access because of a network failure.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "CONVERSAR": "CHAT",
+  "Conversar com": "Chat with"
 }

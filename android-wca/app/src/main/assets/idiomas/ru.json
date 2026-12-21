@@ -2090,7 +2090,6 @@
   "LID da conversa": "LID беседы",
   "LID do destinatário": "LID получателя",
   "LID do remetente": "LID отправителя",
-  "LIGAR": "ПОЗВОНИТЬ",
   "LIMPAR": "ОЧИСТИТЬ",
   "LIMPAR TUDO": "ОЧИСТИТЬ ВСЁ",
   "LINK": "ССЫЛКА",
@@ -2134,7 +2133,6 @@
   "Liga, desliga ou inverte o estado dos perfis escolhidos": "Включает, выключает или инвертирует состояние выбранных профилей",
   "Ligado para todo evento recebido": "Включено для каждого полученного события",
   "Ligar": "Позвонить",
-  "Ligar com": "Позвонить через",
   "Ligar para o número e tocar um áudio quando a pessoa atender": "Позвонить на номер и включить аудио, когда ответят",
   "Ligar:": "Подключиться:",
   "Limite": "Лимит",
@@ -4689,5 +4687,7 @@
   "— os dois abrem a conversa com o atendente.": "— они начинают разговор с дежурным.",
   "— você não perde o acesso por causa de uma falha de rede.": "— вы не потеряете доступ из-за сбоя сети.",
   "≡": "≡",
-  "⤡": "⤡"
+  "⤡": "⤡",
+  "CONVERSAR": "НАПИСАТЬ",
+  "Conversar com": "Написать в"
 }
