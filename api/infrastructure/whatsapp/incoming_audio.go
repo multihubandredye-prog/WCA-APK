@@ -507,6 +507,12 @@ func (r *incomingRegistry) answerVideo(id string, src meowcaller.AudioSource, pv
 	if player != nil {
 		c.Subscribe(player)
 	}
+	// Liga a "câmera" local: sem SetVideoEnabled(true) o meowcaller mantém o
+	// envio de vídeo DESATIVADO e descarta os quadros em silêncio (o outro lado
+	// nunca vê o vídeo). O estado também é levado em conta quando a mídia sobe.
+	if err := videoCall.SetVideoEnabled(true); err != nil {
+		logrus.Warnf("Incoming video call %s: local video not enabled: %v", id, err)
+	}
 	go feedAnswerVideo(videoCall, pv, e.done)
 	logrus.Infof("Incoming video call %s: answer requested with video", id)
 	go func() {

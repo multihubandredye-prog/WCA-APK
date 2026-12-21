@@ -38,8 +38,9 @@ func TestSplitAnnexBAU(t *testing.T) {
 
 type fakeVideoInbound struct {
 	fakeInbound
-	enviados  atomic.Int32
-	keyframes atomic.Int32
+	enviados     atomic.Int32
+	keyframes    atomic.Int32
+	cameraLigada atomic.Int32
 }
 
 func (c *fakeVideoInbound) SendVideoWithDuration([]byte, time.Duration) error {
@@ -47,6 +48,12 @@ func (c *fakeVideoInbound) SendVideoWithDuration([]byte, time.Duration) error {
 	return nil
 }
 func (c *fakeVideoInbound) OnVideoKeyframeRequest(func()) { c.keyframes.Add(1) }
+func (c *fakeVideoInbound) SetVideoEnabled(enabled bool) error {
+	if enabled {
+		c.cameraLigada.Add(1)
+	}
+	return nil
+}
 
 func videoPreparadoDeTeste(t *testing.T) *preparedVideo {
 	t.Helper()
@@ -107,6 +114,9 @@ func TestAutoAnswerVideoComVideoAtendeEEnviaQuadros(t *testing.T) {
 	}
 	if c.answers.Load() != 1 {
 		t.Fatalf("a chamada de video devia ser atendida uma vez: %d", c.answers.Load())
+	}
+	if c.cameraLigada.Load() == 0 {
+		t.Fatal("a camera local devia ser ligada (SetVideoEnabled) antes de enviar os quadros")
 	}
 	if c.enviados.Load() == 0 {
 		t.Fatal("nenhum quadro de video foi enviado")

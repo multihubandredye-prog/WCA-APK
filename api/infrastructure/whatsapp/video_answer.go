@@ -27,12 +27,14 @@ const (
 	answerVideoFPS     = 15
 	answerVideoMaximo  = 100_000_000 // 100 MB, igual ao limite de vídeo do app
 	answerVideoFalhas  = 20          // quadros seguidos com erro até desistir
+	answerVideoSubindo = 40          // 10 s esperando a mídia de vídeo subir antes de desistir
 )
 
 // videoAnswerCall é a fatia da *meowcaller.Call usada para exibir o vídeo.
 type videoAnswerCall interface {
 	SendVideoWithDuration(accessUnit []byte, duration time.Duration) error
 	OnVideoKeyframeRequest(fn func())
+	SetVideoEnabled(enabled bool) error
 }
 
 // videoAU é uma unidade de acesso (um quadro) dentro do fluxo Annex-B.
@@ -234,6 +236,7 @@ func feedAnswerVideo(call videoAnswerCall, pv *preparedVideo, done <-chan struct
 	}
 	defer f.Close()
 	falhas := 0
+	subindo := 0
 	for {
 		for _, au := range pv.aus {
 			select {
@@ -249,8 +252,21 @@ func feedAnswerVideo(call videoAnswerCall, pv *preparedVideo, done <-chan struct
 				return
 			}
 			if err := call.SendVideoWithDuration(buf, pv.step); err != nil {
-				// A mídia de vídeo ainda pode estar subindo; perde o quadro e
-				// continua (o outro lado pede quadro-chave e a imagem volta).
+				// "no active video media" = a mídia de vídeo ainda está subindo:
+				// espera (250 ms, até 10 s) sem contar como falha. Outras falhas
+				// seguidas desistem como antes.
+				if strings.Contains(err.Error(), "no active video media") {
+					subindo++
+					if subindo > answerVideoSubindo {
+						return
+					}
+					select {
+					case <-done:
+						return
+					case <-time.After(250 * time.Millisecond):
+					}
+					continue
+				}
 				falhas++
 				if falhas >= answerVideoFalhas {
 					return
@@ -262,6 +278,7 @@ func feedAnswerVideo(call videoAnswerCall, pv *preparedVideo, done <-chan struct
 				}
 				continue
 			}
+			subindo = 0
 			falhas = 0
 			if au.idr {
 				atomic.StoreInt32(&pediu, 0)
