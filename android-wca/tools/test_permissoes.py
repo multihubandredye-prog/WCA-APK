@@ -134,4 +134,28 @@ class PermissoesTest(unittest.TestCase):
         self.assertNotIn('apiRespondeu', src)
         self.assertNotIn('setOngoing(true)', src)
 
+class InstalacaoPorEtapa(unittest.TestCase):
+    """21/12 (instalacao do zero): "precisa das permissoes corretas... tem que
+    ser feito por etapa, mostrar uma por uma" -- antes todas as pendencias
+    empilhavam na tela junto ("muita informacao de uma vez")."""
+
+    def test_os_atalhos_saem_um_por_vez(self):
+        ui = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
+        self.assertIn('etapasPendentes.add', ui, 'o shortcut coleta; a secao desenha UM passo')
+        self.assertIn('etapasAdiadas', ui, 'adiar ("AGORA NAO") nao pode travar a fila')
+        self.assertIn('escolhido = etapasPendentes', ui)
+        self.assertIn('onWindowFocusChanged', ui,
+                      'fechar o dialogo ou voltar das configuracoes re-le as permissoes')
+        # os gatilhos continuam condicionados, um por leitura, em ordem
+        self.assertIn('if (storageMissing) shortcut', ui)
+        self.assertIn('if (ouvinteFaltando) shortcut("PERMITIR ACESSO ÀS NOTIFICAÇÕES"', ui)
+
+    def test_a_palavra_etapa_existe_nos_cinco_catalogos(self):
+        import json
+        for idi in ('pt', 'en', 'fr', 'it', 'ru'):
+            cat = json.loads((BASE / 'assets/idiomas' / f'{idi}.json').read_text(encoding='utf-8'))
+            self.assertIn('Etapa', cat, f'{idi} sem a chave Etapa')
+            self.assertTrue(str(cat['Etapa']).strip())
+
+
 if __name__ == '__main__': unittest.main()

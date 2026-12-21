@@ -99,6 +99,12 @@ class MainActivity : Activity() {
     private lateinit var rotuloVersoes: TextView
     private lateinit var startApi: Button
     private lateinit var permissionSection: LinearLayout
+    /** 21/12: instalacao do zero guiada POR ETAPA ("mostrar uma por uma"). Os
+     *  atalhos sao COLETADOS e a secao desenha um passo por vez. */
+    private val etapasPendentes = ArrayList<Triple<String, String, () -> Unit>>()
+    /** Passos pulados nesta sessao ("AGORA NAO" ou botao tocado sem conceder):
+     *  vao para o fim da fila em vez de travar a instalacao no mesmo passo. */
+    private val etapasAdiadas = java.util.LinkedHashSet<String>()
     private lateinit var conexoes: Conexoes
     private lateinit var premium: Premium
     private lateinit var pedidoPremiumHome: PedidoPremiumHome
@@ -2006,12 +2012,7 @@ class MainActivity : Activity() {
         }
     }
     private fun shortcut(label: String, description: String, action: () -> Unit) {
-        val density = resources.displayMetrics.density
-        permissionSection.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, description); Responsivo.tamanho(this, 14f); setTextColor(0xffd3eeee.toInt())
-            setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
-        })
-        permissionSection.addView(permissionButton(label, action))
+        etapasPendentes.add(Triple(label, description, action))
     }
     private fun openSettings(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure {
@@ -2021,6 +2022,7 @@ class MainActivity : Activity() {
     }
     private fun atualizarPermissoes() {
         permissionSection.removeAllViews()
+        etapasPendentes.clear()
         val missingInternet = checkSelfPermission(Manifest.permission.INTERNET) != PackageManager.PERMISSION_GRANTED
         val notificationsMissing = !Notificacoes.ativadas(this)
         val power = getSystemService(PowerManager::class.java)
@@ -2065,9 +2067,7 @@ class MainActivity : Activity() {
                     else requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), 101)
                 }.show()
         }
-        permissionSection.addView(TextView(this).apply {
-            text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); Responsivo.tamanho(this, 18f); setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
-        })
+
         if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
@@ -2103,9 +2103,54 @@ class MainActivity : Activity() {
         if (ouvinteFaltando) shortcut("PERMITIR ACESSO ÀS NOTIFICAÇÕES", "Um perfil é acionado quando um aplicativo posta uma notificação. O Android chama isso de “aplicativos de notificação”: sem esse acesso nenhum aviso chega ao WCA, e nada é lido ou enviado sem perfil correspondente.") {
             com.wca.independente.tarefas.NotificacoesApp.abrirAcesso(this)
         }
+        // 21/12: instalacao do zero guiada POR ETAPA -- uma permissao por vez.
+        // Antes todas as pendencias empilhavam juntas ("muita informacao de uma
+        // vez na tela"). O passo atual e' o primeiro NAO adiado; adiar manda o
+        // passo para o fim da fila da sessao e o proximo aparece no lugar.
+        val flashAplica = com.wca.independente.flash.JanelaFlash.disponivel(this) ||
+            !flashJaPedida || com.wca.independente.flash.FlashEventos.ligado(this) ||
+            com.wca.independente.flash.FlashEventos.emAlgumPerfil(this)
+        // O total conta tambem as etapas ja' concedidas, para o "X de Y" nao
+        // encolher a cada passo dado.
+        val totalEtapas = 5 + (if (flashAplica) 1 else 0) +
+            (if (LocalizacaoDispositivo.usadaEmAlgumPerfil(this)) 1 else 0) +
+            (if (AgendaContatos.usadaEmAlgumPerfil(this)) 1 else 0) +
+            (if (com.wca.independente.tarefas.NotificacoesApp.usadaEmAlgumPerfil(this)) 1 else 0)
+        var escolhido = etapasPendentes.firstOrNull { it.first !in etapasAdiadas }
+        if (escolhido == null && etapasPendentes.isNotEmpty()) {
+            etapasAdiadas.clear()
+            escolhido = etapasPendentes.first()
+        }
+        if (escolhido != null) {
+            val density = resources.displayMetrics.density
+            permissionSection.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, "PERMISSÕES NECESSÁRIAS"); Responsivo.tamanho(this, 18f); setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt())); setPadding(0, (18*resources.displayMetrics.density).toInt(), 0, (8*resources.displayMetrics.density).toInt())
+            })
+            if (totalEtapas > 1) permissionSection.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, "Etapa") + " " + (totalEtapas - etapasPendentes.size + 1) + "/" + totalEtapas
+                Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
+                setPadding(0, 0, 0, (6*density).toInt())
+            })
+            val (labelEtapa, descricaoEtapa, acaoEtapa) = escolhido
+            permissionSection.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, descricaoEtapa); Responsivo.tamanho(this, 14f); setTextColor(0xffd3eeee.toInt())
+                setPadding(0, (6*density).toInt(), 0, (6*density).toInt())
+            })
+            permissionSection.addView(permissionButton(labelEtapa) {
+                etapasAdiadas.add(labelEtapa)
+                acaoEtapa()
+            })
+        }
         // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
         // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
         pedirAgendaInicial()
+    }
+    /** 21/12: fechar um dialogo ("AGORA NAO") ou voltar das configuracoes do
+     *  Android re-le as permissoes -- sem isso o proximo passo da instalacao
+     *  so' aparecia em alguma outra entrada de tela. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::permissionSection.isInitialized) atualizarPermissoes()
     }
     override fun onResume() {
         super.onResume()
