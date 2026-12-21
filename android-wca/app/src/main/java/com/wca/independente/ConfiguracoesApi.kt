@@ -30,6 +30,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         // Grupo próprio: em 10/12 o usuário percorreu as quatro telas e não achou a
         // recusa de chamadas, que ali parecia tratar só de notificação de chamada.
         Campo("WHATSAPP_AUTO_REJECT_CALL", "Recusar todas as chamadas recebidas", "Chamadas", "booleano", "Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático."),
+        Campo("WHATSAPP_AUTO_ANSWER_VIDEO", "Vídeo da caixa postal", "Chamadas", "texto", "Caminho de um vídeo no armazenamento do aparelho, exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre."),
         Campo("WHATSAPP_AUTO_DOWNLOAD_MEDIA", "Baixar mídias automaticamente", "Recebimento de mídias", "booleano", "Controla o download e a limpeza das cópias baixadas."),
         Campo("AUTO_DELETE_MEDIA_DURATION", "Tempo para excluir mídias (segundos)", "Recebimento de mídias", "segundos", "Tempo em segundos para exclusão das cópias baixadas."),
         Campo("WHATSAPP_MAX_DOWNLOAD_SIZE", "Tamanho máximo de download (MB)", "Limite geral de download", "mb", "Limite geral ao baixar uma mídia."),

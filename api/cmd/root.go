@@ -242,6 +242,9 @@ func initEnvConfig() {
 	if viper.IsSet("whatsapp_auto_answer_audio") {
 		config.WhatsappAutoAnswerAudio = strings.TrimSpace(viper.GetString("whatsapp_auto_answer_audio"))
 	}
+	if viper.IsSet("whatsapp_auto_answer_video") {
+		config.WhatsappAutoAnswerVideo = strings.TrimSpace(viper.GetString("whatsapp_auto_answer_video"))
+	}
 	if config.WhatsappAutoAnswerCall && config.WhatsappAutoRejectCall {
 		logrus.Warn("Automatic call answering is disabled because automatic call rejection is enabled")
 	}

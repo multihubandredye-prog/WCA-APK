@@ -371,16 +371,36 @@ func (r *incomingRegistry) autoAnswer(id, path string, open func(string) (meowca
 			}
 		}
 	}
-	// Chamada de video (pedido de 20/12): nao ha' audio para tocar nela, mas ela
+	// Chamada de video (pedido de 20/12): sem video de resposta configurado, ela
 	// tambem nao pode ficar chamando o aparelho — com a caixa postal ativa e'
-	// ENCERRADA assim que a politica manda atender.
+	// ENCERRADA assim que a politica manda atender. Com video configurado, ela e'
+	// ATENDIDA e o video e' exibido para quem chamou (com o audio da caixa postal
+	// por cima, quando existir).
 	if video {
 		r.mu.Lock()
 		alvo := r.calls[id]
 		r.mu.Unlock()
-		if alvo != nil && alvo.call != nil {
-			logrus.Infof("Incoming video call %s ended by the voicemail policy", id)
-			_ = alvo.call.Hangup()
+		pv, verr := openAnswerVideo(config.WhatsappAutoAnswerVideo)
+		if verr != nil || alvo == nil || alvo.call == nil {
+			if verr != nil && config.WhatsappAutoAnswerVideo != "" {
+				logrus.Warnf("Video de resposta indisponivel: %v", verr)
+			}
+			if alvo != nil && alvo.call != nil {
+				logrus.Infof("Incoming video call %s ended by the voicemail policy", id)
+				_ = alvo.call.Hangup()
+			}
+			return
+		}
+		var src meowcaller.AudioSource
+		if path != "" {
+			if s, err := open(path); err == nil {
+				src = s
+			} else {
+				logrus.Warnf("Audio da caixa postal indisponivel na chamada de video: %v", err)
+			}
+		}
+		if err := r.answerVideo(id, src, pv); err != nil {
+			logrus.Warnf("Automatic video call %s not answered: %v", id, err)
 		}
 		return
 	}
@@ -415,4 +435,89 @@ func (d *DeviceInstance) AnswerIncomingAudio(ctx context.Context, id, path strin
 		return err
 	}
 	return r.answer(id, src)
+}
+
+// answerVideo atende uma chamada de vídeo exibindo o vídeo preparado. Ao
+// contrário de answer, chamadas de vídeo são permitidas; o áudio da caixa
+// postal é opcional e, quando termina, a chamada é encerrada como sempre.
+func (r *incomingRegistry) answerVideo(id string, src meowcaller.AudioSource, pv *preparedVideo) error {
+	devolvido := false
+	defer func() {
+		if !devolvido && src != nil {
+			_ = src.Close()
+		}
+	}()
+	if config.WhatsappAutoRejectCall {
+		return ErrAutoRejectEnabled
+	}
+	r.mu.Lock()
+	e := r.calls[id]
+	if e == nil || e.call == nil || !e.offerKnown {
+		r.mu.Unlock()
+		return ErrCallUnavailable
+	}
+	if e.group {
+		r.mu.Unlock()
+		return ErrCallUnsupported
+	}
+	if e.busy {
+		r.mu.Unlock()
+		return ErrCallConflict
+	}
+	if phase := e.call.State(); phase != meowcaller.CallPhaseRinging && phase != meowcaller.CallPhaseConnecting {
+		r.mu.Unlock()
+		return ErrCallUnavailable
+	}
+	videoCall, ok := e.call.(videoAnswerCall)
+	if !ok {
+		r.mu.Unlock()
+		return ErrCallUnsupported
+	}
+	e.busy = true
+	c := e.call
+	var player *meowcaller.Player
+	if src != nil {
+		player = meowcaller.NewPlayer()
+		e.player = player
+		player.Play(src)
+	}
+	devolvido = true
+	r.mu.Unlock()
+	if player != nil {
+		player.OnFinish(func() {
+			go func() {
+				select {
+				case <-time.After(500 * time.Millisecond):
+					_ = c.Hangup()
+					r.remove(id, e)
+				case <-e.done:
+				}
+			}()
+		})
+	}
+	if err := c.Answer(); err != nil {
+		r.remove(id, e)
+		return fmt.Errorf("Failed to answer call: %w", err)
+	}
+	select {
+	case <-e.done:
+		return ErrCallUnavailable
+	default:
+	}
+	if player != nil {
+		c.Subscribe(player)
+	}
+	go feedAnswerVideo(videoCall, pv, e.done)
+	logrus.Infof("Incoming video call %s: answer requested with video", id)
+	go func() {
+		select {
+		case <-e.done:
+			return
+		case <-time.After(5 * time.Minute):
+			logrus.Warnf("Incoming call %s timed out", id)
+			_ = c.Hangup()
+			r.remove(id, e)
+		}
+	}()
+	return nil
 }

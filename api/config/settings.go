@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	AppVersion             = "1.3.56"
+	AppVersion             = "1.3.57"
 	AppPort                = "3000"
 	AppHost                = "0.0.0.0"
 	AppDebug               = false
@@ -47,6 +47,7 @@ var (
 	WhatsappAutoRejectCall                     = false // Auto-reject incoming calls
 	WhatsappAutoAnswerCall                     = false // Automatically answer individual audio calls
 	WhatsappAutoAnswerAudio                    = ""    // MP3 in the private audio-call directory
+	WhatsappAutoAnswerVideo                    = ""    // Video shown when the voicemail answers video calls
 	WhatsappLogLevel                           = "ERROR"
 	WhatsappSettingMaxImageSize       int64    = 20000000  // 20MB
 	WhatsappSettingMaxFileSize        int64    = 50000000  // 50MB
