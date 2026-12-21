@@ -393,11 +393,16 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     ui { progresso?.fechar(); progresso = null; if(dialog.isShowing) { val msg=result.fold({it},{etapa+" "+(it.message ?: "Erro desconhecido.")}); web.evaluateJavascript("salvamentoConcluido(${result.isSuccess},${JSONObject.quote(msg)})",null) } }
                 }
             }
+            /** A lista de áudios sempre fresca: a tela pede ao abrir o seletor. */
+            @JavascriptInterface fun audios() { naFila {
+                val l = listaAudiosJson()
+                ui { if (dialog.isShowing) web.evaluateJavascript("atualizarAudios($l)", null) }
+            } }
             @JavascriptInterface fun dispositivos() {
                 val seq = synchronized(this@CaixaPostal) { ++generation }
                 naFila {
                     val result = runCatching {
-                        val response=ApiLocal.requisicao(activity.applicationContext,"GET","/devices")
+                        val response=ApiLocal.requisicao(activity.applicationContext,"GET","/devices", leituraMs = 20_000)
                         val list=ApiLocal.listaDispositivos(response);val out=JSONArray();val ids=mutableSetOf<String>()
                         for (i in 0 until list.length()) {
                             val d=list.optJSONObject(i) ?: continue
@@ -505,6 +510,20 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         dialog.setContentView(web);dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.setCanceledOnTouchOutside(true)
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window) }
+        // O voltar fecha primeiro a janela de cima da PAGINA (lista de audios, avisos
+        // de confirmacao) e so fecha a caixa postal quando nada esta aberto
+        // (pedido de 21/12: "voltar ia direto pra tela inicial").
+        dialog.setOnKeyListener { _, key, event ->
+            if (key != android.view.KeyEvent.KEYCODE_BACK) false
+            else {
+                if (event.action == android.view.KeyEvent.ACTION_UP && !dialog.isFechando() && !DialogoAnimado.voltarRecente()) {
+                    web.evaluateJavascript("voltarPagina()", android.webkit.ValueCallback { r ->
+                        if (r != "true" && dialog.isShowing && !saving.get()) dialog.dismiss()
+                    })
+                }
+                true
+            }
+        }
         web.loadDataWithBaseURL("https://caixapostal.wca.invalid/",MolduraDialogo.aplicar(html, activity),"text/html","UTF-8",null);dialog.show()
     }
 }

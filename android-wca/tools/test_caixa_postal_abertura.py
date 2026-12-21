@@ -48,5 +48,34 @@ class VoltarUmaCamada(unittest.TestCase):
         self.assertIn('if (DialogoAnimado.voltarRecente()) return true', main)
 
 
+class VoltarNaPagina(unittest.TestCase):
+    """21/12 (tarde): com a lista de audios aberta, o voltar voltava direto pra
+    tela inicial. Agora o voltar (gesto ou o X rotulado "Voltar") fecha primeiro
+    a janela de cima da pagina e so sai da caixa postal quando nada esta aberto.
+    """
+
+    def setUp(self):
+        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+
+    def test_o_voltar_fecha_a_janela_de_cima_da_pagina(self):
+        self.assertIn('function voltarPagina()', self.html)
+        self.assertIn("abertos[abertos.length-1].hidden=true", self.html)
+        self.assertIn("$('close').onclick=()=>{if(!voltarPagina())Postal.fechar()}", self.html)
+        self.assertIn('web.evaluateJavascript("voltarPagina()"', self.kt)
+        self.assertIn('if (r != "true"', self.kt)
+        self.assertIn('dialog.setOnKeyListener', self.kt)
+
+    def test_a_lista_se_atualiza_ao_abrir(self):
+        self.assertIn('function abrirListaAudios(){try{Postal.audios()}', self.html)
+        self.assertIn('@JavascriptInterface fun audios()', self.kt)
+
+    def test_as_contas_nao_ficam_130_s_presas(self):
+        api = (JAVA / 'ApiLocal.kt').read_text(encoding='utf-8')
+        self.assertIn('leituraMs: Int = 130_000', api)
+        self.assertIn('c.readTimeout = leituraMs', api)
+        self.assertIn('leituraMs = 20_000', self.kt)
+
+
 if __name__ == '__main__':
     unittest.main()

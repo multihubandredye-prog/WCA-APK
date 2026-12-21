@@ -42,7 +42,11 @@ object AvisoCurto {
             val densidade = activity.resources.displayMetrics.density
             // O aviso entra na janela que está por cima de todas agora: nunca
             // pode ficar atrás de um diálogo aberto (pedido de 20/12).
-            val janelaTopo = DialogoAnimado.topo()?.window?.decorView as? ViewGroup
+            // (21/12) So' gruda em janela que NAO esta' fechando: o aviso colado no
+            // dialogo que fecha some junto em ~100 ms ("Midia baixada" piscava).
+            val topo = DialogoAnimado.topo()
+            val janelaTopo = if (topo is DialogoAnimado && (!topo.isShowing || topo.isFechando())) null
+                else topo?.window?.decorView as? ViewGroup
             val tela = janelaTopo ?: activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
             val aviso = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL

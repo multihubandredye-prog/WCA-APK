@@ -26,3 +26,11 @@ class AnimacaoDialogoTest(unittest.TestCase):
    self.assertIn(text,s)
   for name in ('MenuWca','DialogoWca','CaixaPostal','ConfiguracoesApi','Avaliacoes','Avisos','RenovacaoPremium','ResultadoPremium','ProgressoReinicio','Conexoes'):
    self.assertIn('MolduraDialogo.aplicar(', (BASE/(name+'.kt')).read_text(),name)
+
+
+class AvisoNaoSomeComAJanela(unittest.TestCase):
+    def test_aviso_somente_em_janela_que_nao_esta_fechando(self):
+        """21/12: "Midia baixada" piscava ~100 ms — o aviso grudava no dialogo
+        que estava fechando e sumia junto. So' entra em janela estavel."""
+        a = (BASE / 'AvisoCurto.kt').read_text()
+        self.assertIn('topo is DialogoAnimado && (!topo.isShowing || topo.isFechando())', a)

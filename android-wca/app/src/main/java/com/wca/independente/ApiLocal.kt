@@ -223,7 +223,9 @@ object ApiLocal {
         check(bloqueio == null) { bloqueio ?: "Licença indisponível." }
     }
 
-    fun requisicao(context: Context, method: String, path: String, device: String? = null, body: String? = null): org.json.JSONObject {
+    // leituraMs: uma chamada de TELA (lista de contas) nao pode ficar 130 s presa
+    // em "Carregando..." quando a API demora a responder (pedido de 21/12).
+    fun requisicao(context: Context, method: String, path: String, device: String? = null, body: String? = null, leituraMs: Int = 130_000): org.json.JSONObject {
         exigirLicenca(context, method, path)
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
         synchronized(lock) {
@@ -231,7 +233,7 @@ object ApiLocal {
         }
         val url = URL("http://127.0.0.1:$porta$path")
         val c = url.openConnection() as HttpURLConnection
-        c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
+        c.connectTimeout = 10000; c.readTimeout = leituraMs; c.instanceFollowRedirects = false
         c.requestMethod = method
         c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credential(context).toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
         c.setRequestProperty("Accept", "application/json")
