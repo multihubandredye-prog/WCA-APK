@@ -65,7 +65,7 @@ class VoltarNaPagina(unittest.TestCase):
         self.assertIn('function voltarPagina()', self.html)
         self.assertIn("abertos[abertos.length-1].hidden=true", self.html)
         self.assertIn("$('close').onclick=()=>{if(!voltarPagina())Postal.fechar()}", self.html)
-        self.assertIn('web.evaluateJavascript("voltarPagina()"', self.kt)
+        self.assertIn('entregar("voltarPagina()"', self.kt)
         self.assertIn('if (r != "true"', self.kt)
         self.assertIn('dialog.setOnKeyListener', self.kt)
 
@@ -83,6 +83,29 @@ class VoltarNaPagina(unittest.TestCase):
         self.assertIn('leituraMs: Int = 130_000', api)
         self.assertIn('c.readTimeout = leituraMs', api)
         self.assertIn('leituraMs = 20_000', self.kt)
+
+
+class EntregaAPaginaPronta(unittest.TestCase):
+    """21/12 (terceira rodada): estado e contas nasciam ANTES da pagina acabar de
+    carregar e a entrega se perdia — a tela abria sem estado, sem contas e com os
+    botoes de salvar DESLIGADOS (o "SALVAR E REINICIAR" nao fazia nada)."""
+
+    def setUp(self):
+        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
+
+    def test_as_mensagens_esperam_a_pagina(self):
+        self.assertIn('fun entregar(js: String', self.kt)
+        self.assertIn('@JavascriptInterface fun paginaPronta()', self.kt)
+        self.assertIn('paginaCarregada.get()', self.kt)
+        self.assertIn('try{Postal.paginaPronta()}catch(_){}', self.html)
+        self.assertEqual(self.kt.count('web.evaluateJavascript('), 2,
+                         'so o entregar e o paginaPronta falam com a WebView')
+
+    def test_o_reinicio_volta_para_a_tela_inicial(self):
+        # 21/12: "deveria ir para tela inicial para ver a reinicializacao mesmo".
+        self.assertIn('ui { if (dialog.isShowing) dialog.dismiss() }', self.kt)
+        self.assertIn('else AvisoCurto.mostrar(activity, msg)', self.kt)
 
 
 if __name__ == '__main__':

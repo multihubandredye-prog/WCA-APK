@@ -152,6 +152,18 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         // minutos). Com 4 threads, uma chamada lenta tampouco segura as demais.
         val fila = java.util.concurrent.Executors.newFixedThreadPool(4)
         fun naFila(bloco: () -> Unit) { runCatching { fila.execute { bloco() } } }
+        // Entrega de mensagens a pagina (21/12, terceira rodada): o estado salvo e
+        // a lista de contas nasciam ANTES da pagina terminar de carregar e o
+        // evaluateJavascript se perdia no documento vazio — a tela abria sem
+        // estado, sem contas e com os botoes de salvar DESLIGADOS. Agora tudo
+        // espera a pagina dizer que esta' pronta e sai em fila.
+        val paginaCarregada = java.util.concurrent.atomic.AtomicBoolean(false)
+        val entregas = java.util.ArrayDeque<Pair<String, android.webkit.ValueCallback<String>?>>()
+        fun entregar(js: String, cb: android.webkit.ValueCallback<String>? = null) {
+            synchronized(entregas) {
+                if (paginaCarregada.get()) web.evaluateJavascript(js, cb) else entregas.addLast(js to cb)
+            }
+        }
         val dialog = object : DialogoAnimado(activity) {
             override fun aoFechar() { liberarPlayer(); web.removeJavascriptInterface("Postal"); web.destroy(); fila.shutdown() }
         }
@@ -168,18 +180,18 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         web.settings.allowFileAccess=false; web.settings.allowContentAccess=false; web.settings.blockNetworkLoads=true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
         fun erroLigar(msg: String) {
-            if (dialog.isShowing) web.evaluateJavascript("error(${JSONObject.quote(msg)})", null)
+            if (dialog.isShowing) entregar("error(${JSONObject.quote(msg)})", null)
         }
         fun publicarChamadas() {
             naFila {
                 val result = runCatching { montarLista() }
-                ui { if (dialog.isShowing) web.evaluateJavascript("chamadas(${result.getOrDefault(JSONArray())})", null) }
+                ui { if (dialog.isShowing) entregar("chamadas(${result.getOrDefault(JSONArray())})", null) }
             }
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { ui { if (dialog.isShowing && !saving.get()) dialog.dismiss() } }
             @JavascriptInterface fun pararAudio() { ui {
-                if (dialog.isShowing) { liberarPlayer(); web.evaluateJavascript("audioState(false,${JSONObject.quote("")})", null) }
+                if (dialog.isShowing) { liberarPlayer(); entregar("audioState(false,${JSONObject.quote("")})", null) }
             } }
             @JavascriptInterface fun testarAudio(caminho: String) { ui {
                 if (!dialog.isShowing) return@ui
@@ -196,25 +208,25 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     player.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     FileInputStream(arquivo).use { player.setDataSource(it.fd) }
                     player.setOnPreparedListener { p ->
-                        if (dialog.isShowing && audioPlayer === p) { p.start(); web.evaluateJavascript("audioState(true,${JSONObject.quote("Reproduzindo no aparelho.")})", null) }
+                        if (dialog.isShowing && audioPlayer === p) { p.start(); entregar("audioState(true,${JSONObject.quote("Reproduzindo no aparelho.")})", null) }
                     }
                     player.setOnCompletionListener { p ->
-                        if (audioPlayer === p) { liberarPlayer(); if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote("")})", null) }
+                        if (audioPlayer === p) { liberarPlayer(); if (dialog.isShowing) entregar("audioState(false,${JSONObject.quote("")})", null) }
                     }
                     player.setOnErrorListener { p, _, _ ->
-                        if (audioPlayer === p) { liberarPlayer(); if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote("Não foi possível reproduzir este áudio no aparelho.")})", null) }; true
+                        if (audioPlayer === p) { liberarPlayer(); if (dialog.isShowing) entregar("audioState(false,${JSONObject.quote("Não foi possível reproduzir este áudio no aparelho.")})", null) }; true
                     }
                     player.prepareAsync()
                 } catch (e: Exception) {
                     if (audioPlayer === player) liberarPlayer() else runCatching { player.release() }
                     val msg=e.message?.take(180) ?: "Não foi possível abrir o áudio."
-                    if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote(msg)})", null)
+                    if (dialog.isShowing) entregar("audioState(false,${JSONObject.quote(msg)})", null)
                 }
             } }
             @JavascriptInterface fun escolherAudio() { ui {
                 val host = activity as? MainActivity ?: return@ui
                 host.escolherAudioPostal { uri ->
-                    if (uri == null) { if (dialog.isShowing) web.evaluateJavascript("audioState(false,${JSONObject.quote("Seleção de áudio cancelada.")})", null); return@escolherAudioPostal }
+                    if (uri == null) { if (dialog.isShowing) entregar("audioState(false,${JSONObject.quote("Seleção de áudio cancelada.")})", null); return@escolherAudioPostal }
                     naFila {
                         val result = runCatching {
                             val dir = File(activity.filesDir, "audio-call"); check(dir.isDirectory || dir.mkdirs())
@@ -245,10 +257,10 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                             } catch(e: Exception) { tmp.delete(); throw e }
                         }
                         ui { if (dialog.isShowing) result.onSuccess { (caminho, nome) ->
-                            web.evaluateJavascript("audioSelecionado(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null)
+                            entregar("audioSelecionado(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null)
                             val l = listaAudiosJson()
-                            web.evaluateJavascript("atualizarAudios($l)", null)
-                        }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
+                            entregar("atualizarAudios($l)", null)
+                        }.onFailure { entregar("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
                     }
                 }
             } }
@@ -265,9 +277,9 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         listaAudiosJson()
                     }
                     ui { if (dialog.isShowing) result.onSuccess { l ->
-                        web.evaluateJavascript("atualizarAudios($l)", null)
-                        web.evaluateJavascript("audioState(false,${JSONObject.quote("Áudio excluído.")})", null)
-                    }.onFailure { web.evaluateJavascript("audioState(false,${JSONObject.quote(it.message ?: "Erro ao excluir o áudio.")})", null) } }
+                        entregar("atualizarAudios($l)", null)
+                        entregar("audioState(false,${JSONObject.quote("Áudio excluído.")})", null)
+                    }.onFailure { entregar("audioState(false,${JSONObject.quote(it.message ?: "Erro ao excluir o áudio.")})", null) } }
                 }
             } }
             @JavascriptInterface fun inicializar() {
@@ -284,7 +296,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         if (padrao == null) naFila {
                             runCatching { MidiasWca.baixarTudo(activity.applicationContext) }
                             val l = listaAudiosJson()
-                            ui { if (dialog.isShowing) web.evaluateJavascript("atualizarAudios($l)", null) }
+                            ui { if (dialog.isShowing) entregar("atualizarAudios($l)", null) }
                         }
                         val audioSalvo = value("WHATSAPP_AUTO_ANSWER_AUDIO")
                         // 1.1.180: o nome que o usuario escolheu sobrevive ao salvamento
@@ -320,7 +332,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("nome",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",lista)
                     }
-                    ui { if(dialog.isShowing) r.onSuccess { web.evaluateJavascript("estadoInicial($it)",null) }.onFailure { web.evaluateJavascript("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
+                    ui { if(dialog.isShowing) r.onSuccess { entregar("estadoInicial($it)",null) }.onFailure { entregar("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }
             }
             @JavascriptInterface fun salvar(json: String, restart: Boolean) {
@@ -390,17 +402,38 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         try { out.write(text.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) } catch(e:Exception) { atomic.failWrite(out); throw e }
                         check(file.readText()==text) { "Gravação da configuração não confirmada." }
                         etapa="Configuração salva, mas o reinício não foi confirmado."
-                        if(restart) { val status=reiniciar { update -> ui { progresso?.etapa(update) } }; check(status.startsWith("API ONLINE")) { status }; "Configurações salvas e API reiniciada. Teste ligando de outro número." }
+                        if(restart) {
+                            // Volta para a tela inicial antes de reiniciar (pedido
+                            // de 21/12): "deveria ir para tela inicial para ver a
+                            // reinicializacao mesmo".
+                            ui { if (dialog.isShowing) dialog.dismiss() }
+                            val status=reiniciar { update -> ui { progresso?.etapa(update) } }; check(status.startsWith("API ONLINE")) { status }; "Configurações salvas e API reiniciada. Teste ligando de outro número."
+                        }
                         else "Configurações salvas. Reinicie a API para aplicar."
                     }
                     saving.set(false)
-                    ui { progresso?.fechar(); progresso = null; if(dialog.isShowing) { val msg=result.fold({it},{etapa+" "+(it.message ?: "Erro desconhecido.")}); web.evaluateJavascript("salvamentoConcluido(${result.isSuccess},${JSONObject.quote(msg)})",null) } }
+                    ui {
+                        progresso?.fechar(); progresso = null
+                        val msg=result.fold({it},{etapa+" "+(it.message ?: "Erro desconhecido.")})
+                        // Com a caixa postal fechada (reinicio), o resultado chega
+                        // como aviso curto — nunca em silencio.
+                        if(dialog.isShowing) entregar("salvamentoConcluido(${result.isSuccess},${JSONObject.quote(msg)})",null)
+                        else AvisoCurto.mostrar(activity, msg)
+                    }
                 }
+            }
+            /** A pagina terminou de montar: libera a fila de mensagens. */
+            @JavascriptInterface fun paginaPronta() {
+                val lote = synchronized(entregas) {
+                    if (paginaCarregada.getAndSet(true)) return
+                    val copia = java.util.ArrayList(entregas); entregas.clear(); copia
+                }
+                lote.forEach { (js, cb) -> ui { web.evaluateJavascript(js, cb) } }
             }
             /** A lista de áudios sempre fresca: a tela pede ao abrir o seletor. */
             @JavascriptInterface fun audios() { naFila {
                 val l = listaAudiosJson()
-                ui { if (dialog.isShowing) web.evaluateJavascript("atualizarAudios($l)", null) }
+                ui { if (dialog.isShowing) entregar("atualizarAudios($l)", null) }
             } }
             @JavascriptInterface fun dispositivos() {
                 val seq = synchronized(this@CaixaPostal) { ++generation }
@@ -422,8 +455,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     }
                     ui {
                         if (!dialog.isShowing || synchronized(this@CaixaPostal) { seq != generation }) return@ui
-                        result.onSuccess { (items, ids) -> idPermitidos.set(ids); web.evaluateJavascript("devices($items)",null) }
-                            .onFailure { web.evaluateJavascript("error(${JSONObject.quote("Não foi possível carregar os WhatsApps. Verifique se a API está online.")})",null) }
+                        result.onSuccess { (items, ids) -> idPermitidos.set(ids); entregar("devices($items)",null) }
+                            .onFailure { entregar("error(${JSONObject.quote("Não foi possível carregar os WhatsApps. Verifique se a API está online.")})",null) }
                     }
                 }
             }
@@ -448,8 +481,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         if (!dialog.isShowing || id !in idPermitidos.get()) return@ui
                         result.onSuccess { (policy, contacts) ->
                             val data=JSONObject().put("id",id).put("policy",policy).put("contacts",contacts)
-                            web.evaluateJavascript("policy($data)",null)
-                        }.onFailure { web.evaluateJavascript("policyError(${JSONObject.quote(id)},${JSONObject.quote(it.message ?: "Não foi possível carregar as regras.")})",null) }
+                            entregar("policy($data)",null)
+                        }.onFailure { entregar("policyError(${JSONObject.quote(id)},${JSONObject.quote(it.message ?: "Não foi possível carregar as regras.")})",null) }
                     }
                 }
             }
@@ -457,7 +490,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             @JavascriptInterface fun limparChamadas() {
                 naFila {
                     runCatching { RegistroChamadas.limpar(activity.applicationContext) }
-                    ui { if (dialog.isShowing) web.evaluateJavascript("chamadas([])", null) }
+                    ui { if (dialog.isShowing) entregar("chamadas([])", null) }
                 }
             }
             @JavascriptInterface fun sincronizar() {
@@ -494,7 +527,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     else -> {
                         val arr = JSONArray()
                         alvos.forEach { (nome, pacote) -> arr.put(JSONObject().put("nome", nome).put("pacote", pacote)) }
-                        web.evaluateJavascript("escolherLigar(${JSONObject.quote(n)},$arr)", null)
+                        entregar("escolherLigar(${JSONObject.quote(n)},$arr)", null)
                     }
                 }
             } }
@@ -526,7 +559,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             if (key != android.view.KeyEvent.KEYCODE_BACK) false
             else {
                 if (event.action == android.view.KeyEvent.ACTION_UP && !dialog.isFechando() && !DialogoAnimado.voltarRecente()) {
-                    web.evaluateJavascript("voltarPagina()", android.webkit.ValueCallback { r ->
+                    entregar("voltarPagina()", android.webkit.ValueCallback { r ->
                         if (r != "true" && dialog.isShowing && !saving.get()) dialog.dismiss()
                     })
                 }

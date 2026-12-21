@@ -144,16 +144,15 @@ class RoboDoTudoOk(unittest.TestCase):
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
         self.gifv = (JAVA / 'RoboView.kt').read_text(encoding='utf-8')
 
-    def test_o_robo_mora_em_cima_da_linha_do_diagrama(self):
-        # 20/12 (pedido com print): a posicao PADRAO do bonequinho que danca
-        # (o do video) e' EM CIMA DA LINHA do diagrama; o cantinho do cabecalho
-        # virou so' a espera enquanto a pagina mede.
+    def test_o_robo_mora_no_cantinho_do_cabecalho(self):
+        # 21/12: a posicao PADRAO do bonequinho que danca (o do video) voltou a
+        # ser o CANTINHO DO CABECALHO ("voltar ao que tava antes... por causa da
+        # posicao padrao dele"); entre 20/12 e 21/12 morou sobre a linha.
         self.assertIn('RoboView(this)', self.main)
         self.assertIn('fun posicionarNaLinha()', self.main)
-        self.assertIn('centroDaLinhaNaTela', self.main)
-        self.assertIn('pt[1] - locR[1] - alturaRobo', self.main, 'os pes do robo ficam na linha')
-        self.assertIn('pt[0] - locR[0] - lp.width / 2', self.main, 'centralizado na linha')
-        self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main, 'a espera e o cantinho antigo')
+        self.assertIn('topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2', self.main,
+                      'centralizado no cabecalho')
+        self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main, 'o cantinho antigo')
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")', self.main)
         self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
         # 20/12 (Tamanho da interface 115%): o robo se MANTENEm cima da linha ao
@@ -176,7 +175,8 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('overlay.addView(roboTudoOk', self.main)
         self.assertNotIn('scaledTouchSlop', self.main, 'o segurar nao desiste por tremor do dedo')
 
-    def test_a_casa_do_robo_e_a_linha_do_diagrama(self):
+    def test_a_casa_do_robo_e_o_cantinho(self):
+        # Os nomes ficam (roboNaLinha = leva para CASA); a casa e' o cabecalho.
         self.assertIn('fun roboNaLinha()', self.main)
         self.assertIn('roboNaLinha()', self.main)
         self.assertIn('ultimaMarcacao', self.main, 'dois toques devolvem para a linha')

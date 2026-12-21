@@ -16,8 +16,9 @@ import android.widget.FrameLayout
 import java.io.File
 
 /**
- * O robo do tudo-OK EM CIMA DA LINHA do diagrama (casa desde 20/12, pedido do
- * usuario com print; antes morava no cantinho do cabecalho, 18/12).
+ * O robo do tudo-OK NO CANTINHO DO CABECALHO (21/12: "voltar ao que tava
+ * antes... por causa da posicao padrao dele" — a casa volta a ser o cantinho,
+ * como em 18/12; entre 20/12 e 21/12 ele morou sobre a linha do diagrama).
  *
  * Desde a noite de 18/12 quem roda e' o VIDEO baixado (video/robot-ok.mp4),
  * mudo e em loop. O fundo do video e' preto puro; como o cartao tambem e'

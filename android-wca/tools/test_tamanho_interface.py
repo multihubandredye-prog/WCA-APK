@@ -34,6 +34,12 @@ class RaizDeEscalaTest(unittest.TestCase):
     def setUp(self):
         self.escala = (JAVA / 'EscalaTela.kt').read_text(encoding='utf-8')
 
+    def test_padrao_real_104_mostrando_100(self):
+        # 21/12: o padrao REAL e' 104% e aparece como "100%" — o numero da tela
+        # anda 4 pontos abaixo do real; os passos seguem de 5 em 5.
+        self.assertIn('ESCALA_PADRAO = 1.04f', self.escala)
+        self.assertIn('getFloat(CHAVE_ESCALA, ESCALA_PADRAO)', self.escala)
+
     def test_fator_do_usuario_na_densidade(self):
         self.assertIn('val usuario = escalaUsuario(base)', self.escala)
         self.assertIn('val fatorFinal = fator * usuario', self.escala)
@@ -107,9 +113,11 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
         self.assertIn('(Math.round(atual * 20) + passo) / 20f', self.conf)
 
     def test_redefinir_para_100(self):
-        # Um toque no número volta tudo a 100% (antes só no tapa-tapa).
+        # Um toque no número volta tudo ao padrao (104 real = "100%" na tela).
         self.assertIn('t("Redefinir para 100%")', self.conf)
-        self.assertIn('aplicarEscala(1f)', self.conf)
+        self.assertIn('aplicarEscala(EscalaTela.ESCALA_PADRAO)', self.conf)
+        self.assertIn('(EscalaTela.escalaUsuario(activity) * 100).toInt() - 4', self.conf,
+                      'o numero mostrado anda 4 pontos abaixo do real')
 
 
 class PerformanceInicioTest(unittest.TestCase):

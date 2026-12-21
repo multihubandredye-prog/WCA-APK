@@ -392,24 +392,16 @@ class MainActivity : Activity() {
                 val lp = roboTudoOk.layoutParams as? FrameLayout.LayoutParams ?: return@post
                 if (header.height <= 0 || overlay.width <= 0) { header.post { posicionarNaLinha() }; return@post }
                 val locR = IntArray(2); overlay.getLocationOnScreen(locR)
-                resumoInstalacao.centroDaLinhaNaTela { pt ->
-                    if (pt == null || resumoInstalacao.height <= 0) {
-                        // Sem a linha medida ainda (pagina abrindo): espera no
-                        // cantinho do cabecalho ate o proximo re-layout.
-                        val locH = IntArray(2); header.getLocationOnScreen(locH)
-                        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
-                        lp.leftMargin = 0
-                        lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
-                        lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
-                    } else {
-                        // Casa: em cima da linha, centralizado (o print de 20/12).
-                        // 6dp acima: a linha nao pode cortar as pernas do robo.
-                        lp.gravity = android.view.Gravity.TOP or android.view.Gravity.START
-                        lp.leftMargin = pt[0] - locR[0] - lp.width / 2
-                        lp.topMargin = pt[1] - locR[1] - alturaRobo - (6 * headerDensity).toInt()
-                    }
-                    roboTudoOk.layoutParams = lp
-                }
+                // Casa = o cantinho do cabecalho (pedido de 21/12: "voltar ao que
+                // tava antes, nessa posicao aqui da imagem, por causa da posicao
+                // padrao dele" — o robo fica ao lado do menu; a linha do diagrama
+                // continua sendo so' a linha).
+                val locH = IntArray(2); header.getLocationOnScreen(locH)
+                lp.gravity = android.view.Gravity.TOP or android.view.Gravity.END
+                lp.leftMargin = 0
+                lp.topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2
+                lp.rightMargin = (locR[0] + overlay.width) - (locH[0] + header.width) + (50 * headerDensity).toInt()
+                roboTudoOk.layoutParams = lp
             }
         }
         fun roboNaLinha() { roboEmCasa = true; posicionarNaLinha() }

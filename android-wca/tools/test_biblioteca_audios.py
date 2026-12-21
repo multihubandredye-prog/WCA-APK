@@ -23,10 +23,12 @@ class RoboFixadoOndeOUsuarioSolta(unittest.TestCase):
                       "so recompoe a posicao quando ele esta em casa")
         self.assertIn('roboEmCasa = false', main, 'arrastar tira ele de casa')
 
-    def test_a_linha_nao_corta_as_pernas(self):
+    def test_a_casa_e_o_cantinho_do_cabecalho(self):
+        # 21/12: a casa do robo voltou a ser o cantinho do cabecalho (a linha
+        # nao e' mais a casa — "voltar ao que tava antes").
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.assertIn('alturaRobo - (6 * headerDensity).toInt()', main,
-                      'os pes ficam acima da linha')
+        self.assertIn('(header.height - alturaRobo) / 2', main,
+                      'o robo fica centralizado no cabecalho')
 
 
 class BibliotecaDeAudios(unittest.TestCase):

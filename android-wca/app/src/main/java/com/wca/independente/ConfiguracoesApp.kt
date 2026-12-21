@@ -347,13 +347,15 @@ object ConfiguracoesApp {
         // O número do tamanho é também o REDEFINIR: um toque volta tudo a 100%
         // (17/12, pedido do usuario -- antes so' dava para voltar no tapa-tapa).
         val escalaValor = TextView(activity).apply {
-            text = (EscalaTela.escalaUsuario(activity) * 100).toInt().toString() + "%"
+            // O número mostrado anda 4 pontos abaixo do real: o padrão real é 104%
+            // e aparece como "100%" (pedido de 21/12). Os passos seguem de 5 em 5.
+            text = ((EscalaTela.escalaUsuario(activity) * 100).toInt() - 4).toString() + "%"
             textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
             gravity = Gravity.CENTER
             isClickable = true; isFocusable = true
             contentDescription = t("Redefinir para 100%")
             setOnClickListener {
-                if (EscalaTela.escalaUsuario(activity) != 1f) aplicarEscala(1f)
+                if (EscalaTela.escalaUsuario(activity) != EscalaTela.ESCALA_PADRAO) aplicarEscala(EscalaTela.ESCALA_PADRAO)
             }
         }
         /** Passo de 5% -- 17/12: era 10% e, por um erro, o valor pulava direto aos limites. */

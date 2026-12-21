@@ -22,7 +22,7 @@ let audios=0;
 const html=fs.readFileSync('android-wca/app/src/main/assets/caixa-postal.html','utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.TextDecoder=globalThis.TextDecoder;w.Postal={
  inicializar(){},dispositivos(){},chamadas(){},sincronizar(){},carregar(){},fechar(){},
- escolherAudio(){},testarAudio(){},pararAudio(){},salvar(){},limparChamadas(){},
+ escolherAudio(){},testarAudio(){},pararAudio(){},salvar(){},limparChamadas(){},paginaPronta(){},
  audios(){audios++;w.atualizarAudios([{nome:'voicemail.ogg',caminho:'/x/voicemail.ogg',padrao:true}])}}}});
 const w=dom.window,d=w.document,$=id=>d.getElementById(id);
 $('audio').click();

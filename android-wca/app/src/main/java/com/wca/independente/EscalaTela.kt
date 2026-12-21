@@ -68,6 +68,10 @@ object EscalaTela {
     /** Redução única da fonte raiz do aplicativo (1 = tamanho antigo). */
     const val ESCALA_TEXTO = 0.85f
 
+    /** Padrão REAL do tamanho da interface: 1,04. A tela mostra 100% — o número
+     *  exibido anda sempre 4 pontos abaixo do real (pedido de 21/12: "o padrão
+     *  vai ser 104 só que vai simulando o de 100"), em passos de 5 em 5. */
+    const val ESCALA_PADRAO = 1.04f
     /** Escolha do usuário (Configurações "Tamanho da interface"): 0,8 a 1,4. */
     const val ESCALA_USUARIO_MIN = 0.8f
     const val ESCALA_USUARIO_MAX = 1.4f
@@ -93,8 +97,8 @@ object EscalaTela {
 
     /** Fator do usuário sobre o tamanho padrão (1 = não mexer). */
     fun escalaUsuario(context: Context): Float {
-        val f = context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE).getFloat(CHAVE_ESCALA, 1f)
-        return if (f.isNaN()) 1f else f.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)
+        val f = context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE).getFloat(CHAVE_ESCALA, ESCALA_PADRAO)
+        return if (f.isNaN()) ESCALA_PADRAO else f.coerceIn(ESCALA_USUARIO_MIN, ESCALA_USUARIO_MAX)
     }
 
     fun definirEscalaUsuario(context: Context, fator: Float) {
