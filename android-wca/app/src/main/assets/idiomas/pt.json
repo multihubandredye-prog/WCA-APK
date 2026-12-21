@@ -4050,7 +4050,6 @@
   "Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.": "Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.",
   "Vídeo": "Vídeo",
   "Vídeo curto": "Vídeo curto",
-  "Vídeo da caixa postal": "Vídeo da caixa postal",
   "Vídeo inválido": "Vídeo inválido",
   "Vídeo selecionado": "Vídeo selecionado",
   "Vídeo:": "Vídeo:",
@@ -4690,13 +4689,5 @@
   "— os dois abrem a conversa com o atendente.": "— os dois abrem a conversa com o atendente.",
   "— você não perde o acesso por causa de uma falha de rede.": "— você não perde o acesso por causa de uma falha de rede.",
   "≡": "≡",
-  "⤡": "⤡",
-  "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.",
-  "Formato de vídeo não suportado.": "Formato de vídeo não suportado.",
-  "Não foi possível abrir o vídeo.": "Não foi possível abrir o vídeo.",
-  "O vídeo excede 100 MB.": "O vídeo excede 100 MB.",
-  "O vídeo está vazio.": "O vídeo está vazio.",
-  "Não foi possível guardar o vídeo.": "Não foi possível guardar o vídeo.",
-  "Seleção de vídeo cancelada.": "Seleção de vídeo cancelada.",
-  "Erro ao selecionar o vídeo.": "Erro ao selecionar o vídeo."
+  "⤡": "⤡"
 }

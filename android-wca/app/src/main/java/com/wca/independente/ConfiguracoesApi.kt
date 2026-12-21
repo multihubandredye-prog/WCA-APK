@@ -13,7 +13,6 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.provider.OpenableColumns
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -31,7 +30,6 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         // Grupo próprio: em 10/12 o usuário percorreu as quatro telas e não achou a
         // recusa de chamadas, que ali parecia tratar só de notificação de chamada.
         Campo("WHATSAPP_AUTO_REJECT_CALL", "Recusar todas as chamadas recebidas", "Chamadas", "booleano", "Derruba a chamada assim que toca, para qualquer número, sem atendê-la. Não usar junto com o atendimento automático."),
-        Campo("WHATSAPP_AUTO_ANSWER_VIDEO", "Vídeo da caixa postal", "Chamadas", "video", "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre."),
         Campo("WHATSAPP_AUTO_DOWNLOAD_MEDIA", "Baixar mídias automaticamente", "Recebimento de mídias", "booleano", "Controla o download e a limpeza das cópias baixadas."),
         Campo("AUTO_DELETE_MEDIA_DURATION", "Tempo para excluir mídias (segundos)", "Recebimento de mídias", "segundos", "Tempo em segundos para exclusão das cópias baixadas."),
         Campo("WHATSAPP_MAX_DOWNLOAD_SIZE", "Tamanho máximo de download (MB)", "Limite geral de download", "mb", "Limite geral ao baixar uma mídia."),
@@ -228,46 +226,6 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                         else {
                             val msg = JSONObject.quote(result.exceptionOrNull()?.message ?: "Não foi possível salvar.")
                             web.evaluateJavascript("window.erroSalvar($msg)", null)
-                        }
-                    }
-                }
-            }
-            @JavascriptInterface fun selecionarVideo() {
-                ui {
-                    val host = activity as? MainActivity ?: return@ui
-                    host.escolherVideoPostal { uri ->
-                        if (uri == null) { if (dialog.isShowing) web.evaluateJavascript("videoEscolhido(null,${JSONObject.quote("Seleção de vídeo cancelada.")})", null); return@escolherVideoPostal }
-                        worker.execute {
-                            val result = runCatching {
-                                val dir = File(activity.filesDir, "audio-call"); check(dir.isDirectory || dir.mkdirs())
-                                val nome = runCatching {
-                                    activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                                        if (c.moveToFirst()) c.getString(0) ?: "" else ""
-                                    } ?: ""
-                                }.getOrDefault("").ifBlank { uri.lastPathSegment ?: "" }.trim().take(120)
-                                val ext = nome.substringAfterLast('.', "").lowercase()
-                                require(ext in listOf("mp4", "mkv", "webm", "mov", "avi", "m4v")) { "Formato de vídeo não suportado." }
-                                val seguro = nome.replace(Regex("[^A-Za-z0-9._\\- ]"), "_").ifBlank { "video.mp4" }
-                                val tmp = File.createTempFile(".video-", ".tmp", dir)
-                                try {
-                                    activity.contentResolver.openInputStream(uri).use { input ->
-                                        checkNotNull(input) { "Não foi possível abrir o vídeo." }
-                                        tmp.outputStream().use { out ->
-                                            val buf = ByteArray(65536); var total = 0L
-                                            while (true) { val n = input.read(buf); if (n < 0) break; total += n; require(total <= 100_000_000) { "O vídeo excede 100 MB." }; out.write(buf, 0, n) }
-                                            require(total > 0) { "O vídeo está vazio." }
-                                        }
-                                    }
-                                    val alvo = File(dir, seguro)
-                                    check(tmp.renameTo(alvo) || run { tmp.copyTo(alvo, overwrite = true); tmp.delete(); true }) { "Não foi possível guardar o vídeo." }
-                                    alvo.absolutePath to nome
-                                } finally { tmp.delete() }
-                            }
-                            ui {
-                                if (dialog.isShowing) result.onSuccess { (caminho, nome) ->
-                                    web.evaluateJavascript("videoEscolhido(${JSONObject.quote(caminho)},${JSONObject.quote(nome)})", null)
-                                }.onFailure { web.evaluateJavascript("videoEscolhido(null,${JSONObject.quote(it.message ?: "Erro ao selecionar o vídeo.")})", null) }
-                            }
                         }
                     }
                 }

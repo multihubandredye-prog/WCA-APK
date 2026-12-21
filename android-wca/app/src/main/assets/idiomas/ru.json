@@ -4050,7 +4050,6 @@
   "Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.": "Несколько событий подряд попадают в очередь и показываются одно за другим, каждое в течение заданного времени. В очереди до 200 событий подряд (30, 50 или больше), и то же с закрытым WCA: уведомление появляется только после окончания времени предыдущего.",
   "Vídeo": "Видео",
   "Vídeo curto": "Короткое видео",
-  "Vídeo da caixa postal": "Видео автоответчика",
   "Vídeo inválido": "Недопустимое видео",
   "Vídeo selecionado": "Видео выбрано",
   "Vídeo:": "Видео:",
@@ -4690,13 +4689,5 @@
   "— os dois abrem a conversa com o atendente.": "— они начинают разговор с дежурным.",
   "— você não perde o acesso por causa de uma falha de rede.": "— вы не потеряете доступ из-за сбоя сети.",
   "≡": "≡",
-  "⤡": "⤡",
-  "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Видео, показываемое, когда автоответчик принимает видеозвонок. Пустое поле завершает видеозвонки, как всегда.",
-  "Formato de vídeo não suportado.": "Неподдерживаемый формат видео.",
-  "Não foi possível abrir o vídeo.": "Не удалось открыть видео.",
-  "O vídeo excede 100 MB.": "Видео превышает 100 МБ.",
-  "O vídeo está vazio.": "Видео пустое.",
-  "Não foi possível guardar o vídeo.": "Не удалось сохранить видео.",
-  "Seleção de vídeo cancelada.": "Выбор видео отменён.",
-  "Erro ao selecionar o vídeo.": "Ошибка при выборе видео."
+  "⤡": "⤡"
 }

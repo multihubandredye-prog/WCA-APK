@@ -4050,7 +4050,6 @@
   "Vários eventos seguidos entram numa fila e aparecem um após o outro, cada um pelo tempo definido. A fila guarda até 200 eventos seguidos (30, 50 ou mais), e o mesmo acontece com o WCA fechado: um aviso só sai quando o tempo do anterior termina.": "Several events in a row go into a queue and appear one after the other, each for the set time. The queue holds up to 200 events in a row (30, 50 or more), and the same happens with WCA closed: a notice only comes out when the previous one's time ends.",
   "Vídeo": "Video",
   "Vídeo curto": "Short video",
-  "Vídeo da caixa postal": "Voicemail video",
   "Vídeo inválido": "Invalid video",
   "Vídeo selecionado": "Video selected",
   "Vídeo:": "Video:",
@@ -4690,13 +4689,5 @@
   "— os dois abrem a conversa com o atendente.": "— the two open the conversation with the attendant.",
   "— você não perde o acesso por causa de uma falha de rede.": "— you don't lose access because of a network failure.",
   "≡": "≡",
-  "⤡": "⤡",
-  "Vídeo exibido quando a caixa postal atende uma chamada de vídeo. Vazio encerra as chamadas de vídeo, como sempre.": "Video shown when the voicemail answers a video call. Empty ends video calls, as always.",
-  "Formato de vídeo não suportado.": "Unsupported video format.",
-  "Não foi possível abrir o vídeo.": "Could not open the video.",
-  "O vídeo excede 100 MB.": "The video exceeds 100 MB.",
-  "O vídeo está vazio.": "The video is empty.",
-  "Não foi possível guardar o vídeo.": "Could not save the video.",
-  "Seleção de vídeo cancelada.": "Video selection cancelled.",
-  "Erro ao selecionar o vídeo.": "Error selecting the video."
+  "⤡": "⤡"
 }

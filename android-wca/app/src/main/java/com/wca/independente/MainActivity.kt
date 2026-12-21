@@ -38,7 +38,6 @@ object VereditoInicio {
 
 class MainActivity : Activity() {
     var audioPostalCallback: ((Uri?) -> Unit)? = null
-    var videoPostalCallback: ((Uri?) -> Unit)? = null
     companion object {
         const val EXTRA_ABRIR_RENOVACAO = "wca_abrir_renovacao"
         const val EXTRA_ABRIR_ATUALIZACOES = "wca_abrir_atualizacoes"
@@ -71,7 +70,6 @@ class MainActivity : Activity() {
         super.attachBaseContext(EscalaTela.aplicar(novo))
     }
     private val AUDIO_POSTAL_REQUEST = 27051
-    private val VIDEO_POSTAL_REQUEST = 27055
     private val MIDIA_TAREFA_REQUEST = 27052
     private val EXPORTAR_PERFIS_REQUEST = 27053
     private val IMPORTAR_PERFIS_REQUEST = 27054
@@ -2544,17 +2542,10 @@ class MainActivity : Activity() {
         try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"), AUDIO_POSTAL_REQUEST) }
         catch (e: Exception) { audioPostalCallback = null; callback(null) }
     }
-    @Deprecated("Android activity result")
-    fun escolherVideoPostal(callback: (Uri?) -> Unit) {
-        videoPostalCallback = callback
-        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), VIDEO_POSTAL_REQUEST) }
-        catch (e: Exception) { videoPostalCallback = null; callback(null) }
-    }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == MIDIA_TAREFA_REQUEST) { telasVivas.clear(); val cb=midiaTarefaCallback; midiaTarefaCallback=null; val uris=if(resultCode==Activity.RESULT_OK && data!=null) { val clip=data.clipData; if(clip!=null) (0 until minOf(clip.itemCount,31)).mapNotNull { clip.getItemAt(it).uri } else listOfNotNull(data.data) } else emptyList(); cb?.invoke(uris); return }
         if (requestCode == AUDIO_POSTAL_REQUEST) { val cb = audioPostalCallback; audioPostalCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
-        if (requestCode == VIDEO_POSTAL_REQUEST) { val cb = videoPostalCallback; videoPostalCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
         if (requestCode == EXPORTAR_PERFIS_REQUEST || requestCode == IMPORTAR_PERFIS_REQUEST) { telasVivas.clear(); val cb = transferenciaCallback; transferenciaCallback = null; cb?.invoke(if (resultCode == Activity.RESULT_OK) data?.data else null); return }
         if (resultCode == Activity.RESULT_OK) data?.data?.let {
             if (requestCode == Premium.REQUEST_PHOTO) premium.receberFoto(it)
