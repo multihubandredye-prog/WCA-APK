@@ -140,11 +140,11 @@ public class TesteMotorFluxo {
   rejeitado=false;try {new Gatilho(TipoEvento.MIDIA,Comparacao.IGUAL,"x",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Gatilho(TipoEvento.TEXTO,Comparacao.IGUAL,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Gatilho(TipoEvento.HORARIO,Comparacao.IGUAL,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
-  // Localização: coordenadas fixas, modo currentFlow e rejeição de valores fora da faixa.
+  // Localização: coordenadas fixas, modo current e rejeição de valores fora da faixa.
   TarefaLocalizacao fixa=TarefaLocalizacao.fixa("-23.5505","-46.6333");
-  ok(!fixa.currentFlow&&TarefaLocalizacao.currentFlow().currentFlow);
+  ok(!fixa.current&&TarefaLocalizacao.current().current);
   Acao loc=new Acao(TipoAcao.LOCALIZACAO,"",List.of(),null,"",null,0,fixa);
-  ok(loc.tarefaLocalizacao!=null&&!loc.tarefaLocalizacao.currentFlow);
+  ok(loc.tarefaLocalizacao!=null&&!loc.tarefaLocalizacao.current);
   ok("0".equals(TarefaLocalizacao.formatar(0.0))&&"-23.5505".equals(TarefaLocalizacao.formatar(-23.5505)));
   rejeitado=false;try {TarefaLocalizacao.fixa("91","0");}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {TarefaLocalizacao.fixa("0","-181");}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);

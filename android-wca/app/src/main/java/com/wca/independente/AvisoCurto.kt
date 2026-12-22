@@ -34,7 +34,7 @@ object AvisoCurto {
     private var current: View? = null
     private val remove = Runnable { esconder() }
 
-    fun show(context: Context, text: String) {
+    fun show(context: Context, message: String) {
         handler.post {
             val activity = context as? Activity ?: return@post
             if (activity.isFinishing || activity.isDestroyed) return@post
@@ -69,7 +69,7 @@ object AvisoCurto {
                 }
             }
             val label = TextView(activity).apply {
-                text = text
+                text = message
                 setTextColor(Color.parseColor("#B5FB2A"))
                 Responsivo.tamanho(this, 13f)
                 gravity = Gravity.CENTER_VERTICAL

@@ -225,7 +225,7 @@ object JanelaFlash {
         for ((label, valor) in cartao.rows) {
             body.addView(TextView(c).apply {
                 // rotulo vazio = texto livre da tarefa, sem prefixo
-                text = if (label.isEmpty()) valor else "$rotulo: $valor"
+                text = if (label.isEmpty()) valor else "$label: $valor"
                 textSize = 12.5f
                 setTextColor(corTexto)
                 setPadding(0, dp(2), 0, dp(2))

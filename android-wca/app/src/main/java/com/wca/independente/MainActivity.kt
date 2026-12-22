@@ -536,9 +536,9 @@ class MainActivity : Activity() {
         // todas terminam do mesmo tamanho e nenhuma fica cortada.
         EscalaTela.ajustarAbas(tabs, abasTexto)
         // Animação da troca de aba (desligável em Configurações > animações).
-        val tabs = AnimacaoAbas(this, listOf(installTab,connectTab),
+        val animator = AnimacaoAbas(this, listOf(installTab,connectTab),
             ::fundoAba, 0xffb5fb2a.toInt(), 0xffc0d5d9.toInt(), fundoAbaAtiva, fundoAbaComum)
-        animacaoAbas = tabs
+        animacaoAbas = animator
         // As abas sao criadas pelo AnimacaoAbas e trocadas a cada toque: o
         // pintor generico nao mexe nelas (quem aplica o tema e' `aplicarFundo`,
         // dentro do AnimacaoAbas). Sem esta marca, ao voltar do segundo plano a
@@ -553,13 +553,13 @@ class MainActivity : Activity() {
                 tabs.overlay.clear()
                 // O ViewGroupOverlay sobrecarrega add(View) e add(Drawable): o tipo
                 // explicito evita a ambiguidade do compilador.
-                val realce: View = tabs.realce
+                val realce: View = animator.realce
                 tabs.overlay.add(realce)
-                tabs.posicionarRealce(abaAtual.coerceIn(0,1))
+                animator.posicionarRealce(abaAtual.coerceIn(0,1))
             }
         }
         // Sem onda ao abrir: só a troca de aba anima (pedido de 07/12).
-        tabs.post { if (isFinishing || isDestroyed) return@post; tabs.repousar() }
+        tabs.post { if (isFinishing || isDestroyed) return@post; animator.repousar() }
         val panel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL }
         val connectionPanel = LayoutEspacado(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
         val tarefasPanel=FrameLayout(this).apply { visibility=View.GONE }
@@ -617,17 +617,17 @@ class MainActivity : Activity() {
             activePanel.translationY=0f
             activePanel.animate().alpha(1f).setDuration(220).start()
             abaPrincipal = index
-            tabs.definirAtiva(abaPrincipal, repetir = false)
+            animator.definirAtiva(abaPrincipal, repetir = false)
         }
         /** Toque numa aba: o indicador desliza com mola e a tela abre/marca a escolhida. */
         fun toqueDaAba(index: Int) {
-            if (index in 0..1) tabs.toque(index)
+            if (index in 0..1) animator.toque(index)
             showTab(index)
             // Depois da mola, a barra volta exatamente ao começo da aba escolhida.
-            tabs.postDelayed({ runCatching { tabs.estabilizar() } }, 700L)
+            tabs.postDelayed({ runCatching { animator.estabilizar() } }, 700L)
         }
         selecionarAba = { showTab(it) }; trocarAba = { showTab(if(it) 1 else 0) }
-        tabs.definirAtiva(0)
+        animator.definirAtiva(0)
         atualizarResumoApp(now = true)
         // O resumo se atualiza sozinho a cada 5 s, junto com o relogio da tela.
         // Antes ele so' lia ao abrir o app e ao fechar as janelas: ativar um
@@ -1093,7 +1093,7 @@ class MainActivity : Activity() {
         val densidade = resources.displayMetrics.density
         fun dp(v: Int) = (v * densidade).toInt()
 
-        val background = FrameLayout(this).apply {
+        val cardFrame = FrameLayout(this).apply {
             setBackgroundColor(0xB3071018.toInt())
             isClickable = true
         }
@@ -1202,7 +1202,7 @@ class MainActivity : Activity() {
         for ((label, valor) in cartao.rows) {
             val row = TextView(this).apply {
                 // rotulo vazio = texto livre da tarefa, sem prefixo (16/12)
-                text = if (label.isEmpty()) valor else "$rotulo: $valor"
+                text = if (label.isEmpty()) valor else "$label: $valor"
                 Responsivo.tamanho(this, 13f)
                 setTextColor(corTexto)
                 setTextIsSelectable(true) // dá para copiar o ID do evento no teste
@@ -1369,11 +1369,11 @@ class MainActivity : Activity() {
         )
         params.leftMargin = (centroX - larguraFlash / 2f).toInt().coerceIn(0, maxOf(0, dmFlash.widthPixels - larguraFlash))
         params.topMargin = (centroY - alturaFlash / 2f).toInt().coerceIn(0, maxOf(0, dmFlash.heightPixels - alturaFlash))
-        background.addView(cartaoView, params)
-        overlay.addView(background, FrameLayout.LayoutParams(
+        cardFrame.addView(cartaoView, params)
+        overlay.addView(cardFrame, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
-        flashView = background
+        flashView = cardFrame
 
         // A janela inteira é 80% da tela; o cartão preenche esse espaço.
         // Contagem visível (5s, 4s, 3s...) e fechamento no zero.
@@ -2671,7 +2671,7 @@ class MainActivity : Activity() {
         if (midiaTarefaCallback != null) { callback(emptyList()); return }
         if (type !in setOf("image","audio","video","document")) { callback(emptyList()); return }
         midiaTarefaCallback=callback
-        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if(type=="document") "application/pdf" else "$tipo/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),MIDIA_TAREFA_REQUEST) }
+        try { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(if(type=="document") "application/pdf" else "$type/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),MIDIA_TAREFA_REQUEST) }
         catch (_: Exception) { midiaTarefaCallback=null; callback(emptyList()) }
     }
 

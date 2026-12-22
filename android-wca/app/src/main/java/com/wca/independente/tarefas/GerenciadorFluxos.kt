@@ -557,16 +557,16 @@ object GerenciadorFluxos {
             // Saem pela mesma contabilidade da fila (marcarDestinoFeito com destino vazio,
             // que e' como o caminho de mensagem trata o flash), entao a retomada nao repete.
             for((position,action) in tela){
-                if (done.contains("$posicao|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
+                if (done.contains("$position|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
                 val preenchida=VariaveisEvento.preencher(action, fonteEvento, proprias)
                 runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.content, preenchida.target, preenchida.flashTitle, preenchida.flashText) }
                     .onSuccess {
                         // Destino vazio e' como o caminho de mensagem marca o flash: a retomada
                         // de uma ocorrencia cortada nao mostra o mesmo cartao duas vezes.
                         runCatching { dbh.marcarDestinoFeito(id, rev, quando, position, "", "") }
-                        avisar("OK|$posicao|"); enviados++
+                        avisar("OK|$position|"); enviados++
                     }
-                    .onFailure { falhas["$posicao|"]=it.message ?: it.javaClass.simpleName; avisar("FALHA|$posicao|") }
+                    .onFailure { falhas["$position|"]=it.message ?: it.javaClass.simpleName; avisar("FALHA|$position|") }
             }
             for(item in fila) {
                 val target=item.target; val position=item.position; val action=item.action
@@ -580,12 +580,12 @@ object GerenciadorFluxos {
                     dbh.marcarDestinoFeito(id,rev,quando,position,target,msg)
                     if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.account,target,cfg.fluxo.id,msg)
                     enviados++
-                    avisar("OK|$posicao|$destino")
+                    avisar("OK|$position|$target")
                 } catch(e:Exception) {
                     // Um destino com problema nao derruba os outros nem a ocorrencia.
                     runCatching { dbh.liberarReserva(db,cfg.fluxo.account,target) }
-                    falhas["$posicao|$destino"]=e.message ?: e.javaClass.simpleName
-                    avisar("FALHA|$posicao|$destino|${e.message ?: e.javaClass.simpleName}")
+                    falhas["$position|$target"]=e.message ?: e.javaClass.simpleName
+                    avisar("FALHA|$position|$target|${e.message ?: e.javaClass.simpleName}")
                 }
             }
             sucesso=true

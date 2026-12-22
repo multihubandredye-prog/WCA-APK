@@ -28,7 +28,7 @@ class NucleoIndependenteTest(unittest.TestCase):
         # Integridade conferida em três pontos: origem, cópia e instalado.
         self.assertIn("binarioIndependenteValido(preparedBin)", p)
         self.assertIn("binarioIndependenteValido(installed, esperado)", p)
-        self.assertIn("binarioIndependenteValido(source, esperado)", p)
+        self.assertIn("binarioIndependenteValido(file, esperado)", p)
         self.assertIn("android.util.AtomicFile(installed)", p)
         # O SHA-256 vem do manifest, não de uma constante que envelhece.
         self.assertIn('manifest.getJSONObject("assets").getJSONObject(nameText)', p)

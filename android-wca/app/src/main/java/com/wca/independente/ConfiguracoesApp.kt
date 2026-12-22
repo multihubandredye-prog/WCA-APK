@@ -505,7 +505,7 @@ object ConfiguracoesApp {
             if (new == current) return false
             com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity, new)
             segundos.text = new.toString() + "s"
-            segundos.contentDescription = t("Tempo na tela") + ": " + novo + "s"
+            segundos.contentDescription = t("Tempo na tela") + ": " + new + "s"
             return true
         }
         fun botaoPasso(simbolo: String, quanto: Int) = TextView(ctx).apply {

@@ -49,8 +49,8 @@ class PortaTest(unittest.TestCase):
         # Nenhuma chamada pode continuar presa na constante antiga.
         self.assertNotIn('InetSocketAddress("127.0.0.1", PORT)', self.api)
         self.assertNotIn('"--port", PORT.toString()', self.api)
-        self.assertEqual(self.api.count('URL("http://127.0.0.1:$porta$path")'), 5)
-        self.assertIn('"--port", porta.toString()', self.api)
+        self.assertEqual(self.api.count('URL("http://127.0.0.1:$port$path")'), 5)
+        self.assertIn('"--port", port.toString()', self.api)
 
     def test_sincroniza_antes_de_checar_ocupacao(self):
         # A checagem de ocupacao roda na porta nova: sincronizar depois faria o
@@ -78,7 +78,7 @@ class RedirecionamentoTest(unittest.TestCase):
         trecho = trecho[:trecho.index('fun sincronizarPorta')]
         self.assertIn('WCA_REDIRECIONAMENTO_PORTA', trecho)
         self.assertIn('WCA_REDIRECIONAMENTO_CAMINHO', trecho)
-        self.assertIn('"http://127.0.0.1:$p$caminho"', trecho)
+        self.assertIn('"http://127.0.0.1:$p$path"', trecho)
         # Caminho vazio/invalido desliga o redirecionamento.
         self.assertIn('if (path.isEmpty()', trecho)
 
@@ -256,7 +256,7 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         # A linha que corrige o codigo 1: APP_PORT no ambiente vence o .env no viper.
         self.assertIn('builder.environment()["APP_PORT"] = port.toString()', self.api)
         # --port continua vindo junto (binarios antigos).
-        self.assertIn('"--port", porta.toString()', self.api)
+        self.assertIn('"--port", port.toString()', self.api)
 
     def test_o_ambiente_e_so_do_processo_nada_e_gravado(self):
         # A troca de porta continua nao persistindo: o .env nao e' reescrito.

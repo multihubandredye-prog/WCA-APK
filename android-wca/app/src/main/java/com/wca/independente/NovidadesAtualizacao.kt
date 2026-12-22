@@ -69,7 +69,7 @@ class NovidadesAtualizacao(
             // existe aqui, mas o leitor de tela le). No resumo o title carrega sempre a
             // nota inteira: o texto visivel pode estar cortado pelo limiteResumo.
             val title = if (traduzida != note) esc(note) else if (mostra != traduzida) esc(traduzida) else ""
-            if (title.isEmpty()) "<li>${esc(mostra)}</li>" else "<li title=\"$titulo\">${esc(mostra)}</li>"
+            if (title.isEmpty()) "<li>${esc(mostra)}</li>" else "<li title=\"$title\">${esc(mostra)}</li>"
         }
     }
 

@@ -97,7 +97,7 @@ object DespachanteFluxos {
                     if(action.type!=MotorFluxo.TipoAcao.DOCUMENTO) body.put("view_once",im.visualizacaoUnica).put("compress",im.comprimir)
                     action.taskText?.let { t -> body.put("duration",t.duracaoSegundos).put("is_forwarded",t.encaminhada) }
                 }
-                "/send/json/$campo"
+                "/send/json/$field"
             }
             MotorFluxo.TipoAcao.BOTOES_INTERATIVOS -> {
                 // POST /send/buttons: corpo, botoes e os campos opcionais.
@@ -122,8 +122,8 @@ object DespachanteFluxos {
                 // digitado pelo usuário tem prioridade quando existe.
                 val apresentacao = listOf(action.pixTitular, action.pixKeyType).filter { it.isNotBlank() }.joinToString(" · ")
                 val mensagem=action.taskText?.mensagem.orEmpty()
-                val body = mensagem.ifBlank { apresentacao }
-                if(body.isNotBlank() && body!=action.content) body.put("body",body)
+                val bodyText = mensagem.ifBlank { apresentacao }
+                if(bodyText.isNotBlank() && bodyText!=action.content) body.put("body",bodyText)
                 if(action.buttonsTitle.isNotEmpty()) body.put("title",action.buttonsTitle)
                 if(action.footerButtons.isNotEmpty()) body.put("footer",action.footerButtons)
                 anexarImagemCabecalho(c,body,action)
@@ -151,7 +151,7 @@ object DespachanteFluxos {
                 // Nesta rota a API abre o arquivo direto: cada caminho tem de existir e
                 // ser absoluto. Imagem da galeria do app vai por multipart (enviarCarrossel).
                 for (path in paths)
-                    require(path.startsWith("/") && java.io.File(path).isFile) { "Arquivo do carrossel não encontrado no celular: $caminho" }
+                    require(path.startsWith("/") && java.io.File(path).isFile) { "Arquivo do carrossel não encontrado no celular: $path" }
                 body.put("body", action.content)
                 body.put("image_paths", paths.joinToString(","))
                 if (action.carouselButton.isNotEmpty()) body.put("button_text", action.carouselButton)
@@ -220,7 +220,7 @@ object DespachanteFluxos {
                 "cta_url" -> item.put("url",valor)
                 "cta_call" -> item.put("phone_number",valor)
                 "copy" -> item.put("copy_code",valor)
-                else -> error("Tipo de botão inválido: $tipo")
+                else -> error("Tipo de botão inválido: $type")
             }
             buttons.put(item)
         }
@@ -345,7 +345,7 @@ object DespachanteFluxos {
                 val referente = if (target.endsWith("@g.us")) "group" else "contato"
                 // Progresso por alvo: a janela mostra o nome/JID que esta sendo consultado.
                 runCatching {
-                val r=ApiLocal.requisicao(c,"GET","/user/avatar?phone=$alvo&is_preview=false&is_community=false",dispositivo,null)
+                val r=ApiLocal.requisicao(c,"GET","/user/avatar?phone=$target&is_preview=false&is_community=false",dispositivo,null)
                 check(r.optString("code")=="SUCCESS") { "A API não devolveu o avatar." }
                 val url = r.optJSONObject("results")?.optString("url").orEmpty()
                 // A foto e baixada AQUI: o WebView nao alcanca 127.0.0.1 e nao baixa arquivos.
@@ -363,7 +363,7 @@ object DespachanteFluxos {
                     saida.put("file", nameText)
                 }
                 saidas.put(saida)
-                }.onFailure { ultimoErro = "$alvo: ${textoErro(it)}" }
+                }.onFailure { ultimoErro = "$target: ${textoErro(it)}" }
             }
             // Um alvo so continua devolvendo o objeto simples (formato da 031 original).
             // Vários devolvem a lista, para o resultado mostrar uma foto por contato/grupo.
@@ -531,7 +531,7 @@ object DespachanteFluxos {
         // enquanto a API criava e so mostrava os admins no fim. O grupo ocupa a
         // posicao 1 e os participantes as seguintes, igual ao gerenciar.
         val total=participantes.size+1
-        aoMudar("contato|1/$total|$grupo|processando")
+        aoMudar("contato|1/$total|$group|processando")
         participantes.forEachIndexed { position, jid -> aoMudar("contato|${position + 2}/$total|$jid|processando") }
         // ADMIN:<jid> na lista de opcoes diz quem entra promovido. Sem nenhuma marcacao,
         // o grupo nasce sem administrador (a tela sempre marca o primeiro).
@@ -546,7 +546,7 @@ object DespachanteFluxos {
         }
         // Grupo criado: as linhas dos participantes fecham aqui; a promocao, se houver,
         // reabre as mesmas posicoes com o progresso dos administradores.
-        aoMudar("contato|1/$total|$grupo|ok")
+        aoMudar("contato|1/$total|$group|ok")
         participantes.forEachIndexed { position, jid -> aoMudar("contato|${position + 2}/$total|$jid|ok") }
         val saida=JSONObject().put("group",group).put("nameText",nameText).put("participantes",participantes.size)
             .put("admins",admins)
@@ -564,12 +564,12 @@ object DespachanteFluxos {
         // O grupo aparece primeiro; cada participante entra depois, com o mesmo formato
         // "pos/total|alvo|estado" usado pelas consultas.
         val total=jids.size+1
-        aoMudar("contato|1/$total|$grupo|processando")
+        aoMudar("contato|1/$total|$group|processando")
         jids.forEachIndexed { position, jid -> aoMudar("contato|${position + 2}/$total|$jid|processando") }
         val body=JSONObject().put("group_id",group).put("participants",JSONArray().also { arr -> jids.forEach { arr.put(it) } })
         val resposta=ApiLocal.requisicao(c,"POST","/group/participants/promote",dispositivo,body.toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não promoveu os administradores." } }
-        aoMudar("contato|1/$total|$grupo|ok")
+        aoMudar("contato|1/$total|$group|ok")
         jids.forEachIndexed { position, jid -> aoMudar("contato|${position + 2}/$total|$jid|ok") }
         return JSONObject().put("group",group).put("admins",persons).toString()
     }
@@ -583,7 +583,7 @@ object DespachanteFluxos {
         val temFoto=token.isNotBlank()
         if (temFoto) {
             val original=ArmazenamentoFluxos.arquivoMidia(c,token)
-            aoMudar("contato|1/1|$grupo|processando")
+            aoMudar("contato|1/1|$group|processando")
             // Antes de enviar, a imagem vira um JPEG que caiba no limite da API.
             // A checagem de 10 MB era feita no arquivo ORIGINAL da galeria: uma foto
             // de celular (12 MB, 4000 px) era recusada mesmo cabendo depois de
@@ -597,15 +597,15 @@ object DespachanteFluxos {
                 if (file!==original) runCatching { file.delete() }
             }
             require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou a foto do grupo." } }
-            aoMudar("contato|1/1|$grupo|ok")
+            aoMudar("contato|1/1|$group|ok")
             return JSONObject().put("group",group).put("photo",true)
                 .put("picture_id",resposta.optJSONObject("results")?.optString("picture_id").orEmpty()).toString()
         }
-        aoMudar("contato|1/1|$grupo|processando")
+        aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicaoMultipart(c,dispositivo,"/group/photo",
             mapOf("group_id" to group), null, "photo", "")
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não removeu a foto do grupo." } }
-        aoMudar("contato|1/1|$grupo|ok")
+        aoMudar("contato|1/1|$group|ok")
         return JSONObject().put("group",group).put("photo",false).toString()
     }
 
@@ -653,11 +653,11 @@ object DespachanteFluxos {
         require(group.endsWith("@g.us")) { "Escolha o grupo." }
         val new=nameText.trim()
         require(new.isNotEmpty() && new.length<=100) { "Informe o novo nome do grupo." }
-        aoMudar("contato|1/1|$grupo|processando")
+        aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/group/name",dispositivo,
             JSONObject().put("group_id",group).put("name",new).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do grupo." } }
-        aoMudar("contato|1/1|$grupo|ok")
+        aoMudar("contato|1/1|$group|ok")
         return JSONObject().put("group",group).put("nameText",new).toString()
     }
 
@@ -670,25 +670,25 @@ object DespachanteFluxos {
      */
     private fun fixarConversa(c: Context, dispositivo: String, action: MotorFluxo.Acao,
                               aoMudar: (String) -> Unit): String {
-        val target=action.target.filter { it.isNotBlank() }
-        require(target.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val targets=action.target.filter { it.isNotBlank() }
+        require(targets.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
         val pin=action.content=="1"
         val done=JSONArray(); var falhas=0; var last=""
-        target.forEachIndexed { indice, jid ->
-            aoMudar("contato|${indice+1}/${target.size}|$jid|processando")
+        targets.forEachIndexed { indice, jid ->
+            aoMudar("contato|${indice+1}/${targets.size}|$jid|processando")
             val path="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/pin"
             val r: JSONObject? = runCatching {
                 ApiLocal.requisicao(c,"POST",path,dispositivo,
                     JSONObject().put("chat_jid",jid).put("pinned",pin).toString())
             }.getOrNull()
             if (r?.optString("code")=="SUCCESS") {
-                done.put(jid); aoMudar("contato|${indice+1}/${target.size}|$jid|ok")
+                done.put(jid); aoMudar("contato|${indice+1}/${targets.size}|$jid|ok")
             } else {
                 falhas++; last=r?.optString("message").orEmpty()
-                aoMudar("contato|${indice+1}/${target.size}|$jid|falhou")
+                aoMudar("contato|${indice+1}/${targets.size}|$jid|falhou")
             }
         }
-        check(falhas==0) { if(last.isNotBlank()) last else "A API não confirmou a fixação em $falhas de ${target.size} conversa(s)." }
+        check(falhas==0) { if(last.isNotBlank()) last else "A API não confirmou a fixação em $falhas de ${targets.size} conversa(s)." }
         return JSONObject().put("fixadas",done).put("pinned",pin).toString()
     }
 
@@ -701,15 +701,15 @@ object DespachanteFluxos {
      */
     private fun mensagemTemporaria(c: Context, dispositivo: String, action: MotorFluxo.Acao,
                                    aoMudar: (String) -> Unit): String {
-        val target=action.target.filter { it.isNotBlank() }
-        require(target.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val targets=action.target.filter { it.isNotBlank() }
+        require(targets.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
         val segundos=action.content.toLongOrNull()
         require(segundos==0L || segundos==86400L || segundos==604800L || segundos==7776000L) {
             "Duração das mensagens temporárias inválida."
         }
         val done=JSONArray(); var falhas=0; var last=""
-        target.forEachIndexed { indice, jid ->
-            aoMudar("contato|${indice+1}/${target.size}|$jid|processando")
+        targets.forEachIndexed { indice, jid ->
+            aoMudar("contato|${indice+1}/${targets.size}|$jid|processando")
             val path="/chat/"+java.net.URLEncoder.encode(jid,"UTF-8")+"/disappearing"
             // Guarda tambem o motivo da falha: antes o erro da API era descartado
             // pelo getOrNull() e a tela mostrava so' "A API não confirmou a
@@ -727,16 +727,16 @@ object DespachanteFluxos {
                 val segundosNoServidor=(r.optJSONObject("results") ?: JSONObject()).optInt("timer_seconds",-1)
                 if (segundosNoServidor>=0 && segundosNoServidor.toLong()!=segundos) {
                     falhas++; last="O WhatsApp não confirmou a nova duração."
-                    aoMudar("contato|${indice+1}/${target.size}|$jid|falhou")
+                    aoMudar("contato|${indice+1}/${targets.size}|$jid|falhou")
                 } else {
-                    done.put(jid); aoMudar("contato|${indice+1}/${target.size}|$jid|ok")
+                    done.put(jid); aoMudar("contato|${indice+1}/${targets.size}|$jid|ok")
                 }
             } else {
                 falhas++; last=r?.optString("message").orEmpty().ifBlank { erroApi }
-                aoMudar("contato|${indice+1}/${target.size}|$jid|falhou")
+                aoMudar("contato|${indice+1}/${targets.size}|$jid|falhou")
             }
         }
-        check(falhas==0) { if(last.isNotBlank()) last else "A API não confirmou a alteração em $falhas de ${target.size} conversa(s)." }
+        check(falhas==0) { if(last.isNotBlank()) last else "A API não confirmou a alteração em $falhas de ${targets.size} conversa(s)." }
         return JSONObject().put("conversas",done).put("timer_seconds",segundos).toString()
     }
 
@@ -766,8 +766,8 @@ object DespachanteFluxos {
      */
     private fun marcarComoLida(c: Context, dispositivo: String, action: MotorFluxo.Acao,
                                aoMudar: (String) -> Unit): String {
-        val target=action.target.filter { it.isNotBlank() }
-        require(target.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
+        val targets=action.target.filter { it.isNotBlank() }
+        require(targets.isNotEmpty()) { "Escolha ao menos um contato ou grupo." }
         val id=action.content.ifBlank { action.respostaId }
         // Sem identificador e sem mensagem de origem (tarefa avulsa, por exemplo) a
         // falha diz o que falta, em vez de recorrer a um "indisponível" generico.
@@ -782,24 +782,24 @@ object DespachanteFluxos {
             else -> v
         }
         val done=org.json.JSONArray(); var falhas=0; var last=""
-        target.forEachIndexed { indice, alvoBruto ->
+        targets.forEachIndexed { indice, alvoBruto ->
             val target=jid(alvoBruto)
-            aoMudar("contato|${indice+1}/${target.size}|$alvo|processando")
+            aoMudar("contato|${indice+1}/${targets.size}|$target|processando")
             val path="/message/"+java.net.URLEncoder.encode(id,"UTF-8")+"/read"
             val r: JSONObject? = runCatching {
                 ApiLocal.requisicao(c,"POST",path,dispositivo,JSONObject().put("phone",target).toString())
             }.getOrNull()
             if (r!=null && r.optString("code")=="SUCCESS") {
-                done.put(target); aoMudar("contato|${indice+1}/${target.size}|$alvo|ok")
+                done.put(target); aoMudar("contato|${indice+1}/${targets.size}|$target|ok")
             } else {
                 falhas++; last=(r?.optString("message").orEmpty()).ifBlank { "A API não marcou como lida." }
-                aoMudar("contato|${indice+1}/${target.size}|$alvo|falhou")
+                aoMudar("contato|${indice+1}/${targets.size}|$target|falhou")
             }
         }
         // Se nenhum alvo foi marcado, o erro sobe com o motivo real da API. Se parte
         // falhou, a tarefa tambem falha, mas o texto diz quantos ficaram de fora.
         require(done.length()>0) { last.ifBlank { "A API não marcou como lida." } }
-        if (falhas>0) error("$falhas de ${target.size} contatos/grupos não foram marcados: $ultimo")
+        if (falhas>0) error("$falhas de ${targets.size} contatos/grupos não foram marcados: $last")
         return JSONObject().put("mensagem",id).put("target",done).toString()
     }
 
@@ -807,11 +807,11 @@ object DespachanteFluxos {
     private fun modoAnuncio(c: Context, dispositivo: String, group: String, turnOn: Boolean,
                             aoMudar: (String) -> Unit): String {
         require(group.endsWith("@g.us")) { "Escolha o grupo." }
-        aoMudar("contato|1/1|$grupo|processando")
+        aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/group/announce",dispositivo,
             JSONObject().put("group_id",group).put("announce",turnOn).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não mudou o modo anúncio." } }
-        aoMudar("contato|1/1|$grupo|ok")
+        aoMudar("contato|1/1|$group|ok")
         return JSONObject().put("group",group).put("announce",turnOn).toString()
     }
 
@@ -823,11 +823,11 @@ object DespachanteFluxos {
     private fun bloquearEdicao(c: Context, dispositivo: String, group: String, bloquear: Boolean,
                                aoMudar: (String) -> Unit): String {
         require(group.endsWith("@g.us")) { "Escolha o grupo." }
-        aoMudar("contato|1/1|$grupo|processando")
+        aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/group/locked",dispositivo,
             JSONObject().put("group_id",group).put("locked",bloquear).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou a restrição do grupo." } }
-        aoMudar("contato|1/1|$grupo|ok")
+        aoMudar("contato|1/1|$group|ok")
         return JSONObject().put("group",group).put("locked",bloquear).toString()
     }
 
@@ -840,11 +840,11 @@ object DespachanteFluxos {
         require(group.endsWith("@g.us")) { "Escolha o grupo." }
         val text=topico.trim()
         require(text.length<=512) { "Tópico muito longo." }
-        aoMudar("contato|1/1|$grupo|processando")
+        aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/group/topic",dispositivo,
             JSONObject().put("group_id",group).put("topic",text).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o tópico do grupo." } }
-        aoMudar("contato|1/1|$grupo|ok")
+        aoMudar("contato|1/1|$group|ok")
         return JSONObject().put("group",group).put("topico",text).toString()
     }
 
@@ -862,7 +862,7 @@ object DespachanteFluxos {
         val total=target.size
         val falhas=JSONArray()
         target.forEachIndexed { position, group ->
-            aoMudar("contato|${position + 1}/$total|$grupo|processando")
+            aoMudar("contato|${position + 1}/$total|$group|processando")
             runCatching {
                 // LeaveGroupRequest so tem group_id: nada de delete_media (a API ignora
                 // campos extras, e prometer apagar historico na tela seria mentira).
@@ -870,9 +870,9 @@ object DespachanteFluxos {
                 val resposta=ApiLocal.requisicao(c,"POST","/group/leave",dispositivo,body.toString())
                 require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não confirmou a saída." } }
             }.onSuccess {
-                aoMudar("contato|${position + 1}/$total|$grupo|ok")
+                aoMudar("contato|${position + 1}/$total|$group|ok")
             }.onFailure { erro ->
-                aoMudar("contato|${position + 1}/$total|$grupo|falhou")
+                aoMudar("contato|${position + 1}/$total|$group|falhou")
                 falhas.put(JSONObject().put("group",group).put("erro",erro.message?.take(160).orEmpty()))
             }
         }

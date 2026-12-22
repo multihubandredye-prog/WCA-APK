@@ -60,7 +60,7 @@ class ChamadasDaApi(unittest.TestCase):
     def test_avatar_usa_o_endpoint_da_referencia(self):
         trecho = DESPACHANTE[DESPACHANTE.index("internal fun consultar"):]
         trecho = trecho[:2600]
-        self.assertIn('"/user/avatar?phone=$alvo&is_preview=false&is_community=false"', trecho)
+        self.assertIn('"/user/avatar?phone=$target&is_preview=false&is_community=false"', trecho)
         self.assertIn("dispositivo", trecho)
 
     def test_lid_escolhe_o_formato_do_numero(self):
@@ -228,7 +228,7 @@ class AvatarDeContatoEGrupo(unittest.TestCase):
         trecho = trecho[:4000]
         self.assertIn("action.target.forEach", trecho)
         self.assertIn('jid.endsWith("@g.us")', trecho)     # grupo vai inteiro
-        self.assertIn('"/user/avatar?phone=$alvo&is_preview=false&is_community=false"', trecho)
+        self.assertIn('"/user/avatar?phone=$target&is_preview=false&is_community=false"', trecho)
         self.assertIn('put("avatars", saidas)', trecho)   # varios alvos viram lista
 
     def test_executor_le_alvos_e_fecha_o_progresso(self):

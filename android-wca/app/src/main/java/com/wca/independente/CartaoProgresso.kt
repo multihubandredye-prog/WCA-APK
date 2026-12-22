@@ -100,8 +100,8 @@ class CartaoProgresso(context: Context) : LinearLayout(context) {
         }
         // Largura proporcional: a barra anima por layout, sem depender de medir depois.
         bar.post {
-            val width = (bar.width * fracao).toInt().coerceIn(0, bar.width)
-            preenchimento.layoutParams = (preenchimento.layoutParams as LayoutParams).apply { width = width }
+            val newWidth = (bar.width * fracao).toInt().coerceIn(0, bar.width)
+            preenchimento.layoutParams = (preenchimento.layoutParams as LayoutParams).apply { width = newWidth }
             preenchimento.requestLayout()
         }
         marcas.forEachIndexed { indice, (ponto, label) ->

@@ -139,7 +139,7 @@ object PremiumOnline {
             val state = LicencaLocal.salvarVerificada(context, data.optString("nameText"), expiration)
             if (status == "premium") ControleLicenca.limparCancelamento(context, phone)
             val date = state.expiracao.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu"))
-            return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.nameText}\nVálido até $date", state, confirmado = true)
+            return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.name}\nVálido até $date", state, confirmado = true)
         }
         if (status == "cancelled") {
             ControleLicenca.cancelarConfirmado(context, phone)

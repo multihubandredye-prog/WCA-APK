@@ -37,7 +37,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
     }
     fun abrir() {
         val local = runCatching { LicencaLocal.current(activity.applicationContext) }.getOrNull()
-        val nameText = local?.takeIf { it.type == "premium" }?.nameText?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
+        val nameText = local?.takeIf { it.type == "premium" }?.name?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
         val pixInicial = ChavePix.json(ChavePix.paraExibirAgora(activity.applicationContext))
         val prefsPagamento = activity.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
         val lembrado = prefsPagamento.getBoolean("lembrar_cpf", false)
@@ -120,7 +120,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                 val plano = pedido.optString("requestedPlan").ifBlank { pedido.optString("plan") }.ifBlank { "Não informado" }.take(60)
                 val valor = pedido.optString("requestedAmount").ifBlank { pedido.optString("amount") }.ifBlank { "Não informado" }.take(40)
                 val data = pedido.optString("lastRequestAtBR").ifBlank { "Não informado" }.take(60)
-                val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $nome\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
+                val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $nameText\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
                 val target = if (canal == "whatsapp") "https://wa.me/5581997573129?text=" else "https://t.me/Andredye?text="
                 main.post {
                     if (dialog.isShowing && !activity.isDestroyed) {

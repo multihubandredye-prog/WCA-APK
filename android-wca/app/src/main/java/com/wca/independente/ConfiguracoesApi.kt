@@ -100,7 +100,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
             val options = f.options.split('|').joinToString("|") { option ->
                 val valor = option.substringBefore(':')
                 val label = option.substringAfter(':', valor)
-                if (opcao.contains(':')) valor + ":" + IdiomaWca.t(activity, label) else IdiomaWca.t(activity, valor)
+                if (option.contains(':')) valor + ":" + IdiomaWca.t(activity, label) else IdiomaWca.t(activity, valor)
             }
             val field = JSONObject().put("key", f.key).put("title", IdiomaWca.t(activity, f.title))
                 .put("group", IdiomaWca.t(activity, f.group)).put("type", f.type)

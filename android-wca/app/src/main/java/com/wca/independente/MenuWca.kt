@@ -35,7 +35,7 @@ object MenuWca {
             override fun aoFechar() { if (current === this) current = null; web.removeJavascriptInterface("MenuBridge"); web.destroy() }
             override fun onWindowFocusChanged(hasFocus: Boolean) {
                 super.onWindowFocusChanged(hasFocus)
-                if (hasFocus) { val current = activity.getSharedPreferences("api_local", android.content.Context.MODE_PRIVATE).getBoolean("wca_pausado", false); web.evaluateJavascript("atualizarPausa($atual)", null) }
+                if (hasFocus) { val current = activity.getSharedPreferences("api_local", android.content.Context.MODE_PRIVATE).getBoolean("wca_pausado", false); web.evaluateJavascript("atualizarPausa($current)", null) }
             }
         }
         val handler = Handler(Looper.getMainLooper())

@@ -145,7 +145,7 @@ object Preparacao {
             val sufixos = runCatching { lerSomas(text("$BAIXAR/$tag/" + SOMAS)) }.getOrNull() ?: continue
             val achados = filenames.mapNotNull { nameText ->
                 val sha = sufixos[nameText] ?: return@mapNotNull null
-                Asset(nameText, "$BAIXAR/$tag/$nome", 0L, sha)
+                Asset(nameText, "$BAIXAR/$tag/$nameText", 0L, sha)
             }
             // Vale a release com os DOIS binários; a do aplicativo traz só o APK no
             // mesmo arquivo e continua descartada, como em [procurar].
@@ -372,10 +372,10 @@ object Preparacao {
             val source = esperado?.takeIf { it.url.startsWith("http") }
                 ?: error("O pacote preparado não trouxe o binário da API. Reinstale a API.")
             download(source, dir, ETAPA_VERIFICACAO) { p -> progress(p.text) }
-            val source = File(dir, source.name)
-            check(binarioIndependenteValido(source, esperado)) { "Integridade do núcleo não confirmada." }
+            val file = File(dir, source.name)
+            check(binarioIndependenteValido(file, esperado)) { "Integridade do núcleo não confirmada." }
             val atomic = android.util.AtomicFile(installed); val stream = atomic.startWrite()
-            try { source.inputStream().use { it.copyTo(stream) }; atomic.finishWrite(stream) }
+            try { file.inputStream().use { it.copyTo(stream) }; atomic.finishWrite(stream) }
             catch (e: Exception) { atomic.failWrite(stream); throw e }
             check(binarioIndependenteValido(installed, esperado)) { "Integridade do núcleo instalado não confirmada." }
             installed

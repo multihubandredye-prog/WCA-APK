@@ -66,7 +66,7 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("val realce: View", ANIMACAO)
         self.assertIn("override fun onTouchEvent(event: android.view.MotionEvent) = false", ANIMACAO)
         # O tipo explícito resolve a sobrecarga add(View)/add(Drawable) do overlay.
-        self.assertIn("val realce: View = tabs.realce", PRINCIPAL)
+        self.assertIn("val realce: View = animator.realce", PRINCIPAL)
         self.assertIn("tabs.overlay.add(realce)", PRINCIPAL)
         # Filho do LinearLayout viraria uma sexta coluna: nada de addView na fileira.
         self.assertNotIn("tabs.addView(abas.realce", PRINCIPAL)
@@ -85,8 +85,8 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("fun definirAtiva(indice: Int, repetir: Boolean = true)", ANIMACAO)
         self.assertIn("if (anterior != active) moverRealce(anterior, active)", ANIMACAO)
         # Chamado pelo toque e pelo showTab (que roda logo depois do toque).
-        self.assertIn("tabs.toque(index)", PRINCIPAL)
-        self.assertIn("tabs.definirAtiva(abaPrincipal, repetir = false)", PRINCIPAL)
+        self.assertIn("animator.toque(index)", PRINCIPAL)
+        self.assertIn("animator.definirAtiva(abaPrincipal, repetir = false)", PRINCIPAL)
         # Durante a mola nada reposiciona a barra: o showTab vem no mesmo instante.
         self.assertIn("else if (repetir && animador == null) posicionarRealce(active)", ANIMACAO)
 

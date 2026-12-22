@@ -100,7 +100,7 @@ object TransferenciaFluxos {
     private fun exportarMediaStore(c: Context, nameText: String, apenasId: String?): Exportado {
         val json = content(c, apenasId)
         val path = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS
-        val file = abrirDestino(c, "$nome.json", path, "application/json")
+        val file = abrirDestino(c, "$nameText.json", path, "application/json")
         val bem = runCatching {
             c.contentResolver.openOutputStream(file, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
         }.isSuccess
@@ -124,7 +124,7 @@ object TransferenciaFluxos {
         val cr = c.contentResolver
         val sel = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?"
         runCatching {
-            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$caminho%", nameText), null)?.use { cur ->
+            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$path%", nameText), null)?.use { cur ->
                 if (cur.moveToFirst()) {
                     val id = cur.getLong(0)
                     return Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id.toString())
@@ -207,7 +207,7 @@ object TransferenciaFluxos {
             if (normalizarNome(nameText) in names) {
                 val root = nameText; var n = 1
                 while (true) {
-                    nameText = if (n == 1) "$raiz (importado)" else "$raiz (importado $n)"
+                    nameText = if (n == 1) "$root (importado)" else "$root (importado $n)"
                     if (normalizarNome(nameText) !in names) break
                     n++
                 }
@@ -241,7 +241,7 @@ object TransferenciaFluxos {
                 when {
                     e.name == "fluxos.json" || e.name == "perfis.json" -> json = String(bytes, Charsets.UTF_8)
                     e.name.startsWith("midias/") && token.matches(e.name.removePrefix("midias/")) ->
-                        midias[e.name.removePrefix("midias/")] = bytes
+                        medias[e.name.removePrefix("midias/")] = bytes
                 }
                 zip.closeEntry()
             }

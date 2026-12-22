@@ -283,7 +283,7 @@ class Tela(unittest.TestCase):
     def test_ponte_busca_o_avatar_do_grupo(self):
         trecho = TELA[TELA.index("groupAvatar("):]
         trecho = trecho[:3200]
-        self.assertIn('"/user/avatar?phone=$grupo', trecho)
+        self.assertIn('"/user/avatar?phone=$group', trecho)
         self.assertIn("avatarGroupReceived", trecho)
         # devolve base64 (data URL montada no JS)
         self.assertIn("Base64.encodeToString", trecho)

@@ -85,7 +85,7 @@ class AgendaTest(unittest.TestCase):
 
     def test_a_tarefa_de_tela_nao_se_repete_na_retomada(self):
         trecho = body(GERENCIADOR, 'executarOcorrencia')
-        self.assertIn('done.contains("$posicao|")', trecho)
+        self.assertIn('done.contains("$position|")', trecho)
         self.assertIn('dbh.marcarDestinoFeito(id, rev, quando, position, "", "")', trecho,
                       'sem marcar como feito, a retomada mostra o mesmo cartao de novo')
 

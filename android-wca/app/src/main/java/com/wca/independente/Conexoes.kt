@@ -363,7 +363,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
 
         // Guia curto: o usuário termina a conexão sozinho dentro do WhatsApp.
         val guia = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        fun passo(n: String, text: String) {
+        fun passo(n: String, stepText: String) {
             val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
             row.addView(TextView(activity).apply {
                 text = n; Responsivo.tamanho(this, 12f); gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
@@ -371,7 +371,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()) }
             }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10); gravity = android.view.Gravity.TOP })
             row.addView(TextView(activity).apply {
-                text = text; Responsivo.tamanho(this, 13f); setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
+                text = stepText; Responsivo.tamanho(this, 13f); setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             guia.addView(row)
         }
@@ -526,7 +526,7 @@ body{font-size:2.222222rem}
 
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="card"><h2>ESCOLHA O WHATSAPP</h2><p>Selecione o aplicativo que será conectado.</p>
-            $botoes<a class="cancel" href="wca-select://cancel">CANCELAR</a></div></body></html>"""
+            $buttons<a class="cancel" href="wca-select://cancel">CANCELAR</a></div></body></html>"""
             selector.setContentView(web)
             selector.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             selector.setOnShowListener { selector.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(440)), dp(330)) }

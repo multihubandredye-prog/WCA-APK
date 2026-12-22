@@ -46,7 +46,7 @@ class DespachanteTest(unittest.TestCase):
 
     def test_uma_chamada_por_contato_ou_grupo(self):
         # O progresso mostra uma linha por alvo, como no marcar como lida.
-        self.assertIn('aoMudar("contato|${indice+1}/${target.size}|$jid|processando")', DESPACHANTE)
+        self.assertIn('aoMudar("contato|${indice+1}/${targets.size}|$target|processando")', DESPACHANTE)
 
     def test_valores_aceitos(self):
         self.assertIn("segundos==86400L", DESPACHANTE)

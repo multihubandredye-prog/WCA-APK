@@ -39,7 +39,7 @@ object IdiomaWca {
         return synchronized(this) {
             cache?.let { if (cacheIdioma == current) return it }
             val lido = runCatching {
-                JSONObject(c.assets.open("idiomas/$atual.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+                JSONObject(c.assets.open("idiomas/$current.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
             }.getOrElse { JSONObject() }
             cache = lido; cacheIdioma = current
             lido
@@ -75,8 +75,8 @@ object IdiomaWca {
         // cada uma varrendo a pagina inteira (220-345 KB).
         val pagina = TemaWca.aplicarHtml(c, html)
         if (idioma(c) == "pt") return pagina.replace("</head>", "<script>" + teclado + "</script></head>", ignoreCase = true)
-        val datas = catalogo(c).toString().replace("</", "<\\/")
-        val js = """<script>(function(){const dic=$dados;
+        val data = catalogo(c).toString().replace("</", "<\\/")
+        val js = """<script>(function(){const dic=$data;
 window.wcaLanguage=${JSONObject.quote(idioma(c))};window.wcaText=function(s){
 // Frase inteira; se nao existir, o comeco fixo e' traduzido e o valor fica no
 // fim ("Api: 1.3.50", "Atualizar para 2.0"). Mesma regra do IdiomaWca.t.

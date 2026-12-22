@@ -104,7 +104,7 @@ object FlashEventos {
      */
     @Volatile private var ocupado = false
     /** Chave do cartão que já está na barra de avisos (não repetir o mesmo aviso). */
-    @Volatile private var em"Aviso: "String? = null
+    @Volatile private var emAviso: String? = null
 
     /** Ação do PendingIntent da notificação: abrir o cartão flutuante (sem UI). */
     const val ACAO_FLUTUANTE = "com.wca.independente.flash.ABRIR"

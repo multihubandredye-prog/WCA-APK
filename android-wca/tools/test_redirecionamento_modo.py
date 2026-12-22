@@ -94,10 +94,10 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         leitor = self.api[self.api.index('private fun enderecoRedirecionamento'):]
         leitor = leitor[:leitor.index('\n    }')]
         for chave in ('WCA_REDIRECIONAMENTO_PORTA', 'WCA_REDIRECIONAMENTO_CAMINHO',
-                      'return "http://127.0.0.1:$p$caminho"', 'portaValida('):
+                      'return "http://127.0.0.1:$p$path"', 'portaValida('):
             self.assertIn(chave, leitor, 'falta %s no endereco compartilhado' % chave)
         # o arquivo monta outras urls locais tambem; o destino do redirecionamento e um so
-        self.assertEqual(1, self.api.count('http://127.0.0.1:$p$caminho'),
+        self.assertEqual(1, self.api.count('http://127.0.0.1:$p$path'),
                          'o endereco do redirecionamento nao pode ser montado em dois lugares')
 
     def test_a_tela_da_api_oferece_os_tres_modos(self):

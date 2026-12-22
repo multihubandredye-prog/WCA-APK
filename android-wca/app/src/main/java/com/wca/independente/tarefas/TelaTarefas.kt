@@ -117,7 +117,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                 main.post {
                     if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
                     val pedir = pedirExportacao ?: { _, cb -> cb(null) }
-                    pedir("$nome.json") { target ->
+                    pedir("$nameText.json") { target ->
                         if (target == null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})"); return@pedir }
                         worker.execute {
                             val r = runCatching { TransferenciaFluxos.exportarPara(activity.applicationContext, target, apenasId) }

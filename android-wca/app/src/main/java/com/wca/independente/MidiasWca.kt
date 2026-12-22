@@ -28,8 +28,8 @@ object MidiasWca {
     // e se alguem subir em resources/media na raiz tambem pega.
     private val RAIZES = listOf("android-wca/resources/media", "resources/media")
     private const val ARVORE = "https://api.github.com/repos/$DONO/git/trees/main?recursive=1"
-    private fun reservaDe(root: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/lista.txt"
-    private fun cruDe(root: String, relativo: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/$relativo"
+    private fun reservaDe(root: String) = "https://raw.githubusercontent.com/$DONO/main/$root/lista.txt"
+    private fun cruDe(root: String, relativo: String) = "https://raw.githubusercontent.com/$DONO/main/$root/$relativo"
     // O GitHub RECUSA chamada sem User-Agent -- era isso que derrubava o download.
     private const val AGENTE = "WCA-App"
 
@@ -61,7 +61,7 @@ object MidiasWca {
                 val path = o.optString("path")
                 if (o.optString("type") != "blob") return@mapNotNull null
                 val root = RAIZES.firstOrNull { path.startsWith("$it/") } ?: return@mapNotNull null
-                val relativo = path.removePrefix("$raiz/")
+                val relativo = path.removePrefix("$root/")
                 if (util(relativo)) null else relativo to o.optString("sha")
             }.distinctBy { it.first }
         }.getOrDefault(emptyList())

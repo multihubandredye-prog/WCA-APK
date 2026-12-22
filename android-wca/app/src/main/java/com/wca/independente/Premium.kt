@@ -165,7 +165,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         val sufixo = when {
             days <= 0L -> "—"
             days == 1L -> IdiomaWca.t(activity, "1 dia restante")
-            else -> "$dias " + IdiomaWca.t(activity, "dias restantes")
+            else -> "$days " + IdiomaWca.t(activity, "dias restantes")
         }
         label.text = semRepetir(when {
             license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"

@@ -87,7 +87,7 @@ object ApiLocal {
         val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
         val path = ler("WCA_REDIRECIONAMENTO_CAMINHO")
         if (path.isEmpty() || !path.startsWith("/") || path.startsWith("//")) return ""
-        return "http://127.0.0.1:$p$caminho"
+        return "http://127.0.0.1:$p$path"
     }
 
     /** Recarrega a porta do .env (chamado antes de iniciar). */
@@ -231,7 +231,7 @@ object ApiLocal {
         synchronized(lock) {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
         }
-        val url = URL("http://127.0.0.1:$porta$path")
+        val url = URL("http://127.0.0.1:$port$path")
         val c = url.openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = leituraMs; c.instanceFollowRedirects = false
         c.requestMethod = method
@@ -268,7 +268,7 @@ object ApiLocal {
         val limite = 16L * 1024L * 1024L
         for (file in arquivos) require(file.length() in 1..limite) { "Imagem inválida ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credential(context).toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -281,7 +281,7 @@ object ApiLocal {
                 fun text(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
                 for ((key, valor) in campos) {
                     text("--$fronteira\r\n")
-                    text("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
+                    text("Content-Disposition: form-data; name=\"$key\"\r\n\r\n")
                     text("$valor\r\n")
                 }
                 for ((indice, file) in arquivos.withIndex()) {
@@ -322,7 +322,7 @@ object ApiLocal {
         val limite = 16L * 1024L * 1024L
         require(file == null || file.length() in 1..limite) { "Arquivo inválido ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
-        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
         c.requestMethod = "POST"; c.doOutput = true
         c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(credential(context).toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -335,7 +335,7 @@ object ApiLocal {
                 fun text(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
                 for ((key, valor) in campos) {
                     text("--$fronteira\r\n")
-                    text("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
+                    text("Content-Disposition: form-data; name=\"$key\"\r\n\r\n")
                     text("$valor\r\n")
                 }
                 if (file != null) {
@@ -369,7 +369,7 @@ object ApiLocal {
     }
 
     private fun responseCode(path: String, cred: String?): Int {
-        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         c.connectTimeout = 1200; c.readTimeout = 1200
         c.instanceFollowRedirects = false
         if (cred != null) c.setRequestProperty("Authorization", "Basic " + Base64.encodeToString(cred.toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -598,7 +598,7 @@ object ApiLocal {
             (parsed.port == -1 || parsed.port == port) && path.matches(Regex("/statics/qrcode/scan-qr-[A-Za-z0-9-]+\\.png"))) {
             "Endereço de QR Code inválido."
         }
-        val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
+        val c = URL("http://127.0.0.1:$port$path").openConnection() as HttpURLConnection
         c.connectTimeout = 5000; c.readTimeout = 15000; c.instanceFollowRedirects = false
         return try {
             check(c.responseCode == 200) { "QR Code indisponível." }
@@ -672,7 +672,7 @@ object ApiLocal {
         check(runtime.isDirectory || runtime.mkdirs()) { "Não foi possível preparar a pasta da API." }
         // Não copiamos banco de dados e jamais acessamos o diretório privado do Tasker.
         report("Tentando iniciar a API no armazenamento privado…")
-        val builder = ProcessBuilder("/system/bin/linker64", bin.absolutePath, "rest", "--port", porta.toString(), "--host", "127.0.0.1")
+        val builder = ProcessBuilder("/system/bin/linker64", bin.absolutePath, "rest", "--port", port.toString(), "--host", "127.0.0.1")
             .directory(runtime).redirectErrorStream(true)
         builder.environment()["APP_BASIC_AUTH"] = prepararConfiguracao(context, runtime)
         // Adiciona destino interno sem alterar o .env ou os destinos externos.

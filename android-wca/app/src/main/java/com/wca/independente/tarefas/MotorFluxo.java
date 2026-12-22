@@ -91,7 +91,7 @@ public final class MotorFluxo {
 
     /** Coordenadas de uma tarefa de localizacao: fixas ou obtidas do aparelho no momento do envio. */
     public static final class TarefaLocalizacao {
-        public final boolean currentFlow;
+        public final boolean current;
         public final double latitude, longitude;
         public static TarefaLocalizacao fixa(String latitude, String longitude) {
             double lat, lon;
@@ -99,13 +99,13 @@ public final class MotorFluxo {
             catch (RuntimeException e) { throw new IllegalArgumentException("Coordenadas inválidas"); }
             return new TarefaLocalizacao(false, lat, lon);
         }
-        public static TarefaLocalizacao currentFlow() { return new TarefaLocalizacao(true, 0, 0); }
-        private TarefaLocalizacao(boolean currentFlow, double latitude, double longitude) {
-            if (!currentFlow) {
+        public static TarefaLocalizacao current() { return new TarefaLocalizacao(true, 0, 0); }
+        private TarefaLocalizacao(boolean current, double latitude, double longitude) {
+            if (!current) {
                 if (!(latitude >= -90 && latitude <= 90) || !(longitude >= -180 && longitude <= 180))
                     throw new IllegalArgumentException("Coordenadas fora do intervalo");
             }
-            this.currentFlow = currentFlow; this.latitude = latitude; this.longitude = longitude;
+            this.current = current; this.latitude = latitude; this.longitude = longitude;
         }
         /** Texto aceito pela API; sempre com ponto decimal e sem notacao cientifica. */
         public static String formatar(double valor) { return new java.math.BigDecimal(Double.toString(valor)).stripTrailingZeros().toPlainString(); }

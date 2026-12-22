@@ -139,16 +139,16 @@ object ExecutorAvulso {
     /** Lista de textos do rascunho, com teto de itens e de tamanho por item. */
     private fun lerLista(json: JSONObject, key: String, maxItem: Int, maxItens: Int): List<String> {
         val arr = json.optJSONArray(key) ?: return emptyList()
-        require(arr.length() <= maxItens) { "Itens demais: $chave" }
+        require(arr.length() <= maxItens) { "Itens demais: $key" }
         return (0 until arr.length()).map { n ->
-            val v = arr.optString(n, ""); require(v.length <= maxItem) { "Campo longo: $chave" }; v
+            val v = arr.optString(n, ""); require(v.length <= maxItem) { "Campo longo: $key" }; v
         }
     }
 
     /** Lê o rascunho enviado pelo editor avulso. */
     fun lerAcao(json: JSONObject): ExecucaoTarefas.Acao {
-        fun inteiro(key: String): Int { val v=json.opt(key); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $chave" }; return v }
-        fun text(key: String, max: Int): String { val v=json.optString(key,""); require(v.length<=max) { "Campo longo: $chave" }; return v }
+        fun inteiro(key: String): Int { val v=json.opt(key); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $key" }; return v }
+        fun text(key: String, max: Int): String { val v=json.optString(key,""); require(v.length<=max) { "Campo longo: $key" }; return v }
         val type = runCatching { ExecucaoTarefas.Tipo.valueOf(json.getString("type")) }.getOrElse { error("Tipo de tarefa inválido.") }
         // Chamada e' OPCIONAL: o editor so' manda o campo em acoes do tipo CHAMADA,
         // e rascunhos antigos nem tinham o campo. Ausente vale 0 (mesma regra do
@@ -232,11 +232,11 @@ object ExecutorAvulso {
                 // "contato|pos/total|nome|estado" chega do AgendaContatos; o resto e fase.
                     .onSuccess {
                         parts.put(JSONObject().put(action.type.name, it))
-                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|ok")
+                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$label|ok")
                     }
                     .onFailure {
                         falhas.add("Tarefa ${indice + 1} · ${action.type.name}: ${textoErro(it)}")
-                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|falhou")
+                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$label|falhou")
                     }
                 continue
             }

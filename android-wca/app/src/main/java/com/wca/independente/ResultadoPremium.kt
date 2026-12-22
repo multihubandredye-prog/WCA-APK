@@ -33,7 +33,7 @@ object ResultadoPremium {
             days == null -> ""
             days < 0 -> IdiomaWca.t(activity, "Expirou há") + " ${-days} " + IdiomaWca.t(activity, if (days == -1L) "dia" else "days")
             days == 1L -> "1 " + IdiomaWca.t(activity, "dia restante")
-            else -> "$dias " + IdiomaWca.t(activity, "dias restantes")
+            else -> "$days " + IdiomaWca.t(activity, "dias restantes")
         }
         val data = JSONObject().put("title", title).put("active", active)
             .put("nameText", state?.name.orEmpty())

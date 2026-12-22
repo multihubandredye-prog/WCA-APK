@@ -85,7 +85,7 @@ class ContratoDoCartaoPix(unittest.TestCase):
         self.assertIn("action.pixTitular", trecho)
         self.assertIn("action.pixKeyType", trecho)
         # Sao apresentacao: entram no `body`, nunca na chave que o botao copia.
-        self.assertIn('body.put("body",body)', trecho)
+        self.assertIn('body.put("body",bodyText)', trecho)
         self.assertNotIn('pix_key",apresentacao', trecho)
 
     def test_campos_so_existem_no_pix(self):

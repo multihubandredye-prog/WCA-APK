@@ -49,7 +49,7 @@ object LembreteLicenca {
             days < 0L -> IdiomaWca.t(context, "A licença venceu em") + " ${dataCurta(expiracao)}."
             days == 0L -> IdiomaWca.t(context, "A licença vence hoje") + " (${dataCurta(expiracao)})."
             days == 1L -> IdiomaWca.t(context, "Falta 1 dia para a licença vencer, em") + " ${dataCurta(expiracao)}."
-            else -> IdiomaWca.t(context, "Faltam") + " $dias " + IdiomaWca.t(context, "dias para a licença vencer, em") + " ${dataCurta(expiracao)}."
+            else -> IdiomaWca.t(context, "Faltam") + " $days " + IdiomaWca.t(context, "dias para a licença vencer, em") + " ${dataCurta(expiracao)}."
         }
         val consequencia = if (premium)
             IdiomaWca.t(context, "Renove para manter o acesso sem interrupção.")

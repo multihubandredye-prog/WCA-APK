@@ -272,7 +272,7 @@ object Atualizacoes {
     }
 
     /** Classifica os itens de uma pagina pelo conteudo, como Preparacao faz. */
-    private fun lerLista("lista: "JSONArray, saida: MutableList<Release>) {
+    private fun lerLista(list: JSONArray, saida: MutableList<Release>) {
             for (i in 0 until list.length()) {
                 val r = list.getJSONObject(i)
                 if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue

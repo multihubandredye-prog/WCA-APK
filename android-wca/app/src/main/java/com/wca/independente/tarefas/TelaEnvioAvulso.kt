@@ -176,7 +176,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             query.execute {
                 val photo=runCatching {
                     val r=ApiLocal.requisicao(activity.applicationContext,"GET",
-                        "/user/avatar?phone=$grupo&is_preview=false&is_community=false",dispositivo,null)
+                        "/user/avatar?phone=$group&is_preview=false&is_community=false",dispositivo,null)
                     if (r.optString("code")!="SUCCESS") ""
                     else r.optJSONObject("results")?.optString("url").orEmpty()
                 }.getOrDefault("")
@@ -417,7 +417,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                                 }
                                 .onFailure {
                                     val motivo=erro(it)
-                                    falhas.put(JSONObject().put("label","Tarefa ${indice + 1} · $nome").put("erro",motivo))
+                                    falhas.put(JSONObject().put("label","Tarefa ${indice + 1} · $nameText").put("erro",motivo))
                                     jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},1,false,${JSONObject.quote(motivo)})")
                                 }
                         }
