@@ -1996,6 +1996,23 @@ class MainActivity : Activity() {
         if (justOnline && ::conexoes.isInitialized) { conexoes.atualizar(true); if (::premium.isInitialized) premium.atualizarAvatarAposConexao() }
     }
     /**
+     * 22/12: o selo do cartao de permissoes mostra o ICONE do passo atual --
+     * o mesmo traco dos icones da interface (vetores wca_perm_* no drawable).
+     */
+    private fun iconePermissao(label: String): Int = when (label) {
+        "PERMITIR ACESSO A ARQUIVOS" -> R.drawable.wca_perm_documento
+        "CONFIGURAR INTERNET" -> R.drawable.wca_perm_engrenagem
+        "PERMITIR INSTALAR ATUALIZAÇÕES" -> R.drawable.wca_perm_atualizar
+        "ATIVAR NOTIFICAÇÕES" -> R.drawable.wca_perm_sino
+        "PERMITIR JANELA SOBRE OUTROS APPS" -> R.drawable.wca_perm_tela
+        "AJUSTAR BATERIA" -> R.drawable.wca_perm_flash
+        "ATIVAR LOCALIZAÇÃO" -> R.drawable.wca_perm_pin
+        "PERMITIR ACESSO AOS CONTATOS" -> R.drawable.wca_perm_perfil
+        "PERMITIR ACESSO ÀS NOTIFICAÇÕES" -> R.drawable.wca_perm_megafone
+        else -> R.drawable.wca_perm_engrenagem
+    }
+
+    /**
      * Botao de acao das permissoes.
      *
      * O Button do tema (Widget.Material.Button) pinta um retangulo escuro que some
@@ -2153,30 +2170,6 @@ class MainActivity : Activity() {
             (if (LocalizacaoDispositivo.usadaEmAlgumPerfil(this)) 1 else 0) +
             (if (AgendaContatos.usadaEmAlgumPerfil(this)) 1 else 0) +
             (if (com.wca.independente.tarefas.NotificacoesApp.usadaEmAlgumPerfil(this)) 1 else 0)
-        var escolhido = etapasPendentes.firstOrNull { it.first !in etapasAdiadas }
-        if (escolhido == null && etapasPendentes.isNotEmpty()) {
-            etapasAdiadas.clear()
-            escolhido = etapasPendentes.first()
-        }
-        if (escolhido != null) {
-            val density = resources.displayMetrics.density
-            // 21/12 noite (pedido: economizar espaco): sem o titulo "PERMISSÕES
-            // NECESSÁRIAS" e sem o texto de explicacao de cada permissao -- o
-            // passo atual mostra so' o "Etapa X/Y" e o botao.
-            if (totalEtapas > 1) permissionSection.addView(TextView(this).apply {
-                text = IdiomaWca.t(this@MainActivity, "Etapa") + " " + (totalEtapas - etapasPendentes.size + 1) + "/" + totalEtapas
-                Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
-                setPadding(0, (8*density).toInt(), 0, (6*density).toInt())
-            })
-            val (labelEtapa, _, acaoEtapa) = escolhido
-            permissionSection.addView(permissionButton(labelEtapa) {
-                etapasAdiadas.add(labelEtapa)
-                acaoEtapa()
-            })
-        }
-        // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
-        // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
-        pedirAgendaInicial()
         // 22/12 (pedido): a tela so' de permissoes cobre as pendencias BASE (as de
         // toda instalacao do zero). As pendencias DE PERFIL (localizacao, agenda,
         // notificacao de app, janela do Flash por perfil) NAO trancam a tela:
@@ -2186,6 +2179,78 @@ class MainActivity : Activity() {
         val flashPrimeiraVez = !com.wca.independente.flash.JanelaFlash.disponivel(this) && !flashJaPedida
         val gatePendente = storageMissing || missingInternet || instalacaoFaltando ||
             notificationsMissing || batteryRestricted || flashPrimeiraVez
+        var escolhido = etapasPendentes.firstOrNull { it.first !in etapasAdiadas }
+        if (escolhido == null && etapasPendentes.isNotEmpty()) {
+            etapasAdiadas.clear()
+            escolhido = etapasPendentes.first()
+        }
+        if (escolhido != null) {
+            val density = resources.displayMetrics.density
+            val (labelEtapa, _, acaoEtapa) = escolhido
+            val passoAtual = totalEtapas - etapasPendentes.size + 1
+            // 22/12 (pedido): "uma tela maior, intuitiva... um quadrado... nao so
+            // um simples botao". Na tela de permissoes o passo vira CARTAO (borda
+            // luminosa do app): etiqueta do passo, selo com o icone da permissao,
+            // botao de acao e barra de progresso. Dentro do cartao de instalacao
+            // (pendencias de perfil, fora do gate) o passo continua simples, sem
+            // titulo nem texto de explicacao (pedido de 21/12).
+            if (gatePendente) {
+                val cartao = CartaoAnimado(this)
+                cartao.addView(TextView(this).apply {
+                    text = IdiomaWca.t(this@MainActivity, "Etapa") + " $passoAtual/$totalEtapas"
+                    Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
+                })
+                val selo = FrameLayout(this).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 32 * density; setColor(0xff123a44.toInt())
+                    }
+                }
+                selo.addView(android.widget.ImageView(this).apply {
+                    setImageResource(iconePermissao(labelEtapa))
+                    setColorFilter(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+                }, FrameLayout.LayoutParams((32 * density).toInt(), (32 * density).toInt(), android.view.Gravity.CENTER))
+                cartao.addView(selo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (64 * density).toInt()).apply {
+                    topMargin = (14 * density).toInt(); bottomMargin = (14 * density).toInt()
+                })
+                cartao.addView(permissionButton(labelEtapa) {
+                    etapasAdiadas.add(labelEtapa)
+                    acaoEtapa()
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                // Barra de progresso: o preenchimento acompanha o passo ("5/6").
+                val barra = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    background = GradientDrawable().apply { cornerRadius = 3 * density; setColor(0xff1d3a44.toInt()) }
+                }
+                val frac = (if (totalEtapas > 0) passoAtual.toFloat() / totalEtapas else 0f).coerceIn(0f, 1f)
+                barra.addView(View(this).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 3 * density
+                        setColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, frac))
+                barra.addView(View(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - frac))
+                cartao.addView(barra, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (6 * density).toInt()).apply {
+                    topMargin = (14 * density).toInt()
+                })
+                permissionSection.addView(cartao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            } else {
+                // 21/12 noite (pedido: economizar espaco): sem o titulo "PERMISSÕES
+                // NECESSÁRIAS" e sem o texto de explicacao de cada permissao -- o
+                // passo atual mostra so' o "Etapa X/Y" e o botao.
+                if (totalEtapas > 1) permissionSection.addView(TextView(this).apply {
+                    text = IdiomaWca.t(this@MainActivity, "Etapa") + " $passoAtual/$totalEtapas"
+                    Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
+                    setPadding(0, (8 * density).toInt(), 0, (6 * density).toInt())
+                })
+                permissionSection.addView(permissionButton(labelEtapa) {
+                    etapasAdiadas.add(labelEtapa)
+                    acaoEtapa()
+                })
+            }
+        }
+        // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
+        // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
+        pedirAgendaInicial()
         telaPermissoesAtiva?.invoke(gatePendente)
     }
     /** 21/12: fechar um dialogo ("AGORA NAO") ou voltar das configuracoes do
