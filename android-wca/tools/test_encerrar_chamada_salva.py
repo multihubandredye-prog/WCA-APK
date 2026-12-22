@@ -57,8 +57,8 @@ const status = () => {};
 const render = () => {};
 const inheritTargetTop = () => {};
 const withoutSourceChat = () => false;
-var taskSelector = { actions: [], posicaoMenu: -1 };
-var currentFlow = { actions: [], etapas: [], tipoGatilho: 'QUALQUER', gatilhos: [] };
+var taskSelector = { actions: [], menuPosition: -1 };
+var currentFlow = { actions: [], steps: [], triggerType: 'QUALQUER', gatilhos: [] };
 var openTasks = new WeakSet();
 var newTaskPanel = null;
 var tarefaNova = null;
@@ -66,7 +66,7 @@ var tarefaNova = null;
 // (a função zera taskSelector no fim).
 let criada = [];
 function nova(tipo) {
-  taskSelector = { actions: [], posicaoMenu: -1 };
+  taskSelector = { actions: [], menuPosition: -1 };
   newTaskPanel = null;
   addTask(tipo);
   criada = taskSelector === null ? [newTaskPanel] : [];
@@ -407,21 +407,21 @@ for (const tipo of tiposMenu) {
   let a = null;
   try { a = nova(tipo); } catch (e) { quebrados.push(tipo + ':' + String(e.message).slice(0, 40)); continue; }
   if (!a) { naoContados.push(tipo + ':sem rascunho'); continue; }
-  const n = countTasks({ etapas: [{ actions: [a] }] });
+  const n = countTasks({ steps: [{ actions: [a] }] });
   if (n !== 1) naoContados.push(tipo + ':' + n);
 }
 diz(!quebrados.length, 'adicionarTarefa quebrou: ' + quebrados.join(', '));
 diz(!naoContados.length, 'tarefas que o resumo nao conta: ' + naoContados.join(', '));
 
 // 2) o caso do print 11:09
-const perfilDoPrint = { etapas: [{ actions: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
+const perfilDoPrint = { steps: [{ actions: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
 diz(countTasks(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + countTasks(perfilDoPrint));
-diz(countTasks({ etapas: [{ actions: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
+diz(countTasks({ steps: [{ actions: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
 
 // 3) soma entre blocos, e nada de contar duas vezes
-diz(countTasks({ etapas: [{ actions: [nova('IMAGEM')], opcoes: [] }, { actions: [nova('AUDIO')] }] }) === 2,
+diz(countTasks({ steps: [{ actions: [nova('IMAGEM')], opcoes: [] }, { actions: [nova('AUDIO')] }] }) === 2,
     'uma tarefa em cada bloco');
-diz(countTasks({ etapas: [] }) === 0, 'perfil sem etapa');
+diz(countTasks({ steps: [] }) === 0, 'perfil sem etapa');
 diz(countTasks({}) === 0, 'perfil sem etapas');
 
 // 4) invariante: tudo que o contador soma tem de ter nome na linha do bloco --

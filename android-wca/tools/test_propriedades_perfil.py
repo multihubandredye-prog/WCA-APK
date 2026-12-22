@@ -407,7 +407,7 @@ class TelaTest(unittest.TestCase):
         self.assertIn('confirmWindow(', fun, 'exclusao em massa acontece sem confirmar')
         self.assertIn("tr('Excluir os perfis selecionados? As mensagens do WhatsApp não serão afetadas.')", fun)
         self.assertIn('selecionados=null', fun, 'a marcacao sobreviveu a exclusao')
-        self.assertIn('novos.fluxos=novos.fluxos.filter(', fun, 'nada foi removido do documento')
+        self.assertIn('novos.flows=novos.flows.filter(', fun, 'nada foi removido do documento')
 
     def test_um_salvar_para_o_lote(self):
         fun = EDITOR[EDITOR.index('function markAll(turnOn){'):]

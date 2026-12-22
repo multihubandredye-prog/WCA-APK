@@ -89,7 +89,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
     private fun defaultNamePara(apenasId: String?): String {
         if (apenasId == null) return TransferenciaFluxos.defaultName(true)
         val doc = JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext))
-        val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
+        val arr = doc.optJSONArray("flows") ?: org.json.JSONArray()
         for (i in 0 until arr.length()) {
             val f = arr.getJSONObject(i)
             if (f.optString("id") == apenasId) return TransferenciaFluxos.defaultName(false, f.optString("name"), apenasId)
@@ -215,8 +215,8 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                 val fluxos=runCatching { ArmazenamentoFluxos.listar(activity.applicationContext) }.getOrNull()
                 val contas=runCatching { contasJson() }.getOrNull()
                 if (fluxos==null) { js("errorEditor(${JSONObject.quote(erro(RuntimeException("Não foi possível ler os rascunhos.")))})"); return@execute }
-                val pacote=JSONObject().put("fluxos",JSONObject(fluxos).optJSONArray("fluxos") ?: org.json.JSONArray())
-                    .put("versao",JSONObject(fluxos).optInt("versao",1))
+                val pacote=JSONObject().put("flows",JSONObject(fluxos).optJSONArray("flows") ?: org.json.JSONArray())
+                    .put("version",JSONObject(fluxos).optInt("version",1))
                 if (contas!=null) pacote.put("contas",org.json.JSONArray(contas))
                 js("loadAll(${JSONObject.quote(pacote.toString())})")
             }
@@ -308,15 +308,15 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             if (json.length > 2_000_000) { js("saved(false,${JSONObject.quote("Rascunhos muito grandes.")})"); return }
             worker.execute {
                 runCatching {
-                    val arr=JSONObject(json).getJSONArray("fluxos")
-                    if((0 until arr.length()).any { arr.getJSONObject(it).optBoolean("active") && arr.getJSONObject(it).optString("tipoGatilho")=="HORARIO" })
+                    val arr=JSONObject(json).getJSONArray("flows")
+                    if((0 until arr.length()).any { arr.getJSONObject(it).optBoolean("active") && arr.getJSONObject(it).optString("triggerType")=="HORARIO" })
                         check(AgendaAndroid.permitido(activity.applicationContext)) { "Permita alarmes e lembretes exatos nas configurações do Android." }
-                    val anterior=JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext)).getJSONArray("fluxos")
+                    val anterior=JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext)).getJSONArray("flows")
                     val antigos=(0 until anterior.length()).map { anterior.getJSONObject(it) }.associateBy { it.getString("id") }
                     for (i in 0 until arr.length()) {
-                        val f=arr.getJSONObject(i);if(!f.optBoolean("active") || f.optString("tipoGatilho")!="HORARIO" || f.optString("modoAgendamento","SEMANAL")!="UNICA")continue
+                        val f=arr.getJSONObject(i);if(!f.optBoolean("active") || f.optString("triggerType")!="HORARIO" || f.optString("modoAgendamento","SEMANAL")!="UNICA")continue
                         val antigo=antigos[f.getString("id")]
-                        val alterado=antigo==null || !antigo.optBoolean("active") || antigo.optString("tipoGatilho")!="HORARIO" || antigo.optString("modoAgendamento","SEMANAL")!="UNICA" || antigo.optString("dataAgendada")!=f.optString("dataAgendada") || antigo.optString("scheduledTime")!=f.optString("scheduledTime")
+                        val alterado=antigo==null || !antigo.optBoolean("active") || antigo.optString("triggerType")!="HORARIO" || antigo.optString("modoAgendamento","SEMANAL")!="UNICA" || antigo.optString("dataAgendada")!=f.optString("dataAgendada") || antigo.optString("scheduledTime")!=f.optString("scheduledTime")
                         if(alterado) check(AgendaAndroid.proxima(f,java.time.Instant.now(),java.time.ZoneId.systemDefault())!=null) { "Escolha data e horário futuros." }
                     }
                     ArmazenamentoFluxos.save(activity.applicationContext,json)

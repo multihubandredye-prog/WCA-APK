@@ -29,7 +29,7 @@ public final class VariaveisEvento {
 
     /** Onde procurar o valor de uma chave. Null = a chave nao existe no evento. */
     public interface Fonte {
-        String valor(String key);
+        String value(String key);
     }
 
     /** Nome salvo no telefone para um numero; vazio quando a agenda nao conhece. */
@@ -55,15 +55,15 @@ public final class VariaveisEvento {
     public static Fonte comNomeDaAgenda(final Fonte base, final Agenda agenda) {
         if (base == null || agenda == null) return base;
         return key -> {
-            String valor = base.valor(key);
-            if (valor == null || valor.length() > 0) return valor;
+            String value = base.value(key);
+            if (value == null || value.length() > 0) return value;
             boolean eNome = false;
             for (int i = 0; i < CHAVES_DE_NOME.length; i++) if (CHAVES_DE_NOME[i].equals(key)) eNome = true;
-            if (!eNome) return valor;
+            if (!eNome) return value;
             String numero = numeroDeQuemEnviou(base);
-            if (numero == null || numero.length() == 0) return valor;
+            if (numero == null || numero.length() == 0) return value;
             String saved = agenda.name(numero);
-            return saved == null ? valor : saved;
+            return saved == null ? value : saved;
         };
     }
 
@@ -71,10 +71,10 @@ public final class VariaveisEvento {
     public static String numeroDeQuemEnviou(Fonte base) {
         String[] keys = {"sender_number", "call_sender_number", "from_number"};
         for (int i = 0; i < keys.length; i++) {
-            String v = base.valor(keys[i]);
+            String v = base.value(keys[i]);
             if (v != null && v.length() > 0) return v;
         }
-        String chat = base.valor("chat_id");
+        String chat = base.value("chat_id");
         if (chat == null) return "";
         int s = chat.indexOf("@s.whatsapp.net");
         if (s > 0) return chat.substring(0, s);
@@ -169,7 +169,7 @@ public final class VariaveisEvento {
             if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
             String name = text.substring(i + 1, fim);
             if (name.isEmpty() || !name.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
-            String achada = source.valor(name.toLowerCase(java.util.Locale.ROOT));
+            String achada = source.value(name.toLowerCase(java.util.Locale.ROOT));
             if (achada == null) { out.append(text, i, fim + 1); i = fim + 1; continue; }
             out.append(achada);
             i = fim + 1;
@@ -204,7 +204,7 @@ public final class VariaveisEvento {
     private static String procurar(String name, Fonte source) {
         if (name.equals("caption") || name.equals("legenda")) {
             for (String key : LEGENDAS) {
-                String v = source.valor(key);
+                String v = source.value(key);
                 if (v != null && !v.isEmpty()) return v;
             }
             return "";
@@ -222,10 +222,10 @@ public final class VariaveisEvento {
             long ms = carimbo(source);
             return ms > 0 ? String.valueOf(ms) : "";
         }
-        String direta = source.valor(name);
+        String direta = source.value(name);
         if (direta != null) return direta;
         String alias = apelido(name);
-        return alias.equals(name) ? null : source.valor(alias);
+        return alias.equals(name) ? null : source.value(alias);
     }
 
     private static String formatado(Fonte source, String padrao) {
@@ -244,7 +244,7 @@ public final class VariaveisEvento {
      */
     public static long carimbo(Fonte source) {
         for (String key : CARIMBOS) {
-            long ms = daData(source.valor(key));
+            long ms = daData(source.value(key));
             if (ms > 0L) return ms;
         }
         return 0L;

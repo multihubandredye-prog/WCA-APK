@@ -717,13 +717,13 @@ const window={standaloneTab:false};
 
     def test_o_salvar_nao_desfaz_a_conversa_do_evento(self):
         js = self.separe() + """
-const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net'],
- etapas:[{id:'e',actions:[
+const f={originMode:'SELECIONADAS',allowedOrigins:['558197573129@s.whatsapp.net'],
+ steps:[{id:'e',actions:[
   {tipo:'TEXTO',conteudo:'oi',taskText:{target:'CONVERSA_DO_EVENTO',recipient:[],categoria:'',citarMensagem:false}},
   {tipo:'TEXTO',conteudo:'sem escolha',taskText:{target:'USUARIOS',recipient:[],categoria:'',citarMensagem:false}}
  ]}]};
 splitTask(f);
-const a=f.etapas[0].actions;
+const a=f.steps[0].actions;
 if(a[0].taskText.target!=='CONVERSA_DO_EVENTO') throw new Error('o salvar desfez a escolha: '+a[0].taskText.target);
 if(a[0].taskText.recipient.length) throw new Error('reencheu a lista: '+JSON.stringify(a[0].taskText.recipient));
 if(a[1].taskText.recipient.length!==1) throw new Error('a heranca do topo parou de funcionar');
@@ -735,10 +735,10 @@ console.log('ok');"""
 
     def test_a_conversa_do_evento_nao_e_dividida_pelo_topo_misto(self):
         js = self.separe() + """
-const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net','120363012345678901@g.us'],
- etapas:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{target:'CONVERSA_DO_EVENTO',recipient:[],categoria:'',citarMensagem:false}}]}]};
+const f={originMode:'SELECIONADAS',allowedOrigins:['558197573129@s.whatsapp.net','120363012345678901@g.us'],
+ steps:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{target:'CONVERSA_DO_EVENTO',recipient:[],categoria:'',citarMensagem:false}}]}]};
 splitTask(f);
-const a=f.etapas[0].actions;
+const a=f.steps[0].actions;
 if(a.length!==1) throw new Error('a conversa do evento virou '+a.length+' tarefas');
 if(a[0].taskText.target!=='CONVERSA_DO_EVENTO') throw new Error('mudou para '+a[0].taskText.target);
 if(a[0].taskText.recipient.length) throw new Error('puxou o topo para dentro');
@@ -749,10 +749,10 @@ console.log('ok');"""
 
     def test_a_tarefa_de_citacao_continua_no_topo(self):
         js = self.separe() + """
-const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net'],
- etapas:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{destino:'USUARIOS',destinatarios:[],categoria:'',citarMensagem:true}}]}]};
+const f={originMode:'SELECIONADAS',allowedOrigins:['558197573129@s.whatsapp.net'],
+ steps:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{destino:'USUARIOS',destinatarios:[],categoria:'',citarMensagem:true}}]}]};
 splitTask(f);
-const t=f.etapas[0].actions[0].taskText;
+const t=f.steps[0].actions[0].taskText;
 if(t.destinatarios.length) throw new Error('citacao nao deveria herdar o topo aqui: '+JSON.stringify(t.destinatarios));
 console.log('ok');"""
         r = rodar_node(js)
@@ -778,7 +778,7 @@ class ReservaDaAgendaTest(unittest.TestCase):
         i = self.java.index('public static Fonte comNomeDaAgenda')
         corpo = self.java[i:self.java.index('\n    /**', i + 10)]
         # null continua null: chave que o evento nao tem nao pode virar texto vazio
-        self.assertIn('if (valor == null || valor.length() > 0) return valor;', corpo,
+        self.assertIn('if (value == null || value.length() > 0) return value;', corpo,
                       'a reserva esta substituindo chave ausente, nao so lacuna vazia')
         self.assertIn('boolean eNome = false;', corpo)
         self.assertIn('numeroDeQuemEnviou(base)', corpo)

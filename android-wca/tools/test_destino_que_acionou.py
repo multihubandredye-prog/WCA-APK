@@ -37,10 +37,10 @@ DEPENDENCIAS = ('targetTop', 'usesTargetTop', 'inheritTargetTop',
 
 VERIFICA = r"""
 const TOPO = ['558197573129@s.whatsapp.net'];
-const perfilGatilho = { modoOrigem: 'SELECIONADAS', origensPermitidas: TOPO.slice(),
-                        tipoGatilho: 'QUALQUER' };
-const perfilHorario = { modoOrigem: 'SELECIONADAS', origensPermitidas: TOPO.slice(),
-                        tipoGatilho: 'HORARIO', horarioAtivo: true };
+const perfilGatilho = { originMode: 'SELECIONADAS', allowedOrigins: TOPO.slice(),
+                        triggerType: 'QUALQUER' };
+const perfilHorario = { originMode: 'SELECIONADAS', allowedOrigins: TOPO.slice(),
+                        triggerType: 'HORARIO', horarioAtivo: true };
 // o handler EXATO que a tela instala no botao
 const clica = new Function('t', 'render', %s);
 const reRenderiza = (f, a) => { inheritTargetTop(f, a); };
@@ -87,7 +87,7 @@ if (%s) {
 
 // 4) sem topo escolhido, nada e inventado
 const semTopo = nova('TEXTO');
-inheritTargetTop({ modoOrigem: 'TODAS', origensPermitidas: [], tipoGatilho: 'QUALQUER' }, semTopo);
+inheritTargetTop({ originMode: 'TODAS', allowedOrigins: [], triggerType: 'QUALQUER' }, semTopo);
 diz(semTopo.taskText.recipient.length === 0, 'herdou destinatarios sem topo no perfil');
 
 // 5) a escolha vale tambem para os outros paineis que oferecem o botao

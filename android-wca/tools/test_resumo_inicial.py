@@ -55,7 +55,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         trecho = MAIN[MAIN.index('private fun atualizarResumoApp('):]
         trecho = trecho[:trecho.index('/*\n     * Fundo das abas')] if '/*\n     * Fundo das abas' in trecho else trecho
         self.assertIn('org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
-        self.assertIn('doc.optJSONArray("fluxos")', trecho)
+        self.assertIn('doc.optJSONArray("flows")', trecho)
         self.assertNotIn('JSONArray(com.wca.independente.tarefas.ArmazenamentoFluxos.listar', trecho)
 
     def test_perfil_sem_campo_nao_conta_como_ativo(self):

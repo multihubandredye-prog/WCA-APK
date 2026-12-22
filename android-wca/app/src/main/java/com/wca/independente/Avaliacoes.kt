@@ -66,7 +66,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
                 val obj = rawReply as? JSONObject
                 val content = when (rawReply) {
                     is String -> rawReply
-                    is JSONObject -> sequenceOf("text", "reply", "message", "resposta").map { rawReply.optString(it, "") }.firstOrNull { it.isNotBlank() && it != "null" }.orEmpty()
+                    is JSONObject -> sequenceOf("text", "reply", "message", "response").map { rawReply.optString(it, "") }.firstOrNull { it.isNotBlank() && it != "null" }.orEmpty()
                     else -> ""
                 }.trim().take(1000)
                 if (content.isBlank()) return
@@ -82,7 +82,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
             }
             val source = item.optJSONArray("replies")
             if (source != null) for (j in 0 until minOf(source.length(), 100)) addReply(source.opt(j))
-            val legacyReply = sequenceOf("reply", "developerReply", "adminReply", "response", "resposta")
+            val legacyReply = sequenceOf("reply", "developerReply", "adminReply", "response", "response")
                 .mapNotNull { key -> item.opt(key)?.takeUnless { it == JSONObject.NULL } }.firstOrNull()
             addReply(legacyReply, true)
             r.put("replies", replies); out.put(r)

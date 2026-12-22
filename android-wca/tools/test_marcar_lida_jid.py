@@ -82,7 +82,7 @@ class ExecucaoDaTarefa(unittest.TestCase):
     def test_textoSomente_inclui_marcar_como_lida(self):
         leitor = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/LeitorFluxos.kt").read_text(encoding="utf-8")
         inicio = leitor.index("fun textoSomente()")
-        lista = leitor[inicio:leitor.index("if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO)", inicio)]
+        lista = leitor[inicio:leitor.index("if (fluxo.triggerType==MotorFluxo.TipoEvento.HORARIO)", inicio)]
         self.assertIn("TipoAcao.MARCAR_LIDA", lista,
                       "sem isso o perfil com a tarefa e' ignorado no disparo, sem aviso")
 

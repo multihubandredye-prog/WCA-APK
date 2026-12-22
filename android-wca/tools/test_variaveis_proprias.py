@@ -179,7 +179,7 @@ class FiosDoApp(unittest.TestCase):
     def setUp(self):
         self.editor = EDITOR.read_text(encoding='utf-8')
         self.avulsa = AVULSA.read_text(encoding='utf-8')
-        self.fluxos = FLUXOS.read_text(encoding='utf-8')
+        self.flows = FLUXOS.read_text(encoding='utf-8')
 
     def test_as_das_pontes_oferecem_a_mesma_janela(self):
         for kt, nome in ((EDITOR_KT, 'FluxosBridge'), (AVULSO_KT, 'AvulsoBridge')):
@@ -201,17 +201,17 @@ class FiosDoApp(unittest.TestCase):
     def test_a_lista_e_lida_uma_vez_por_caminho_de_envio(self):
         cortes = {'aviso do perfil': 'for ((indice,action) in next.actions.withIndex())',
                   'agenda': 'for(item in fila)'}
-        aviso = self.fluxos.index('internal fun processar(')
-        ocorrencia = self.fluxos.index('internal fun executarOcorrencia(')
-        partes = (self.fluxos[aviso:ocorrencia], self.fluxos[ocorrencia:])
+        aviso = self.flows.index('internal fun processar(')
+        ocorrencia = self.flows.index('internal fun executarOcorrencia(')
+        partes = (self.flows[aviso:ocorrencia], self.flows[ocorrencia:])
         self.assertEqual(2, len(partes), 'sumiu um caminho de envio do arquivo')
         for (nome, corte), alvo in zip(cortes.items(), partes):
             self.assertEqual(1, alvo.count('VariaveisDoAparelho.source('),
                              'o caminho %s le a lista do aparelho mais de uma vez' % nome)
             self.assertLess(alvo.index('VariaveisDoAparelho.source('), alvo.index(cortes[nome]),
                             'no caminho %s a lista foi lida DENTRO do laco de tarefas' % nome)
-        antes = self.fluxos.index('val proprias = VariaveisDoAparelho.source(c, source)')
-        depois_fonte = self.fluxos.index('val source = VariaveisEvento.comNomeDaAgenda(bruta)')
+        antes = self.flows.index('val proprias = VariaveisDoAparelho.source(c, source)')
+        depois_fonte = self.flows.index('val source = VariaveisEvento.comNomeDaAgenda(bruta)')
         self.assertLess(depois_fonte, antes, 'a lista e lida antes da fonte do evento')
 
     def test_a_avulsa_e_a_agenda_trocam_as_variaveis_criadas(self):
@@ -220,16 +220,16 @@ class FiosDoApp(unittest.TestCase):
         # 15/12: a ocorrencia passou a aceitar a fonte do aviso (notificacao). O valor
         # continua nulo no caminho do horario -- a assinatura e' que garante -- e a lista
         # do aparelho segue entrando no preencher, que e' o que esta guarda mede.
-        self.assertIn('VariaveisEvento.preencher(action, fonteEvento, proprias)', self.fluxos,
+        self.assertIn('VariaveisEvento.preencher(action, fonteEvento, proprias)', self.flows,
                       'a agenda voltou a mandar o texto cru')
-        self.assertIn('fonteEvento:VariaveisEvento.Fonte?=null', self.fluxos,
+        self.assertIn('fonteEvento:VariaveisEvento.Fonte?=null', self.flows,
                       'a ocorrencia sem aviso deixou de ter fonte de evento nula')
         avulso = AVULSO_EXEC.read_text(encoding='utf-8')
         self.assertIn('VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.source(c, null))',
                       avulso, 'a aba ENVIOS voltou a mandar {nome} cru para o WhatsApp')
 
     def test_a_passada_das_duas_fontes_entra_no_preencher(self):
-        self.assertIn('}, source, proprias)', self.fluxos)
+        self.assertIn('}, source, proprias)', self.flows)
         self.assertIn('public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte source, Fonte proprias)',
                       JAVA.read_text(encoding='utf-8'))
         self.assertIn('return preencher(a, source, null);', JAVA.read_text(encoding='utf-8'),

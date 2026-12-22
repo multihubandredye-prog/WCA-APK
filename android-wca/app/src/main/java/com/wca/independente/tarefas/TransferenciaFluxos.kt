@@ -74,14 +74,14 @@ object TransferenciaFluxos {
         val bruto = ArmazenamentoFluxos.listar(c)
         if (apenasId == null) return bruto
         val doc = JSONObject(bruto)
-        val all = doc.optJSONArray("fluxos") ?: JSONArray()
+        val all = doc.optJSONArray("flows") ?: JSONArray()
         val um = JSONArray()
         for (i in 0 until all.length()) {
             val f = all.getJSONObject(i)
             if (f.optString("id") == apenasId) um.put(f)
         }
         require(um.length() > 0) { "Nenhum perfil encontrado no arquivo." }
-        return JSONObject().put("versao", doc.optInt("versao", 1)).put("fluxos", um).toString()
+        return JSONObject().put("version", doc.optInt("version", 1)).put("flows", um).toString()
     }
 
     /** O que a exportacao gravou: o .json e as midias dele na pasta publica. */
@@ -181,9 +181,9 @@ object TransferenciaFluxos {
         val data = c.contentResolver.openInputStream(origem)?.use { readPackage(c, it) }
             ?: error("Arquivo de perfis inválido.")
         val importado = ArmazenamentoFluxos.migrarSchema(JSONObject(data.json))
-        val list = importado.optJSONArray("fluxos") ?: error("Nenhum perfil encontrado no arquivo.")
+        val list = importado.optJSONArray("flows") ?: error("Nenhum perfil encontrado no arquivo.")
         val base = JSONObject(ArmazenamentoFluxos.listar(c))
-        val fluxos = base.getJSONArray("fluxos")
+        val fluxos = base.getJSONArray("flows")
         val ids = HashSet<String>()
         val names = HashSet<String>()
         for (i in 0 until fluxos.length()) {

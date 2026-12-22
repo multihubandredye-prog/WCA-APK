@@ -19,7 +19,7 @@ EDITOR = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='
 PROVADOR = (RAIZ / 'tools/test_cards_menu_dom.cjs').read_text(encoding='utf-8')
 
 SUBIR = 'if(ruleRoute.length){ruleRoute.pop();render();return true}'
-FILTRO = 'ruleRoute=ruleRoute.filter(id=>currentFlow&&currentFlow.etapas.some(x=>x.id===id))'
+FILTRO = 'ruleRoute=ruleRoute.filter(id=>currentFlow&&currentFlow.steps.some(x=>x.id===id))'
 
 
 class RotaRegrasTest(unittest.TestCase):

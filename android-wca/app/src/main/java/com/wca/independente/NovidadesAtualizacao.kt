@@ -97,8 +97,8 @@ body{display:flex;align-items:center;justify-content:center;padding:1.111111rem;
 .frame{width:100%;max-height:100%;padding:0.277778rem;background:linear-gradient(120deg,#0f9dcb,#b5fb2a,#0d2030);border-radius:3.194444rem}
 main{border-radius:2.916667rem;background:#0a1822;padding:2.5rem 2.777778rem;max-height:calc(100vh - 2.777778rem);display:flex;flex-direction:column;overflow:hidden}
 h2{color:#b5fb2a;text-align:center;font-size:2.5rem;margin:0 0 1.666667rem}
-.versao{text-align:center;font-size:1.666667rem;color:#9eb3b9;margin:0 0 1.666667rem;line-height:1.45}
-.versao b{color:#c8f18b}
+.version{text-align:center;font-size:1.666667rem;color:#9eb3b9;margin:0 0 1.666667rem;line-height:1.45}
+.version b{color:#c8f18b}
 .label{font-size:1.5rem;letter-spacing:.12em;color:#8fb3a2;margin:0 0 .833333rem}
 ul{margin:0;padding:0 0 0 1.666667rem;list-style:none}
 li{position:relative;font-size:1.805556rem;line-height:1.5;margin:0 0 1.111111rem;color:#d7e9eb}
@@ -112,7 +112,7 @@ li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
 .action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .secondary{color:#bac9cb;background:#0b2028}
 .empty{font-size:1.805556rem;color:#9eb3b9;margin:0}
-h2,.versao,.mais,.actions{flex:0 0 auto}
+h2,.version,.mais,.actions{flex:0 0 auto}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main>
 <h2>${t("Atualização disponível")}</h2>

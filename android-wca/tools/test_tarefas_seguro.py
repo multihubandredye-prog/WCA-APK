@@ -122,7 +122,7 @@ class SegurancaTarefasTest(unittest.TestCase):
   self.assertIn("MediaMetadataRetriever",tela)
  def test_erros_nos_campos_e_status_no_topo(self):
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
-  for v in ("insertBefore(status,document.body.firstChild)","#status:empty{display:none}","errorField('Confira a seleção de conversas.',f,'origensPermitidas')","badRange","ruimHour","ruimOp||e"):
+  for v in ("insertBefore(status,document.body.firstChild)","#status:empty{display:none}","errorField('Confira a seleção de conversas.',f,'allowedOrigins')","badRange","ruimHour","ruimOp||e"):
    self.assertIn(v,editor)
   self.assertNotIn("footer.append(status,",editor)
  def test_agendamento_aponta_tarefa_sem_destinatarios(self):
@@ -141,7 +141,7 @@ class SegurancaTarefasTest(unittest.TestCase):
   # tools/provar_cards_menu.py: o painel mais fundo passa a x=86 / largura=240 em 411px.
   editor=(ROOT/"assets/tarefas-editor.html").read_text()
   for v in ("section.branch-node.background{padding:.3rem .25rem","submenu-card'+(nivel>=3?' raso':'')",
-            "e.interno?(nivel>=3?'branch-node background':'branch-node')"):
+            "e.internal?(nivel>=3?'branch-node background':'branch-node')"):
    self.assertIn(v,editor)
   for morto in (".branch-wrap","padding:0 0 .4rem 3.6rem","recuo-por-nivel"):
    self.assertNotIn(morto,editor)

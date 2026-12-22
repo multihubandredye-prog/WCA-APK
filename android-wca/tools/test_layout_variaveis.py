@@ -410,7 +410,7 @@ class CartoesCompactosTest(unittest.TestCase):
             self.assertIn("white-space:nowrap", corpo, f"{seletor} nao corta mais")
             for propriedade in ("overflow:hidden", "text-overflow:ellipsis"):
                 self.assertIn(propriedade, corpo, f"{seletor} corta sem {propriedade}")
-        self.assertIn("usoTxt.title=String(p.valor", funcao("openVariablesWindow"),
+        self.assertIn("usoTxt.title=String(p.value", funcao("openVariablesWindow"),
                       "o texto cortado em reticencias nao tem o inteiro atras do toque longo")
         self.assertIn("b.title='{'+p.name", funcao("openVariablesWindow"),
                       "o nome cortado perdeu a chave no toque longo")

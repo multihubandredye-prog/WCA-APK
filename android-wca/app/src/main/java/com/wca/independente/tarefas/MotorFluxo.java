@@ -470,7 +470,7 @@ public final class MotorFluxo {
                     if (title.isEmpty() || title.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("O título do botão deve ter de 1 a 20 caracteres");
                     String tipoBotao = parts[0].trim().toLowerCase(java.util.Locale.ROOT);
                     String sexta = parts.length > 2 ? parts[2].trim() : "";
-                    String valor = parts.length > 3 ? parts[3].trim() : "";
+                    String value = parts.length > 3 ? parts[3].trim() : "";
                     switch (tipoBotao) {
                         case "reply":
                             // O id devolvido no clique e' o que o gatilho compara: sem id
@@ -479,13 +479,13 @@ public final class MotorFluxo {
                             if (!ids.add(id)) throw new IllegalArgumentException("Dois botões de resposta com o mesmo identificador");
                             break;
                         case "cta_url":
-                            if (!valor.matches("(?i)^(https?://)\\S{3,}$")) throw new IllegalArgumentException("O botão de link precisa de um endereço http(s)");
+                            if (!value.matches("(?i)^(https?://)\\S{3,}$")) throw new IllegalArgumentException("O botão de link precisa de um endereço http(s)");
                             break;
                         case "cta_call":
-                            if (!valor.matches("[0-9]{5,20}")) throw new IllegalArgumentException("O botão de telefone precisa do número só com dígitos");
+                            if (!value.matches("[0-9]{5,20}")) throw new IllegalArgumentException("O botão de telefone precisa do número só com dígitos");
                             break;
                         case "copy":
-                            if (valor.isEmpty() || valor.length() > 200) throw new IllegalArgumentException("O botão de copiar precisa do código (até 200 caracteres)");
+                            if (value.isEmpty() || value.length() > 200) throw new IllegalArgumentException("O botão de copiar precisa do código (até 200 caracteres)");
                             break;
                         default:
                             throw new IllegalArgumentException("Tipo de botão inválido: " + tipoBotao);
@@ -511,11 +511,11 @@ public final class MotorFluxo {
                         continue;
                     }
                     String title = parts.length > 0 ? parts[0].trim() : "";
-                    String descricao = parts.length > 1 ? parts[1].trim() : "";
+                    String description = parts.length > 1 ? parts[1].trim() : "";
                     String id = parts.length > 2 ? parts[2].trim() : "";
                     if (title.isEmpty() || title.length() > MAX_TITULO_LINHA)
                         throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");
-                    if (descricao.length() > MAX_DESCRICAO_LINHA)
+                    if (description.length() > MAX_DESCRICAO_LINHA)
                         throw new IllegalArgumentException("A descrição da linha vai até 72 caracteres");
                     if (id.isEmpty()) id = title;
                     if (id.length() > 200 || !idsRow.add(id))
@@ -672,7 +672,7 @@ public final class MotorFluxo {
         }
     }
     public static final class Opcao {
-        public final String resposta, target, descricao;
+        public final String response, target, description;
         /**
          * Grupo de respostas (a "regra" do card) a que esta opcao pertence. Vazio = opcao sem
          * grupo, o caso de todo perfil salvo antes de 10/12 e de quem usa uma lista so'.
@@ -680,13 +680,13 @@ public final class MotorFluxo {
          * uma regra virava uma lista unica misturada (pedido 10/12, 20:30).
          */
         public final String regra;
-        public Opcao(String resposta, String target) { this(resposta, target, "", ""); }
-        public Opcao(String resposta, String target, String descricao) { this(resposta, target, descricao, ""); }
-        public Opcao(String resposta, String target, String descricao, String regra) {
-            this.resposta = Objects.requireNonNull(resposta).trim();
-            this.target = Objects.requireNonNull(target); this.descricao = Objects.requireNonNull(descricao).trim();
+        public Opcao(String response, String target) { this(response, target, "", ""); }
+        public Opcao(String response, String target, String description) { this(response, target, description, ""); }
+        public Opcao(String response, String target, String description, String regra) {
+            this.response = Objects.requireNonNull(response).trim();
+            this.target = Objects.requireNonNull(target); this.description = Objects.requireNonNull(description).trim();
             this.regra = Objects.requireNonNull(regra).trim();
-            if (this.resposta.isEmpty() || target.isEmpty()) throw new IllegalArgumentException("Opção inválida");
+            if (this.response.isEmpty() || target.isEmpty()) throw new IllegalArgumentException("Opção inválida");
         }
     }
     /** Uma condição de disparo escolhida no catálogo. Formatos vazios aceitam qualquer formato do tipo. */
@@ -888,16 +888,16 @@ public final class MotorFluxo {
         public final List<Acao> actions;
         public final List<Opcao> options;
         public final boolean showMenu;
-        public final int posicaoMenu;
+        public final int menuPosition;
         public Etapa(String id, List<Acao> actions, List<Opcao> options) { this(id, actions, options, false); }
         public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu) { this(id,actions,options,showMenu,actions.size(),""); }
-        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu) {
-            this(id, actions, options, showMenu, posicaoMenu, "");
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int menuPosition) {
+            this(id, actions, options, showMenu, menuPosition, "");
         }
         /** Ordem do menu: 0 = antes das tarefas, acoes.size() = depois delas. */
-        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String name) {
-            if (posicaoMenu<0 || posicaoMenu>actions.size()) throw new IllegalArgumentException("Ordem de menu inválida");
-            this.posicaoMenu=posicaoMenu;
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int menuPosition, String name) {
+            if (menuPosition<0 || menuPosition>actions.size()) throw new IllegalArgumentException("Ordem de menu inválida");
+            this.menuPosition=menuPosition;
             this.id = Objects.requireNonNull(id); this.showMenu=showMenu;
             if (id.trim().isEmpty()) throw new IllegalArgumentException("Etapa sem ID");
             this.actions = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(actions)));
@@ -907,7 +907,7 @@ public final class MotorFluxo {
             // "1" no menu 2 sao coisas diferentes. No card inteiro era isso que impedia duas
             // regras de terem a mesma opcao -- e empurrava tudo para uma lista so'.
             Set<String> vistos = new HashSet<>();
-            for (Opcao o : this.options) if (!vistos.add(o.regra + "\u0000" + normalizar(o.resposta))) throw new IllegalArgumentException("Opções duplicadas em um mesmo menu");
+            for (Opcao o : this.options) if (!vistos.add(o.regra + "\u0000" + normalizar(o.response))) throw new IllegalArgumentException("Opções duplicadas em um mesmo menu");
         }
         /** Os grupos de resposta do card, na ordem em que aparecem pela primeira vez. */
         public List<List<Opcao>> groups() {
@@ -935,8 +935,8 @@ public final class MotorFluxo {
                 for (int k = 0; k < g.size(); k++) {
                     Opcao o = g.get(k);
                     if (k > 0) b.append('\n');
-                    b.append(o.resposta);
-                    if (!o.descricao.isEmpty()) b.append(" — ").append(o.descricao);
+                    b.append(o.response);
+                    if (!o.description.isEmpty()) b.append(" — ").append(o.description);
                 }
                 saida.add(b.toString());
             }
@@ -949,58 +949,58 @@ public final class MotorFluxo {
         public final String id, account, gatilho, inicio;
         public final boolean active, incluirProprias, repetirGatilho;
         public final Origem origem;
-        public final TipoEvento tipoGatilho;
+        public final TipoEvento triggerType;
         public final Comparacao comparison;
         public final List<Gatilho> gatilhos;
         public final Operador operador;
-        public final Map<String, Etapa> etapas;
-        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
-                     Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas) {
-            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,false,false);
+        public final Map<String, Etapa> steps;
+        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento triggerType,
+                     Comparacao comparison, String gatilho, String inicio, List<Etapa> steps) {
+            this(id,account,active,origem,triggerType,comparison,gatilho,inicio,steps,false,false);
         }
-        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
-                     Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho) {
-            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,incluirProprias,repetirGatilho,List.of(),Operador.OR);
+        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento triggerType,
+                     Comparacao comparison, String gatilho, String inicio, List<Etapa> steps, boolean incluirProprias, boolean repetirGatilho) {
+            this(id,account,active,origem,triggerType,comparison,gatilho,inicio,steps,incluirProprias,repetirGatilho,List.of(),Operador.OR);
         }
         /** Perfil com gatilhos do catálogo, combinados por E/OU. Agendamento continua no modo legado. */
-        public Fluxo(String id, String account, boolean active, Origem origem, String inicio, List<Etapa> etapas,
+        public Fluxo(String id, String account, boolean active, Origem origem, String inicio, List<Etapa> steps,
                      List<Gatilho> gatilhos, Operador operador, boolean incluirProprias, boolean repetirGatilho) {
-            this(id,account,active,origem,TipoEvento.QUALQUER,Comparacao.IGUAL,"",inicio,etapas,incluirProprias,repetirGatilho,gatilhos,operador);
+            this(id,account,active,origem,TipoEvento.QUALQUER,Comparacao.IGUAL,"",inicio,steps,incluirProprias,repetirGatilho,gatilhos,operador);
         }
-        private Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
-                      Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho,
+        private Fluxo(String id, String account, boolean active, Origem origem, TipoEvento triggerType,
+                      Comparacao comparison, String gatilho, String inicio, List<Etapa> steps, boolean incluirProprias, boolean repetirGatilho,
                       List<Gatilho> gatilhos, Operador operador) {
             this.incluirProprias=incluirProprias; this.repetirGatilho=repetirGatilho;
             this.gatilhos = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(gatilhos)));
             this.operador = Objects.requireNonNull(operador);
-            if (!this.gatilhos.isEmpty() && (this.gatilhos.size() > 8 || tipoGatilho != TipoEvento.QUALQUER)) throw new IllegalArgumentException("Gatilhos inválidos");
+            if (!this.gatilhos.isEmpty() && (this.gatilhos.size() > 8 || triggerType != TipoEvento.QUALQUER)) throw new IllegalArgumentException("Gatilhos inválidos");
             this.id = Objects.requireNonNull(id); this.account = Objects.requireNonNull(account);
-            this.active = active; this.origem = Objects.requireNonNull(origem); this.tipoGatilho = Objects.requireNonNull(tipoGatilho);
+            this.active = active; this.origem = Objects.requireNonNull(origem); this.triggerType = Objects.requireNonNull(triggerType);
             this.comparison = Objects.requireNonNull(comparison); this.gatilho = Objects.requireNonNull(gatilho).trim();
             this.inicio = Objects.requireNonNull(inicio);
             if (id.trim().isEmpty() || account.trim().isEmpty() || inicio.trim().isEmpty()) throw new IllegalArgumentException("Identificação incompleta");
-            if ((tipoGatilho == TipoEvento.QUALQUER || tipoGatilho == TipoEvento.BOAS_VINDAS) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
-            if (tipoGatilho == TipoEvento.TEXTO && this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho vazio");
-            if ((tipoGatilho == TipoEvento.BOTAO || tipoGatilho == TipoEvento.CARROSSEL) && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
+            if ((triggerType == TipoEvento.QUALQUER || triggerType == TipoEvento.BOAS_VINDAS) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+            if (triggerType == TipoEvento.TEXTO && this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho vazio");
+            if ((triggerType == TipoEvento.BOTAO || triggerType == TipoEvento.CARROSSEL) && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
             // (Os filtros opcionais da resposta de enquete vivem no Gatilho; o fluxo
             // de gatilho unico continua exigindo o texto vazio.)
             // Resposta de enquete: o campo de texto guarda os filtros opcionais no
             // formato "pergunta|titulo|resposta1;resposta2" (vazio = qualquer voto).
-            if (tipoGatilho == TipoEvento.RESPONDIDA_ENQUETE && this.gatilho.length() > 600) throw new IllegalArgumentException("Gatilho inesperado");
+            if (triggerType == TipoEvento.RESPONDIDA_ENQUETE && this.gatilho.length() > 600) throw new IllegalArgumentException("Gatilho inesperado");
             // Chamada: os filtros vivem no Gatilho (tipo e numeros); o texto do fluxo
             // de gatilho unico nao tem o que comparar, entao continua vazio.
-            if ((tipoGatilho == TipoEvento.CHAMADA || tipoGatilho == TipoEvento.CHAMADA_RECUSADA
-                 || tipoGatilho == TipoEvento.CHAMADA_ENCERRADA) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+            if ((triggerType == TipoEvento.CHAMADA || triggerType == TipoEvento.CHAMADA_RECUSADA
+                 || triggerType == TipoEvento.CHAMADA_ENCERRADA) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             Map<String, Etapa> mapa = new LinkedHashMap<>();
-            for (Etapa step : etapas) if (mapa.put(step.id, step) != null) throw new IllegalArgumentException("Etapa repetida");
+            for (Etapa step : steps) if (mapa.put(step.id, step) != null) throw new IllegalArgumentException("Etapa repetida");
             if (!mapa.containsKey(inicio)) throw new IllegalArgumentException("Etapa inicial ausente");
             for (Etapa e : mapa.values()) for (Opcao o : e.options) if (!mapa.containsKey(o.target)) throw new IllegalArgumentException("Destino inexistente");
-            this.etapas = Collections.unmodifiableMap(mapa);
+            this.steps = Collections.unmodifiableMap(mapa);
         }
         public boolean ehMulti() { return !gatilhos.isEmpty(); }
         public boolean temBoasVindas() {
             if (!gatilhos.isEmpty()) return gatilhos.stream().anyMatch(g -> g.type == TipoEvento.BOAS_VINDAS);
-            return tipoGatilho == TipoEvento.BOAS_VINDAS;
+            return triggerType == TipoEvento.BOAS_VINDAS;
         }
     }
     public static final class Evento {
@@ -1100,10 +1100,10 @@ public final class MotorFluxo {
         public final List<Acao> actions;
         public final List<Opcao> options;
         public final boolean encerrado, showMenu;
-        public final int posicaoMenu;
+        public final int menuPosition;
         public final String name;
         private final List<List<Opcao>> groups;
-        private Decisao(Etapa e) { step=e.id; actions=e.actions; options=e.options; encerrado=e.options.isEmpty(); showMenu=e.showMenu; posicaoMenu=e.posicaoMenu; name=e.name; groups=e.groups(); }
+        private Decisao(Etapa e) { step=e.id; actions=e.actions; options=e.options; encerrado=e.options.isEmpty(); showMenu=e.showMenu; menuPosition=e.menuPosition; name=e.name; groups=e.groups(); }
         /** Uma mensagem por grupo de resposta do card (10/12, 20:30). */
         public List<String> textosMenu() { return Etapa.textosMenu(name, groups); }
     }
@@ -1362,8 +1362,8 @@ public final class MotorFluxo {
         return v == null ? "" : v;
     }
     /** Somente os digitos de um JID ou de um numero escrito com pontuacao. */
-    public static String soDigitos(String valor) {
-        return valor==null ? "" : valor.trim().replaceAll("[^0-9]", "");
+    public static String soDigitos(String value) {
+        return value==null ? "" : value.trim().replaceAll("[^0-9]", "");
     }
     /**
      * Mesmo teste do botao, com o cartao de carrossel por perfil.
@@ -1438,7 +1438,7 @@ public final class MotorFluxo {
             // Perfis com o gatilho BOTAO seguem o caminho normal abaixo.
             boolean esperaBotao = fluxo.ehMulti()
                 ? fluxo.gatilhos.stream().anyMatch(g -> g.type == TipoEvento.BOTAO || g.type == TipoEvento.CARROSSEL)
-                : fluxo.tipoGatilho == TipoEvento.BOTAO || fluxo.tipoGatilho == TipoEvento.CARROSSEL;
+                : fluxo.triggerType == TipoEvento.BOTAO || fluxo.triggerType == TipoEvento.CARROSSEL;
             if ((evento.type == TipoEvento.BOTAO || evento.type == TipoEvento.CARROSSEL) && !esperaBotao) return Optional.empty();
             if (fluxo.ehMulti()) {
                 boolean resultado = fluxo.operador == Operador.AND;
@@ -1447,16 +1447,16 @@ public final class MotorFluxo {
                     resultado = fluxo.operador == Operador.AND ? resultado && m : resultado || m;
                 }
                 if (!resultado) return Optional.empty();
-                return Optional.of(new Decisao(fluxo.etapas.get(fluxo.inicio)));
+                return Optional.of(new Decisao(fluxo.steps.get(fluxo.inicio)));
             }
-            if (fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS && !boasVindasPermitidas) return Optional.empty();
-            if (fluxo.tipoGatilho == TipoEvento.QUALQUER || fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS) {
+            if (fluxo.triggerType == TipoEvento.BOAS_VINDAS && !boasVindasPermitidas) return Optional.empty();
+            if (fluxo.triggerType == TipoEvento.QUALQUER || fluxo.triggerType == TipoEvento.BOAS_VINDAS) {
                 if (!MENSAGENS.contains(evento.type)) return Optional.empty();
-            } else if (fluxo.tipoGatilho == TipoEvento.CHAMADA_RECUSADA) {
+            } else if (fluxo.triggerType == TipoEvento.CHAMADA_RECUSADA) {
                 // Perfil de gatilho unico: o evento chega como chamada recebida e a recusa
                 // automatica do auto-atendimento vai num campo proprio do evento.
                 if (evento.type != TipoEvento.CHAMADA || !evento.chamadaRecusada) return Optional.empty();
-            } else if (evento.type != fluxo.tipoGatilho) return Optional.empty();
+            } else if (evento.type != fluxo.triggerType) return Optional.empty();
             // Resposta a status: o texto do gatilho procura no proprio texto respondido; o
             // identificador do status fica em statusRespondido e nao serve de comparacao.
             if (!fluxo.gatilho.isEmpty() && evento.type != TipoEvento.RESPONDIDA_STATUS) {
@@ -1467,9 +1467,9 @@ public final class MotorFluxo {
                         : compara(evento.text, fluxo.gatilho, fluxo.comparison);
                 if (!corresponde) return Optional.empty();
             }
-            return Optional.of(new Decisao(fluxo.etapas.get(fluxo.inicio)));
+            return Optional.of(new Decisao(fluxo.steps.get(fluxo.inicio)));
         }
-        Etapa currentFlow = fluxo.etapas.get(currentStep);
+        Etapa currentFlow = fluxo.steps.get(currentStep);
         if (currentFlow == null) return Optional.empty(); // não reiniciar silenciosamente um fluxo alterado
         // Um voto só pode avançar o menu da enquete efetivamente enviada nesta sessão.
         if (evento.type == TipoEvento.RESPONDIDA_ENQUETE && (enqueteAguardada == null || enqueteAguardada.trim().isEmpty()
@@ -1487,22 +1487,22 @@ public final class MotorFluxo {
         // Clique de botao: "id\ntexto" -- cada parte pode ser a resposta do menu.
         List<String> candidatos = new ArrayList<>();
         for (String r : respostas) { candidatos.add(r); if (r.indexOf('\n')>=0) for (String parte : r.split("\n")) candidatos.add(parte); }
-        for (String r : candidatos) for (Opcao o : currentFlow.options) if (compara(r, o.resposta, Comparacao.IGUAL)) target.add(o.target);
+        for (String r : candidatos) for (Opcao o : currentFlow.options) if (compara(r, o.response, Comparacao.IGUAL)) target.add(o.target);
         // Dentro de um caminho, uma resposta do bloco que o originou continua valendo: é o menu
         // principal que o cliente está respondendo. Sem isso o atendimento travava em "aguardando".
         if (target.size() != 1) {
             Set<String> origens = origensDoCaminho(fluxo, currentStep);
             Set<String> doMenu = new HashSet<>();
             for (String id : origens) {
-                Etapa menu = fluxo.etapas.get(id);
+                Etapa menu = fluxo.steps.get(id);
                 if (menu == null) continue;
-                for (String r : candidatos) for (Opcao o : menu.options) if (compara(r, o.resposta, Comparacao.IGUAL)) doMenu.add(o.target);
+                for (String r : candidatos) for (Opcao o : menu.options) if (compara(r, o.response, Comparacao.IGUAL)) doMenu.add(o.target);
             }
             // Ambiguidade (mais de um destino possível) nunca escolhe um ramo por conta própria.
             if (target.isEmpty() && doMenu.size() == 1) target = doMenu;
         }
         if (target.size() != 1) return Optional.empty(); // múltiplas escolhas incompatíveis não seguem um ramo arbitrário
-        return Optional.of(new Decisao(fluxo.etapas.get(target.iterator().next())));
+        return Optional.of(new Decisao(fluxo.steps.get(target.iterator().next())));
     }
     /** Blocos do fluxo que possuem uma resposta levando ao caminho informado, subindo até a raiz. */
     private static Set<String> origensDoCaminho(Fluxo fluxo, String path) {
@@ -1512,9 +1512,9 @@ public final class MotorFluxo {
         while (currentFlow != null && visitados.add(currentFlow)) {
             String target = currentFlow;
             String pai = null;
-            for (Etapa e : fluxo.etapas.values()) for (Opcao o : e.options) if (o.target.equals(target)) { pai = e.id; break; }
+            for (Etapa e : fluxo.steps.values()) for (Opcao o : e.options) if (o.target.equals(target)) { pai = e.id; break; }
             if (pai == null) break;
-            Etapa etapaPai = fluxo.etapas.get(pai);
+            Etapa etapaPai = fluxo.steps.get(pai);
             if (etapaPai != null && !etapaPai.options.isEmpty()) origens.add(pai);
             currentFlow = pai;
         }

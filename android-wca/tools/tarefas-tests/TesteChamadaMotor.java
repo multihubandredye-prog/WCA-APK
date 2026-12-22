@@ -84,17 +84,17 @@ public class TesteChamadaMotor {
         ok(saudacao.callDuration == 0 && saudacao.callAudioUrl.isEmpty());
 
         // 6) perfil com gatilho e tarefa de chamada, pelo avaliar()
-        Etapa step = new Etapa("resposta", List.of(
+        Etapa step = new Etapa("response", List.of(
             new Acao(TipoAcao.TEXTO, "Vi sua ligação, posso ajudar?", List.of()),
             new Acao(TipoAcao.CHAMADA, "", List.of(), 30, "")), List.of());
         Fluxo f = new Fluxo("id", "conta", true, Origem.INDIVIDUAL, TipoEvento.CHAMADA_RECUSADA,
-            Comparacao.IGUAL, "", "resposta", List.of(step));
+            Comparacao.IGUAL, "", "response", List.of(step));
         ok(MotorFluxo.avaliar(f, recusada, null, null).get().actions.size() == 2);
         ok(MotorFluxo.avaliar(f, oferta, null, null).isEmpty());     // atendida nao e' recusada
         // No modo gatilho unico o perfil nao guarda filtros: qualquer recusada aciona.
         ok(MotorFluxo.avaliar(f, chamada(TipoEvento.CHAMADA, "audio", true, "551133334444@lid", "c9"),
             null, null).isPresent());
-        Fluxo comFiltro = new Fluxo("filtro", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(step),
+        Fluxo comFiltro = new Fluxo("filtro", "conta", true, Origem.INDIVIDUAL, "response", List.of(step),
             List.of(g(TipoEvento.CHAMADA_RECUSADA, "video")), Operador.OR, false, false);
         ok(MotorFluxo.avaliar(comFiltro, recusada, null, null).get().actions.size() == 2);
         ok(MotorFluxo.avaliar(comFiltro, chamada(TipoEvento.CHAMADA, "audio", true, "5581912345678@lid", "c3"),
@@ -103,14 +103,14 @@ public class TesteChamadaMotor {
         ok(MotorFluxo.avaliar(comFiltro, chamada(TipoEvento.CHAMADA, "video", true, "551133334444@lid", "c4"),
             null, null).get().actions.size() == 2);
         // O mesmo gatilho no modo de gatilhos do catalogo tambem funciona.
-        Fluxo multi = new Fluxo("multi", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(step),
+        Fluxo multi = new Fluxo("multi", "conta", true, Origem.INDIVIDUAL, "response", List.of(step),
             List.of(g(TipoEvento.CHAMADA_ENCERRADA, "")), Operador.OR, false, false);
         ok(MotorFluxo.avaliar(multi, fim, null, null).get().actions.size() == 2);
         ok(MotorFluxo.avaliar(multi, chamada(TipoEvento.CHAMADA_ENCERRADA, "", false, "551133334444@s.whatsapp.net", "c8"),
             null, null).get().actions.size() == 2);
         // Chamada nao aciona perfil de mensagem, nem o contrario.
         Fluxo deTexto = new Fluxo("texto", "conta", true, Origem.INDIVIDUAL, TipoEvento.TEXTO,
-            Comparacao.CONTEM, "oi", "resposta", List.of(step));
+            Comparacao.CONTEM, "oi", "response", List.of(step));
         ok(MotorFluxo.avaliar(deTexto, recusada, null, null).isEmpty());
         ok(MotorFluxo.avaliar(deTexto, new Evento("conta", "5581912345678@s.whatsapp.net",
             "5581912345678@s.whatsapp.net", "m1", Origem.INDIVIDUAL, TipoEvento.TEXTO, false,
@@ -140,9 +140,9 @@ public class TesteChamadaMotor {
         recusa(() -> new Acao(TipoAcao.ENCERRAR_CHAMADA, "", List.of("sim")));    // sem linhas de menu
         // O perfil certo: gatilho de chamada recebida + a tarefa. O aviso de FIM nao o
         // aciona -- encerrar uma chamada que ja caiu nao tem o que fazer.
-        Etapa so = new Etapa("resposta", List.of(derrubar), List.of());
+        Etapa so = new Etapa("response", List.of(derrubar), List.of());
         Fluxo derruba = new Fluxo("derruba", "conta", true, Origem.INDIVIDUAL, TipoEvento.CHAMADA,
-            Comparacao.IGUAL, "", "resposta", List.of(so));
+            Comparacao.IGUAL, "", "response", List.of(so));
         ok(MotorFluxo.avaliar(derruba, chamada(TipoEvento.CHAMADA, "audio", false,
             "5581912345678@s.whatsapp.net", "c9"), null, null).get().actions.size() == 1);
         ok(MotorFluxo.avaliar(derruba, fim, null, null).isEmpty());

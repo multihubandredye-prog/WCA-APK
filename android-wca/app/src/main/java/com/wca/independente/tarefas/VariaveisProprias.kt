@@ -104,7 +104,7 @@ fun analisar(bruto: String?): List<Pair<String, String>> {
             val item = list.optJSONObject(i) ?: continue
             val name = normalizar(item.optString("name", item.optString("nameText", item.optString("nome", ""))))
             if (name.isEmpty() || !MOLDE.matches(name) || ESPECIAIS.contains(name)) continue
-            val text = item.optString("valor", "").take(VALOR_MAX)
+            val text = item.optString("value", "").take(VALOR_MAX)
             if (!values.containsKey(name)) order.add(name)
             values[name] = text
         }
@@ -115,7 +115,7 @@ fun analisar(bruto: String?): List<Pair<String, String>> {
     @JvmStatic
 fun serializar(pares: List<Pair<String, String>>): String {
         val list = JSONArray()
-        pares.take(MAX).forEach { list.put(JSONObject().put("name", it.first).put("valor", it.second)) }
+        pares.take(MAX).forEach { list.put(JSONObject().put("name", it.first).put("value", it.second)) }
         return JSONObject().put("variaveis", list).toString()
     }
 

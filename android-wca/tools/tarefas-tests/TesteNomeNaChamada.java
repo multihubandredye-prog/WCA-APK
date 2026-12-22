@@ -23,7 +23,7 @@ public class TesteNomeNaChamada {
     /** A fonte do aplicativo: chave ausente devolve null, chave vazia devolve "". */
     static Fonte bruta(final JSONObject vars) {
         return new Fonte() {
-            public String valor(String chave) {
+            public String value(String chave) {
                 return vars.has(chave) ? vars.optString(chave, "") : null;
             }
         };

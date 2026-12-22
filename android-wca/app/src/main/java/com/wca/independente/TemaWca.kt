@@ -45,7 +45,7 @@ object MarcaTema {
 
 /** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
 object TemaWca {
-    data class Paleta(val id:String, val name:String, val bg:Int, val superficie:Int, val interno:Int, val text:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
+    data class Paleta(val id:String, val name:String, val bg:Int, val superficie:Int, val internal:Int, val text:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
     private fun cor(s:String)=Color.parseColor(s)
     val paletas = listOf(
         Paleta("padrao","Padrão",cor("#030508"),cor("#0a1822"),cor("#102831"),cor("#e3f1ef"),cor("#a8bdc1"),cor("#285464"),cor("#b5fb2a"),cor("#102516")),
@@ -141,7 +141,7 @@ object TemaWca {
         // layout e, sem esta guarda, os cartoes do tema claro (branco/creme)
         // escureciam a cada passada.
         val target=rgb(original)
-        if (target==rgb(p.bg) || target==rgb(p.superficie) || target==rgb(p.interno) || target==rgb(p.text)
+        if (target==rgb(p.bg) || target==rgb(p.superficie) || target==rgb(p.internal) || target==rgb(p.text)
             || target==rgb(p.secundario) || target==rgb(p.borda) || target==rgb(p.acento) || target==rgb(p.textoAcento)) return original
         val a=Color.alpha(original); val hsv=FloatArray(3);Color.colorToHSV(original,hsv)
         val h=hsv[0];val sat=hsv[1];val v=hsv[2]
@@ -154,7 +154,7 @@ object TemaWca {
             text -> p.secundario
             v<.055f -> p.bg
             v<.18f -> p.superficie
-            v<.32f -> p.interno
+            v<.32f -> p.internal
             v<.55f -> p.borda
             sat<.25f -> if (p.claro) p.text else p.text
             else -> p.acento

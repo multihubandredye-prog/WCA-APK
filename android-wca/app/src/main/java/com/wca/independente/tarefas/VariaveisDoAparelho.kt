@@ -50,7 +50,7 @@ object VariaveisDoAparelho {
             val name = item.optString("name", item.optString("nameText", item.optString("nome", "")))
             val treta = VariaveisProprias.motivo(name, vistos)
             if (treta != null) return treta
-            if (item.optString("valor", "").length > VariaveisProprias.VALOR_MAX)
+            if (item.optString("value", "").length > VariaveisProprias.VALOR_MAX)
                 return "O texto da variável é longo demais."
             vistos.add(name)
         }

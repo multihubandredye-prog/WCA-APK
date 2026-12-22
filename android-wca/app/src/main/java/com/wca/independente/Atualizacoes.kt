@@ -47,7 +47,7 @@ object Atualizacoes {
     @Volatile private var motivoFalha: String = ""
 
     /** Uma release já classificada pelo conteúdo: o que ela traz e a versão. */
-    private data class Release(val versao: String, val app: Boolean, val api: Boolean,
+    private data class Release(val version: String, val app: Boolean, val api: Boolean,
                                val apkUrl: String = "", val apkTamanho: Long = 0L)
 
     data class Novidades(val app: String?, val api: String?) {
@@ -382,16 +382,16 @@ object Atualizacoes {
      */
     private fun registrar(context: Context, p: android.content.SharedPreferences, releases: List<Release>): Novidades {
         fun remota(type: (Release) -> Boolean): String? = releases
-            .filter(type).map { it.versao }
+            .filter(type).map { it.version }
             .maxWithOrNull { a, b -> when { maisNova(a, b) -> 1; maisNova(b, a) -> -1; else -> 0 } }
 
         val appLocal = versaoDoApp(context)
         val apiLocal = versaoDaApi(context)
 
         val releaseApp = releases.filter { it.app }.maxWithOrNull { a, b ->
-            when { maisNova(a.versao, b.versao) -> 1; maisNova(b.versao, a.versao) -> -1; else -> 0 }
+            when { maisNova(a.version, b.version) -> 1; maisNova(b.version, a.version) -> -1; else -> 0 }
         }
-        val appNova = releaseApp?.versao?.takeIf { maisNova(it, appLocal) }
+        val appNova = releaseApp?.version?.takeIf { maisNova(it, appLocal) }
         val apiNova = remota { it.api }?.takeIf { maisNova(it, apiLocal) }
 
         // Revalida contra as versoes locais: se a instalacao terminou entre a consulta

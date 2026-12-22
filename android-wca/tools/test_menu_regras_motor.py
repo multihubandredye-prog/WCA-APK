@@ -25,14 +25,14 @@ GERENCIA = (TAREFAS / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
 class MotorTemGrupo(unittest.TestCase):
     def test_opcao_carrega_a_regra(self):
         self.assertIn('public final String regra;', MOTOR)
-        self.assertIn('public Opcao(String resposta, String target, String descricao, String regra)', MOTOR)
+        self.assertIn('public Opcao(String response, String target, String description, String regra)', MOTOR)
 
     def test_etapa_carrega_o_nome_do_card(self):
-        self.assertIn('public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String name)', MOTOR)
+        self.assertIn('public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int menuPosition, String name)', MOTOR)
         self.assertIn('this.name = Objects.requireNonNull(name).trim();', MOTOR)
 
     def test_unicidade_e_por_menu_nao_por_card(self):
-        self.assertIn('vistos.add(o.regra + "\\u0000" + normalizar(o.resposta))', MOTOR)
+        self.assertIn('vistos.add(o.regra + "\\u0000" + normalizar(o.response))', MOTOR)
         self.assertIn('Opções duplicadas em um mesmo menu', MOTOR)
 
     def test_grupos_e_textos_estao_no_motor(self):
@@ -47,14 +47,14 @@ class MotorTemGrupo(unittest.TestCase):
 
 class CaminhoKotlin(unittest.TestCase):
     def test_leitor_nao_descarta_a_regra(self):
-        self.assertIn('MotorFluxo.Opcao(o.getString("resposta"),o.getString("target"),o.optString("descricao",""),o.optString("regra",""))', LEITOR)
+        self.assertIn('MotorFluxo.Opcao(o.getString("response"),o.getString("target"),o.optString("description",""),o.optString("regra",""))', LEITOR)
 
     def test_leitor_passa_o_nome_do_card(self):
         self.assertIn('MotorFluxo.Etapa(e.getString("id"),actions,options,e.optBoolean("showMenu",false),posicaoExpandida,e.optString("name",""))', LEITOR)
 
     def test_validacao_do_savamento_conhece_os_grupos(self):
         # sem `regra` aqui, "1" em dois menus seria barrado na hora de salvar
-        trecho = ARMAZENA[ARMAZENA.index('options.add(MotorFluxo.Opcao(text(o,"resposta",200)'):]
+        trecho = ARMAZENA[ARMAZENA.index('options.add(MotorFluxo.Opcao(text(o,"response",200)'):]
         trecho = trecho[:trecho.index('\n')]
         self.assertIn('o.optString("regra","")', trecho, trecho)
         self.assertIn('etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("name")) text(e,"name",40,false) else ""))', ARMAZENA)

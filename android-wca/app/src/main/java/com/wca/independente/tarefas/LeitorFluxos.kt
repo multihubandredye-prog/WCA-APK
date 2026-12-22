@@ -24,14 +24,14 @@ object LeitorFluxos {
          * perfil inteiro deixa de executar, e nao aparece aviso nenhum na tela.
          */
         fun textoSomente(): Boolean {
-            val actionOk = fluxo.etapas.values.all { step -> step.actions.all { it.type==MotorFluxo.TipoAcao.TEXTO || it.type==MotorFluxo.TipoAcao.PERFIL_NOME || it.type==MotorFluxo.TipoAcao.MARCAR_LIDA || it.type==MotorFluxo.TipoAcao.GERENCIAR_PERFIL || it.type==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.type==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.type==MotorFluxo.TipoAcao.ENQUETE || it.type==MotorFluxo.TipoAcao.LINK || it.type==MotorFluxo.TipoAcao.LOCATION || it.type==MotorFluxo.TipoAcao.DELETE || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.type==MotorFluxo.TipoAcao.STATUS_TEXTO || it.type==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.type==MotorFluxo.TipoAcao.OBTER_AVATAR || it.type==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.type==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.type==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.type==MotorFluxo.TipoAcao.CHAMADA || it.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.type==MotorFluxo.TipoAcao.FLASH || ((it.type==MotorFluxo.TipoAcao.IMAGEM || it.type==MotorFluxo.TipoAcao.VIDEO || it.type==MotorFluxo.TipoAcao.AUDIO || it.type==MotorFluxo.TipoAcao.DOCUMENTO || it.type==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.type==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.taskText!=null && it.image!=null) } }
-            if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO) return actionOk
+            val actionOk = fluxo.steps.values.all { step -> step.actions.all { it.type==MotorFluxo.TipoAcao.TEXTO || it.type==MotorFluxo.TipoAcao.PERFIL_NOME || it.type==MotorFluxo.TipoAcao.MARCAR_LIDA || it.type==MotorFluxo.TipoAcao.GERENCIAR_PERFIL || it.type==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.type==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.type==MotorFluxo.TipoAcao.ENQUETE || it.type==MotorFluxo.TipoAcao.LINK || it.type==MotorFluxo.TipoAcao.LOCATION || it.type==MotorFluxo.TipoAcao.DELETE || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.type==MotorFluxo.TipoAcao.STATUS_TEXTO || it.type==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.type==MotorFluxo.TipoAcao.OBTER_AVATAR || it.type==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.type==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.type==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.type==MotorFluxo.TipoAcao.CHAMADA || it.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.type==MotorFluxo.TipoAcao.FLASH || ((it.type==MotorFluxo.TipoAcao.IMAGEM || it.type==MotorFluxo.TipoAcao.VIDEO || it.type==MotorFluxo.TipoAcao.AUDIO || it.type==MotorFluxo.TipoAcao.DOCUMENTO || it.type==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.type==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.taskText!=null && it.image!=null) } }
+            if (fluxo.triggerType==MotorFluxo.TipoEvento.HORARIO) return actionOk
             if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.type in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA,
                 // Notificacao de app: o motor dela e' a ocorrencia (mesma regra do HORARIO),
                 // mas fora desta lista o perfil inteiro deixa de executar, sem aviso na tela.
                 MotorFluxo.TipoEvento.NOTIFICACAO) } && actionOk
-            return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+            return fluxo.triggerType in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA,MotorFluxo.TipoEvento.NOTIFICACAO) && actionOk
         }
         /**
@@ -171,13 +171,13 @@ object LeitorFluxos {
         return list
     }
     fun ler(c: Context): List<Config> {
-        val arr=ArmazenamentoFluxos.migrarSchema(JSONObject(ArmazenamentoFluxos.listar(c))).getJSONArray("fluxos")
+        val arr=ArmazenamentoFluxos.migrarSchema(JSONObject(ArmazenamentoFluxos.listar(c))).getJSONArray("flows")
         return (0 until arr.length()).map { i ->
-            val f=arr.getJSONObject(i); val nodes=f.getJSONArray("etapas")
+            val f=arr.getJSONObject(i); val nodes=f.getJSONArray("steps")
             val etapas=(0 until nodes.length()).map { j ->
                 val e=nodes.getJSONObject(j); val aa=e.getJSONArray("actions"); val oo=e.getJSONArray("options")
                 val actions=mutableListOf<MotorFluxo.Acao>()
-                val posicaoSalva=e.optInt("posicaoMenu",aa.length()); var posicaoExpandida=0
+                val posicaoSalva=e.optInt("menuPosition",aa.length()); var posicaoExpandida=0
                 for(k in 0 until aa.length()) {
                     val a=aa.getJSONObject(k);val chaveMidia=when { a.has("taskVideo") -> "taskVideo"; a.has("taskAudio") -> "taskAudio"; a.has("taskDocument") -> "taskDocument"; else -> "taskImage" };val nomeLista=when(chaveMidia) { "taskVideo" -> "videos"; "taskAudio" -> "audios"; "taskDocument" -> "documentos"; else -> "imagens" };val im=a.optJSONObject(chaveMidia);val imagens=im?.optJSONArray(nomeLista)
                     if(k<posicaoSalva) posicaoExpandida+=imagens?.length() ?: 1
@@ -208,7 +208,7 @@ object LeitorFluxos {
                 }
                 // `regra` e o grupo de respostas do card; sem ele o MotorFluxo ajuntava todas as
                 // regras numa lista so' (pedido 10/12, 20:30). Perfil antigo nao tem a chave.
-                val options=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("resposta"),o.getString("target"),o.optString("descricao",""),o.optString("regra","")) }
+                val options=(0 until oo.length()).map { k -> val o=oo.getJSONObject(k);MotorFluxo.Opcao(o.getString("response"),o.getString("target"),o.optString("description",""),o.optString("regra","")) }
                 MotorFluxo.Etapa(e.getString("id"),actions,options,e.optBoolean("showMenu",false),posicaoExpandida,e.optString("name",""))
             }
             val listaGatilhos=f.optJSONArray("gatilhos")
@@ -223,15 +223,15 @@ object LeitorFluxos {
                         g.optBoolean("notificacaoNovos",true),g.optBoolean("notificationNoGroup",true))
                 }
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
-                else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OR")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
-            } else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.valueOf(f.getString("tipoGatilho")),MotorFluxo.Comparacao.valueOf(f.getString("comparison")),f.getString("gatilho"),f.getString("inicio"),etapas, f.optBoolean("incluirProprias",false), f.optBoolean("repetirGatilho",false))
+                else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("triggerOperator","OR")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
+            } else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.valueOf(f.getString("triggerType")),MotorFluxo.Comparacao.valueOf(f.getString("comparison")),f.getString("gatilho"),f.getString("inicio"),etapas, f.optBoolean("incluirProprias",false), f.optBoolean("repetirGatilho",false))
             // A revisao e' o que diz "este perfil e' outro". A nota do cartao de PROPRIEDADES
             // nao muda nada do que o perfil faz, entao fica fora do hash: marcar uma nota nao
             // pode invalidar os envios ja' marcados para rodar neste perfil ('Fluxo alterado').
             val paraHash = JSONObject(f.toString()); paraHash.remove("comentario")
             val hash=MessageDigest.getInstance("SHA-256").digest(canonical(paraHash).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
             val days=f.optJSONArray("activeDays") ?: JSONArray()
-            val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
+            val origens=f.optJSONArray("allowedOrigins") ?: JSONArray()
             // Tempo de repeticao do gatilho durante o atendimento, sempre em minutos
             // para o motor; a unidade escolhida na tela so' muda a escrita do numero.
             val valorRep=f.opt("repetirGatilhoValor"); val unidadeRep=f.optString("repetirGatilhoUnidade","MIN")

@@ -394,7 +394,7 @@ public final class ExecucaoTarefas {
                         if (title.isEmpty() || title.length() > MAX_TITULO_BOTAO)
                             throw new IllegalArgumentException("O título do botão deve ter de 1 a 20 caracteres");
                         String identificador = parts.length > 2 ? parts[2].trim() : "";
-                        String valor = parts.length > 3 ? parts[3].trim() : "";
+                        String value = parts.length > 3 ? parts[3].trim() : "";
                         switch (tipoBotao) {
                             case "reply": {
                                 // Sem id, a API devolve o proprio titulo no clique.
@@ -440,7 +440,7 @@ public final class ExecucaoTarefas {
                             continue;
                         }
                         String title = parts.length > 0 ? parts[0].trim() : "";
-                        String descricao = parts.length > 1 ? parts[1].trim() : "";
+                        String description = parts.length > 1 ? parts[1].trim() : "";
                         String id = parts.length > 2 ? parts[2].trim() : "";
                         if (title.isEmpty() || title.length() > MAX_TITULO_LINHA)
                             throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");

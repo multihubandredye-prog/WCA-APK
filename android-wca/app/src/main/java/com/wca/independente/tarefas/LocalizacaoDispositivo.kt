@@ -51,9 +51,9 @@ object LocalizacaoDispositivo {
     }.getOrDefault(false)
 
     private fun temLocalizacaoAtual(root: org.json.JSONObject): Boolean {
-        val fluxos = root.optJSONArray("fluxos") ?: return false
+        val fluxos = root.optJSONArray("flows") ?: return false
         for (i in 0 until fluxos.length()) {
-            val etapas = fluxos.optJSONObject(i)?.optJSONArray("etapas") ?: continue
+            val etapas = fluxos.optJSONObject(i)?.optJSONArray("steps") ?: continue
             for (j in 0 until etapas.length()) {
                 val actions = etapas.optJSONObject(j)?.optJSONArray("actions") ?: continue
                 for (k in 0 until actions.length()) {

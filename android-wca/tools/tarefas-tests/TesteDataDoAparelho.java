@@ -47,7 +47,7 @@ public final class TesteDataDoAparelho {
 
     private static VariaveisEvento.Fonte fonte(final Map<String, String> mapa) {
         return new VariaveisEvento.Fonte() {
-            public String valor(String chave) { return mapa.get(chave); }
+            public String value(String chave) { return mapa.get(chave); }
         };
     }
 

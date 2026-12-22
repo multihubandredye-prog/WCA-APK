@@ -30,7 +30,7 @@ public class TesteInterpretadorEvento {
   m.put("Extension",".png");ok(InterpretadorEvento.ler(w).orElseThrow().extensaoConfiavel);
   m.put("Type","AudioMessage").put("ID","a1").put("Extension",".enc");ok(InterpretadorEvento.ler(w).orElseThrow().extensaoConfiavel==false);
   m.put("Extension",".ogg");ok(InterpretadorEvento.ler(w).orElseThrow().extensaoConfiavel);
-  m.put("Type","QuoteMessage").put("ID","q1").put("Body","resposta").put("Image",new JSONObject().put("URL","u"));m.remove("Extension");ok(InterpretadorEvento.ler(w).orElseThrow().type==MotorFluxo.TipoEvento.IMAGEM);
+  m.put("Type","QuoteMessage").put("ID","q1").put("Body","response").put("Image",new JSONObject().put("URL","u"));m.remove("Extension");ok(InterpretadorEvento.ler(w).orElseThrow().type==MotorFluxo.TipoEvento.IMAGEM);
   m.remove("Image");ok(InterpretadorEvento.ler(w).orElseThrow().type==MotorFluxo.TipoEvento.TEXTO);
   m.put("Type","ContactMessage").put("ID","c1");ok(InterpretadorEvento.ler(w).isEmpty());
   // Localizacao recebida: fixa e em tempo real; coordenadas fora da faixa sao descartadas.

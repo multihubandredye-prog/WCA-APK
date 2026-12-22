@@ -37,7 +37,7 @@ object ArmazenamentoFluxos {
 
     fun listar(c: Context): String = synchronized(lock) {
         val f = file(c)
-        if (!f.exists()) { lidoMarca = ""; lidoTexto = ""; return@synchronized JSONObject().put("versao", 1).put("fluxos", JSONArray()).toString() }
+        if (!f.exists()) { lidoMarca = ""; lidoTexto = ""; return@synchronized JSONObject().put("version", 1).put("flows", JSONArray()).toString() }
         check(f.isFile && f.length() in 1..MAX_JSON.toLong()) { "Arquivo de fluxos inválido; dados preservados." }
         val marca = f.length().toString() + '@' + f.lastModified().toString()
         if (marca == lidoMarca && lidoTexto.isNotEmpty()) return@synchronized lidoTexto
@@ -92,7 +92,7 @@ object ArmazenamentoFluxos {
         val pedido = LinkedHashMap<String, String>()
         for ((id, mode) in pedidos) pedido[id] = mode
         val root = migrarSchema(JSONObject(listar(c)))
-        val fluxos = root.getJSONArray("fluxos")
+        val fluxos = root.getJSONArray("flows")
         val gravados = ArrayList<String>()
         val esperado = HashMap<String, Boolean>()
         for (i in 0 until fluxos.length()) {
@@ -107,7 +107,7 @@ object ArmazenamentoFluxos {
         }
         if (esperado.isNotEmpty()) save(c, root.toString())
         // Confirmacao pelo aparelho: so entra na lista o que a relida mostra daquele jeito.
-        val conferido = migrarSchema(JSONObject(listar(c))).getJSONArray("fluxos")
+        val conferido = migrarSchema(JSONObject(listar(c))).getJSONArray("flows")
         val noEstado = HashMap<String, Boolean>()
         for (i in 0 until conferido.length()) {
             val f = conferido.getJSONObject(i)
@@ -150,7 +150,12 @@ object ArmazenamentoFluxos {
         "horaFimAgendamento" to "scheduleEndTime", "horasInatividade" to "inactivityHours",
         "imagem" to "image", "intervaloFaixaMin" to "rangeIntervalMin",
         "intervaloTarefasSegundos" to "tasksIntervalSeconds", "legendaComum" to "commonCaption",
-        "midiaBotoes" to "mediaButtons", "midias" to "medias", "modo" to "mode", "nameText" to "name",
+        "midiaBotoes" to "mediaButtons", "midias" to "medias", "modo" to "mode", "nameText" to "name", "versao" to "version", "fluxos" to "flows",
+        "etapas" to "steps", "interno" to "internal", "tipoGatilho" to "triggerType",
+        "operadorGatilhos" to "triggerOperator", "resposta" to "response",
+        "descricao" to "description", "tipoCaminho" to "pathType",
+        "modoOrigem" to "originMode", "origensPermitidas" to "allowedOrigins",
+        "posicaoMenu" to "menuPosition", "valor" to "value",
         "modoRamo" to "branchMode", "mostrarMenu" to "showMenu", "nome" to "name",
         "notificacaoCampo" to "notificationField", "notificacaoSemGrupo" to "notificationNoGroup",
         "nova" to "new", "novo" to "new", "opcoes" to "options", "pixTipoChave" to "pixKeyType",
@@ -183,8 +188,8 @@ object ArmazenamentoFluxos {
                 is JSONArray -> migrarLista(v)
             }
             if (v is String) {
-                if (k == "type" || k == "tipoGatilho") VALORES_TIPO_ANTIGOS[v]?.let { o.put(k, it) }
-                else if (k == "operadorGatilhos") VALORES_OPS_ANTIGOS[v]?.let { o.put(k, it) }
+                if (k == "type" || k == "triggerType") VALORES_TIPO_ANTIGOS[v]?.let { o.put(k, it) }
+                else if (k == "triggerOperator") VALORES_OPS_ANTIGOS[v]?.let { o.put(k, it) }
             }
         }
     }
@@ -198,7 +203,7 @@ object ArmazenamentoFluxos {
         }
     }
     private fun paresNomesRepetidos(json:String): Set<Pair<String,String>> {
-        val arr=migrarSchema(JSONObject(json)).getJSONArray("fluxos");val names=HashMap<String,MutableList<String>>()
+        val arr=migrarSchema(JSONObject(json)).getJSONArray("flows");val names=HashMap<String,MutableList<String>>()
         for(i in 0 until arr.length()) {
             val f=arr.getJSONObject(i);val name=normalizarNome(f.getString("name"))
             names.getOrPut(name) { mutableListOf() }.add(f.getString("id"))
@@ -223,8 +228,8 @@ object ArmazenamentoFluxos {
     }
     fun validate(c: Context, json: String) {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_JSON) { "Fluxos excedem o limite." }
-        val root = migrarSchema(JSONObject(json)); require(root.optInt("versao", -1) == 1) { "Versão de fluxos não suportada." }
-        val fluxos = array(root, "fluxos", 100); val ids = HashSet<String>()
+        val root = migrarSchema(JSONObject(json)); require(root.optInt("version", -1) == 1) { "Versão de fluxos não suportada." }
+        val fluxos = array(root, "flows", 100); val ids = HashSet<String>()
         for (i in 0 until fluxos.length()) {
             val f = fluxos.getJSONObject(i)
             val id = text(f, "id", 80); require(ids.add(id)) { "Identificador repetido." }
@@ -239,13 +244,13 @@ object ArmazenamentoFluxos {
                 for(n in 0 until days.length()) { val x=days.opt(n);require(x is Int && x in 1..7 && vistos.add(x)) { "Informe os dias da semana (1 a 7), sem repetir." } }
                 val rep=f.opt("rangeIntervalMin");require(rep==null || rep is Int && rep in 1..1440) { "Informe a repetição de 1 a 1440 minutos." }
             }
-            if(f.has("origensPermitidas")) {
-                val list=array(f,"origensPermitidas",500); val vistos=HashSet<String>()
+            if(f.has("allowedOrigins")) {
+                val list=array(f,"allowedOrigins",500); val vistos=HashSet<String>()
                 for(n in 0 until list.length()) { require(list.opt(n) is String) { "Conversa inválida na lista do perfil." }; val valor=list.getString(n);require(valor.length <= 100) { "O nome da conversa é longo demais." };require(vistos.add(FiltroOrigens.normalizar(valor))) { "A mesma conversa está repetida na lista." } }
             }
-            if(f.has("modoOrigem")) {
-                val mode=text(f,"modoOrigem",20);require(mode in setOf("TODAS","SELECIONADAS")) { "Escolha se o perfil vale para todas as conversas ou só para as selecionadas." }
-                val origens=f.optJSONArray("origensPermitidas") ?: JSONArray()
+            if(f.has("originMode")) {
+                val mode=text(f,"originMode",20);require(mode in setOf("TODAS","SELECIONADAS")) { "Escolha se o perfil vale para todas as conversas ou só para as selecionadas." }
+                val origens=f.optJSONArray("allowedOrigins") ?: JSONArray()
                 require((mode=="TODAS" && origens.length()==0) || (mode=="SELECIONADAS" && origens.length()>0)) { "Escolha pelo menos uma conversa ou permita todas." }
             }
             require(!f.has("incluirProprias") || f.opt("incluirProprias") is Boolean) { "As mensagens próprias precisam ser sim ou não." }
@@ -265,7 +270,7 @@ object ArmazenamentoFluxos {
             require(espera == null || espera is Int && espera in 0..3600) { "Informe o tempo de espera de 0 a 3600 segundos." }
             require(!f.has("comentario") || f.opt("comentario") is String && f.getString("comentario").length <= 500) { "A nota do perfil passa de 500 caracteres." }
             val origem = MotorFluxo.Origem.valueOf(text(f, "origem", 20))
-            val type = MotorFluxo.TipoEvento.valueOf(text(f, "tipoGatilho", 30))
+            val type = MotorFluxo.TipoEvento.valueOf(text(f, "triggerType", 30))
             val multi=f.has("gatilhos")
             require(!multi || type!=MotorFluxo.TipoEvento.HORARIO) { "Horário marcado não combina com outros gatilhos." }
             val gatilhos=if(!multi) emptyList() else {
@@ -281,7 +286,7 @@ object ArmazenamentoFluxos {
                     val oneDay=f.optString("horarioInicio","").matches(horaOk) && f.optString("horarioInicio","")==f.optString("horarioFim","")
                     require(ativa && (repetition || oneDay)) { "Escolha ao menos um gatilho." }
                 }
-                val op=text(f,"operadorGatilhos",2);require(op in setOf("AND","OR")) { "Operador de gatilhos inválido." }
+                val op=text(f,"triggerOperator",2);require(op in setOf("AND","OR")) { "Operador de gatilhos inválido." }
                 (0 until arr.length()).map { k ->
                     val g=arr.getJSONObject(k)
                     val fg=g.optJSONArray("formatos") ?: JSONArray();require(fg.length()<=10) { "No máximo 10 formatos por gatilho." }
@@ -335,11 +340,11 @@ object ArmazenamentoFluxos {
             val comp = MotorFluxo.Comparacao.valueOf(text(f, "comparison", 20))
             val gatilho = text(f, "gatilho", 1000, false); val inicio = text(f, "inicio", 80)
             if(multi) require(type==MotorFluxo.TipoEvento.QUALQUER && gatilho.isEmpty()) { "Gatilhos inválidos." }
-            val etapasJson = array(f, "etapas", 200); val etapas = ArrayList<MotorFluxo.Etapa>()
+            val etapasJson = array(f, "steps", 200); val etapas = ArrayList<MotorFluxo.Etapa>()
             for (j in 0 until etapasJson.length()) {
                 val e = etapasJson.getJSONObject(j); val acoesJson = array(e, "actions", 30)
                 val opcoesJson = array(e, "options", 50)
-                if(e.has("posicaoMenu")) require(e.opt("posicaoMenu") is Int && e.getInt("posicaoMenu") in 0..acoesJson.length()) { "Ordem inválida." }
+                if(e.has("menuPosition")) require(e.opt("menuPosition") is Int && e.getInt("menuPosition") in 0..acoesJson.length()) { "Ordem inválida." }
                 val actions = ArrayList<MotorFluxo.Acao>(); val options = ArrayList<MotorFluxo.Opcao>()
                 for (k in 0 until acoesJson.length()) {
                     val a = acoesJson.getJSONObject(k)
@@ -765,7 +770,7 @@ object ArmazenamentoFluxos {
                 for (k in 0 until opcoesJson.length()) {
                     // `regra` tem de chegar aqui tambem: sem ela a validacao do salvamento veria
                     // todas as opcoes num grupo so' e barraria "1" em dois menus diferentes.
-                    val o=opcoesJson.getJSONObject(k); options.add(MotorFluxo.Opcao(text(o,"resposta",200), text(o,"target",80), if (o.has("descricao")) text(o,"descricao",200,false) else "", o.optString("regra","")))
+                    val o=opcoesJson.getJSONObject(k); options.add(MotorFluxo.Opcao(text(o,"response",200), text(o,"target",80), if (o.has("description")) text(o,"description",200,false) else "", o.optString("regra","")))
                 }
                 require(actions.count { it.type == MotorFluxo.TipoAcao.ENQUETE } <= 1) { "Cada etapa aceita no máximo uma enquete." }
                 // Um status sobe para o proprio numero: publicar dois na mesma etapa
@@ -775,16 +780,16 @@ object ArmazenamentoFluxos {
                 require(actions.filter { it.type == MotorFluxo.TipoAcao.ENQUETE }.all { it.options.size in 2..12 }) { "A enquete precisa de 2 a 12 opções." }
                 require(actions.filter { it.type == MotorFluxo.TipoAcao.LINK }.all { it.content.matches(Regex("(?i)^(https?://|www\\.)\\S{3,}$")) }) { "Link inválido." }
                 val enquete=actions.firstOrNull { it.type == MotorFluxo.TipoAcao.ENQUETE }
-                if (enquete != null && options.isNotEmpty()) require(options.all { o -> enquete.options.any { it.trim().equals(o.resposta.trim(),true) } }) { "As respostas da etapa devem corresponder às opções da enquete." }
+                if (enquete != null && options.isNotEmpty()) require(options.all { o -> enquete.options.any { it.trim().equals(o.response.trim(),true) } }) { "As respostas da etapa devem corresponder às opções da enquete." }
                 require(!e.has("showMenu") || e.opt("showMenu") is Boolean) { "Opção de menu inválida." }
                 etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("name")) text(e,"name",40,false) else ""))
             }
             require(!f.has("service") || f.opt("service") is Boolean) { "O atendimento precisa ser sim ou não." }
             if(f.has("service") && !f.getBoolean("service")) require(etapas.size==1 && etapas[0].options.isEmpty()) { "Atendimento desativado não pode conter opções ou etapas adicionais." }
-            val fluxo=if(multi) MotorFluxo.Fluxo(id,account,f.getBoolean("active"),origem,inicio,etapas,gatilhos,MotorFluxo.Operador.valueOf(f.getString("operadorGatilhos")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
+            val fluxo=if(multi) MotorFluxo.Fluxo(id,account,f.getBoolean("active"),origem,inicio,etapas,gatilhos,MotorFluxo.Operador.valueOf(f.getString("triggerOperator")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
             else MotorFluxo.Fluxo(id,account,f.getBoolean("active"),origem,type,comp,gatilho,inicio,etapas)
             if(type==MotorFluxo.TipoEvento.HORARIO) {
-                val initial=fluxo.etapas[inicio]!!
+                val initial=fluxo.steps[inicio]!!
                 require(etapas.size==1 && initial.options.isEmpty() && initial.actions.isNotEmpty()) { "Agendamento requer tarefas sem atendimento." }
                 require(initial.actions.all { (it.type==MotorFluxo.TipoAcao.TEXTO || (it.type==MotorFluxo.TipoAcao.IMAGEM && it.image!=null) || (it.type==MotorFluxo.TipoAcao.VIDEO && it.image!=null) || (it.type==MotorFluxo.TipoAcao.AUDIO && it.image!=null) || (it.type==MotorFluxo.TipoAcao.DOCUMENTO && it.image!=null) || it.type==MotorFluxo.TipoAcao.LOCATION) && it.taskText!=null && it.taskText.target!=TarefaTexto.Destino.CONVERSA_DO_EVENTO }) { "Agendamento requer tarefas de envio com destinatários definidos." }
             }

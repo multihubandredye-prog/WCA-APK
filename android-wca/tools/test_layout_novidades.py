@@ -193,7 +193,7 @@ class ResumoCortadoTest(unittest.TestCase):
 
     def test_o_que_nao_rola_nao_encolhe(self):
         # so' resumo e rolagem encolhem; titulo, versao, botao e acoes ficam inteiros
-        self.assertIn('h2,.versao,.mais,.actions{flex:0 0 auto}', self.j)
+        self.assertIn('h2,.version,.mais,.actions{flex:0 0 auto}', self.j)
         self.assertIn('.summary{flex:1 1 auto;min-height:0;overflow-y:auto', self.j)
 
     def test_a_nota_inteira_fica_no_title(self):

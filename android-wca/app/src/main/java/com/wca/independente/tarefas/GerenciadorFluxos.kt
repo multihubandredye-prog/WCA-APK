@@ -240,7 +240,7 @@ object GerenciadorFluxos {
             // evento antes de responder.
             val proprias = VariaveisDoAparelho.source(c, source)
             for ((indice,action) in next.actions.withIndex()) {
-                if (indice==next.posicaoMenu) enviarMenu()
+                if (indice==next.menuPosition) enviarMenu()
                 if (action.type!=MotorFluxo.TipoAcao.FLASH) soFlash=false
                 if (action.type!=MotorFluxo.TipoAcao.GERENCIAR_PERFIL) soPerfil=false
                 // 10/12, o pedido do usuario: "Encerrar chamada" so vale em chamada
@@ -415,7 +415,7 @@ object GerenciadorFluxos {
                     }
                 }
             }
-            if(next.posicaoMenu==next.actions.size) enviarMenu()
+            if(next.menuPosition==next.actions.size) enviarMenu()
             if (next.encerrado) dbh.remove(db,e) else dbh.save(db,e,config.fluxo.id,config.revisao,next.step,enquete,"AGUARDANDO")
             informar(if(next.actions.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else if(soPerfil && houvePerfil && mudouPerfil) "PERFIS_ALTERADOS" else if(soPerfil && houvePerfil) "PERFIS_JA_IGUAIS" else "ENVIO_CONFIRMADO")
         } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; "PERFIL" -> "PERFIS_NAO_ALTERADOS"; else -> "FALHA_PREPARACAO" }) }
@@ -536,7 +536,7 @@ object GerenciadorFluxos {
         try {
             check(!c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
             transporte.verificar(c,cfg)
-            val step=cfg.fluxo.etapas[cfg.fluxo.inicio] ?: error("Etapa ausente")
+            val step=cfg.fluxo.steps[cfg.fluxo.inicio] ?: error("Etapa ausente")
             check(step.options.isEmpty() && step.actions.isNotEmpty())
             // 16/12: FLASH nao e' envio. A agenda filtra por OrdemAgenda.agendavel, que
             // devolve false para o flash, entao um perfil cujo unico trabalho e' mostrar o

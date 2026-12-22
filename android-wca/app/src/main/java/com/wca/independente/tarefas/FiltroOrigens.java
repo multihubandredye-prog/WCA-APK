@@ -43,7 +43,7 @@ public final class FiltroOrigens {
 
     /** Mesmo corte de MotorFluxo.soDigitos, duplicado de proposito: os testes deste
      *  arquivo compilam FiltroOrigens sozinho, sem puxar o motor inteiro. */
-    private static String soDigitos(String valor) {
-        return valor==null ? "" : valor.replaceAll("[^0-9]", "");
+    private static String soDigitos(String value) {
+        return value==null ? "" : value.replaceAll("[^0-9]", "");
     }
 }

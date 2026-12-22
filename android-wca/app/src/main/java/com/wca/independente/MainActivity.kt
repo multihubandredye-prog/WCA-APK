@@ -965,7 +965,7 @@ class MainActivity : Activity() {
                 // resumo mostrava "0 perfis ativos" mesmo com perfil ligado
                 // (print de 09/12, 12:46).
                 val doc = org.json.JSONObject(com.wca.independente.tarefas.ArmazenamentoFluxos.listar(applicationContext))
-                val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
+                val arr = doc.optJSONArray("flows") ?: org.json.JSONArray()
                 // ESTADO REAL do interruptor: so' conta o que esta' com ativo=true.
                 // Contar perfil sem o campo como ativo fazia o resumo dizer "1"
                 // com o botao visivelmente desligado (print de 09/12, 13:47).

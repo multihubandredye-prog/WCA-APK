@@ -34,7 +34,7 @@ object ArmazenamentoEnvios {
         val a = AtomicFile(file(c))
         val out = a.startWrite()
         try {
-            out.write(JSONObject().put("versao", 1).put("envios", list).toString().toByteArray(Charsets.UTF_8))
+            out.write(JSONObject().put("version", 1).put("envios", list).toString().toByteArray(Charsets.UTF_8))
             a.finishWrite(out)
             lidoMarca = ""; lidoTexto = ""
         } catch (e: Exception) {

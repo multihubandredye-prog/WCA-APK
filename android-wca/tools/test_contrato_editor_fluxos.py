@@ -78,7 +78,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
 
     def test_marcar_como_lida_sem_mensagem_de_origem_exige_id(self):
         """Perfil por horário/faixa não tem mensagem recebida para marcar como lida."""
-        self.assertIn("const noMessage=window.standaloneTab||f.tipoGatilho==='HORARIO'||f.horarioAtivo||rangeIntervalOk(f.rangeIntervalMin);", self.html)
+        self.assertIn("const noMessage=window.standaloneTab||f.triggerType==='HORARIO'||f.horarioAtivo||rangeIntervalOk(f.rangeIntervalMin);", self.html)
         self.assertIn("if(noMessage&&!String(a.content||'').trim())errorField('Informe o identificador da mensagem.'", self.html)
 
     def test_localizacao_do_editor_casa_com_a_validacao(self):

@@ -80,11 +80,11 @@ object AgendaAndroid {
         for(id in antigos) alarme(app).cancel(pending(app,id))
         val ids=mutableSetOf<String>()
         if(permitido(app)) {
-            val raw=JSONObject(ArmazenamentoFluxos.listar(app)).getJSONArray("fluxos")
+            val raw=JSONObject(ArmazenamentoFluxos.listar(app)).getJSONArray("flows")
             val configs=LeitorFluxos.lerComCache(app).associateBy { it.fluxo.id }
             for(i in 0 until raw.length()) {
                 val f=raw.getJSONObject(i);if(!f.optBoolean("active"))continue
-                val legado=f.optString("tipoGatilho")=="HORARIO"
+                val legado=f.optString("triggerType")=="HORARIO"
                 // Faixa sem "A cada": vale so' quando Inicio = Fim (um envio por dia).
                 val faixaUmPorDia=f.optString("horarioInicio","")==f.optString("horarioFim","")&&f.optString("horarioInicio","").matches(Regex("[0-2][0-9]:[0-5][0-9]"))
                 if(!legado && (!f.optBoolean("horarioAtivo",false)
@@ -99,11 +99,11 @@ object AgendaAndroid {
     }
     internal fun valid(c:Context,id:String,rev:String,quando:Long,now:Long):LeitorFluxos.Config? {
         if(quando<=0 || now<quando || now-quando>5*60_000L) return null
-        val cfg=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.active && it.textoSomente() && it.revisao==rev && (it.fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO || (it.horarioAtivo && (it.rangeIntervalMin in 1..1440 || it.inicio==it.fim))) } ?: return null
-        val arr=JSONObject(ArmazenamentoFluxos.listar(c)).getJSONArray("fluxos")
+        val cfg=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.active && it.textoSomente() && it.revisao==rev && (it.fluxo.triggerType==MotorFluxo.TipoEvento.HORARIO || (it.horarioAtivo && (it.rangeIntervalMin in 1..1440 || it.inicio==it.fim))) } ?: return null
+        val arr=JSONObject(ArmazenamentoFluxos.listar(c)).getJSONArray("flows")
         val f=(0 until arr.length()).map { arr.getJSONObject(it) }.firstOrNull { it.getString("id")==id } ?: return null
         val antes=Instant.ofEpochMilli(quando-1)
-        val expected=(if(f.optString("tipoGatilho")=="HORARIO") proxima(f,antes,ZoneId.systemDefault()) else proximaFaixa(f,antes,ZoneId.systemDefault()))?.toEpochMilli()
+        val expected=(if(f.optString("triggerType")=="HORARIO") proxima(f,antes,ZoneId.systemDefault()) else proximaFaixa(f,antes,ZoneId.systemDefault()))?.toEpochMilli()
         return if(expected==quando && cfg.horarioPermite(quando)) cfg else null
     }
 }

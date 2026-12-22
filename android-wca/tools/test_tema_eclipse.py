@@ -154,7 +154,7 @@ class CoresDasAbasSeguemOTema(unittest.TestCase):
    if texto: return p['secundario']
    if v<0.055: return p['bg']
    if v<0.18: return p['superficie']
-   if v<0.32: return p['interno']
+   if v<0.32: return p['internal']
    if v<0.55: return p['borda']
    return p['acento'] if s>=0.25 else p['texto']
   temas={'gala':('#0b0a0d','#141319','#1c1b22','#f5f1e6','#a9a294','#35323d','#e6c069','#241b06'),

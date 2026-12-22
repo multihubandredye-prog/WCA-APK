@@ -27,7 +27,7 @@ for m in re.finditer(r'Paleta\("(\w+)","([^"]+)",cor\("(#\w{6})"\),cor\("(#\w{6}
                      r'cor\("(#\w{6})"\),cor\("(#\w{6})"\),cor\("(#\w{6})"\),cor\("(#\w{6})"\),cor\("(#\w{6})"\)(,true)?\)',
                      TEMA):
     ident, nome, bg, sup, interno, texto, sec, borda, acento, texto_acento, claro = m.groups()
-    PALETAS[ident] = dict(nome=nome, bg=bg, superficie=sup, interno=interno, texto=texto,
+    PALETAS[ident] = dict(nome=nome, bg=bg, superficie=sup, internal=interno, texto=texto,
                           secundario=sec, borda=borda, acento=acento, textoAcento=texto_acento,
                           claro=claro is not None)
 assert len(PALETAS) == 14, len(PALETAS)
@@ -49,7 +49,7 @@ def hsv(cor):
 def adaptar(original, p, texto=False):
     """Porta de TemaWca.adaptar (mesma ordem dos ramos)."""
     alvo = rgb(original)
-    for chave in ('bg', 'superficie', 'interno', 'texto', 'secundario', 'borda', 'acento', 'textoAcento'):
+    for chave in ('bg', 'superficie', 'internal', 'texto', 'secundario', 'borda', 'acento', 'textoAcento'):
         if alvo == rgb(p[chave]):
             return original
     h, s, v = hsv(alvo)
@@ -68,7 +68,7 @@ def adaptar(original, p, texto=False):
     elif v < .18:
         m = p['superficie']
     elif v < .32:
-        m = p['interno']
+        m = p['internal']
     elif v < .55:
         m = p['borda']
     elif s < .25:

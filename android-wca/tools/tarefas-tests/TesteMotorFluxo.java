@@ -25,7 +25,7 @@ public class TesteMotorFluxo {
   try { new Acao(TipoAcao.AUDIO,"tok",List.of(),ttAud,"",null);throw new AssertionError("áudio sem mídia aceito"); } catch (IllegalArgumentException esperado) {}
   try { new Acao(TipoAcao.DOCUMENTO,"tok",List.of(),ttAud,"",null);throw new AssertionError("arquivo sem mídia aceito"); } catch (IllegalArgumentException esperado) {}
   Etapa ordenada=new Etapa("ordem",List.of(texto),List.of(new Opcao("a","ordem")),true,0);
-  ok(ordenada.posicaoMenu==0);
+  ok(ordenada.menuPosition==0);
   try { new Etapa("erro",List.of(texto),List.of(),true,2);throw new AssertionError("ordem inválida aceita"); } catch (IllegalArgumentException esperado) {}
   Etapa menu=new Etapa("menu",List.of(texto,img,img),List.of(new Opcao("1","submenu"),new Opcao("2","fim")));
   Etapa sub=new Etapa("submenu",List.of(new Acao(TipoAcao.ENQUETE,"Escolha",List.of("A","B"))),List.of(new Opcao("A","fim"),new Opcao("B","menu")));
@@ -246,7 +246,7 @@ public class TesteMotorFluxo {
   ok(duplicadaNoMenu);
   // a ordem dos groups e' a de aparição, mesmo com as opcoes misturadas no array plano
   Etapa misto=new Etapa("misto",List.of(),List.of(new Opcao("1","a","","gb"),new Opcao("2","b","","ga"),new Opcao("3","c","","gb")),true,0,"");
-  ok(misto.groups().size()==2 && misto.groups().get(0).get(0).resposta.equals("1") && misto.groups().get(1).get(0).resposta.equals("2"));
+  ok(misto.groups().size()==2 && misto.groups().get(0).get(0).response.equals("1") && misto.groups().get(1).get(0).response.equals("2"));
   // runtime: a resposta unica acha o ramo do grupo dela; a ambigua (mesma resposta em dois
   // menus) nao escolhe ramo por conta propria
   Acao fala=new Acao(TipoAcao.TEXTO,"OI",List.of());

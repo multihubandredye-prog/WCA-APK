@@ -124,7 +124,7 @@ PATCHES = [
         "render da aba: um bloco, sem perfil nem gatilho",
         "const f=currentFlow;const base=el('div',undefined,'card');root.append(base);",
         "const f=currentFlow;if(window.standaloneTab){"
-        "if(!f.inicio)f.inicio=f.etapas[0].id;renderStep(f.etapas[0],0,root,0);"
+        "if(!f.inicio)f.inicio=f.steps[0].id;renderStep(f.steps[0],0,root,0);"
         "if(typeof completarStandalone==='function')completarStandalone(root);return}"
         "const base=el('div',undefined,'card');root.append(base);",
     ),
@@ -142,8 +142,8 @@ PATCHES = [
     ),
     (
         "cabecalho do bloco usa a variavel local",
-        "if(usingService&&!e.interno){const toggle=",
-        "if(atendendo&&!e.interno){const toggle=",
+        "if(usingService&&!e.internal){const toggle=",
+        "if(atendendo&&!e.internal){const toggle=",
     ),
     (
         "botoes de menu/regra somem na aba",

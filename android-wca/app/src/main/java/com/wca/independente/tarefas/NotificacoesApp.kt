@@ -345,10 +345,10 @@ object NotificacoesApp {
     }.getOrDefault(false)
 
     private fun temAvisoDeApp(root: JSONObject): Boolean {
-        val fluxos = root.optJSONArray("fluxos") ?: return false
+        val fluxos = root.optJSONArray("flows") ?: return false
         for (i in 0 until fluxos.length()) {
             val f = fluxos.optJSONObject(i) ?: continue
-            if (f.optString("tipoGatilho") == "NOTIFICACAO") return true
+            if (f.optString("triggerType") == "NOTIFICACAO") return true
             val gs = f.optJSONArray("gatilhos") ?: continue
             for (j in 0 until gs.length()) {
                 if (gs.optJSONObject(j)?.optString("type") == "NOTIFICACAO") return true

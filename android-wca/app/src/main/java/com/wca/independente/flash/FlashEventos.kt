@@ -291,7 +291,7 @@ object FlashEventos {
     /** Algum perfil tem a tarefa Flash (para pedir a permissão só quando é usada). */
     fun emAlgumPerfil(c: Context): Boolean = runCatching {
         LeitorFluxos.ler(c).any { cfg ->
-            cfg.fluxo.etapas.values.any { e -> e.actions.any { it.type == MotorFluxo.TipoAcao.FLASH } }
+            cfg.fluxo.steps.values.any { e -> e.actions.any { it.type == MotorFluxo.TipoAcao.FLASH } }
         }
     }.getOrDefault(false)
 
@@ -679,7 +679,7 @@ object FlashEventos {
         // A mesma lista de chaves de mídia do MiniaturasReceiver (histórico).
         val keysMidia = listOf("Image", "Video", "VideoNote", "Sticker")
         val rows = mutableListOf<Pair<String, String>>()
-        fun add(label: String, valor: String) { if (valor.isNotBlank()) rows += label to valor }
+        fun add(label: String, value: String) { if (value.isNotBlank()) rows += label to value }
         add("Evento", evento)
         add("Tipo da API", type)
         add("Conta", body.optString("DeviceID", v.optString("device_id")))

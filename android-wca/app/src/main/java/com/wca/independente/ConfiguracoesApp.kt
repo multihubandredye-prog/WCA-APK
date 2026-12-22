@@ -96,7 +96,7 @@ object ConfiguracoesApp {
                 val item = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(11), dp(9), dp(11), dp(9))
-                    background = shape(p.interno, if (marked) p.acento else p.borda)
+                    background = shape(p.internal, if (marked) p.acento else p.borda)
                     isClickable = true; isFocusable = true
                     contentDescription = option.name + (if (marked) ", " + t("Selecionado") else "")
                     setOnClickListener { dialog.dismiss(); onChoose(option.id) }
@@ -127,7 +127,7 @@ object ConfiguracoesApp {
         box.addView(list)
         box.addView(Button(ctx).apply {
             text = t("FECHAR"); Responsivo.tamanho(this, 13f); setTextColor(p.text)
-            background = shape(p.interno, p.borda)
+            background = shape(p.internal, p.borda)
             setOnClickListener { dialog.dismiss() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             .apply { topMargin = dp(8) })
@@ -195,14 +195,14 @@ object ConfiguracoesApp {
             val lado=dp(22)
             val circulo=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(if(marked) p.acento else p.interno)
+                setColor(if(marked) p.acento else p.internal)
                 setStroke(dp(2).coerceAtLeast(2), if(marked) p.acento else p.secundario)
                 // O tamanho vai no LayerDrawable; aqui so' a forma.
                 setSize(lado,lado)
             }
             val ponto=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(if(marked) p.bg else p.interno)
+                setColor(if(marked) p.bg else p.internal)
                 setSize(lado,lado)
             }
             // Recuo proporcional: anel de 22dp, folga de 5dp, ponto de 12dp.
@@ -246,13 +246,13 @@ object ConfiguracoesApp {
          * do que está escolhido à direita (as cores do tema, por exemplo), com
          * um "›" no fim. É o "select" desta tela, sem a caixa nativa do Android.
          */
-        fun campoSelecao(label:String, valor:String, preview:List<Int>?, aoTocar:()->Unit):LinearLayout {
+        fun campoSelecao(label:String, value:String, preview:List<Int>?, aoTocar:()->Unit):LinearLayout {
             val row=LinearLayout(ctx).apply {
                 orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
                 setPadding(dp(14),dp(10),dp(10),dp(10))
-                background=shape(p.interno,p.borda)
+                background=shape(p.internal,p.borda)
                 isClickable=true;isFocusable=true
-                contentDescription=t(label)+": "+valor
+                contentDescription=t(label)+": "+value
                 setOnClickListener { aoTocar() }
             }
             val coluna=LinearLayout(ctx).apply { orientation=LinearLayout.VERTICAL }
@@ -261,7 +261,7 @@ object ConfiguracoesApp {
                 setTextColor(p.secundario);setPadding(0,0,0,dp(3))
             })
             coluna.addView(TextView(ctx).apply {
-                text=valor;Responsivo.tamanho(this, 14.5f);setTypeface(null,Typeface.BOLD);setTextColor(p.text)
+                text=value;Responsivo.tamanho(this, 14.5f);setTypeface(null,Typeface.BOLD);setTextColor(p.text)
             })
             row.addView(coluna,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
             if (preview!=null && preview.isNotEmpty()) {
@@ -293,7 +293,7 @@ object ConfiguracoesApp {
             text = port.toString()
             Responsivo.tamanho(this, 17f); setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
             gravity = Gravity.CENTER
-            background = shape(p.interno, p.borda)
+            background = shape(p.internal, p.borda)
             setPadding(dp(14), dp(1), dp(14), dp(1))
             contentDescription = t("Porta conectada") + ": " + port
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -313,7 +313,7 @@ object ConfiguracoesApp {
             listOf(temaAtual.bg, temaAtual.superficie, temaAtual.acento)
         ) {
             seletor(activity, t("Tema"), TemaWca.paletas.map { tema ->
-                Opcao(tema.id, t(tema.name), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
+                Opcao(tema.id, t(tema.name), listOf(tema.bg, tema.superficie, tema.internal, tema.acento))
             }, TemaWca.selecionado(activity), 2) { id ->
                 if (TemaWca.selecionado(activity) != id) {
                     TemaWca.define(activity, id); visualAlterado = true; dialog.dismiss()
@@ -381,7 +381,7 @@ object ConfiguracoesApp {
         }
         val passoEscala = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = shape(p.interno, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
+            background = shape(p.internal, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         passoEscala.addView(botaoEscala("−", -1), LinearLayout.LayoutParams(dp(32), dp(32)))
         passoEscala.addView(escalaValor, LinearLayout.LayoutParams(dp(50), dp(32)))
@@ -465,7 +465,7 @@ object ConfiguracoesApp {
                         shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(it);setStroke(dp(2).coerceAtLeast(2),p.borda)
                     } }
                     .onFailure { mostra.background=android.graphics.drawable.GradientDrawable().apply {
-                        shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(p.interno);setStroke(dp(2).coerceAtLeast(2),p.secundario)
+                        shape=android.graphics.drawable.GradientDrawable.OVAL;setColor(p.internal);setStroke(dp(2).coerceAtLeast(2),p.secundario)
                     } }
             }
             pintar()
@@ -529,7 +529,7 @@ object ConfiguracoesApp {
         }
         val passo = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = shape(p.interno, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
+            background = shape(p.internal, p.borda); setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         passo.addView(botaoPasso("−", -1), LinearLayout.LayoutParams(dp(32), dp(32)))
         passo.addView(segundos, LinearLayout.LayoutParams(dp(50), dp(32)))
@@ -550,7 +550,7 @@ object ConfiguracoesApp {
         // Um cartão de teste na hora: serve para ver as cores escolhidas e conferir
         // a janela sobreposta sem depender de um evento real do webhook.
         box.addView(Button(ctx).apply {
-            text=t("TESTAR FLASH");Responsivo.tamanho(this, 13f);setTextColor(p.acento);background=shape(p.interno,p.acento)
+            text=t("TESTAR FLASH");Responsivo.tamanho(this, 13f);setTextColor(p.acento);background=shape(p.internal,p.acento)
             setOnClickListener {
                 val now=System.currentTimeMillis()
                 val cartao=com.wca.independente.flash.FlashEventos.Cartao(
@@ -592,7 +592,7 @@ object ConfiguracoesApp {
                 main.postDelayed({ back(); com.wca.independente.flash.FlashEventos.registrarSaidaDaTela(null) }, (espera.toLong() + 1) * 1000L)
             }
         })
-        box.addView(Button(ctx).apply { text=t("FECHAR");setTextColor(p.text);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
+        box.addView(Button(ctx).apply { text=t("FECHAR");setTextColor(p.text);background=shape(p.internal,p.borda);setOnClickListener { dialog.dismiss() } })
         return object:ScrollView(ctx) {
             override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int) {
                 val max=(activity.resources.displayMetrics.heightPixels*.78f).toInt()

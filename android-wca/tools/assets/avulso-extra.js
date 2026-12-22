@@ -6,9 +6,9 @@ window.standaloneTab=true;
 const Standalone={contas:[],account:null,dispositivo:'',target:[],escolhidos:[],catalogo:{contacts:[],groups:[]},
   carregandoCat:false,pedidosCat:{},fase:'',progresso:null,resultado:null,accountsState:'carregando',tentativas:0,marcados:[],timerContas:null};
 // Um "perfil" temporario em memoria: o editor inteiro funciona sobre ele, nada e salvo.
-currentFlow={id:'avulso',name:'Tarefa avulsa',account:'',dispositivo:'',active:true,origem:'INDIVIDUAL',tipoGatilho:'QUALQUER',
-  gatilhos:[{type:'QUALQUER',text:'',comparison:'IGUAL',formatos:[]}],operadorGatilhos:'OR',etapas:[{id:'unica',actions:[],options:[]}],inicio:'unica'};
-doc={versao:1,fluxos:[currentFlow]};
+currentFlow={id:'avulso',name:'Tarefa avulsa',account:'',dispositivo:'',active:true,origem:'INDIVIDUAL',triggerType:'QUALQUER',
+  gatilhos:[{type:'QUALQUER',text:'',comparison:'IGUAL',formatos:[]}],triggerOperator:'OR',steps:[{id:'unica',actions:[],options:[]}],inicio:'unica'};
+doc={version:1,flows:[currentFlow]};
 // O #status herdado do editor fica oculto nesta aba (visibility:hidden), entao
 // tudo que era "aviso" nunca aparecia. Agora vira toast na base da tela.
 function warning(msg,type){
@@ -162,7 +162,7 @@ function renderTarget(box){
   card.append(choose);
   // Com tarefa so de status a lista nao e usada: avisar antes da lista de destinatarios
   // evita o "De 1 a 100" brigando com "Serão 0 destinatários" logo abaixo.
-  const actionNow=(currentFlow.etapas[0].actions||[]);
+  const actionNow=(currentFlow.steps[0].actions||[]);
   const soNoStatusNow=actionNow.length>0&&actionNow.every(function(a){
     return ['STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','APAGAR_STATUS','APAGAR_STATUS_ID'].indexOf(a.type)>=0;
   });
@@ -200,7 +200,7 @@ const TYPES_WITHOUT_TARGET=['STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','APAGA
 const QUERY_TYPES=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...GROUP_TYPES];
 /** A lista de tarefas inteira dispensa destinatario? (status/consulta) */
 function naoUsesTarget(){
-  const actions=(currentFlow&&currentFlow.etapas&&currentFlow.etapas[0]&&currentFlow.etapas[0].actions)||[];
+  const actions=(currentFlow&&currentFlow.steps&&currentFlow.steps[0]&&currentFlow.steps[0].actions)||[];
   return actions.length>0&&actions.every(function(a){return TYPES_WITHOUT_TARGET.indexOf(a.type)>=0});
 }
 /** Cartao novo da aba: nasce com a animacao de entrada para a tela abrir animando. */
@@ -499,7 +499,7 @@ function renderSaved(no,background){
 function loadSend(item){
   try{
     const actions=(item.actions||[]).map(a=>{const cp=JSON.parse(JSON.stringify(a));return cp});
-    currentFlow.etapas[0].actions=actions;
+    currentFlow.steps[0].actions=actions;
     Standalone.target=(item.target||[]).map(d=>String(d.jid||''));
     Standalone.escolhidos=[];Standalone.marcados=[];
     if(item.dispositivo){Standalone.dispositivo=item.dispositivo;Standalone.account=item.account||Standalone.account}
@@ -525,7 +525,7 @@ function sendAll(){
   if(!currentAccount||currentAccount.state!=='CONECTADO'){warning(tr('A conta escolhida ainda está conectando. Aguarde ela ficar conectada e atualize.'),'erro');return}
   const box=$('target-box');if(box&&box.value.trim()&&!readBox())return;
   const target=targetFinais();
-  const actions=currentFlow.etapas[0].actions;
+  const actions=currentFlow.steps[0].actions;
   if(!actions.length){warning(tr('Adicione pelo menos uma tarefa.'),'erro');return}
   // Publicar e apagar status agem no status do proprio numero (status@broadcast) e
   // nao precisam de destinatario. Os demais tipos precisam de pelo menos um.
@@ -555,7 +555,7 @@ function sendAll(){
     // guarda texto), mas o validador do editor exige conteudo em todo tipo. A copia
     // abaixo serve so para a validacao: o envio usa o valor de standaloneAction.
     validate({...current,account:Standalone.account,dispositivo:Standalone.dispositivo,
-      etapas:currentFlow.etapas.map(function(e){return {...e,actions:e.actions.map(function(x){
+      steps:currentFlow.steps.map(function(e){return {...e,actions:e.actions.map(function(x){
         // 029: '' (todos) e SO_SEM_FOTO sao os unicos valores aceitos pela validacao.
         if(x.type==='ADICIONAR_AVATAR_AGENDA')
           return {...x,content:String(x.content||'').toUpperCase().indexOf('SO_SEM_FOTO')>=0?'SO_SEM_FOTO':''};
@@ -704,7 +704,7 @@ function progressoRetomado(json){
   Standalone.tipoConsulta=null;
   const first=chamadas.find(c=>/queryProgresso\(1,\s*'[^']*'(?:,\s*'[^']*'){0,2}/.test(c))||'';
   // O tipo exato (031 avatar x 029/030 agenda) vem da tarefa que esta na tela.
-  const currentTask=(currentFlow&&currentFlow.etapas&&currentFlow.etapas[0]&&currentFlow.etapas[0].actions||[])[0];
+  const currentTask=(currentFlow&&currentFlow.steps&&currentFlow.steps[0]&&currentFlow.steps[0].actions||[])[0];
   Standalone.tipoConsulta=currentTask?currentTask.type:null;
   Standalone.typesPerTask=Standalone.tipoConsulta?{1:Standalone.tipoConsulta}:Standalone.typesPerTask;
   Standalone.horarioServico=datas.mode==='query'&&Standalone.tipoConsulta!=='OBTER_AVATAR';
@@ -1305,7 +1305,7 @@ function save(){}
  * por que continuar mostrando "Tipo não suportado" ou "Envio interrompido".
  */
 function limparResultadoSeEmpty(){
-  const actions=(currentFlow&&currentFlow.etapas&&currentFlow.etapas[0]&&currentFlow.etapas[0].actions)||[];
+  const actions=(currentFlow&&currentFlow.steps&&currentFlow.steps[0]&&currentFlow.steps[0].actions)||[];
   // Durante o envio/consulta a lista de tarefas pode estar vazia de proposito
   // (a tarefa e montada no envio): nao apagar o progresso no meio.
   if(actions.length||Standalone.fase==='enviando')return;
@@ -1347,7 +1347,7 @@ function pedirMiniaturaGroup(jid,token){
     const anterior=window.miniaturaRecebida;
     window.miniaturaRecebida=function(tok,b64){
       if(typeof anterior==='function')anterior(tok,b64);
-      const t=(currentFlow&&currentFlow.etapas&&currentFlow.etapas[0]&&currentFlow.etapas[0].actions||[])
+      const t=(currentFlow&&currentFlow.steps&&currentFlow.steps[0]&&currentFlow.steps[0].actions||[])
         .find(a=>a&&a.type==='GRUPO_IMAGEM'&&String(a.content||'')===String(tok||''));
       if(t&&t.target&&t.target[0]){
         miniaturasGroup[t.target[0]]=miniaturasGroup[t.target[0]]||{};
@@ -1417,7 +1417,7 @@ function revalidarGroup(a){
 }
 /** Tarefa de foto do grupo que tem este jid escolhido (para achar o token certo). */
 function taskPhoto(jid){
-  const actions=(currentFlow&&currentFlow.etapas&&currentFlow.etapas[0]&&currentFlow.etapas[0].actions)||[];
+  const actions=(currentFlow&&currentFlow.steps&&currentFlow.steps[0]&&currentFlow.steps[0].actions)||[];
   return actions.find(a=>a&&a.type==='GRUPO_IMAGEM'&&Array.isArray(a.target)&&a.target.indexOf(jid)>=0)||null
 }
 /** Miniatura da imagem escolhida para o grupo: a do token que esta na tarefa. */

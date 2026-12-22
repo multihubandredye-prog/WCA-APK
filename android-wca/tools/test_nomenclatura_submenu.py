@@ -4,7 +4,7 @@
 O usuario: "em relacao a essa nomenclatura... la onde ta adicionar mais respostas
 nao acho que faz muito sentido, teria que procurar uma logica melhor".
 
-A logica que estava errada: a palavra "resposta" fazia dois papeis no mesmo seletor
+A logica que estava errada: a palavra "response" fazia dois papeis no mesmo seletor
 -- (a) o que o CLIENTE envia (a linha "Resposta 1", o botao "+" com aria-label
 "Adicionar resposta") e (b) o que o BOT mostra (a opcao "Mostrar mais respostas",
 que na verdade abre um MENU NOVO dentro do caminho). Com dois sentidos na mesma
@@ -61,7 +61,7 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
 
     def test_o_que_e_resposta_continua_resposta(self):
         """10/12 (21:55): a linha passou a se chamar Receber/Enviar, como no AutoResponder,
-        mas o que o cliente manda continua sendo uma RESPOSTA -- no dados (o.resposta), no
+        mas o que o cliente manda continua sendo uma RESPOSTA -- no dados (o.response), no
         aviso de remover e na trilha. Trocar a palavra no modelo seria mentir no JSON."""
         self.assertIn("tr('Receber')", self.editor)
         self.assertIn("tr('Enviar')", self.editor)
@@ -76,27 +76,27 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         self.assertNotIn("tr('TELA DO MENU')", self.editor)
         self.assertNotIn("btn-fab-regra", self.editor)
         self.assertNotIn("tr('+ ADICIONAR REGRA')", self.editor)
-        self.assertIn("cab.append(el('h3',e.interno?tr('Submenu'):tr('Opções')))", self.editor)
+        self.assertIn("cab.append(el('h3',e.internal?tr('Submenu'):tr('Opções')))", self.editor)
         # a trilha descreve o que o card tem (11/12, 09:24: o card de dentro pode apenas
         # responder, sem abrir outro submenu -- entao nao pode ser rotulado por modo fixo)
         self.assertIn("'Respostas e funções deste path'", self.editor)
         self.assertIn("'Funções deste path'", self.editor)
         self.assertIn("el('span','· '+tr(!e.options.length?'Funções deste path'", self.editor)
-        self.assertIn("tr('Resposta')+': '+o.resposta", self.editor)
-        self.assertIn("o.resposta=v", self.editor)
+        self.assertIn("tr('Resposta')+': '+o.response", self.editor)
+        self.assertIn("o.response=v", self.editor)
 
     def test_os_tres_escopos_tem_palavra_e_conta_propria(self):
         """12/12: raiz = Regra, card de dentro = Opcao, do terceiro para dentro = Submenu, e o
         numero de cada um conta no PAI -- a queixa do print das 14:17 era 'adiciono a regra 5 e
         depois na regra 15, regra 20'. A palavra sai de nivelDoCard, a conta sai de paiDoCard, e o
         badge 'Nivel N' da tela e' a mesma conta (antes o filho de uma raiz dizia 'Nivel 1')."""
-        self.assertIn("function parentCard(f,e){if(!e||!e.interno)return null;", self.editor)
+        self.assertIn("function parentCard(f,e){if(!e||!e.internal)return null;", self.editor)
         self.assertIn("const p=parentCard(f,e);if(!p)return Math.max(1,visibleBlock(f).findIndex(x=>x===e)+1)", self.editor)
         self.assertIn("function wordCard(f,e){const n=levelCard(f,e);return n<=1?tr('Regra '):n===2?tr('Opção '):tr('Submenu ')}", self.editor)
         self.assertIn("return wordCard(f,e)+numberCard(f,e)", self.editor)
         self.assertIn("function internalLevel(f,target){return levelCard(f,target)}", self.editor)
         # o contador plano de etapas nao pode voltar a ser a origem do rotulo
-        self.assertNotIn("function numberCard(f,e){const n=f.etapas.findIndex(x=>x===e)", self.editor)
+        self.assertNotIn("function numberCard(f,e){const n=f.steps.findIndex(x=>x===e)", self.editor)
 
     def test_catalogos_nos_cinco_idiomas(self):
         # "Submenu" em ingles e igual a chave de proposito; por isso a tabela abaixo
