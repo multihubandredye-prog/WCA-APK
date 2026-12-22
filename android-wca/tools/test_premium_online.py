@@ -14,7 +14,7 @@ Duas coisas mudaram e as duas têm de continuar mudadas:
    confirmação -- era assim que a fila ganhava pedido fantasma.
 
 Consulta simples continua tolerante: resposta parcial não pode apagar a licença
-local (é o combinado em ``atualizarSilencioso``).
+local (é o combinado em ``refreshSilently``).
 """
 import pathlib
 import re
@@ -47,12 +47,12 @@ class PremiumOnlineTest(unittest.TestCase):
         self.assertNotIn(API_VELHA, self.s)
 
     def test_escrever_exige_success_verdadeiro(self):
-        self.assertIn('val escritaOk = body == null || sucessoAfirmado(data)', self.s)
+        self.assertIn('val escritaOk = body == null || successConfirmed(data)', self.s)
         self.assertIn('check(code in 200..299 && escritaOk && leituraOk)', self.s)
 
     def test_sucesso_afirmado_nao_e_padrao_generoso(self):
         # Ausente ou null NÃO é confirmação; só booleano true ou a string "true".
-        helper = self.s.split('private fun sucessoAfirmado')[1].split('\n    }')[0]
+        helper = self.s.split('private fun successConfirmed')[1].split('\n    }')[0]
         self.assertIn('is Boolean -> s', helper)
         self.assertIn('is String -> s.trim().equals("true", ignoreCase = true)', helper)
         self.assertIn('else -> false', helper)
@@ -66,7 +66,7 @@ class PremiumOnlineTest(unittest.TestCase):
         # A linha antiga era `optString("success").equals("true") || optBoolean("success", true)`:
         # sempre verdadeira, portanto nunca recusava nada.
         self.assertNotIn('|| resposta.optBoolean("success", true)', self.s)
-        self.assertIn('check(sucessoAfirmado(resposta))', self.s)
+        self.assertIn('check(successConfirmed(resposta))', self.s)
 
     def test_usa_so_os_caminhos_que_a_api_conhece(self):
         chamados = set(re.findall(r'"(/[^"]*?)(?:\?|\")', self.s))

@@ -313,7 +313,7 @@ class CoresDoFlashTest(unittest.TestCase):
         self.assertNotIn('USAR O TEMA', self.config)
 
     def test_tarefa_do_perfil_tem_cor_de_fundo(self):
-        self.assertIn("fieldAparencia('background'", self.editor)
+        self.assertIn("fieldAppearance('background'", self.editor)
 
     def test_tarefa_manda_e_configuracao_completa(self):
         trecho = self.fila[self.fila.index('fun mostrarDoEvento'):self.fila.index('fun mostrarDoRecebimento')]

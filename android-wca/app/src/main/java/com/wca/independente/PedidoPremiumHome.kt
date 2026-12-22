@@ -124,12 +124,12 @@ class PedidoPremiumHome(
             if (tentativas > 0) handler.postDelayed({ if (!fechado) apply(data, tentativas - 1) }, 900)
             return
         }
-        val pending = PremiumOnline.pedidoPendente(data)
+        val pending = PremiumOnline.pendingOrder(data)
         if (pending == null) {
             // Sumiu porque foi atendida (ou cancelada). Esta mesma resposta já traz
             // status/expiracao: aplicar aqui é o que evita a tela ficar com o prazo
             // velho até o próximo ciclo de 6h. Nenhuma requisição nova é feita.
-            runCatching { PremiumOnline.aplicarResposta(activity.applicationContext, data, phone) }
+            runCatching { PremiumOnline.applyResponse(activity.applicationContext, data, phone) }
             val tinhaPedido = pedidoAtual != null
             pedidoAtual = null; view.visibility = View.GONE
             // Pedido que estava na tela e sumiu da fila: atualiza a assinatura
@@ -145,7 +145,7 @@ class PedidoPremiumHome(
             // (publico) se ESTE pedido ja foi pago antes de mostrar o cartao.
             // Se a conferencia falhar (rede), mostra o pedido -- nunca esconder
             // uma cobranca por erro de rede.
-            val pago = runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, pending) }.getOrDefault(false)
+            val pago = runCatching { PremiumOnline.orderAlreadyPaid(activity.applicationContext, pending) }.getOrDefault(false)
             handler.post {
                 if (fechado || activity.isDestroyed || generation != g) return@post
                 emAndamento = false
@@ -171,7 +171,7 @@ class PedidoPremiumHome(
         if (phone.length !in 10..15) return
         emAndamento = true; val g = ++generation
         worker.execute {
-            val result = runCatching { PremiumOnline.consultarRenovacao(activity.applicationContext, phone) }
+            val result = runCatching { PremiumOnline.checkRenewal(activity.applicationContext, phone) }
             handler.post {
                 if (fechado || activity.isDestroyed || generation != g) return@post
                 emAndamento = false
@@ -206,10 +206,10 @@ class PedidoPremiumHome(
             // Reconfere antes de cancelar: o pedido pode ter sido atendido ou trocado
             // enquanto a janela estava aberta (mesma checagem do VER PEDIDO).
             val result = runCatching {
-                val fresco = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                val now = PremiumOnline.pedidoPendente(fresco)
+                val fresco = PremiumOnline.checkRenewal(activity.applicationContext, phone)
+                val now = PremiumOnline.pendingOrder(fresco)
                 check(now != null && now.optString("requestId") == pedido.optString("requestId")) { "O pedido mudou. Consulte novamente." }
-                PremiumOnline.cancelarPedido(activity.applicationContext, phone, pedido.optString("requestId"))
+                PremiumOnline.cancelOrder(activity.applicationContext, phone, pedido.optString("requestId"))
             }
             handler.post {
                 emAndamento = false

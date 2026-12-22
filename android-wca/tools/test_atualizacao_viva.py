@@ -89,7 +89,7 @@ class Anuncio(unittest.TestCase):
         self.assertIn("const row=el('div',undefined,'profile-row'),info=el('div',undefined,'profile-info');row.dataset.perfil=f.id;",
                       self.html, 'a linha da lista nao guarda o id do perfil')
         guarda = [l for l in self.js.splitlines() if 'if(currentFlow||' in l][0]
-        for nome in ('seletor', 'taskSelector', 'catalogo', 'galeria', 'gravando', 'alternando'):
+        for nome in ('seletor', 'taskSelector', 'catalogo', 'gallery', 'gravando', 'alternando'):
             self.assertIn(nome, guarda, 'a renovacao pisa em %s' % nome)
         # o editor aberto so' acompanha o estado dos perfis que ele nao esta gravando
         self.assertIn('if(g.id===currentFlow.id)return', self.js)

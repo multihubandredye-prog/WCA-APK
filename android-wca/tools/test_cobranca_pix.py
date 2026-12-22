@@ -123,15 +123,15 @@ class TelaCobrancaTest(unittest.TestCase):
         # 17/12, terceira rodada: o cartao do pedido sumia ao reabrir/atualizar o
         # app porque a ultima resposta vivia so' em memoria. Agora persiste.
         on = (JAVA / 'PremiumOnline.kt').read_text(encoding='utf-8')
-        self.assertIn('fun guardarResposta(', on)
+        self.assertIn('fun storeResponse(', on)
         self.assertIn('putString("ultima_resposta"', on)
-        self.assertIn('fun respostaRecente(context: Context)', on)
-        self.assertIn('guardarResposta(context, data)', on)
-        self.assertIn('guardarResposta(context, resposta)', on)
+        self.assertIn('fun recentResponse(context: Context)', on)
+        self.assertIn('storeResponse(context, data)', on)
+        self.assertIn('storeResponse(context, resposta)', on)
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.assertIn('respostaRecente(applicationContext)', main)
+        self.assertIn('recentResponse(applicationContext)', main)
         # Nenhuma chamada sem contexto: o CI ja' caiu uma vez por causa disso.
-        self.assertNotIn('respostaRecente()', main)
+        self.assertNotIn('recentResponse()', main)
 
     def test_acoes_nao_coladas(self):
         # 17/12, quarta rodada: CANCELAR/CONTINUAR sao irmaos em .actions e o
@@ -148,7 +148,7 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertEqual(self.html.count('cx.getAnimations().forEach(a=>a.cancel())'), 2,
                          'entrarConfirmacao e sairConfirmacao tem de limpar animacoes presas')
 
-    def test_jaAtendido_nao_esconde_pedido_antigo(self):
+    def test_alreadyHandled_nao_esconde_pedido_antigo(self):
         # 17/12, quarta rodada: "mesmo plano e valor em qualquer data" escondia
         # todo pedido novo de quem renova sempre (400/400 todo ano). Pagamento
         # so' atende pedido com data igual ou posterior (ou fromRequest).
@@ -176,7 +176,7 @@ class TelaCobrancaTest(unittest.TestCase):
         self.assertIn('if (!fechado && id != pedidoAtendidoVerificado)', home)
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
         self.assertIn('private fun verificarPremiumAutomatico(pago: Boolean)', main)
-        self.assertIn('PremiumOnline.verificar(applicationContext) { }', main)
+        self.assertIn('PremiumOnline.verifyLicense(applicationContext) { }', main)
         self.assertIn('premium.render()', main)
         # Aviso so' quando o historico confirma o pagamento (nao mente).
         self.assertIn('Pedido Premium atendido. Assinatura verificada.', main)

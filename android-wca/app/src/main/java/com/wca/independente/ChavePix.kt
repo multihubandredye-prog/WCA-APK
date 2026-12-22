@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
  *  - nunca falou com o servidor -> reserva de fábrica, só nesse caso.
  */
 object ChavePix {
-    data class Dados(
+    data class KeyData(
         val key: String,
         val titular: String,
         val type: String,
@@ -39,7 +39,7 @@ object ChavePix {
      * servidor, o cache manda -- e a reserva some, para nunca competir com uma
      * chave trocada.
      */
-    val RESERVA = Dados("+5581997573129", "Andredye Oliveira Melo", "telefone", "", fabrica = true)
+    val RESERVA = KeyData("+5581997573129", "Andredye Oliveira Melo", "telefone", "", fabrica = true)
 
     private const val PREFS = "chave_pix"
     private const val SETE_DIAS_MS = 7L * 24 * 60 * 60 * 1000
@@ -48,18 +48,18 @@ object ChavePix {
     private fun prefs(contexto: Context) = contexto.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Cache local da última chave recebida do servidor (null = nunca recebeu). */
-    fun cacheAtual(contexto: Context): Dados? = runCatching {
+    fun cacheAtual(contexto: Context): KeyData? = runCatching {
         val p = prefs(contexto)
         val key = p.getString("key", "").orEmpty()
         if (key.isBlank()) return@runCatching null
-        Dados(key, p.getString("titular", "").orEmpty(), p.getString("type", "").orEmpty(), p.getString("atualizadaEm", "").orEmpty())
+        KeyData(key, p.getString("titular", "").orEmpty(), p.getString("type", "").orEmpty(), p.getString("atualizadaEm", "").orEmpty())
     }.getOrNull()
 
     /**
      * O que a tela deve mostrar AGORA, sem rede: cache recente; reserva de fábrica
      * se nunca houve cache; nada (null) se o cache existe mas está velho.
      */
-    fun paraExibirAgora(contexto: Context): Dados? {
+    fun paraExibirAgora(contexto: Context): KeyData? {
         val cache = cacheAtual(contexto) ?: return RESERVA
         val recebida = prefs(contexto).getLong("recebidaEm", 0L)
         return if (recebida > 0 && System.currentTimeMillis() - recebida <= SETE_DIAS_MS) cache else null
@@ -70,7 +70,7 @@ object ChavePix {
      * (dados ou null = não mostrar chave). O callback roda na thread de
      * trabalho -- quem desenha UI deve repassar para a principal.
      */
-    fun buscar(contexto: Context, pronto: (Dados?) -> Unit) {
+    fun buscar(contexto: Context, pronto: (KeyData?) -> Unit) {
         val app = contexto.applicationContext
         worker.execute {
             val recebida = runCatching { download() }.getOrNull()
@@ -88,9 +88,9 @@ object ChavePix {
     }
 
     /** Cópia para a área de transferência + confirmação curta (o texto da tela). */
-    fun copiar(activity: Activity, datas: Dados) {
+    fun copiar(activity: Activity, data: KeyData) {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(datas)))
+        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(data)))
         AvisoCurto.show(activity, IdiomaWca.t(activity, "Chave Pix copiada"))
     }
 
@@ -99,17 +99,17 @@ object ChavePix {
      * ao cartão de referência que o usuário trouxe. O que se COPIA é o MESMO
      * texto que a tela mostra -- nada de surpresa na hora de colar.
      */
-    fun formatar(datas: Dados): String {
-        val c = datas.key
+    fun formatar(data: KeyData): String {
+        val c = data.key
         if (c.startsWith("+55") && c.length in 13..14 && c.substring(2).all { it.isDigit() }) return c.substring(3)
         return c
     }
 
     /** JSON pronto para o HTML do diálogo de renovação. */
-    fun json(datas: Dados?): JSONObject =
-        if (datas == null) JSONObject().put("ok", false)
-        else JSONObject().put("ok", true).put("key", datas.key).put("titular", datas.titular)
-            .put("type", datas.type).put("row", formatar(datas))
+    fun json(data: KeyData?): JSONObject =
+        if (data == null) JSONObject().put("ok", false)
+        else JSONObject().put("ok", true).put("key", data.key).put("titular", data.titular)
+            .put("type", data.type).put("row", formatar(data))
 
     /** Cópia de um texto já resolvido (usado pelo diálogo, que sabe o que mostra). */
     fun copiarTexto(activity: Activity, text: String, warning: String = "Chave Pix copiada") {
@@ -118,7 +118,7 @@ object ChavePix {
         AvisoCurto.show(activity, IdiomaWca.t(activity, warning))
     }
 
-    private fun download(): Dados? {
+    private fun download(): KeyData? {
         val conexao = URL("https://wca-apk-api.vercel.app/api/premium/pix").openConnection() as HttpURLConnection
         try {
             conexao.requestMethod = "GET"
@@ -131,7 +131,7 @@ object ChavePix {
             if (!json.optBoolean("configured")) return null // sem chave no servidor: reserva de fábrica
             val key = json.optString("key").trim()
             if (key.isBlank()) return null
-            return Dados(key, json.optString("holder").trim(), json.optString("type").trim(), json.optString("updatedAt").trim())
+            return KeyData(key, json.optString("holder").trim(), json.optString("type").trim(), json.optString("updatedAt").trim())
         } finally {
             conexao.disconnect()
         }

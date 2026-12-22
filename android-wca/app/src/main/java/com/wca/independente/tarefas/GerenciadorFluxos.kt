@@ -122,7 +122,7 @@ object GerenciadorFluxos {
      */
     @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null,reexecucao: Boolean = false) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
-        if (e.type !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+        if (e.type !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
             // Chamada: o interpretador entrega a oferta como CHAMADA e o fim como
             // CHAMADA_ENCERRADA ("recusada" e' um filtro do gatilho, nao um tipo de evento).
             MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA)) { informar("EVENTO_NAO_APLICAVEL");return }
@@ -275,7 +275,7 @@ object GerenciadorFluxos {
                     else if(action.type==MotorFluxo.TipoAcao.CHAMADA||action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) callTargets
                     else (action.taskText?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=VariaveisEvento.preencher(when {
-                    action.type==MotorFluxo.TipoAcao.APAGAR -> {
+                    action.type==MotorFluxo.TipoAcao.DELETE -> {
                         // As tres opcoes do editor: a mensagem do evento, a ultima enviada pelo
                         // proprio perfil nesta conversa, ou um identificador informado.
                         require(target.size==1 && target[0]==FiltroOrigens.normalizar(e.conversa)) { "Exclusão exige a conversa do evento." }
@@ -293,7 +293,7 @@ object GerenciadorFluxos {
                     }
                     action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA -> {
                         // Encerrar a chamada que acionou o perfil: o CallID vem no evento,
-                        // entregue em respostaId como no ramo do APAGAR acima. Fora de uma
+                        // entregue em respostaId como no ramo do DELETE acima. Fora de uma
                         // chamada recebida nao ha o que derrubar -- em "chamada encerrada" a
                         // conversa ja caiu, e em recusada automatica a API ja derrubou.
                         require(e.type==MotorFluxo.TipoEvento.CHAMADA) { "Encerrar chamada só age num perfil acionado por chamada recebida." }
@@ -378,7 +378,7 @@ object GerenciadorFluxos {
                         // Consulta nao envia nada: uma falha aqui (ex.: tarefa sem a mensagem
                         // de origem) fica registrada, mas nao bloqueia o perfil.
                         runCatching { transporte.consultar(c,config.dispositivo,enviada) };marked(e.conversa)
-                    } else if (enviada.type==MotorFluxo.TipoAcao.APAGAR || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
+                    } else if (enviada.type==MotorFluxo.TipoAcao.DELETE || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"
                         transporte.enviar(c,config,target,enviada,conferirConta=false);marked(target)

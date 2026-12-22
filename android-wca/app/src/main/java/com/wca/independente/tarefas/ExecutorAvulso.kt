@@ -37,8 +37,8 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.DOCUMENTO -> MotorFluxo.TipoAcao.DOCUMENTO
             ExecucaoTarefas.Tipo.ENQUETE -> MotorFluxo.TipoAcao.ENQUETE
             ExecucaoTarefas.Tipo.LINK -> MotorFluxo.TipoAcao.LINK
-            ExecucaoTarefas.Tipo.LOCALIZACAO -> MotorFluxo.TipoAcao.LOCALIZACAO
-            ExecucaoTarefas.Tipo.APAGAR -> MotorFluxo.TipoAcao.APAGAR
+            ExecucaoTarefas.Tipo.LOCATION -> MotorFluxo.TipoAcao.LOCATION
+            ExecucaoTarefas.Tipo.DELETE -> MotorFluxo.TipoAcao.DELETE
             ExecucaoTarefas.Tipo.APAGAR_STATUS -> MotorFluxo.TipoAcao.APAGAR_STATUS
             ExecucaoTarefas.Tipo.APAGAR_STATUS_ID -> MotorFluxo.TipoAcao.APAGAR_STATUS_ID
             ExecucaoTarefas.Tipo.STATUS_TEXTO -> MotorFluxo.TipoAcao.STATUS_TEXTO
@@ -75,7 +75,7 @@ object ExecutorAvulso {
         // O token do arquivo fica em `conteudo', duracao e URL tem campo proprio.
         if (action.type==ExecucaoTarefas.Tipo.CHAMADA)
             return MotorFluxo.Acao(type, action.content, action.options, action.callDuration, action.callAudioUrl)
-        val loc = if (action.type==ExecucaoTarefas.Tipo.LOCALIZACAO)
+        val loc = if (action.type==ExecucaoTarefas.Tipo.LOCATION)
             (if (action.localizacaoAtual) MotorFluxo.TarefaLocalizacao.current()
              else MotorFluxo.TarefaLocalizacao.fixa(action.latitude, action.longitude)) else null
         // Avatar e agenda nao enviam nada: vao direto para DespachanteFluxos.consultar.
@@ -95,10 +95,10 @@ object ExecutorAvulso {
                 null, emptyList(), action.buttonsImage, action.buttonsTitle, action.footerButtons,
                 action.pixTitular, action.pixKeyType, action.mencoes, action.carrosselImagens, action.carouselButton, action.carrosselTitulos)
         }
-        // O MotorFluxo so aceita taskText em TEXTO e em midia. LINK e LOCALIZACAO
+        // O MotorFluxo so aceita taskText em TEXTO e em midia. LINK e LOCATION
         // vao sem ela: localizacao nem tem mensagem (e o texto sairia como "tarefa de
         // texto incompleta"), e link tem o proprio campo.
-        if (action.type==ExecucaoTarefas.Tipo.LINK || action.type==ExecucaoTarefas.Tipo.LOCALIZACAO) {
+        if (action.type==ExecucaoTarefas.Tipo.LINK || action.type==ExecucaoTarefas.Tipo.LOCATION) {
             return MotorFluxo.Acao(type, action.content, action.options, null, "", null, action.closingMinutes, loc)
         }
         if (action.type==ExecucaoTarefas.Tipo.TEXTO) {
@@ -166,7 +166,7 @@ object ExecutorAvulso {
         require(localizacao.opt("current")==null || localizacao.opt("current") is Boolean) { "A localização pode ser atual ou fixa." }
         val midiasJson = json.optJSONArray("medias") ?: JSONArray()
         require(midiasJson.length()<=30) { "Muitas mídias." }
-        val medias = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
+        val mediaFiles = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
         val legendasJson = json.optJSONArray("legendas") ?: JSONArray()
         require(legendasJson.length()<=30) { "Muitas legendas." }
         val legendas = (0 until legendasJson.length()).map { require(legendasJson.opt(it) is String) { "Legenda inválida na lista da tarefa." }; legendasJson.getString(it) }
@@ -179,7 +179,7 @@ object ExecutorAvulso {
             json.optBoolean("visualizacaoUnica",false), json.optBoolean("comprimir",false), json.optBoolean("encaminhada",false),
             inteiro("duracao"), inteiro("digitando"), inteiro("closingMinutes"),
             localizacao.optBoolean("current",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
-            text("statusId",200), medias, legendas, target, text("buttonsImage",500),
+            text("statusId",200), mediaFiles, legendas, target, text("buttonsImage",500),
             text("buttonsTitle",60), text("footerButtons",60),
             // Tarefas novas: nome/tipo da chave no cartao Pix, mencoes (telefones ou
             // "@everyone") e os caminhos do carrossel com o rotulo do botao.
@@ -289,13 +289,13 @@ object ExecutorAvulso {
         require(intervalSeconds in 0..10) { "Intervalo inválido." }
         verificarConta(c, account, dispositivo)
         require(!c.getSharedPreferences("api_local", Context.MODE_PRIVATE).getBoolean("wca_pausado", false)) { "WCA está pausado." }
-        if (action.type==ExecucaoTarefas.Tipo.LOCALIZACAO) {
+        if (action.type==ExecucaoTarefas.Tipo.LOCATION) {
             // Falha explicita e cedo: sem permissao ou com o GPS desligado o envio
             // nao pode sair, e o usuario precisa saber exatamente o que ajustar.
             check(LocalizacaoDispositivo.permitida(c)) { "Ative a permissão de localização para o WCA nas configurações do Android." }
             check(LocalizacaoDispositivo.ligada(c)) { "Ative a localização do aparelho (GPS) e tente de novo." }
         }
-        val efetiva = if (action.type==ExecucaoTarefas.Tipo.APAGAR && action.content!="ID")
+        val efetiva = if (action.type==ExecucaoTarefas.Tipo.DELETE && action.content!="ID")
             throw IllegalArgumentException("Este alvo precisa de um perfil: a mensagem do evento ou a última enviada não existem em tarefa avulsa.")
         else action
         // Avatar/agenda/conta: le a API e devolve o JSON na hora, sem chat e sem envio.
@@ -330,7 +330,7 @@ object ExecutorAvulso {
         // "Obter a localização atual" precisa ser resolvida ANTES de montar: o montar
         // recebe apenas coordenadas e recusa loc.atual. O editor de perfis faz isso em
         // DespachanteFluxos.enviar; aqui a montagem e chamada direto, entao faltava.
-        val efetivo = if (motor.type==MotorFluxo.TipoAcao.LOCALIZACAO && motor.tarefaLocalizacao?.current==true) {
+        val efetivo = if (motor.type==MotorFluxo.TipoAcao.LOCATION && motor.tarefaLocalizacao?.current==true) {
             val (lat,lon)=LocalizacaoDispositivo.obter(c)
             MotorFluxo.Acao(motor.type, motor.content, motor.options, motor.taskText,
                 motor.respostaId, motor.image, 0, MotorFluxo.TarefaLocalizacao.fixa(lat,lon))

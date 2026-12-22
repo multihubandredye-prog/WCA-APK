@@ -24,7 +24,7 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
     def test_abertura_nao_consulta_o_premium(self):
         trecho = self.main[self.main.index('override fun onCreate'):]
         trecho = trecho[:trecho.index('setContentView') + 2000]
-        self.assertNotIn('atualizarSilencioso', trecho,
+        self.assertNotIn('refreshSilently', trecho,
                          'abrir o aplicativo nao deve consultar o servidor Premium')
 
     def test_relogio_de_tela_nao_consulta_o_servidor(self):
@@ -34,16 +34,16 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
     def test_ciclo_de_seis_horas_continua(self):
         self.assertIn('MonitorLicencaJob', self.job)
         self.assertIn('SEIS_HORAS', self.job)
-        self.assertIn('PremiumOnline.verificar', self.job)
+        self.assertIn('PremiumOnline.verifyLicense', self.job)
 
     def test_botao_verificar_premium_consulta(self):
-        self.assertIn('PremiumOnline.verificar(applicationContext)', self.main)
+        self.assertIn('PremiumOnline.verifyLicense(applicationContext)', self.main)
 
     def test_cartao_nao_faz_requisicao_propria(self):
         corpo = self.cartao[self.cartao.index('fun update'):]
         corpo = corpo[:corpo.index('fun cancelamentoConfirmado')]
-        self.assertNotIn('consultarRenovacao', corpo)
-        self.assertNotIn('PremiumOnline.pedidoJaPago', corpo)
+        self.assertNotIn('checkRenewal', corpo)
+        self.assertNotIn('PremiumOnline.orderAlreadyPaid', corpo)
 
     def test_cartao_exibe_a_ultima_resposta(self):
         self.assertIn('private fun apply(', self.cartao)
@@ -52,14 +52,14 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
 
     # --- garantias que permanecem (nao confiar em rede) ---
     def test_nao_exige_numero_conectado(self):
-        corpo = self.online[self.online.index('fun atualizarSilencioso'):]
-        corpo = corpo[:corpo.index('@Synchronized fun verificar')]
+        corpo = self.online[self.online.index('fun refreshSilently'):]
+        corpo = corpo[:corpo.index('@Synchronized fun verifyLicense')]
         self.assertNotIn('require(', corpo)
         self.assertIn('return null', corpo)
 
     def test_nao_rebaixa_por_resposta_incoerente(self):
-        corpo = self.online[self.online.index('fun atualizarSilencioso'):]
-        corpo = corpo[:corpo.index('@Synchronized fun verificar')]
+        corpo = self.online[self.online.index('fun refreshSilently'):]
+        corpo = corpo[:corpo.index('@Synchronized fun verifyLicense')]
         self.assertIn('if (status == "premium" && expiration.isBefore', corpo)
         self.assertIn('if (status == "expired" && !expiration.isBefore', corpo)
 

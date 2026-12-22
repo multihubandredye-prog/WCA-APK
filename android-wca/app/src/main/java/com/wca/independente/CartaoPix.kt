@@ -46,7 +46,7 @@ class CartaoPix(private val activity: Activity) {
         text = IdiomaWca.t(activity, "Aguarde o retorno do desenvolvedor.")
         Responsivo.tamanho(this, 11f); setTextColor(0xffd0ded2.toInt()); gravity = Gravity.CENTER
     }
-    private var current: ChavePix.Dados? = null
+    private var current: ChavePix.KeyData? = null
 
     val view = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
@@ -92,14 +92,14 @@ class CartaoPix(private val activity: Activity) {
     fun load() {
         val imediato = ChavePix.paraExibirAgora(activity)
         render(imediato)
-        ChavePix.buscar(activity) { datas ->
-            activity.runOnUiThread { if (!activity.isDestroyed) render(datas) }
+        ChavePix.buscar(activity) { data ->
+            activity.runOnUiThread { if (!activity.isDestroyed) render(data) }
         }
     }
 
-    private fun render(datas: ChavePix.Dados?) {
-        current = datas
-        if (datas == null) {
+    private fun render(data: ChavePix.KeyData?) {
+        current = data
+        if (data == null) {
             warning.text = IdiomaWca.t(activity, "Não foi possível obter a chave Pix agora. Fale com o suporte.")
             warning.visibility = View.VISIBLE
             nameText.visibility = View.GONE; row.visibility = View.GONE; button.visibility = View.GONE; note.visibility = View.GONE
@@ -107,9 +107,9 @@ class CartaoPix(private val activity: Activity) {
         }
         warning.visibility = View.GONE
         nameText.visibility = View.VISIBLE; row.visibility = View.VISIBLE; button.visibility = View.VISIBLE; note.visibility = View.VISIBLE
-        nameText.text = datas.titular.ifBlank { "Andredye Oliveira Melo" }
-        row.text = if (datas.type == "telefone" || datas.type.isBlank())
-            IdiomaWca.t(activity, "Celular") + ": " + ChavePix.formatar(datas)
-        else ChavePix.formatar(datas)
+        nameText.text = data.titular.ifBlank { "Andredye Oliveira Melo" }
+        row.text = if (data.type == "telefone" || data.type.isBlank())
+            IdiomaWca.t(activity, "Celular") + ": " + ChavePix.formatar(data)
+        else ChavePix.formatar(data)
     }
 }

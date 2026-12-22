@@ -73,7 +73,7 @@ public class TesteMotorFluxo {
   ok(MotorFluxo.avaliar(perfilArvore,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"4"),segundo.step,null).orElseThrow().step.equals("bloco"));
   Etapa unica=new Etapa("unica",List.of(texto),List.of());
   Fluxo ou=new Fluxo("ou","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.TEXTO,Comparacao.CONTEM,"pedido",List.of()),new Gatilho(TipoEvento.DOCUMENTO,Comparacao.IGUAL,"",List.of(".pdf"))),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.TEXTO,Comparacao.CONTEM,"pedido",List.of()),new Gatilho(TipoEvento.DOCUMENTO,Comparacao.IGUAL,"",List.of(".pdf"))),Operador.OR,false,false);
   ok(ou.ehMulti()&&!ou.temBoasVindas());
   ok(MotorFluxo.avaliar(ou,evx("conta",TipoEvento.TEXTO,"meu pedido","",false),null,null).isPresent());
   ok(MotorFluxo.avaliar(ou,evx("conta",TipoEvento.DOCUMENTO,"",".pdf",true),null,null).isPresent());
@@ -100,30 +100,30 @@ public class TesteMotorFluxo {
   try { new Acao(TipoAcao.TEXTO,"texto",List.of(),null,"",null,30);throw new AssertionError("prazo fora da enquete aceito"); } catch (IllegalArgumentException esperado) {}
   try { new Acao(TipoAcao.ENQUETE,"Escolha",List.of("A","B"),null,"",null,-1);throw new AssertionError("prazo negativo aceito"); } catch (IllegalArgumentException esperado) {}
   Fluxo e=new Fluxo("e","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.IMAGEM,Comparacao.IGUAL,"",List.of()),new Gatilho(TipoEvento.BOAS_VINDAS,Comparacao.IGUAL,"",List.of())),Operador.E,false,false);
+   List.of(new Gatilho(TipoEvento.IMAGEM,Comparacao.IGUAL,"",List.of()),new Gatilho(TipoEvento.BOAS_VINDAS,Comparacao.IGUAL,"",List.of())),Operador.AND,false,false);
   ok(e.temBoasVindas());
   ok(MotorFluxo.avaliar(e,evx("conta",TipoEvento.IMAGEM,"",".png",true),null,null,true).isPresent());
   ok(MotorFluxo.avaliar(e,evx("conta",TipoEvento.IMAGEM,"",".png",true),null,null,false).isEmpty());
   ok(MotorFluxo.avaliar(e,evx("conta",TipoEvento.TEXTO,"oi","",false),null,null,true).isEmpty());
   Fluxo formato=new Fluxo("fmt","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.IMAGEM,Comparacao.IGUAL,"",List.of(".jpg",".png"))),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.IMAGEM,Comparacao.IGUAL,"",List.of(".jpg",".png"))),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(formato,evx("conta",TipoEvento.IMAGEM,"",".jpeg",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formato,evx("conta",TipoEvento.IMAGEM,"",".jpg",false),null,null).isEmpty());
   ok(MotorFluxo.avaliar(formato,evx("conta",TipoEvento.IMAGEM,"","",false),null,null).isEmpty());
   Fluxo qualquer=new Fluxo("qq","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.QUALQUER,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.QUALQUER,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(qualquer,evx("conta",TipoEvento.DOCUMENTO,"","",false),null,null).isPresent());
   ok(MotorFluxo.avaliar(qualquer,evx("conta",TipoEvento.FIGURINHA,"",".webp",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(qualquer,evx("conta",TipoEvento.RESPONDIDA_ENQUETE,"","",false),null,null).isEmpty());
   boolean rejeitado=false;try {new Gatilho(TipoEvento.IMAGEM,Comparacao.IGUAL,"",List.of(".pdf"));}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   Fluxo formatoV=new Fluxo("fmtv","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.VIDEO,Comparacao.IGUAL,"",List.of(".mp4",".3gp"))),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.VIDEO,Comparacao.IGUAL,"",List.of(".mp4",".3gp"))),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(formatoV,evx("conta",TipoEvento.VIDEO,"",".mp4",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoV,evx("conta",TipoEvento.VIDEO,"",".3gpp",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoV,evx("conta",TipoEvento.VIDEO,"",".avi",true),null,null).isEmpty());
   rejeitado=false;try {new Gatilho(TipoEvento.VIDEO,Comparacao.IGUAL,"",List.of(".pdf"));}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   Fluxo formatoM=new Fluxo("fmtm","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.MIDIA,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.MIDIA,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(formatoM,evx("conta",TipoEvento.IMAGEM,"",".png",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoM,evx("conta",TipoEvento.AUDIO,"",".mp3",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoM,evx("conta",TipoEvento.VIDEO,"",".mp4",true),null,null).isPresent());
@@ -131,7 +131,7 @@ public class TesteMotorFluxo {
   ok(MotorFluxo.avaliar(formatoM,evx("conta",TipoEvento.TEXTO,"oi","",false),null,null).isEmpty());
   ok(MotorFluxo.avaliar(formatoM,evx("conta",TipoEvento.FIGURINHA,"",".webp",true),null,null).isEmpty());
   Fluxo formatoM2=new Fluxo("fmtm2","conta",true,Origem.INDIVIDUAL,"unica",List.of(unica),
-   List.of(new Gatilho(TipoEvento.MIDIA,Comparacao.IGUAL,"",List.of(".mp4",".mp3",".pdf"))),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.MIDIA,Comparacao.IGUAL,"",List.of(".mp4",".mp3",".pdf"))),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(formatoM2,evx("conta",TipoEvento.VIDEO,"",".mp4",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoM2,evx("conta",TipoEvento.AUDIO,"",".mp3",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(formatoM2,evx("conta",TipoEvento.DOCUMENTO,"",".pdf",true),null,null).isPresent());
@@ -143,36 +143,36 @@ public class TesteMotorFluxo {
   // Localização: coordenadas fixas, modo current e rejeição de valores fora da faixa.
   TarefaLocalizacao fixa=TarefaLocalizacao.fixa("-23.5505","-46.6333");
   ok(!fixa.current&&TarefaLocalizacao.current().current);
-  Acao loc=new Acao(TipoAcao.LOCALIZACAO,"",List.of(),null,"",null,0,fixa);
+  Acao loc=new Acao(TipoAcao.LOCATION,"",List.of(),null,"",null,0,fixa);
   ok(loc.tarefaLocalizacao!=null&&!loc.tarefaLocalizacao.current);
   ok("0".equals(TarefaLocalizacao.formatar(0.0))&&"-23.5505".equals(TarefaLocalizacao.formatar(-23.5505)));
   rejeitado=false;try {TarefaLocalizacao.fixa("91","0");}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {TarefaLocalizacao.fixa("0","-181");}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
-  Acao apagarEvento=new Acao(TipoAcao.APAGAR,"",List.of());
+  Acao apagarEvento=new Acao(TipoAcao.DELETE,"",List.of());
   ok("EVENTO".equals(apagarEvento.alvoExclusao()));
-  Acao apagarId=new Acao(TipoAcao.APAGAR,"ID",List.of(),new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"ABCD1234",false,0,0,true),"");
+  Acao apagarId=new Acao(TipoAcao.DELETE,"ID",List.of(),new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"ABCD1234",false,0,0,true),"");
   ok("ABCD1234".equals(apagarId.idExclusao()));
-  rejeitado=false;try {new Acao(TipoAcao.APAGAR,"OUTRO",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
-  rejeitado=false;try {new Acao(TipoAcao.LOCALIZACAO,"texto",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  rejeitado=false;try {new Acao(TipoAcao.DELETE,"OUTRO",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  rejeitado=false;try {new Acao(TipoAcao.LOCATION,"texto",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   // Gatilhos novos: localização e mensagem apagada disparam para qualquer pessoa.
   Fluxo fLoc=new Fluxo("loc","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(loc),List.of())),
-   List.of(new Gatilho(TipoEvento.LOCALIZACAO,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
-  ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.LOCALIZACAO,"",".jpg",true),null,null).isPresent());
+   List.of(new Gatilho(TipoEvento.LOCATION,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
+  ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.LOCATION,"",".jpg",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.TEXTO,"oi","",true),null,null).isEmpty());
   Fluxo fApagada=new Fluxo("apagada","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(new Gatilho(TipoEvento.APAGADA,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.APAGADA,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(fApagada,evx("conta",TipoEvento.APAGADA,"","",false),null,null).isPresent());
   ok(MotorFluxo.avaliar(fApagada,evx("conta",TipoEvento.APAGADA,"","",true),null,null).isPresent());
   ok(MotorFluxo.avaliar(fApagada,evx("conta",TipoEvento.TEXTO,"oi","",true),null,null).isEmpty());
   Etapa comLocal=new Etapa("loc",List.of(loc),List.of(new Opcao("a","loc")));
   ok(comLocal.temLocalizacao());
-  ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.LOCALIZACAO,"",".jpg",true),"",null).isEmpty());
+  ok(MotorFluxo.avaliar(fLoc,evx("conta",TipoEvento.LOCATION,"",".jpg",true),"",null).isEmpty());
   Fluxo fTextoLoc=new Fluxo("textoloc","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
   // Resposta de enquete com filtros: pergunta, titulo e respostas aceitas.
   Gatilho gEnq=new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of(),0,"café da manhã","Enquete do dia",List.of("Manhã","Tarde"));
   Fluxo fEnq=new Fluxo("enq","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(gEnq),Operador.OU,false,false);
+   List.of(gEnq),Operador.OR,false,false);
   Evento voto=new Evento("conta","chat","autor","msg1",Origem.INDIVIDUAL,TipoEvento.RESPONDIDA_ENQUETE,false,"",List.of("Manhã"),"enquete-1",
    System.currentTimeMillis(),"",false,Double.NaN,Double.NaN,"","", "Café da manhã ou almoço?", "Enquete do dia", List.of("Manhã","Tarde","Noite"));
   ok(MotorFluxo.avaliar(fEnq,voto,null,null).isPresent());
@@ -184,13 +184,13 @@ public class TesteMotorFluxo {
   ok(MotorFluxo.avaliar(fEnq,outraPergunta,null,null).isEmpty());
   // Gatilho de enquete sem filtro continua aceitando qualquer voto.
   Fluxo fEnqLivre=new Fluxo("enql","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OU,false,false);
+   List.of(new Gatilho(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"",List.of())),Operador.OR,false,false);
   ok(MotorFluxo.avaliar(fEnqLivre,outraOpcao,null,null).isPresent());
   // O formato antigo, com filtros no campo de texto unico, tambem casa.
   ok(MotorFluxo.enqueteCasa(voto, MotorFluxo.gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"café|Enquete do dia|Manhã;Noite",List.of())));
   ok(!MotorFluxo.enqueteCasa(outraOpcao, MotorFluxo.gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE,Comparacao.IGUAL,"café|Enquete do dia|Manhã",List.of())));
   rejeitado=false;try {new Fluxo("x","conta",true,Origem.INDIVIDUAL,"unica",List.of(new Etapa("unica",List.of(texto),List.of())),
-   List.of(new Gatilho(TipoEvento.BOTAO,Comparacao.IGUAL,"oi",List.of())),Operador.OU,false,false);}catch(IllegalArgumentException ex){rejeitado=true;}
+   List.of(new Gatilho(TipoEvento.BOTAO,Comparacao.IGUAL,"oi",List.of())),Operador.OR,false,false);}catch(IllegalArgumentException ex){rejeitado=true;}
   // Botao com texto e' valido; o que nao pode e' um type que nao usa texto ganhar filtro de enquete.
   ok(!rejeitado);
   rejeitado=false;try {new Gatilho(TipoEvento.ENQUETE,Comparacao.IGUAL,"",List.of(),0,"pergunta","",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
@@ -204,7 +204,7 @@ public class TesteMotorFluxo {
   rejeitado=false;try {new Acao(TipoAcao.APAGAR_STATUS,"",List.of(),null,"",null,0,null,null);}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Acao(TipoAcao.APAGAR_STATUS,"texto",List.of(),null,"",null,0,null,new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"",false,0,0,true));}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Acao(TipoAcao.APAGAR_STATUS,"",List.of(),null,"",null,0,null,null);}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
-  rejeitado=false;try {new Acao(TipoAcao.APAGAR,"",List.of(),null,"",null,0,null,idStatus);}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
+  rejeitado=false;try {new Acao(TipoAcao.DELETE,"",List.of(),null,"",null,0,null,idStatus);}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   // O status nunca herda destinatarios nem "tarefa de envio".
   TarefaTexto comDestino=new TarefaTexto(TarefaTexto.Destino.USUARIOS,List.of("5581999999999"),"oi",false,0,0);
   rejeitado=false;try {new Acao(TipoAcao.APAGAR_STATUS,"",List.of(),comDestino,"",null,0,null,new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,List.of(),"",false,0,0,true));}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);

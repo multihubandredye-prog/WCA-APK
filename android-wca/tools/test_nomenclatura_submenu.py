@@ -47,7 +47,7 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         self.assertNotIn('Mostrar mais respostas', trio)
 
     def test_mapa_e_resumo_usam_a_mesma_palavra(self):
-        self.assertIn("tr(filho.modoRamo==='REGRA'?'Submenu':'Executar tarefas')", self.editor)
+        self.assertIn("tr(filho.branchMode==='REGRA'?'Submenu':'Executar tarefas')", self.editor)
         # o nome antigo nao pode sobreviver em parte nenhuma das duas telas
         for nome, texto in [('editor', self.editor), ('avulso', self.avulso)]:
             for velha in VELHAS:

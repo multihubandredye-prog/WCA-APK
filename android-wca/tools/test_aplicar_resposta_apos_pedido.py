@@ -9,8 +9,8 @@ que já trazia a data nova, foi descartado junto. A tela continuou mostrando o
 prazo velho até o `MonitorLicencaJob` (periodicidade de 6h) ou até alguém
 tocar em "VERIFICAR PREMIUM".
 
-A correção não adiciona requisição: extrai de `atualizarSilencioso` o
-`aplicarResposta(context, data, phone)` e chama ele no instante em que o
+A correção não adiciona requisição: extrai de `refreshSilently` o
+`applyResponse(context, data, phone)` e chama ele no instante em que o
 cartão vai embora, com o payload que já está em mãos.
 
 Como no resto da suíte, a regra é reimplementada aqui em Python (kotlinc não
@@ -28,7 +28,7 @@ CARTAO = (APP / 'app/src/main/java/com/wca/independente/PedidoPremiumHome.kt').r
 
 
 def deve_aplicar(data, hoje, phone_local, phone_consultado):
-    """Mesma decisão de PremiumOnline.aplicarResposta. None = não toca na licença."""
+    """Mesma decisão de PremiumOnline.applyResponse. None = não toca na licença."""
     if not (10 <= len(phone_consultado) <= 15):
         return None
     status = (data.get('status') or '').lower()
@@ -73,10 +73,10 @@ class AplicarRespostaTest(unittest.TestCase):
 
 class LigacaoTest(unittest.TestCase):
     def test_aplicar_resposta_existe(self):
-        self.assertIn('fun aplicarResposta(context: Context, data: JSONObject', ONLINE)
+        self.assertIn('fun applyResponse(context: Context, data: JSONObject', ONLINE)
 
     def test_atualizar_silencioso_delega_sem_duplicar_a_regra(self):
-        self.assertIn('return aplicarResposta(context, data, phone)', ONLINE)
+        self.assertIn('return applyResponse(context, data, phone)', ONLINE)
         # As guardas têm um corpo só: duplicar é como as duas metades divergem.
         self.assertEqual(ONLINE.count('if (status != "premium" && status != "expired") return null'), 1)
         self.assertEqual(
@@ -88,7 +88,7 @@ class LigacaoTest(unittest.TestCase):
         bloco = CARTAO[i:i + 700]
         fim = bloco.find('view.visibility = View.GONE')
         self.assertGreater(fim, -1)
-        chamada = bloco.find('PremiumOnline.aplicarResposta(')
+        chamada = bloco.find('PremiumOnline.applyResponse(')
         self.assertGreater(chamada, -1, 'sumir o cartão sem aplicar a resposta deixa a validade velha na tela')
         self.assertLess(chamada, fim, 'aplica primeiro, esconde depois')
         self.assertIn('data, phone)', bloco, 'usa o número já lido, não uma nova consulta')
@@ -96,7 +96,7 @@ class LigacaoTest(unittest.TestCase):
     def test_nada_de_requisicao_nova_nesse_caminho(self):
         i = CARTAO.find('if (pending == null) {')
         bloco = CARTAO[i:i + CARTAO[i:].find('return') + 1]
-        for proibido in ('call(', 'consultarRenovacao(', 'PremiumOnline.verificar('):
+        for proibido in ('call(', 'checkRenewal(', 'PremiumOnline.verifyLicense('):
             self.assertNotIn(proibido, bloco, f'{proibido} acrescentaria rede onde já há resposta')
 
 

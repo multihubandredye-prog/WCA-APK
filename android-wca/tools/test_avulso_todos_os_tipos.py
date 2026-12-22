@@ -16,19 +16,19 @@ class TiposDeTarefa(unittest.TestCase):
     def test_link_e_localizacao_sem_tarefaTexto(self):
         self.assertRegex(
             self.trecho,
-            r"LINK \|\| action\.type==ExecucaoTarefas\.Tipo\.LOCALIZACAO\) \{\s*return MotorFluxo\.Acao\([^)]*null",
+            r"LINK \|\| action\.type==ExecucaoTarefas\.Tipo\.LOCATION\) \{\s*return MotorFluxo\.Acao\([^)]*null",
         )
 
     def test_localizacao_nao_cai_no_ramo_de_texto(self):
         # o ramo que monta TarefaTexto não pode incluir LOCALIZACAO nem LINK
         ramo = self.trecho[self.trecho.index("Tipo.TEXTO) {"):]
         ramo = ramo[:ramo.index("}")]
-        self.assertNotIn("LOCALIZACAO", ramo)
+        self.assertNotIn("LOCATION", ramo)
         self.assertNotIn("LINK", ramo)
 
     def test_doze_tipos_mapeados(self):
         for tipo in ("TEXTO", "IMAGEM", "AUDIO", "VIDEO", "DOCUMENTO", "ENQUETE",
-                     "LINK", "LOCALIZACAO", "APAGAR", "APAGAR_STATUS", "APAGAR_STATUS_ID"):
+                     "LINK", "LOCATION", "DELETE", "APAGAR_STATUS", "APAGAR_STATUS_ID"):
             self.assertIn(f"ExecucaoTarefas.Tipo.{tipo} -> MotorFluxo.TipoAcao", self.fonte)
 
     def test_painel_recebe_o_tipo(self):

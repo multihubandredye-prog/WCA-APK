@@ -36,8 +36,8 @@ public class TesteInterpretadorEvento {
   // Localizacao recebida: fixa e em tempo real; coordenadas fora da faixa sao descartadas.
   JSONObject loc=new JSONObject().put("Timestamp","2026-09-16T12:00:00Z").put("Type","LocationMessage").put("ID","loc1").put("IsFromMe",false).put("IsGroup",false).put("ChatID","123@s.whatsapp.net").put("From","123@s.whatsapp.net").put("Latitude",-23.5505).put("Longitude",-46.6333);
   JSONObject wloc=new JSONObject().put("Event","message").put("DeviceID","5511999999999@s.whatsapp.net").put("Payload",loc);
-  MotorFluxo.Evento el=InterpretadorEvento.ler(wloc).orElseThrow();ok(el.type==MotorFluxo.TipoEvento.LOCALIZACAO);ok(el.latitude==-23.5505&&el.longitude==-46.6333);
-  loc.put("Type","LiveLocationMessage");ok(InterpretadorEvento.ler(wloc).orElseThrow().type==MotorFluxo.TipoEvento.LOCALIZACAO);
+  MotorFluxo.Evento el=InterpretadorEvento.ler(wloc).orElseThrow();ok(el.type==MotorFluxo.TipoEvento.LOCATION);ok(el.latitude==-23.5505&&el.longitude==-46.6333);
+  loc.put("Type","LiveLocationMessage");ok(InterpretadorEvento.ler(wloc).orElseThrow().type==MotorFluxo.TipoEvento.LOCATION);
   loc.put("Latitude",91.0);ok(InterpretadorEvento.ler(wloc).isEmpty());
   loc.put("Latitude",-23.5);loc.put("Longitude",-181.0);ok(InterpretadorEvento.ler(wloc).isEmpty());
   loc.put("Longitude",-46.6);loc.remove("Latitude");ok(InterpretadorEvento.ler(wloc).isEmpty());

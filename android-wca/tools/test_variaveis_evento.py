@@ -136,7 +136,7 @@ class InsercaoTest(unittest.TestCase):
             # aviso desce ate' o painel antes de contar secao. Os tres ajudantes abaixo fazem a
             # descida no DOM falso, entao nenhum caso precisa repetir o caminho na mão.
             "function painelVar(dlg,id){const corpo=dlg.children.filter(x=>x.className==='var-body')[0];"
-            "return corpo.children.filter(p=>p.dataset&&p.dataset.varPainel===id)[0]}",
+            "return corpo.children.filter(p=>p.dataset&&p.dataset.varPanel===id)[0]}",
             "function secoesVar(dlg){return painelVar(dlg,'evento').children.filter(x=>x.className==='var-groups')[0].children}",
             "function abasVar(dlg){const g=dlg.children.filter(x=>x.className==='var-tabs')[0];return g.children}",
             "function icon(){return el('span')}",
@@ -435,7 +435,7 @@ class CartaoDoFlashTest(unittest.TestCase):
     def flash(self):
         """O ramo do cartao do Flash: do `if(a.type==='FLASH'){` ate o proximo rotulo."""
         i = self.html.index("if(a.type==='FLASH'){")
-        j = self.html.find('const fieldAparencia=', i)
+        j = self.html.find('const fieldAppearance=', i)
         self.assertGreater(j, i, 'o ramo do Flash mudou de forma')
         return self.html[i:j]
 
@@ -626,7 +626,7 @@ const aberta=(classe)=>!!document.body.children.filter(x=>x.className===classe)[
 """
 
     def script_dos_overlay(self):
-        return self.script('overlayMaisAlto', 'closeOverlayMaisAlto') + self.MONTAGEM
+        return self.script('topmostOverlay', 'closeTopmostOverlay') + self.MONTAGEM
 
     def test_a_janela_de_variaveis_sai_pelo_X(self):
         js = self.script_dos_overlay() + """
@@ -634,7 +634,7 @@ const fundo=overlay('var-overlay',1400);
 const cab=el('div',undefined,'var-head');const x=el('span',undefined,'var-close');
 let tocado=0;x.onclick=()=>{tocado++;closeWindow(fundo)};
 cab.append(x);fundo.append(cab);
-if(!closeOverlayMaisAlto()) throw new Error('disse que nao fechou nada');
+if(!closeTopmostOverlay()) throw new Error('disse que nao fechou nada');
 if(!tocado) throw new Error('fechou por fora do X: o listener do ESC e o foco ficam no ar');
 if(aberta('var-overlay')) throw new Error('a janela continuou no DOM');
 console.log('ok');"""
@@ -644,19 +644,19 @@ console.log('ok');"""
 
     def test_o_overlay_por_cima_manda(self):
         js = self.script_dos_overlay() + """
-overlay('galeria-overlay',1250);overlay('var-overlay',1400);overlay('task-picker-overlay',1500);
-if(overlayMaisAlto().className!=='task-picker-overlay')
-  throw new Error('escolheu '+overlayMaisAlto().className);
-closeOverlayMaisAlto();
+overlay('gallery-overlay',1250);overlay('var-overlay',1400);overlay('task-picker-overlay',1500);
+if(topmostOverlay().className!=='task-picker-overlay')
+  throw new Error('escolheu '+topmostOverlay().className);
+closeTopmostOverlay();
 if(Chamadas.tarefa!==1) throw new Error('o seletor de tarefa nao saiu pelo proprio fechar');
-if(!aberta('var-overlay')||!aberta('galeria-overlay')) throw new Error('fechou as de baixo junto');
-closeOverlayMaisAlto();
-if(!aberta('galeria-overlay')||Chamadas.galeria!==0) throw new Error('a segunda vez saiu pela galeria');
+if(!aberta('var-overlay')||!aberta('gallery-overlay')) throw new Error('fechou as de baixo junto');
+closeTopmostOverlay();
+if(!aberta('gallery-overlay')||Chamadas.galeria!==0) throw new Error('a segunda vez saiu pela galeria');
 // no empate de z-index (e o caso real: .var-overlay e .image-view-overlay sao 1400) ganha
 // quem foi anexado por ultimo ao body, porque e' esse que pinta por cima na tela
 document.body.children.length=0;
 overlay('var-overlay',1400);const espia=overlay('image-view-overlay',1400);
-if(overlayMaisAlto()!==espia) throw new Error('no empate ganhou a janela que esta por baixo');
+if(topmostOverlay()!==espia) throw new Error('no empate ganhou a janela que esta por baixo');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
@@ -665,14 +665,14 @@ console.log('ok');"""
     def test_cada_janela_usa_o_proprio_fechar(self):
         js = self.script_dos_overlay() + """
 overlay('catalog-overlay',1300);
-if(!closeOverlayMaisAlto()||Chamadas.catalogo!==1) throw new Error('catalogo fechado na mao');
+if(!closeTopmostOverlay()||Chamadas.catalogo!==1) throw new Error('catalogo fechado na mao');
 document.body.children.length=0;
 const sel=overlay('select-overlay',1000);
-closeOverlayMaisAlto();
+closeTopmostOverlay();
 if(sel._cliques!==1) throw new Error('o seletor nao foi fechado pelo clique no fundo');
 document.body.children.length=0;
 overlay('map-overlay',1000);
-if(!closeOverlayMaisAlto()) throw new Error('janela sem fechar proprio ficou na Mao');
+if(!closeTopmostOverlay()) throw new Error('janela sem fechar proprio ficou na Mao');
 if(aberta('map-overlay')) throw new Error('o fechar generico nao removeu o overlay');
 console.log('ok');"""
         r = rodar_node(js)
@@ -681,7 +681,7 @@ console.log('ok');"""
 
     def test_sem_janela_aberta_devolve_falso(self):
         js = self.script_dos_overlay() + """
-if(closeOverlayMaisAlto()!==false) throw new Error('inventou janela fechada');
+if(closeTopmostOverlay()!==false) throw new Error('inventou janela fechada');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
@@ -900,7 +900,7 @@ class CaixaDeTextoTest(unittest.TestCase):
         i = html.index(campo)
         j = html.index('variablesBox(box);')
         self.assertLess(i, j, 'o painel do cartao precisa vir depois dos campos do cartao')
-        self.assertLess(j, html.index("if(n>0){const sobeTask=button(tr('SUBIR')"),
+        self.assertLess(j, html.index("if(n>0){const moveTaskUp=button(tr('SUBIR')"),
                         'o painel entrou depois dos botoes do cartao')
         # 16/12: o cartao do Flash ganhou campo de texto livre, entao ha dois cartoes com
         # painel -- cada um com um so botao. Mais que isso e duplicacao dentro do cartao.

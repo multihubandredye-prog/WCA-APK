@@ -44,7 +44,7 @@ object DespachanteFluxos {
                 }
                 "/send/json/link"
             }
-            MotorFluxo.TipoAcao.LOCALIZACAO -> {
+            MotorFluxo.TipoAcao.LOCATION -> {
                 // A localizacao atual e resolvida antes de chamar montar; aqui so as coordenadas.
                 val loc=action.tarefaLocalizacao ?: error("Localização ausente.")
                 require(!loc.current) { "Localização atual não resolvida." }
@@ -52,7 +52,7 @@ object DespachanteFluxos {
                     .put("longitude",MotorFluxo.TarefaLocalizacao.formatar(loc.longitude))
                 "/send/location"
             }
-            MotorFluxo.TipoAcao.APAGAR -> {
+            MotorFluxo.TipoAcao.DELETE -> {
                 // O identificador chega em acao.respostaId; sem ele nada e enviado.
                 require(action.respostaId.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da mensagem indisponível." }
                 "/message/" + java.net.URLEncoder.encode(action.respostaId,"UTF-8") + "/revoke"
@@ -479,7 +479,7 @@ object DespachanteFluxos {
      */
     fun enviar(c: Context,config: LeitorFluxos.Config,chat: String,action: MotorFluxo.Acao,conferirConta: Boolean = true): String {
         // "Obter localização atual" pede as coordenadas novas a cada envio.
-        val efetiva=if(action.type==MotorFluxo.TipoAcao.LOCALIZACAO && action.tarefaLocalizacao?.current==true) {
+        val efetiva=if(action.type==MotorFluxo.TipoAcao.LOCATION && action.tarefaLocalizacao?.current==true) {
             val (lat,lon)=LocalizacaoDispositivo.obter(c)
             MotorFluxo.Acao(action.type,action.content,action.options,action.taskText,action.respostaId,action.image,0,MotorFluxo.TarefaLocalizacao.fixa(lat,lon))
         } else action
@@ -505,7 +505,7 @@ object DespachanteFluxos {
         val result=ApiLocal.requisicao(c,"POST",route,config.dispositivo,body.toString())
         check(result.optString("code")=="SUCCESS") { "A API não confirmou o envio." }
         // Revogar não devolve message_id: o chamador não pode gravar "" como última mensagem.
-        if (efetiva.type==MotorFluxo.TipoAcao.APAGAR || efetiva.type==MotorFluxo.TipoAcao.APAGAR_STATUS || efetiva.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || efetiva.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""
+        if (efetiva.type==MotorFluxo.TipoAcao.DELETE || efetiva.type==MotorFluxo.TipoAcao.APAGAR_STATUS || efetiva.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || efetiva.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""
         return result.optJSONObject("results")?.optString("message_id").orEmpty()
     }
 

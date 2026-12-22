@@ -54,18 +54,18 @@ public class TesteExecucaoTarefas {
   rejeita(() -> new Acao(Tipo.TEXTO,"oi",List.of(),"",false,false,false,91,0,0,false,"","",""));
 
   // 4. Localização: currentFlow sem coordenadas; fixa dentro da faixa.
-  ok(new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,true,"","","").localizacaoAtual);
-  ok(new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,false,"-23,5505","-46,6333","").latitude.equals("-23,5505"));
-  rejeita(() -> new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,false,"91","0",""));
-  rejeita(() -> new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,false,"0","-181",""));
+  ok(new Acao(Tipo.LOCATION,"",List.of(),"",false,false,false,0,0,0,true,"","","").localizacaoAtual);
+  ok(new Acao(Tipo.LOCATION,"",List.of(),"",false,false,false,0,0,0,false,"-23,5505","-46,6333","").latitude.equals("-23,5505"));
+  rejeita(() -> new Acao(Tipo.LOCATION,"",List.of(),"",false,false,false,0,0,0,false,"91","0",""));
+  rejeita(() -> new Acao(Tipo.LOCATION,"",List.of(),"",false,false,false,0,0,0,false,"0","-181",""));
 
   // 5. Apagar em tarefa avulsa: só por identificador (o resto depende de perfil).
-  ok(!new Acao(Tipo.APAGAR,"ID",List.of(),"",false,false,false,0,0,0,false,"","","ABCD1234").usaDestinatarios());
-  Acao porId=new Acao(Tipo.APAGAR,"ID",List.of(),"",false,false,false,0,0,0,false,"","","ABCD1234");
+  ok(!new Acao(Tipo.DELETE,"ID",List.of(),"",false,false,false,0,0,0,false,"","","ABCD1234").usaDestinatarios());
+  Acao porId=new Acao(Tipo.DELETE,"ID",List.of(),"",false,false,false,0,0,0,false,"","","ABCD1234");
   ok(porId.statusId.equals("ABCD1234"));
-  rejeita(() -> new Acao(Tipo.APAGAR,"ID",List.of(),"",false,false,false,0,0,0,false,"","",""));
-  rejeita(() -> new Acao(Tipo.APAGAR,"EVENTO",List.of(),"",false,false,false,0,0,0,false,"","","x"));
-  rejeita(() -> new Acao(Tipo.APAGAR,"PROPRIA",List.of(),"",false,false,false,0,0,0,false,"","","x"));
+  rejeita(() -> new Acao(Tipo.DELETE,"ID",List.of(),"",false,false,false,0,0,0,false,"","",""));
+  rejeita(() -> new Acao(Tipo.DELETE,"EVENTO",List.of(),"",false,false,false,0,0,0,false,"","","x"));
+  rejeita(() -> new Acao(Tipo.DELETE,"PROPRIA",List.of(),"",false,false,false,0,0,0,false,"","","x"));
   // status
   ok(!acao(Tipo.APAGAR_STATUS,"",List.of()).usaDestinatarios());
   ok(new Acao(Tipo.APAGAR_STATUS_ID,"",List.of(),"",false,false,false,0,0,0,false,"","","ABC123").statusId.equals("ABC123"));

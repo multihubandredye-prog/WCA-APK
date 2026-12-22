@@ -30,7 +30,7 @@ object PremiumOnline {
             // deve apagar a licença local. Escrita não: sem success:true o pedido
             // ou o cancelamento NÃO aconteceu, e fingir que aconteceu é o que
             // gerava fila fantasma.
-            val escritaOk = body == null || sucessoAfirmado(data)
+            val escritaOk = body == null || successConfirmed(data)
             val leituraOk = body != null || data.opt("success")?.toString()?.lowercase() != "false"
             check(code in 200..299 && escritaOk && leituraOk) { data.optString("error", "Não foi possível concluir a solicitação.").take(200) }
             return data
@@ -38,7 +38,7 @@ object PremiumOnline {
     }
     /** Só devolve true quando o servidor afirma success (booleano ou a string "true");
      * campo ausente ou null NÃO é confirmação. */
-    private fun sucessoAfirmado(data: JSONObject): Boolean = when (val s = data.opt("success")) {
+    private fun successConfirmed(data: JSONObject): Boolean = when (val s = data.opt("success")) {
         is Boolean -> s
         is String -> s.trim().equals("true", ignoreCase = true)
         else -> false
@@ -52,12 +52,12 @@ object PremiumOnline {
      * Devolve null quando não há número principal — nesse caso não há o que
      * verificar e nada é alterado.
      */
-    @Synchronized fun atualizarSilencioso(context: Context): Resultado? {
+    @Synchronized fun refreshSilently(context: Context): Resultado? {
         val phone = runCatching { RegistroDispositivos.telefonePrincipal(context) }.getOrDefault("")
         if (phone.length !in 10..15) return null
         val data = runCatching { call("/?phone=$phone") }.getOrNull() ?: return null
-        guardarResposta(context, data)
-        return aplicarResposta(context, data, phone)
+        storeResponse(context, data)
+        return applyResponse(context, data, phone)
     }
 
     /**
@@ -72,7 +72,7 @@ object PremiumOnline {
      * Mesmas guardas de ``atualizarSilencioso``: status que nao e premium/expired
      * nao toca na licença, e estado incoerente com a data nao promove nem rebaixa.
      */
-    @Synchronized fun aplicarResposta(context: Context, data: JSONObject, phone: String = RegistroDispositivos.telefonePrincipal(context)): Resultado? {
+    @Synchronized fun applyResponse(context: Context, data: JSONObject, phone: String = RegistroDispositivos.telefonePrincipal(context)): Resultado? {
         if (phone.length !in 10..15) return null
         val status = data.optString("status").lowercase()
         if (status != "premium" && status != "expired") return null
@@ -96,14 +96,14 @@ object PremiumOnline {
      * aplicativo com o pedido ainda pendente.
      */
     @Volatile private var ultimaResposta: JSONObject? = null
-    private fun guardarResposta(context: Context, data: JSONObject) {
+    private fun storeResponse(context: Context, data: JSONObject) {
         ultimaResposta = data
         runCatching {
             context.getSharedPreferences("premium_online", Context.MODE_PRIVATE)
                 .edit().putString("ultima_resposta", data.toString()).apply()
         }
     }
-    fun respostaRecente(context: Context): JSONObject? {
+    fun recentResponse(context: Context): JSONObject? {
         val emMemoria = ultimaResposta
         if (emMemoria != null) return emMemoria
         val bruto = runCatching {
@@ -115,7 +115,7 @@ object PremiumOnline {
         return doDisco
     }
 
-    @Synchronized fun verificar(context: Context, progresso: (String) -> Unit = {}): Resultado {
+    @Synchronized fun verifyLicense(context: Context, progresso: (String) -> Unit = {}): Resultado {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15) { "Conecte primeiro um número principal." }
         progresso("Preparando consulta ao servidor…")
@@ -126,7 +126,7 @@ object PremiumOnline {
         val data = call("/?phone=$phone")
         check(RegistroDispositivos.telefonePrincipal(context) == phone) { "O número principal mudou durante a consulta. Verifique novamente." }
         // Guardado para o cartao de pedido: evita uma terceira requisicao logo depois.
-        guardarResposta(context, data)
+        storeResponse(context, data)
         val status = data.optString("status").lowercase()
         // Assinatura confirmada ou vencida: o lembrete é recalculado na hora,
         // para não sobrar aviso de uma data antiga.
@@ -148,11 +148,11 @@ object PremiumOnline {
         return Resultado("O servidor retornou: ${status.ifBlank { "indisponível" }}. A licença anterior foi preservada; confira novamente ou fale com o suporte.")
     }
     /** Consulta somente leitura. Versões do servidor podem não informar registered. */
-    fun consultarRenovacao(context: Context, telefone: String): JSONObject {
+    fun checkRenewal(context: Context, telefone: String): JSONObject {
         require(telefone.length in 10..15 && telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         val resposta = call("/api?phone=$telefone&_=${System.currentTimeMillis()}")
         check(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
-        guardarResposta(context, resposta)
+        storeResponse(context, resposta)
         val status = resposta.optString("status").lowercase()
         check(status in listOf("premium", "expired", "cancelled", "pending_activation", "teste")) { "Resposta do servidor não reconhecida." }
         if (resposta.has("registered")) check(resposta.opt("registered") is Boolean) { "Resposta do servidor inválida." }
@@ -161,12 +161,12 @@ object PremiumOnline {
         return resposta
     }
     /** Normalização do pedido mais recente, conforme normalizePremiumPendingData da Central. */
-    fun pedidoPendente(data: JSONObject): JSONObject? {
+    fun pendingOrder(data: JSONObject): JSONObject? {
         // A lista da consulta pública já vem filtrada pelo servidor desde a
         // correção do VERCEL-API (pedido pago não volta na fila). O filtro local
         // abaixo continua valendo para respostas antigas em cache e para quando
         // a API ainda não foi atualizada.
-        if (jaAtendido(data)) return null
+        if (alreadyHandled(data)) return null
         val list = data.optJSONArray("pendingRequests")
         if (list != null && list.length() > 0) return list.optJSONObject(list.length() - 1)
         val item = data.optJSONObject("pendingRequest")
@@ -182,14 +182,14 @@ object PremiumOnline {
      * ausente ou ilegível) o pedido continua sendo mostrado como pendente, para
      * o usuário nunca perder de vista uma cobrança em aberto.
      */
-    fun jaAtendido(data: JSONObject): Boolean {
+    fun alreadyHandled(data: JSONObject): Boolean {
         if (data.optString("status").equals("pending_activation", true)) return false
-        val pedido = listaDePedidos(data).lastOrNull() ?: return false
+        val pedido = orderList(data).lastOrNull() ?: return false
         val pagamentos = data.optJSONArray("payments") ?: return false
-        val pedidoEm = instante(pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") })
+        val pedidoEm = parseInstant(pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") })
         for (i in 0 until pagamentos.length()) {
             val p = pagamentos.optJSONObject(i) ?: continue
-            val pagoEm = instante(p.optString("date"))
+            val pagoEm = parseInstant(p.optString("date"))
             // >= e nao >: quando o painel ativa no mesmo segundo do pedido (o
             // caso real tinha 23 s de diferenca, mas o painel pode ser mais rapido).
             if (pedidoEm > 0L && pagoEm >= pedidoEm) return true
@@ -205,7 +205,7 @@ object PremiumOnline {
         return false
     }
 
-    private fun listaDePedidos(data: JSONObject): List<JSONObject> {
+    private fun orderList(data: JSONObject): List<JSONObject> {
         val list = data.optJSONArray("pendingRequests")
         if (list != null && list.length() > 0) return (0 until list.length()).mapNotNull { list.optJSONObject(it) }
         val item = data.optJSONObject("pendingRequest")
@@ -223,28 +223,28 @@ object PremiumOnline {
      * Lança exceção quando não dá para concluir: nesse caso o chamador mantém o
      * que já estava na tela (nunca esconder uma cobrança por falha de rede).
      */
-    fun pedidoJaPago(context: Context, pedido: JSONObject): Boolean {
+    fun orderAlreadyPaid(context: Context, pedido: JSONObject): Boolean {
         val resposta = call("/api/premium/history?phone=${RegistroDispositivos.telefonePrincipal(context)}")
-        check(sucessoAfirmado(resposta)) { "Resposta não reconhecida." }
+        check(successConfirmed(resposta)) { "Resposta não reconhecida." }
         val pagamentos = resposta.optJSONArray("history") ?: return false
         val quando = pedido.optString("lastRequestAt").ifBlank { pedido.optString("requestedAt") }
-        val pedidoEm = instante(quando)
+        val pedidoEm = parseInstant(quando)
         // Sem data legível não dá para afirmar nada: mantém o pedido na tela.
         if (pedidoEm <= 0L) return false
         for (i in 0 until pagamentos.length()) {
             val p = pagamentos.optJSONObject(i) ?: continue
-            if (instante(p.optString("activatedAt")) >= pedidoEm) return true
+            if (parseInstant(p.optString("activatedAt")) >= pedidoEm) return true
         }
         return false
     }
 
     /** Epoch em ms de uma data ISO-8601; 0 quando não dá para ler. */
-    private fun instante(text: String): Long = runCatching { java.time.Instant.parse(text).toEpochMilli() }.getOrDefault(0L)
-    fun cancelarPedido(context: Context, telefone: String, requestId: String): JSONObject {
+    private fun parseInstant(text: String): Long = runCatching { java.time.Instant.parse(text).toEpochMilli() }.getOrDefault(0L)
+    fun cancelOrder(context: Context, telefone: String, requestId: String): JSONObject {
         require(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         return call("/api/premium/cancel-request", JSONObject().put("phone", telefone).put("requestId", requestId))
     }
-    fun solicitar(context: Context, name: String, plan: String, amount: String, telefoneEsperado: String, edit: Boolean = false, requestId: String = ""): JSONObject {
+    fun requestPurchase(context: Context, name: String, plan: String, amount: String, telefoneEsperado: String, edit: Boolean = false, requestId: String = ""): JSONObject {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou. Abra a renovação novamente." }
         require(name.trim().length >= 2) { "Informe seu nome." }
@@ -263,7 +263,7 @@ object PremiumOnline {
      * e QR. O pagamento ativa a assinatura sozinho -- o webhook do provedor (ou a
      * própria consulta de situação) chama o servidor, que faz a ativação.
      */
-    fun gerarCobrancaAsaas(context: Context, telefoneEsperado: String, nameText: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
+    fun createAsaasCharge(context: Context, telefoneEsperado: String, nameText: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou." }
         require(nameText.trim().length >= 2) { "Informe seu nome." }
@@ -279,7 +279,7 @@ object PremiumOnline {
      * ativa a assinatura se o pagamento caiu e ninguém avisou ainda: a confirmação
      * automática não depende de um único canal.
      */
-    fun consultarCobrancaAsaas(paymentId: String): JSONObject {
+    fun fetchAsaasCharge(paymentId: String): JSONObject {
         val id = paymentId.trim()
         require(id.isNotBlank() && id.length <= 64 && id.all { it.isLetterOrDigit() || it == '_' || it == '-' }) { "Cobrança inválida." }
         return call("/api/premium/asaas-status?paymentId=$id&_=${System.currentTimeMillis()}")

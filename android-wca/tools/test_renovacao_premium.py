@@ -11,7 +11,7 @@ class RenovacaoPremiumTest(unittest.TestCase):
         self.assertIn('!data.has("registered")',screen)
         self.assertIn('equals("teste", true) && !data.has("registered")',screen)
         self.assertNotIn('Consulta concluída, mas o servidor não confirmou',screen)
-        for part in ('pendingRequests','pendingRequest','current == null','telefoneEsperado','consultarRenovacao'):
+        for part in ('pendingRequests','pendingRequest','current == null','telefoneEsperado','checkRenewal'):
             self.assertIn(part,screen+net)
         self.assertIn('if(d.name&&!dirty)',html)
         self.assertIn('Seus dados' if False else 'serão enviados ao servidor Premium',html)

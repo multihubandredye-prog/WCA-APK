@@ -269,7 +269,7 @@ class FlashMaleavelTest(unittest.TestCase):
         # usa o padrao das Configuracoes). Sem isto o texto livre do cartao era inutil.
         regra = EDITOR[EDITOR.index("if(!String(a.content||'').trim()"):][:800]
         self.assertIn("a.type!=='FLASH'", regra, 'o Flash voltou a ser barrado por conteudo vazio')
-        for tipo in ("'LOCALIZACAO'", "'MARCAR_LIDA'"):
+        for tipo in ("'LOCATION'", "'MARCAR_LIDA'"):
             self.assertIn("a.type!==%s" % tipo, regra, 'a lista de isencao encolheu: %s' % tipo)
 
 

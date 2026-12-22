@@ -68,7 +68,7 @@ class ChavePixRegrasTest(unittest.TestCase):
     def test_reserva_de_fabrica_so_sem_cache(self):
         f = self.pix.split('fun paraExibirAgora')[1].split('fun buscar')[0]
         self.assertIn('cacheAtual(contexto) ?: return RESERVA', f)
-        self.assertIn('val RESERVA = Dados("+5581997573129"', self.pix)
+        self.assertIn('val RESERVA = KeyData("+5581997573129"', self.pix)
 
     def test_baixar_nao_confia_em_resposta_sem_chave(self):
         f = self.pix.split('private fun download')[1]
@@ -79,7 +79,7 @@ class ChavePixRegrasTest(unittest.TestCase):
         # 16/12: o usuário quer "81997573129" na tela -- igual ao card do WhatsApp
         # -- e o botão copia exatamente o que está na tela.
         self.assertIn('return c.substring(3)', self.pix, 'telefone perde o +55 na exibição')
-        self.assertIn('ClipData.newPlainText("Chave Pix", formatar(datas))', self.pix)
+        self.assertIn('ClipData.newPlainText("Chave Pix", formatar(data))', self.pix)
         self.assertIn("copiarChavePix(p.linha||p.chave||'')", self.html)
         self.assertIn('fun copiarTexto', self.pix)
 

@@ -7,7 +7,7 @@ const Standalone={contas:[],account:null,dispositivo:'',target:[],escolhidos:[],
   carregandoCat:false,pedidosCat:{},fase:'',progresso:null,resultado:null,accountsState:'carregando',tentativas:0,marcados:[],timerContas:null};
 // Um "perfil" temporario em memoria: o editor inteiro funciona sobre ele, nada e salvo.
 currentFlow={id:'avulso',nameText:'Tarefa avulsa',account:'',dispositivo:'',active:true,origem:'INDIVIDUAL',tipoGatilho:'QUALQUER',
-  gatilhos:[{type:'QUALQUER',text:'',comparison:'IGUAL',formatos:[]}],operadorGatilhos:'OU',etapas:[{id:'unica',actions:[],options:[]}],inicio:'unica'};
+  gatilhos:[{type:'QUALQUER',text:'',comparison:'IGUAL',formatos:[]}],operadorGatilhos:'OR',etapas:[{id:'unica',actions:[],options:[]}],inicio:'unica'};
 doc={versao:1,fluxos:[currentFlow]};
 // O #status herdado do editor fica oculto nesta aba (visibility:hidden), entao
 // tudo que era "aviso" nunca aparecia. Agora vira toast na base da tela.
@@ -339,7 +339,7 @@ function renderSend(box){
   const info=el('div',undefined,'send-info');
   info.append(el('h2',tr('Envio')));
   info.append(el('p',tr('Pausa de ')+String(Standalone.intervalo??1)+tr('s entre destinatários e ')+String(Standalone.tasksInterval??0)+tr('s entre tarefas.'),'muted'));
-  const seta=el('span',undefined,'stage-chevron');seta.append(icon(aberto?'chevron-cima':'chevron-bottom'));
+  const seta=el('span',undefined,'stage-chevron');seta.append(icon(aberto?'chevron-up':'chevron-bottom'));
   cab.append(info,seta);
   card.append(cab);
   if(aberto){
@@ -379,7 +379,7 @@ function openSaved(){
   const list=el('div',undefined,'saved-list');box.append(list);
   const footer=el('div',undefined,'catalog-actions');
   // MESCLAR REPETIDAS: mesmo destino e mesmas tarefas viram um envio so.
-  const mesclar=button(tr('MESCLAR REPETIDAS'),()=>mesclarSaved(),'mesclar-repetidas');
+  const mesclar=button(tr('MESCLAR REPETIDAS'),()=>mesclarSaved(),'merge-duplicates');
   if((Standalone.salvos||[]).length<2)mesclar.setAttribute('hidden','1');
   footer.append(mesclar);
   // LIMPAR TUDO zera a lista guardada no aparelho.
@@ -406,7 +406,7 @@ function savedSend(json){
   if(no)renderSaved(no,document.querySelector('.saved-overlay'));
   const limpar=document.querySelector('.limpar-tudo');
   if(limpar){if((Standalone.salvos||[]).length)limpar.removeAttribute('hidden');else limpar.setAttribute('hidden','1')}
-  const mesclar=document.querySelector('.mesclar-repetidas');
+  const mesclar=document.querySelector('.merge-duplicates');
   if(mesclar){if((Standalone.salvos||[]).length>1)mesclar.removeAttribute('hidden');else mesclar.setAttribute('hidden','1')}
 }
 
@@ -547,9 +547,9 @@ function sendAll(){
   if(!soQuery&&!soNoStatus&&!target.length){warning(tr('Adicione pelo menos um destinatário.'),'erro');return}
   // Apagar status nao depende de destinatario e pode conviver com outras tarefas:
   // cada tarefa e executada em separado. Apagar mensagem por ID tambem pode.
-  if(actions.some(a=>a.type==='APAGAR')&&target.length>1){warning(tr('Apagar mensagem age numa conversa so: use um destinatário por vez.'));return}
+  if(actions.some(a=>a.type==='DELETE')&&target.length>1){warning(tr('Apagar mensagem age numa conversa so: use um destinatário por vez.'));return}
   const a=actions[0];
-  if(a.type==='APAGAR'&&(a.content||'EVENTO')!=='ID'){warning(tr('Em tarefa avulsa, escolha "Uma mensagem pelo identificador".'));return}
+  if(a.type==='DELETE'&&(a.content||'EVENTO')!=='ID'){warning(tr('Em tarefa avulsa, escolha "Uma mensagem pelo identificador".'));return}
   try{
     // Cada tipo da agenda tem a sua exigencia (029 aceita '' ou SO_SEM_FOTO; 030 nao
     // guarda texto), mas o validador do editor exige conteudo em todo tipo. A copia
@@ -590,7 +590,7 @@ function sendAll(){
     // Reaproveita o bloco se a janela ficou aberta de uma consulta anterior, mas
     // descarta as linhas antigas para nao herdar "Encontrado" do disparo passado.
     const block=taskBlock('query',1,a.type);
-    const ops=block.querySelector('.progresso-ops');if(ops)ops.replaceChildren();
+    const ops=block.querySelector('.progress-ops');if(ops)ops.replaceChildren();
     const state=block.querySelector('.progress-state');if(state)state.textContent=tr('Aguardando');
   // Consulta/servico roda de uma vez, sem destinatario: diz que comecou em vez de
   // ficar "Aguardando" a tarefa inteira (parecia que nada ia acontecer).
@@ -665,7 +665,7 @@ function standaloneAction(a){
     visualizacaoUnica:!!(a.taskImage||a.taskVideo||{}).visualizacaoUnica,comprimir:!!(a.taskImage||a.taskVideo||{}).comprimir,
     encaminhada:!!t.encaminhada,duracao:Number(t.duracao)||0,digitando:Number(t.digitando)||0,closingMinutes:Number(a.closingMinutes)||0,
     localizacao:a.localizacao?{current:!!a.localizacao.current,latitude:String(a.localizacao.latitude||'').replace(',','.'),longitude:String(a.localizacao.longitude||'').replace(',','.')}:{current:false},
-    statusId:(a.statusId&&a.statusId.mensagem)||(a.type==='APAGAR'?(a.taskText&&a.taskText.mensagem)||'':''),
+    statusId:(a.statusId&&a.statusId.mensagem)||(a.type==='DELETE'?(a.taskText&&a.taskText.mensagem)||'':''),
     // Botoes interativos: corpo em conteudo/opcoes e o cabecalho em campos proprios.
     // So' vai o que existir, para nao poluir as outras tarefas.
     // Lista e cartao Pix reaproveitam o mesmo cabecalho dos botoes, e no Pix a
@@ -720,9 +720,9 @@ function progressoRetomado(json){
 
 function sendPanel(){
   if(Standalone.panel&&Standalone.panel.isConnected)return Standalone.panel;
-  const background=el('div',undefined,'progresso-overlay'),box=el('div',undefined,'progresso-dialog');
+  const background=el('div',undefined,'progress-overlay'),box=el('div',undefined,'progress-dialog');
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label',tr('Progresso do envio'));
-  const head=el('div',undefined,'progresso-head');
+  const head=el('div',undefined,'progress-head');
   const title=el('div');
   // A janela servia tanto para envio quanto para consulta e o titulo dizia sempre
   // "Progresso do envio", mesmo quando nada estava sendo enviado a ninguem.
@@ -730,19 +730,19 @@ function sendPanel(){
   title.append(Standalone.panelTitle);
   Standalone.panelSummary=el('p',tr('Enviando…'),'muted');
   title.append(Standalone.panelSummary);
-  Standalone.painelPct=el('span','0%','progresso-pct');
+  Standalone.painelPct=el('span','0%','progress-pct');
   head.append(title,Standalone.painelPct);
-  const trilha=el('div',undefined,'progresso-trilha');Standalone.panelBar=el('div',undefined,'progress-bar');trilha.append(Standalone.panelBar);
+  const trail=el('div',undefined,'progress-trail');Standalone.panelBar=el('div',undefined,'progress-bar');trail.append(Standalone.panelBar);
   Standalone.panelList=el('div',undefined,'progress-list');
   const footer=el('div',undefined,'progress-footer');
   footer.append(button(tr('FECHAR'),()=>{
-    // Guarda as linhas antes de fechar: o envio continua rodando no Android e o usuario
+    // Guarda as linhas antes de close: o envio continua rodando no Android e o usuario
     // precisava do FECHAR para mexer no app, mas sem perder o que ja tinha andado.
     if(Standalone.panelList)Standalone.savedProgress={blocos:[...Standalone.panelList.children].map(b=>b.cloneNode(true)),
       ops:Standalone.painelOps||0,feitas:Standalone.painelFeitas||0,falhou:!!Standalone.panelFailed};
     if(Standalone.panel)closeWindow(Standalone.panel);
   }));
-  box.append(head,trilha,Standalone.panelList,footer);background.append(box);
+  box.append(head,trail,Standalone.panelList,footer);background.append(box);
   background.addEventListener('click',ev=>{if(ev.target===background&&Standalone.panel){closeWindow(Standalone.panel);Standalone.panel=null}});
   document.body.append(background);
   Standalone.panel=background;Standalone.painelOps=0;Standalone.painelFeitas=0;
@@ -765,14 +765,14 @@ function taskBlock(key,indice,type){
   // atualizacao, e o progresso aparecia repetido (ou parado) em vez de andar.
   let block=[...Standalone.panelList.children].find(x=>String(x.dataset.key)===String(key));
   if(!block){
-    block=el('div',undefined,'progresso-item');
+    block=el('div',undefined,'progress-item');
     block.dataset.key=key;
     const cab=el('div',undefined,'progress-title');
     const nameBlock=el('span');
     nameBlock.append(document.createTextNode(tr('Tarefa')+' '+indice));
     if(type&&TYPE_LABELS[type])nameBlock.append(el('b',tr(TYPE_LABELS[type]),'task-type'));
     cab.append(nameBlock,el('span',tr('Aguardando'),'progress-state'));
-    block.append(cab,el('div',undefined,'progresso-ops'));
+    block.append(cab,el('div',undefined,'progress-ops'));
     Standalone.panelList.append(block);
     if(typeof block.scrollIntoView==='function')block.scrollIntoView({block:'nearest'});
   }
@@ -823,7 +823,7 @@ function queryProgresso(task,nameText,state){
   block.querySelector('.progress-state').textContent=
     group?(state==='processando'?tr('Enviando…'):state==='ok'?tr('Concluído'):state==='falhou'?tr('Falhou'):tr('Aguardando'))
     :state==='processando'?tr('Consultando…'):state==='ok'?tr(avatar?'Foto encontrada':'Foto salva'):state==='pulou'?tr('Já tinha foto'):state==='falhou'?tr('Falhou'):tr('Sem foto');
-  const ops=block.querySelector('.progresso-ops');
+  const ops=block.querySelector('.progress-ops');
   // Consulta de avatar com varios contatos: o Android nao manda "quantos" no inicio,
   // entao o total do painel e o numero de ALVOS DISTINTOS ja vistos. Antes o total
   // ficava preso em 1 e o progresso ficava em 0% mesmo com tudo concluido.
@@ -846,10 +846,10 @@ function queryProgresso(task,nameText,state){
   let row=aberta;
   if(!row){
     const id='c|'+(Standalone.consultaSeq=(Standalone.consultaSeq||0)+1);
-    row=el('div',undefined,'progresso-op');row.dataset.id=id;row.dataset.contato=target;
+    row=el('div',undefined,'progress-op');row.dataset.id=id;row.dataset.contato=target;
     if(position)row.dataset.position=String(position);
   } else {
-    row.className='progresso-op';
+    row.className='progress-op';
     row.replaceChildren();
   }
   // Nome do catalogo quando a conta ja conhece o contato; senao o JID/numero.
@@ -860,7 +860,7 @@ function queryProgresso(task,nameText,state){
   // da agenda e confundia o resultado da consulta).
   const ehAvatar=Standalone.tipoConsulta==='OBTER_AVATAR'
     ||(Standalone.typesPerTask&&Standalone.typesPerTask[1]==='OBTER_AVATAR');
-  const res=el('span',tr(state==='processando'?'Consultando…':state==='ok'?(ehAvatar?'Encontrado':'Salvo'):state==='pulou'?'Pulado':state==='falhou'?'Falhou':'Sem foto'),'progresso-res');
+  const res=el('span',tr(state==='processando'?'Consultando…':state==='ok'?(ehAvatar?'Encontrado':'Salvo'):state==='pulou'?'Pulado':state==='falhou'?'Falhou':'Sem foto'),'progress-status');
   row.append(nameRow,res);
   if(!aberta)ops.append(row);
   if(state==='ok')row.classList.add('done');
@@ -873,15 +873,15 @@ function queryProgresso(task,nameText,state){
 }
 function sendOperation(key,task,target,pos,quantos,type){
   const block=taskBlock(key,task,type);
-  const ops=block.querySelector('.progresso-ops');
+  const ops=block.querySelector('.progress-ops');
   const id=key+'|'+pos;
   let row=[...ops.children].find(x=>x.dataset.id===id);
   if(!row){
-    row=el('div',undefined,'progresso-op');row.dataset.id=id;
+    row=el('div',undefined,'progress-op');row.dataset.id=id;
     // "Enviando imagem para @Fulano": antes so o destinatario aparecia, sem dizer o que ia.
     const label=TYPE_LABELS[type]?tr(TYPE_LABELS[type]).toLowerCase():tr('mensagem');
     const target=(quantos>1?tr(label)+' '+pos+'/'+quantos:tr(label))+' → '+target;
-    row.append(el('span',target,'progress-target'),el('span',tr('Enviando…'),'progresso-res'));
+    row.append(el('span',target,'progress-target'),el('span',tr('Enviando…'),'progress-status'));
     ops.append(row);
     Standalone.painelOps=(Standalone.painelOps||0)+1;updateProgress();
   }
@@ -889,7 +889,7 @@ function sendOperation(key,task,target,pos,quantos,type){
 }
 function sendOperationFim(key,task,target,quantos,ok,motivo){
   const block=taskBlock(key,task);
-  const ops=block.querySelector('.progresso-ops');
+  const ops=block.querySelector('.progress-ops');
   const rows=[...ops.children];
   // O Android manda quantas midias a tarefa tinha: as operacoes dessa leva sao as
   // ultimas "quantos" linhas ainda abertas. Fechar so a ultima generica errava a ordem.
@@ -898,15 +898,15 @@ function sendOperationFim(key,task,target,quantos,ok,motivo){
   for(let k=rows.length-1;k>=0;k--){const x=rows[k];if(!x.classList.contains('done')&&!x.classList.contains('failed')){row=x;break}}
   if(row){
     row.classList.add(ok?'done':'failed');
-    const res=row.querySelector('.progresso-res');
+    const res=row.querySelector('.progress-status');
     res.textContent=tr(ok?'Enviado':'Falhou');
     if(!ok){row.querySelector('.progress-target').textContent+=' — '+motivo;Standalone.panelFailed=true}
   }
   Standalone.painelFeitas=(Standalone.painelFeitas||0)+1;updateProgress();
   const doneBlock=[...ops.children].every(x=>x.classList.contains('done')||x.classList.contains('failed'));
   if(doneBlock){
-    block.className='progresso-item '+(ops.querySelector('.progresso-op.failed')?'failed':'done');
-    block.querySelector('.progress-state').textContent=tr(ops.querySelector('.progresso-op.failed')?'Há envio não confirmado':'Enviado');
+    block.className='progress-item '+(ops.querySelector('.progress-op.failed')?'failed':'done');
+    block.querySelector('.progress-state').textContent=tr(ops.querySelector('.progress-op.failed')?'Há envio não confirmado':'Enviado');
   }
 }
 function sendResultado(ok,erro,enviados,total,falhas){
@@ -1670,7 +1670,7 @@ function bridgeStandalone(){return window.AvulsoBridge||null}
   try{window.FluxosBridge=window.AvulsoBridge}catch(e){}
 })();
 const TYPE_LABELS={TEXTO:'Texto',IMAGEM:'Imagem',VIDEO:'Vídeo',AUDIO:'Áudio',DOCUMENTO:'Arquivo',
-  ENQUETE:'Enquete',LINK:'Link',LOCALIZACAO:'Localização',APAGAR:'Apagar mensagem',
+  ENQUETE:'Enquete',LINK:'Link',LOCATION:'Localização',DELETE:'Apagar mensagem',
   APAGAR_STATUS:'Apagar status',APAGAR_STATUS_ID:'Apagar status por ID',
   STATUS_TEXTO:'Status de texto',STATUS_IMAGEM:'Status com imagem',STATUS_VIDEO:'Status com vídeo',
   RESPONDER_STATUS:'Responder ao status',OBTER_AVATAR:'Obter avatar',
@@ -1700,7 +1700,7 @@ function taskSummary(a){
     if(a.callAudioUrl)parts.push(tr('URL do áudio'));if(a.callDuration)parts.push(a.callDuration+' s');return parts.join(' · ')}
   if(a.type==='LINK')return (a.content||'').slice(0,60);
   if(a.type==='ENQUETE')return (a.content||'').slice(0,60);
-  if(a.type==='LOCALIZACAO')return tr(a.localizacao&&a.localizacao.atual?'Localização atual':'Localização fixa');
+  if(a.type==='LOCATION')return tr(a.localizacao&&a.localizacao.atual?'Localização atual':'Localização fixa');
   if(a.type==='OBTER_AVATAR'){
     const quantos=(a.selectedAvatars||a.target||[]).length;
     if(a.content)return (a.content||'').slice(0,40)+(quantos?' + '+quantos:'');
@@ -1763,7 +1763,7 @@ window.standaloneBack=function(){
     else closeWindow(taskSelector);
     return true
   }
-  const camadas=['.avatar-overlay','.gallery-overlay','.saved-overlay','.catalog-overlay','.progresso-overlay','.select-overlay','.exit-overlay','.map-overlay','.image-view-overlay','.remove-overlay'];
+  const camadas=['.avatar-overlay','.gallery-overlay','.saved-overlay','.catalog-overlay','.progress-overlay','.select-overlay','.exit-overlay','.map-overlay','.image-view-overlay','.remove-overlay'];
   for(const seletorCamada of camadas){
     const no=document.querySelector(seletorCamada);
     if(no){closeWindow(no);return true}
@@ -1793,11 +1793,11 @@ window.standaloneHasLayer=function(){
     // Durante a saida animada o estado ja e null, mas o cartao ainda esta na tela:
     // o voltar seguinte nao pode fechar o app no meio da animacao.
     if(document.querySelector('.picker-card'))return true;
-    if(typeof galeria!=='undefined'&&galeria)return true;
+    if(typeof gallery!=='undefined'&&gallery)return true;
     if(typeof openFunctionTask!=='undefined'&&openFunctionTask)return true;
   }catch(e){}
   return !!document.querySelector('.avatar-overlay,.task-picker-overlay,.gallery-overlay,.saved-overlay,.catalog-overlay,'+
-    '.progresso-overlay,.select-overlay,.exit-overlay,.map-overlay,.image-view-overlay,.remove-overlay,'+
+    '.progress-overlay,.select-overlay,.exit-overlay,.map-overlay,.image-view-overlay,.remove-overlay,'+
     '.picker-card,.function-screen,details.task-panel[open]');
 };
 /** O painel antigo marcava um dos cabecalhos como atalho de teclado (bug do editor). */

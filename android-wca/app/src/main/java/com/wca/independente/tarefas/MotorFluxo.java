@@ -7,7 +7,7 @@ public final class MotorFluxo {
     private MotorFluxo() {}
     public enum Comparacao { IGUAL, CONTEM, INICIA }
     public enum Origem { INDIVIDUAL, GRUPO, AMBOS }
-    public enum TipoEvento { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, FIGURINHA, ENQUETE, RESPONDIDA_ENQUETE, RESPONDIDA_STATUS, LINK, LOCALIZACAO, APAGADA, HORARIO, QUALQUER, BOAS_VINDAS, MIDIA,
+    public enum TipoEvento { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, FIGURINHA, ENQUETE, RESPONDIDA_ENQUETE, RESPONDIDA_STATUS, LINK, LOCATION, APAGADA, HORARIO, QUALQUER, BOAS_VINDAS, MIDIA,
     /** Toque num botão interativo (quick reply) da mensagem que o perfil enviou. */
     BOTAO,
     /** Toque no botão de um cartão do carrossel enviado (IDs reservados carousel_1..10). */
@@ -33,7 +33,7 @@ public final class MotorFluxo {
      * explicito em cada tarefa".
      */
     NOTIFICACAO }
-    public enum TipoAcao { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCALIZACAO, APAGAR,
+    public enum TipoAcao { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCATION, DELETE,
                            APAGAR_STATUS, APAGAR_STATUS_ID, STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO, RESPONDER_STATUS,
                            /** Tarefas que nao enviam mensagem: foto do numero e fotos da agenda. */
                            OBTER_AVATAR, ADICIONAR_AVATAR_AGENDA, REMOVER_AVATAR_AGENDA,
@@ -70,10 +70,10 @@ public final class MotorFluxo {
                             *
                             * Nao pede texto nem arquivo: o identificador da chamada chega no
                             * evento (CallID) e e' injetado em GerenciadorFluxos pelo mesmo
-                            * caminho do APAGAR (campo respostaId).
+                            * caminho do DELETE (campo respostaId).
                             */
                            ENCERRAR_CHAMADA }
-    public enum Operador { E, OU }
+    public enum Operador { AND, OR }
 
     /** Formatos que a API consegue identificar pelo tipo da mensagem. Documentos usam a extensão do nome do arquivo. */
     public static final Set<String> FORMATOS_IMAGEM = Set.of(".jpg", ".png", ".webp", ".gif");
@@ -325,8 +325,8 @@ public final class MotorFluxo {
             if (deChamada && (this.callDuration < 0 || this.callDuration > 600)) throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
             if (!this.callAudioUrl.isEmpty() && !this.callAudioUrl.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("URL do áudio da chamada inválida");
             this.tarefaLocalizacao=tarefaLocalizacao;
-            if (type==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
-            if (type!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
+            if (type==TipoAcao.LOCATION && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
+            if (type!=TipoAcao.LOCATION && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
             this.image=image;
             // Cabecalho da mensagem interativa (botoes, lista ou cartao Pix): token
             // da galeria ou URL http(s). Vazio e' valido.
@@ -345,8 +345,8 @@ public final class MotorFluxo {
             if (respostaStatus) {
                 if (taskText==null || taskText.citarMensagem || taskText.target!=TarefaTexto.Destino.CONVERSA_DO_EVENTO
                     || taskText.duracaoSegundos!=0 || taskText.digitandoSegundos!=0) throw new IllegalArgumentException("Resposta ao status inválida");
-            } else if (!respostaId.isEmpty() && type == TipoAcao.APAGAR) {
-                // APAGAR recebe em respostaId o identificador que chegou no evento (ou o digitado
+            } else if (!respostaId.isEmpty() && type == TipoAcao.DELETE) {
+                // DELETE recebe em respostaId o identificador que chegou no evento (ou o digitado
                 // na tarefa): nao e' citacao, a tarefa nao manda texto nenhum. Sem esta excecao a
                 // tarefa "Apagar mensagem" morria aqui com "Citação inválida" e o perfil parava
                 // em ERRO_PROCESSAMENTO -- defeito achado ao ligar "Encerrar chamada" no mesmo
@@ -356,8 +356,8 @@ public final class MotorFluxo {
                 throw new IllegalArgumentException("Citação inválida");
             }
             this.taskText=taskText;
-            if (taskText!=null && (!((type==TipoAcao.TEXTO) || (type==TipoAcao.IMAGEM && image!=null) || (type==TipoAcao.VIDEO && image!=null) || (type==TipoAcao.AUDIO && image!=null) || (type==TipoAcao.DOCUMENTO && image!=null) || type==TipoAcao.APAGAR || type==TipoAcao.STATUS_TEXTO || (type==TipoAcao.STATUS_IMAGEM && image!=null) || (type==TipoAcao.STATUS_VIDEO && image!=null) || type==TipoAcao.RESPONDER_STATUS || type==TipoAcao.BOTOES_INTERATIVOS || type==TipoAcao.LISTA_INTERATIVA || type==TipoAcao.PIX_CARD || type==TipoAcao.MENCAO_FANTASMA || type==TipoAcao.CARROSSEL) || !taskText.mensagem.equals(type==TipoAcao.APAGAR || type==TipoAcao.PIX_CARD ? taskText.mensagem : content))) throw new IllegalArgumentException("Tarefa de texto inválida");
-            if (taskText!=null && type==TipoAcao.APAGAR && taskText.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
+            if (taskText!=null && (!((type==TipoAcao.TEXTO) || (type==TipoAcao.IMAGEM && image!=null) || (type==TipoAcao.VIDEO && image!=null) || (type==TipoAcao.AUDIO && image!=null) || (type==TipoAcao.DOCUMENTO && image!=null) || type==TipoAcao.DELETE || type==TipoAcao.STATUS_TEXTO || (type==TipoAcao.STATUS_IMAGEM && image!=null) || (type==TipoAcao.STATUS_VIDEO && image!=null) || type==TipoAcao.RESPONDER_STATUS || type==TipoAcao.BOTOES_INTERATIVOS || type==TipoAcao.LISTA_INTERATIVA || type==TipoAcao.PIX_CARD || type==TipoAcao.MENCAO_FANTASMA || type==TipoAcao.CARROSSEL) || !taskText.mensagem.equals(type==TipoAcao.DELETE || type==TipoAcao.PIX_CARD ? taskText.mensagem : content))) throw new IllegalArgumentException("Tarefa de texto inválida");
+            if (taskText!=null && type==TipoAcao.DELETE && taskText.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
             // "Apagar mensagem" usa taskText; "apagar status" usa idStatus, que nunca cita nem
             // tem destinatarios. Cada tipo so aceita o seu proprio campo.
             boolean status=type==TipoAcao.APAGAR_STATUS || type==TipoAcao.APAGAR_STATUS_ID;
@@ -370,9 +370,9 @@ public final class MotorFluxo {
             if (respondeStatus && idStatus!=null && !idStatus.mensagem.isEmpty()
                 && !idStatus.mensagem.matches("[0-9A-Za-z._-]{1,200}")) throw new IllegalArgumentException("Status respondido inválido");
             this.idStatus = idStatus;
-            if (type == TipoAcao.LOCALIZACAO) {
+            if (type == TipoAcao.LOCATION) {
                 if (!content.isEmpty()) throw new IllegalArgumentException("Localização sem texto");
-            } else if (type == TipoAcao.APAGAR) {
+            } else if (type == TipoAcao.DELETE) {
                 if (!content.isEmpty() && !content.matches("EVENTO|PROPRIA|ID")) throw new IllegalArgumentException("Alvo de exclusão inválido");
             } else if (type == TipoAcao.APAGAR_STATUS) {
                 // Revoga todos os status ativos: o ramo da 003 nao pede identificador.
@@ -873,7 +873,7 @@ public final class MotorFluxo {
                     if (!this.callType.isEmpty()) throw new IllegalArgumentException("Chamada encerrada não filtra por tipo");
                     break;
                 case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_STATUS:
-                case LOCALIZACAO: case APAGADA:
+                case LOCATION: case APAGADA:
                     if (!this.text.isEmpty() || !fs.isEmpty() || !this.pollOptions.isEmpty()
                         || !this.enquetePergunta.isEmpty() || !this.pollTitle.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
@@ -943,7 +943,7 @@ public final class MotorFluxo {
             return Collections.unmodifiableList(saida);
         }
         /** Localizacao ocupa o menu: nao ha resposta textual que escolha um ramo. */
-        public boolean temLocalizacao() { for (Acao a : actions) if (a.type == TipoAcao.LOCALIZACAO) return true; return false; }
+        public boolean temLocalizacao() { for (Acao a : actions) if (a.type == TipoAcao.LOCATION) return true; return false; }
     }
     public static final class Fluxo {
         public final String id, account, gatilho, inicio;
@@ -960,7 +960,7 @@ public final class MotorFluxo {
         }
         public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
                      Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho) {
-            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,incluirProprias,repetirGatilho,List.of(),Operador.OU);
+            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,incluirProprias,repetirGatilho,List.of(),Operador.OR);
         }
         /** Perfil com gatilhos do catálogo, combinados por E/OU. Agendamento continua no modo legado. */
         public Fluxo(String id, String account, boolean active, Origem origem, String inicio, List<Etapa> etapas,
@@ -1156,7 +1156,7 @@ public final class MotorFluxo {
         if (jid == null || !jid.matches("[0-9]{5,20}(-[0-9]{1,20})?@g\\.us"))
             throw new IllegalArgumentException("Grupo inválido: " + jid);
     }
-    private static final EnumSet<TipoEvento> MENSAGENS = EnumSet.of(TipoEvento.TEXTO,TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO,TipoEvento.FIGURINHA,TipoEvento.ENQUETE,TipoEvento.LINK,TipoEvento.LOCALIZACAO);
+    private static final EnumSet<TipoEvento> MENSAGENS = EnumSet.of(TipoEvento.TEXTO,TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO,TipoEvento.FIGURINHA,TipoEvento.ENQUETE,TipoEvento.LINK,TipoEvento.LOCATION);
     /**
      * Um toque em botao casa pelo ID ou pelo texto exibido.
      *
@@ -1418,7 +1418,7 @@ public final class MotorFluxo {
                 return evento.extensaoConfiavel && g.formatos.contains(canonico(evento.extensao));
             case BOTAO: return evento.type == TipoEvento.BOTAO && botaoCasa(evento.text, g);
             case CARROSSEL: return evento.type == TipoEvento.CARROSSEL && botaoCasa(evento.text, g);
-            case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.type == g.type;
+            case FIGURINHA: case ENQUETE: case LOCATION: case APAGADA: case RESPONDIDA_STATUS: return evento.type == g.type;
             case CHAMADA: case CHAMADA_RECUSADA: case CHAMADA_ENCERRADA: return chamadaCasa(evento, g);
             case RESPONDIDA_ENQUETE: return evento.type == TipoEvento.RESPONDIDA_ENQUETE && enqueteCasa(evento, g);
             default: return false;
@@ -1441,10 +1441,10 @@ public final class MotorFluxo {
                 : fluxo.tipoGatilho == TipoEvento.BOTAO || fluxo.tipoGatilho == TipoEvento.CARROSSEL;
             if ((evento.type == TipoEvento.BOTAO || evento.type == TipoEvento.CARROSSEL) && !esperaBotao) return Optional.empty();
             if (fluxo.ehMulti()) {
-                boolean resultado = fluxo.operador == Operador.E;
+                boolean resultado = fluxo.operador == Operador.AND;
                 for (Gatilho g : fluxo.gatilhos) {
                     boolean m = confere(g, evento, boasVindasPermitidas);
-                    resultado = fluxo.operador == Operador.E ? resultado && m : resultado || m;
+                    resultado = fluxo.operador == Operador.AND ? resultado && m : resultado || m;
                 }
                 if (!resultado) return Optional.empty();
                 return Optional.of(new Decisao(fluxo.etapas.get(fluxo.inicio)));

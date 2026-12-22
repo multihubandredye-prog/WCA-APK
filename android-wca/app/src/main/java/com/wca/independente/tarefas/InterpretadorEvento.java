@@ -135,7 +135,7 @@ public final class InterpretadorEvento {
                 // proprio (os IDs reservados carousel_1..10 identificam a origem)
                 // e manda CardIndex no InteractiveReply/CarouselReply.
                 case "CarouselResponseMessage": t=MotorFluxo.TipoEvento.CARROSSEL; break;
-                case "LocationMessage": case "LiveLocationMessage": t=MotorFluxo.TipoEvento.LOCALIZACAO; break;
+                case "LocationMessage": case "LiveLocationMessage": t=MotorFluxo.TipoEvento.LOCATION; break;
                 default: return Optional.empty();
             }
         } else return Optional.empty();
@@ -189,7 +189,7 @@ public final class InterpretadorEvento {
             }
         }
         double latitude=Double.NaN, longitude=Double.NaN; String apagada="";
-        if (t==MotorFluxo.TipoEvento.LOCALIZACAO) {
+        if (t==MotorFluxo.TipoEvento.LOCATION) {
             // A API entrega Latitude/Longitude como numero; qualquer valor fora do intervalo invalida o evento.
             if (!(p.opt("Latitude") instanceof Number) || !(p.opt("Longitude") instanceof Number)) return Optional.empty();
             latitude=p.optDouble("Latitude", Double.NaN); longitude=p.optDouble("Longitude", Double.NaN);

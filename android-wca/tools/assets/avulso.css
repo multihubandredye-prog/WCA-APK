@@ -22,18 +22,18 @@ body.tab-standalone .card{--wca-background:#0b202a}
 body.tab-standalone .account-row{animation:none!important}
 /* A entrada dos cartoes roda uma vez ao abrir a aba; o que era desligado antes era
    a repetition a cada redesenho, e isso o proprio renderStandalone ja controla. */
-body.tab-standalone .card{animation:profile-border 6s linear infinite,wca-cartao-entrada .26s ease-out}
+body.tab-standalone .card{animation:profile-border 6s linear infinite,wca-card-enter .26s ease-out}
 /* Cartao recem-criado entra crescendo: e a abertura animada da aba. */
-body.tab-standalone .standalone-enter{animation:wca-cartao-entrada .3s ease-out both}
-body.tab-standalone .card.standalone-enter{animation:profile-border 6s linear infinite,wca-cartao-entrada .3s ease-out both}
+body.tab-standalone .standalone-enter{animation:wca-card-enter .3s ease-out both}
+body.tab-standalone .card.standalone-enter{animation:profile-border 6s linear infinite,wca-card-enter .3s ease-out both}
 body.tab-standalone .view-enter{animation:none!important}
 /* Seletor de contacts/groups: entrada e saida animadas. A tela nao e overlay (troca o
    #app), entao a saida e uma classe posta antes do redesenho e o fechamento espera o
    keyframe terminar (ver closeSelector). O keyframe de entrada e o mesmo dos cartoes. */
 body.tab-standalone .picker-card{animation:profile-border 6s linear infinite,wca-picker-enter .26s ease-out}
-body.tab-standalone .picker-card.saindo{animation:profile-border 6s linear infinite,wca-seletor-saida .22s ease-in both}
+body.tab-standalone .picker-card.saindo{animation:profile-border 6s linear infinite,wca-picker-exit .22s ease-in both}
 @keyframes wca-picker-enter{from{opacity:0;transform:translateY(1.8rem) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes wca-seletor-saida{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-1.2rem) scale(.98)}}
+@keyframes wca-picker-exit{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(-1.2rem) scale(.98)}}
 body.no-animation .picker-card{animation:none!important}
 body.no-animation .picker-card.saindo{animation:none!important}
 /* O #status do editor (faixa amarela fixa) nao serve aqui: as mensagens vao em toast. */
@@ -47,8 +47,8 @@ body.tab-standalone #status{display:none!important}
 /* Envio: dois buttons lado a lado (ENVIAR AGORA e TAREFAS SALVAS). */
 .send-action{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
 .send-action button{margin:0;flex:1 1 auto;min-width:0}
-/* Tarefas salvas: mesma linguagem da galeria. */
-.saved-overlay{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa;animation:wca-janela-entrada .2s ease-out}
+/* Tarefas salvas: mesma linguagem da gallery. */
+.saved-overlay{position:fixed;inset:0;z-index:1250;display:flex;align-items:center;justify-content:center;padding:2rem;background:#000000aa;animation:wca-window-enter .2s ease-out}
 /* A janela de TAREFAS SALVAS era 46rem x 82vh e cabiam duas rows: os envios
    longos ficavam escondidos embaixo (print de 08/12 17:42). Agora ela acompanha
    a do seletor de tarefas -- quase a tela toda -- e a list rola por dentro,
@@ -56,9 +56,9 @@ body.tab-standalone #status{display:none!important}
 .saved-dialog{width:min(100%,90rem);max-width:94vw;min-height:64vh;max-height:88vh;display:flex;flex-direction:column;padding:1.5rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
 .saved-dialog h2{margin:.5rem 0;flex:1}
 /* Borda animada nos modais da aba avulsa: TAREFAS SALVAS e progresso. */
-.mesclar-repetidas{flex:1}
-.saved-dialog,.progresso-dialog{--wca-background:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-background),var(--wca-background)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}
-@media(prefers-reduced-motion:no-preference){.saved-dialog,.progresso-dialog{animation:profile-border 6s linear infinite}@keyframes profile-border{to{background-position:0 0,250% 250%}}}
+.merge-duplicates{flex:1}
+.saved-dialog,.progress-dialog{--wca-background:#0b202a;border-color:transparent;background:linear-gradient(var(--wca-background),var(--wca-background)) padding-box,linear-gradient(115deg,#285464,#11a5c0,#b5fb2a,#285464) border-box;background-size:100% 100%,250% 250%}
+@media(prefers-reduced-motion:no-preference){.saved-dialog,.progress-dialog{animation:profile-border 6s linear infinite}@keyframes profile-border{to{background-position:0 0,250% 250%}}}
 .saved-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0;padding-right:.4rem;scrollbar-width:thin;scrollbar-color:#3b6b78 transparent}
 .saved-list::-webkit-scrollbar{width:.8rem}
 .saved-list::-webkit-scrollbar-thumb{background:#3b6b78;border-radius:.4rem}
@@ -77,17 +77,17 @@ body.tab-standalone #status{display:none!important}
 /* Painel de send: list por item (task) e operacoes dentro, como o
    multi-envios-disparos-wca. Medidas na escala do app (html{font-size:clamp(5.2px,1.5vw,6.6px)}):
    aqui 1rem vale ~7 unidades de tela, entao fracao de rem fica ilegivel. */
-.progresso-overlay{position:fixed;inset:0;z-index:60;background:#000000aa;display:flex;align-items:center;justify-content:center;padding:1.7rem;animation:wca-janela-entrada .2s ease-out}
-.progresso-dialog{width:min(100%,46rem);max-height:84vh;display:flex;flex-direction:column;gap:1.2rem;padding:1.5rem;background:#0b202a;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;animation:wca-cartao-entrada .24s ease-out}
-.progresso-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-.progresso-head h2{margin:.4rem 0;font-size:2.25rem;color:#b5fb2a}
-.progresso-pct{color:#11a5c0;font-weight:700;font-size:1.8rem;flex:none}
-.progresso-trilha{height:.6rem;background:#16394a;border-radius:.3rem;overflow:hidden}
+.progress-overlay{position:fixed;inset:0;z-index:60;background:#000000aa;display:flex;align-items:center;justify-content:center;padding:1.7rem;animation:wca-window-enter .2s ease-out}
+.progress-dialog{width:min(100%,46rem);max-height:84vh;display:flex;flex-direction:column;gap:1.2rem;padding:1.5rem;background:#0b202a;border:.14rem solid #285464;border-radius:1.4rem;box-shadow:0 .6rem 2rem #00000066;animation:wca-card-enter .24s ease-out}
+.progress-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.progress-head h2{margin:.4rem 0;font-size:2.25rem;color:#b5fb2a}
+.progress-pct{color:#11a5c0;font-weight:700;font-size:1.8rem;flex:none}
+.progress-trail{height:.6rem;background:#16394a;border-radius:.3rem;overflow:hidden}
 .progress-bar{height:100%;width:0;background:linear-gradient(90deg,#0f9dcb,#b5fb2a);transition:width .25s ease}
 .progress-list{display:flex;flex-direction:column;gap:1rem;overflow-y:auto;max-height:56vh;overscroll-behavior:contain}
-.progresso-item{padding:1.1rem;background:#041a21;border:.14rem solid #205064;border-radius:1rem;font-size:1.8rem}
-.progresso-item.done{border-color:#477b3a}
-.progresso-item.failed{border-color:#a84b55}
+.progress-item{padding:1.1rem;background:#041a21;border:.14rem solid #205064;border-radius:1rem;font-size:1.8rem}
+.progress-item.done{border-color:#477b3a}
+.progress-item.failed{border-color:#a84b55}
 /* `overflow-wrap:anywhere` quebrava "Tarefa 1" no meio do numero quando o type tinha
    nameText comprido. Agora o numero fica inteiro e a etiqueta do type pode ir para a
    row de bottom, sem empurrar o resultado ("Consultando...") para fora do cartao. */
@@ -96,16 +96,16 @@ body.tab-standalone #status{display:none!important}
 .progress-title>span:first-child>span{white-space:nowrap}
 .progress-title .progress-state{white-space:nowrap;margin-left:auto}
 .progress-state{flex:none;color:#96acb8;font-size:1.6rem;font-weight:400}
-.progresso-item.done .progress-state{color:#b5fb2a}
-.progresso-item.failed .progress-state{color:#ffaaaa}
-.progresso-ops{display:flex;flex-direction:column;gap:.6rem;margin-top:.8rem}
-.progresso-op{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .8rem;background:#07151e;border:.14rem solid #285464;border-radius:.7rem}
-.progresso-op.done{border-color:#477b3a}
-.progresso-op.failed{border-color:#a84b55}
+.progress-item.done .progress-state{color:#b5fb2a}
+.progress-item.failed .progress-state{color:#ffaaaa}
+.progress-ops{display:flex;flex-direction:column;gap:.6rem;margin-top:.8rem}
+.progress-op{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .8rem;background:#07151e;border:.14rem solid #285464;border-radius:.7rem}
+.progress-op.done{border-color:#477b3a}
+.progress-op.failed{border-color:#a84b55}
 .progress-target{flex:1;min-width:0;color:#a8bdc1;font-size:1.6rem;overflow-wrap:anywhere}
-.progresso-res{flex:none;color:#cdeff4;font-size:1.6rem;font-weight:700}
-.progresso-op.done .progresso-res{color:#b5fb2a}
-.progresso-op.failed .progresso-res{color:#ffaaaa}
+.progress-status{flex:none;color:#cdeff4;font-size:1.6rem;font-weight:700}
+.progress-op.done .progress-status{color:#b5fb2a}
+.progress-op.failed .progress-status{color:#ffaaaa}
 .progress-footer{display:flex;justify-content:flex-end}
 .progress-footer button{min-height:5rem;margin:0}
 
@@ -117,7 +117,7 @@ body.tab-standalone #status{display:none!important}
 /* Uma row com reticencias: numero de group tem 20 digitos e quebrava em 3 rows. */
 .avatar-item small{font-size:1.1rem;opacity:.8;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;width:6.4rem;height:6.4rem;border-radius:50%;background:#12303c;font-size:2.4rem}
-.avatar-overlay{position:fixed;inset:0;z-index:1260;display:flex;align-items:center;justify-content:center;padding:1.4rem;background:#000000cc;animation:wca-janela-entrada .2s ease-out}
+.avatar-overlay{position:fixed;inset:0;z-index:1260;display:flex;align-items:center;justify-content:center;padding:1.4rem;background:#000000cc;animation:wca-window-enter .2s ease-out}
 .avatar-dialog{display:flex;flex-direction:column;gap:.8rem;width:min(100%,34rem);max-height:92vh;padding:1.2rem;border:.14rem solid #285464;border-radius:1.4rem;background:#0b202a;box-shadow:0 .6rem 2rem #00000066}
 .avatar-dialog .gallery-head{display:flex;align-items:center;gap:.6rem}
 .avatar-dialog h2{margin:0;flex:1;font-size:1.6rem}

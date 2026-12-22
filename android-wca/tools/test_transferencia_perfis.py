@@ -30,9 +30,9 @@ class PacoteTest(unittest.TestCase):
 
     def test_mesmo_nome_substitui_o_arquivo(self):
         # Reexportar o perfil editado (mesmo nome + id) substitui; nao cria outro.
-        self.assertIn('abrirDestino(', self.fonte)
+        self.assertIn('openDestination(', self.fonte)
         self.assertIn('DISPLAY_NAME', self.fonte)
-        self.assertIn('fun nomePadrao(tudo: Boolean, nameText: String = "", id: String = "")', self.fonte)
+        self.assertIn('fun defaultName(tudo: Boolean, nameText: String = "", id: String = "")', self.fonte)
 
     def test_mesclagem_nunca_toca_no_existente(self):
         # Reimportar o mesmo arquivo nao duplica nada (id igual e' pulado).

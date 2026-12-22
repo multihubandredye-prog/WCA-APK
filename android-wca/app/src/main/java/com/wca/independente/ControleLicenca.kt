@@ -50,7 +50,7 @@ object ControleLicenca {
         if (last > 0 && now >= last && now - last < SEIS_HORAS) { apply(context); return }
         if (RegistroDispositivos.telefonePrincipal(context).length !in 10..15) { apply(context); return }
         check(prefs.edit().putLong("ultima_tentativa", now).commit())
-        runCatching { PremiumOnline.verificar(context) }
+        runCatching { PremiumOnline.verifyLicense(context) }
         apply(context)
     }
     fun registrarTentativa(context: Context) {

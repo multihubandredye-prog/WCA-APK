@@ -23,7 +23,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
 
     def test_tipos_de_acao_conhecidos_pelos_dois_lados(self):
         # Cada tipoTi que o editor oferece precisa existir no enum Java e no leitor.
-        tipos_editor = {'ENQUETE', 'LINK', 'LOCALIZACAO', 'APAGAR'}
+        tipos_editor = {'ENQUETE', 'LINK', 'LOCATION', 'DELETE'}
         motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
         enum = re.search(r'enum TipoAcao \{([^}]*)\}', motor).group(1)
         for tipo in tipos_editor:
@@ -34,10 +34,10 @@ class ContratoEditorFluxosTest(unittest.TestCase):
 
     def test_tarefa_apagar_e_lida_sem_quebrar(self):
         # O editor grava {mensagem: ''} ou o identificador digitado.
-        self.assertIn("if(type==='APAGAR'){task.content='EVENTO';task.taskText={mensagem:''}}", self.html)
+        self.assertIn("if(type==='DELETE'){task.content='EVENTO';task.taskText={mensagem:''}}", self.html)
         # O aplicativo não pode exigir chaves que o editor não grava.
-        trecho = self.armazenamento[self.armazenamento.index('TipoAcao.APAGAR'):
-                                         self.armazenamento.index('TipoAcao.APAGAR') + 900]
+        trecho = self.armazenamento[self.armazenamento.index('TipoAcao.DELETE'):
+                                         self.armazenamento.index('TipoAcao.DELETE') + 900]
         self.assertIn('optJSONObject("taskText")', trecho)
         self.assertNotIn('getJSONObject("taskText").getString("mensagem")', trecho)
         # TarefaTexto é classe de topo em Java: Kotlin não pode qualificar como MotorFluxo.TarefaTexto.
@@ -74,7 +74,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         # ENCERRAR_CHAMADA entrou na lista em 10/12: sem isso o require nu de baixo
         # recusava a tarefa nova com "Failed requirement." (print 09:19).
         # 14/12: GERENCIAR_PERFIL entrou na mesma lista (a tarefa nao tem mensagem).
-        self.assertIn('"GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', self.leitor)
+        self.assertIn('"GRUPO_TOPICO","LOCATION","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', self.leitor)
 
     def test_marcar_como_lida_sem_mensagem_de_origem_exige_id(self):
         """Perfil por horário/faixa não tem mensagem recebida para marcar como lida."""
@@ -101,7 +101,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
 
     def test_gatilhos_novos_estao_no_catalogo_e_na_leitura(self):
         motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
-        for nome in ('LOCALIZACAO', 'APAGADA', 'RESPONDIDA_ENQUETE'):
+        for nome in ('LOCATION', 'APAGADA', 'RESPONDIDA_ENQUETE'):
             self.assertIn(nome, self.html, f'{nome} ausente no editor')
             # A validação Kotlin delega ao MotorFluxo.Gatilho; o nome precisa existir no enum Java.
             self.assertIn(nome, motor, f'{nome} ausente no MotorFluxo')
@@ -179,7 +179,7 @@ class ContratoEditorFluxosTest(unittest.TestCase):
         self.assertNotIn('else if(soFlash) "FLASH_EXIBIDO" else "ENVIO_CONFIRMADO")', gerente,
                         'uma tarefa de perfil nao pode terminar como ENVIO_CONFIRMADO')
         # 7) confirmacao pelo arquivo: escrever sem reler nao e prova
-        self.assertIn('val conferido = JSONObject(listar(c))', self.armazenamento)
+        self.assertIn('val conferido = migrarSchema(JSONObject(listar(c)))', self.armazenamento)
         # 8) o cartao so existe na lista de perfis: as tarefas avulsas falam o contrato da API
         self.assertIn("if(!window.standaloneTab)option('Ativar ou desligar perfis'", self.html)
         for arquivo in ('app/src/main/assets/tarefas-avulsas.html',):

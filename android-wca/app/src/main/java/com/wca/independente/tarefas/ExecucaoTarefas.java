@@ -12,7 +12,7 @@ import java.util.*;
 public final class ExecucaoTarefas {
     private ExecucaoTarefas() {}
 
-    public enum Tipo { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCALIZACAO, APAGAR, APAGAR_STATUS, APAGAR_STATUS_ID,
+    public enum Tipo { TEXTO, IMAGEM, AUDIO, VIDEO, DOCUMENTO, ENQUETE, LINK, LOCATION, DELETE, APAGAR_STATUS, APAGAR_STATUS_ID,
         /** Publica no status do proprio numero (status@broadcast). */
         STATUS_TEXTO, STATUS_IMAGEM, STATUS_VIDEO,
         /** Responde a um status de outra pessoa citando o identificador dele. */
@@ -244,14 +244,14 @@ public final class ExecucaoTarefas {
                 case LINK:
                     if (!this.content.matches("(?i)^(https?://|www\\.)\\S{3,}$")) throw new IllegalArgumentException("Link inválido");
                     break;
-                case LOCALIZACAO:
+                case LOCATION:
                     if (this.localizacaoAtual) { if (!this.latitude.isEmpty() || !this.longitude.isEmpty()) throw new IllegalArgumentException("Localização atual sem coordenadas"); }
                     else {
                         double lat = numero(this.latitude), lon = numero(this.longitude);
                         if (Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new IllegalArgumentException("Coordenadas fora da faixa");
                     }
                     break;
-                case APAGAR:
+                case DELETE:
                     if (!this.content.matches("PROPRIA|ID")) throw new IllegalArgumentException("Alvo de exclusão inválido");
                     if (this.content.equals("ID") && !this.statusId.matches("[0-9A-Za-z._-]{3,200}")) throw new IllegalArgumentException("Informe o identificador da mensagem");
                     if (this.content.equals("PROPRIA") && !this.statusId.isEmpty()) throw new IllegalArgumentException("Alvo sem identificador");
@@ -570,7 +570,7 @@ public final class ExecucaoTarefas {
 
         /** Consultas e acoes na agenda nao tem destinatario. */
         public boolean usaDestinatarios() {
-            return type != Tipo.APAGAR && type != Tipo.APAGAR_STATUS && type != Tipo.APAGAR_STATUS_ID
+            return type != Tipo.DELETE && type != Tipo.APAGAR_STATUS && type != Tipo.APAGAR_STATUS_ID
                 && type != Tipo.PERFIL_NOME && type != Tipo.MARCAR_LIDA
                 && !query() && !publicaStatus();
         }

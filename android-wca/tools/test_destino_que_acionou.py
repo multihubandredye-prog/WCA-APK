@@ -3,7 +3,7 @@
 
 10/12, print 11:24: o botao aparecia e nao fazia nada. Rodando o corpo EXATO do
 handler contra as funcoes reais do editor, o destino voltava a 'USUARIOS': o proprio
-`render()` que o clique dispara re-chamava herdarTargetTop(), que via a lista
+`render()` que o clique dispara re-chamava inheritTargetTop(), que via a lista
 vazia, re-enchia com o topo do perfil e escrevia o destino por cima da escolha do
 usuario.
 
@@ -29,10 +29,10 @@ GUARDA = "if(!withoutSourceChat(f)&&t.target!=='CONVERSA_DO_EVENTO')box.append"
 
 # O stub do prelude serve ao adicionarTarefa; aqui herdarDestinosDoTopo e' justamente
 # a funcao sob teste, entao cede o lugar ao corpo real do HTML.
-SEM_STUB = 'const herdarTargetTop = () => {};'
+SEM_STUB = 'const inheritTargetTop = () => {};'
 
 # Funcoes de destino de que o painel depende (alem das que adicionarTarefa ja puxa).
-DEPENDENCIAS = ('targetTop', 'usesTargetTop', 'herdarTargetTop',
+DEPENDENCIAS = ('targetTop', 'usesTargetTop', 'inheritTargetTop',
                 'splitRecipient', 'normalizarJid', 'citaAutomatic', 'sourceCitar')
 
 VERIFICA = r"""
@@ -43,7 +43,7 @@ const perfilHorario = { modoOrigem: 'SELECIONADAS', origensPermitidas: TOPO.slic
                         tipoGatilho: 'HORARIO', horarioAtivo: true };
 // o handler EXATO que a tela instala no botao
 const clica = new Function('t', 'render', %s);
-const reRenderiza = (f, a) => { herdarTargetTop(f, a); };
+const reRenderiza = (f, a) => { inheritTargetTop(f, a); };
 
 // 1) o perfil que o usuario tem salvo HOJE (1.1.62/1.1.63): a tarefa de texto ficou
 //    gravada como USUARIOS + a lista do topo. Reconstroi esse estado, nao o rascunho
@@ -75,7 +75,7 @@ if (%s) {
   const horario = nova('TEXTO');
   horario.taskText.target = 'USUARIOS';
   horario.taskText.recipient = [];
-  herdarTargetTop(perfilHorario, horario);
+  inheritTargetTop(perfilHorario, horario);
   diz(horario.taskText.target === 'USUARIOS',
       'horario perdeu a heranca: ' + horario.taskText.target);
   diz(JSON.stringify(horario.taskText.recipient) === JSON.stringify(TOPO),
@@ -87,7 +87,7 @@ if (%s) {
 
 // 4) sem topo escolhido, nada e inventado
 const semTopo = nova('TEXTO');
-herdarTargetTop({ modoOrigem: 'TODAS', origensPermitidas: [], tipoGatilho: 'QUALQUER' }, semTopo);
+inheritTargetTop({ modoOrigem: 'TODAS', origensPermitidas: [], tipoGatilho: 'QUALQUER' }, semTopo);
 diz(semTopo.taskText.recipient.length === 0, 'herdou destinatarios sem topo no perfil');
 
 // 5) a escolha vale tambem para os outros paineis que oferecem o botao
@@ -175,7 +175,7 @@ class CliqueMudaDestinoTest(unittest.TestCase):
     def test_a_guarda_de_herdar_vem_antes_de_escrever_o_destino(self):
         for nome, html in self.html.items():
             with self.subTest(arquivo=nome):
-                corpo = funcao(html, 'herdarTargetTop')
+                corpo = funcao(html, 'inheritTargetTop')
                 guarda = "if(t.target==='CONVERSA_DO_EVENTO')return;"
                 self.assertIn(guarda, corpo)
                 # ordem e o defeito: depois de escrever, a guarda nao vale nada

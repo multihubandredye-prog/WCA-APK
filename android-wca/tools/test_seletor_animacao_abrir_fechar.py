@@ -32,7 +32,7 @@ class Entrada(unittest.TestCase):
     def test_entrada_reaproveita_a_linguagem_dos_cartoes(self):
         # mesmo movimento dos cartoes da aba (translateY + escala), nao um efeito novo
         editor = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
-        base = editor[editor.index("@keyframes wca-cartao-entrada"):]
+        base = editor[editor.index("@keyframes wca-card-enter"):]
         base = base[:220]
         self.assertIn("translateY", base)
         self.assertIn("scale", base)
@@ -41,8 +41,8 @@ class Entrada(unittest.TestCase):
 
 class Saida(unittest.TestCase):
     def test_classe_saindo_tem_keyframe_proprio(self):
-        self.assertIn("body.tab-standalone .picker-card.saindo{animation:profile-border 6s linear infinite,wca-seletor-saida .22s ease-in both}", CSS)
-        trecho = CSS[CSS.index("@keyframes wca-seletor-saida"):]
+        self.assertIn("body.tab-standalone .picker-card.saindo{animation:profile-border 6s linear infinite,wca-picker-exit .22s ease-in both}", CSS)
+        trecho = CSS[CSS.index("@keyframes wca-picker-exit"):]
         trecho = trecho[:200]
         self.assertIn("opacity:1", trecho)
         self.assertIn("opacity:0", trecho)
@@ -52,7 +52,7 @@ class Saida(unittest.TestCase):
         trecho = trecho[:1600]
         self.assertIn("classList.add('saindo')", trecho)
         self.assertIn("animationend", trecho)
-        self.assertIn("wca-seletor-saida", trecho)
+        self.assertIn("wca-picker-exit", trecho)
         # limite de tempo: se o keyframe nao disparar, a tela fecha mesmo assim
         self.assertIn("setTimeout(bem,320)", trecho)
 
@@ -82,7 +82,7 @@ class VoltarDuranteASaida(unittest.TestCase):
 class ArquivoGerado(unittest.TestCase):
     def test_aba_gerada_tem_as_duas_animacoes(self):
         self.assertIn("wca-picker-enter", AVULSAS)
-        self.assertIn("wca-seletor-saida", AVULSAS)
+        self.assertIn("wca-picker-exit", AVULSAS)
         self.assertIn(".picker-card.saindo", AVULSAS)
 
 

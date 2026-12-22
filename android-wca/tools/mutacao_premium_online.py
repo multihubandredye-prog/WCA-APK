@@ -30,8 +30,8 @@ STUB = pathlib.Path(os.environ.get('STUB_OUT', '/tmp/stubout'))
 KOTLINC = os.environ.get('KOTLINC') or shutil.which('kotlinc') or (
     '/tmp/kc/kotlinc/bin/kotlinc' if pathlib.Path('/tmp/kc/kotlinc/bin/kotlinc').exists() else None)
 
-GUARDA_ESCRITA = 'val escritaOk = body == null || sucessoAfirmado(data)'
-TAUTOLOGIA = 'check(sucessoAfirmado(resposta)) { "Resposta não reconhecida." }'
+GUARDA_ESCRITA = 'val escritaOk = body == null || successConfirmed(data)'
+TAUTOLOGIA = 'check(successConfirmed(resposta)) { "Resposta não reconhecida." }'
 LEITURA = ('val leituraOk = body != null || data.opt("success")?.toString()'
            '?.lowercase() != "false"')
 
@@ -61,7 +61,7 @@ MUTACOES = [
 DE_COMPILACAO = [
     ('string Kotlin quebrada no meio', '.take(200) }', '.take(200) }\n            val x = "aberta\n'),
     ('ternário Java em arquivo Kotlin', GUARDA_ESCRITA,
-     'val escritaOk = (body == null) ? true : sucessoAfirmado(data)'),
+     'val escritaOk = (body == null) ? true : successConfirmed(data)'),
 ]
 
 

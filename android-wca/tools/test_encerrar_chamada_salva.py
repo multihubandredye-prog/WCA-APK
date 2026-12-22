@@ -55,7 +55,7 @@ const tr = (x) => String(x);
 const alert = (m) => { global.__alerta = m };
 const status = () => {};
 const render = () => {};
-const herdarTargetTop = () => {};
+const inheritTargetTop = () => {};
 const withoutSourceChat = () => false;
 var taskSelector = { actions: [], posicaoMenu: -1 };
 var currentFlow = { actions: [], etapas: [], tipoGatilho: 'QUALQUER', gatilhos: [] };
@@ -163,7 +163,7 @@ def linha_html(texto_html, comeco):
     return texto_html[i:texto_html.index(NL, i)]
 
 
-CONTADOR_HTML = ('const TASK_SUMMARY_TYPES=new Set([', 'const hasMediaSummary=', 'const accountTask=')
+CONTADOR_HTML = ('const TASK_SUMMARY_TYPES=new Set([', 'const hasMediaSummary=', 'const countTasks=')
 
 
 class EditorGeraTarefaSemTextoTest(unittest.TestCase):
@@ -221,7 +221,7 @@ class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
     def test_leitor_devolve_null_para_o_tipo(self):
         # É a lista que decide "esta tarefa não manda mensagem": fora dela o require
         # de baixo derruba o salvamento (foi o "Failed requirement." de 10/12).
-        self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', LEITOR)
+        self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCATION","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', LEITOR)
 
     def test_o_require_que_explode_tem_mensagem(self):
         m = re.search(r'require\(a\.opt\("taskText"\) is JSONObject[^\n]*\{ "([^"]+)" \}', LEITOR)
@@ -407,7 +407,7 @@ for (const tipo of tiposMenu) {
   let a = null;
   try { a = nova(tipo); } catch (e) { quebrados.push(tipo + ':' + String(e.message).slice(0, 40)); continue; }
   if (!a) { naoContados.push(tipo + ':sem rascunho'); continue; }
-  const n = accountTask({ etapas: [{ actions: [a] }] });
+  const n = countTasks({ etapas: [{ actions: [a] }] });
   if (n !== 1) naoContados.push(tipo + ':' + n);
 }
 diz(!quebrados.length, 'adicionarTarefa quebrou: ' + quebrados.join(', '));
@@ -415,14 +415,14 @@ diz(!naoContados.length, 'tarefas que o resumo nao conta: ' + naoContados.join('
 
 // 2) o caso do print 11:09
 const perfilDoPrint = { etapas: [{ actions: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
-diz(accountTask(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + accountTask(perfilDoPrint));
-diz(accountTask({ etapas: [{ actions: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
+diz(countTasks(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + countTasks(perfilDoPrint));
+diz(countTasks({ etapas: [{ actions: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
 
 // 3) soma entre blocos, e nada de contar duas vezes
-diz(accountTask({ etapas: [{ actions: [nova('IMAGEM')], opcoes: [] }, { actions: [nova('AUDIO')] }] }) === 2,
+diz(countTasks({ etapas: [{ actions: [nova('IMAGEM')], opcoes: [] }, { actions: [nova('AUDIO')] }] }) === 2,
     'uma tarefa em cada bloco');
-diz(accountTask({ etapas: [] }) === 0, 'perfil sem etapa');
-diz(accountTask({}) === 0, 'perfil sem etapas');
+diz(countTasks({ etapas: [] }) === 0, 'perfil sem etapa');
+diz(countTasks({}) === 0, 'perfil sem etapas');
 
 // 4) invariante: tudo que o contador soma tem de ter nome na linha do bloco --
 //    foi assim que 7 tipos apareceram como "Tarefa anterior indisponível".
@@ -450,7 +450,7 @@ class ResumoContadorDeTarefasTest(unittest.TestCase):
     """10/12, print 11:09: o perfil tinha "Encerrar chamada" + "Texto" e a lista
     dizia "Chamada recebida → 1 tarefa".
 
-    `accountTask` nao percorre as acoes contra uma regra unica: ele consulta
+    `countTasks` nao percorre as acoes contra uma regra unica: ele consulta
     TASK_SUMMARY_TYPES, uma lista a parte, mantida junto com textProfile(). Toda
     tarefa nova precisa entrar ali, e ENCERRAR_CHAMADA foi criada sem isso.
     """
@@ -508,8 +508,8 @@ class ResumoContadorDeTarefasTest(unittest.TestCase):
                 conhecidos = set(re.findall(r"'([A-Z_0-9]+)'", linha))
                 self.assertGreaterEqual(len(conhecidos), 30, '%s: conjunto pequeno' % nome)
                 # tipos gravados sem entrada no conjunto so' podem ser os de midia,
-                # que a clausula do accountTask cobre a parte
-                clausula = linha_html(texto, 'const accountTask=')
+                # que a clausula do countTasks cobre a parte
+                clausula = linha_html(texto, 'const countTasks=')
                 por_midia = set(re.findall(r"'([A-Z_0-9]+)'", clausula)) & set(re.findall(
                     r"opcao\('(?:[^']*)','[^']*','([A-Z_0-9]+)'", texto))
                 for tipo in sorted(por_midia):

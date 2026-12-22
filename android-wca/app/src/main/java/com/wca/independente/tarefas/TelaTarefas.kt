@@ -86,15 +86,15 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
         runCatching { box.show() }
     }
     /** Nome padrao do arquivo: projeto inteiro, ou o perfil de [apenasId] (nome + id). */
-    private fun nomePadraoPara(apenasId: String?): String {
-        if (apenasId == null) return TransferenciaFluxos.nomePadrao(true)
+    private fun defaultNamePara(apenasId: String?): String {
+        if (apenasId == null) return TransferenciaFluxos.defaultName(true)
         val doc = JSONObject(ArmazenamentoFluxos.listar(activity.applicationContext))
         val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
         for (i in 0 until arr.length()) {
             val f = arr.getJSONObject(i)
-            if (f.optString("id") == apenasId) return TransferenciaFluxos.nomePadrao(false, f.optString("nameText"), apenasId)
+            if (f.optString("id") == apenasId) return TransferenciaFluxos.defaultName(false, f.optString("nameText"), apenasId)
         }
-        return TransferenciaFluxos.nomePadrao(false, "", apenasId)
+        return TransferenciaFluxos.defaultName(false, "", apenasId)
     }
     /** Exporta tudo ([apenasId] = null) ou um perfil so'; a caixa de nome vem antes. */
     private fun exportarUm(apenasId: String?) {
@@ -105,11 +105,11 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             }
             worker.execute {
                 if (encerrada) return@execute
-                val nameText = if (choice.isNotBlank()) choice.removeSuffix(".json") else nomePadraoPara(apenasId)
+                val nameText = if (choice.isNotBlank()) choice.removeSuffix(".json") else defaultNamePara(apenasId)
                 val direto = runCatching {
                     val done = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, nameText, apenasId)
                     if (done != null) {
-                        compartilhar(listOf(done.file) + done.medias)
+                        compartilhar(listOf(done.file) + done.mediaFiles)
                         "Perfil exportado para Downloads."
                     } else null
                 }.getOrNull()

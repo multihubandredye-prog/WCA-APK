@@ -62,8 +62,8 @@ PATCHES = [
         # com "Preencha todas as tarefas" antes da regra do type. Fica valendo so a
         # regra de dentro do ramo do type ('' ou SO_SEM_FOTO, aplicada no send).
         "agenda: validar sem a checagem de conteudo generica",
-        "if(!String(a.content||'').trim()&&a.type!=='FLASH'&&a.type!=='LOCALIZACAO'&&a.type!=='APAGAR'&&a.type!=='APAGAR_STATUS'&&a.type!=='APAGAR_STATUS_ID'&&a.type!=='GERENCIAR_ADMIN'&&a.type!=='CRIAR_GRUPO'&&a.type!=='GRUPO_IMAGEM'&&a.type!=='GRUPO_NOME'&&a.type!=='GRUPO_ANUNCIO'&&a.type!=='GRUPO_SAIR'&&a.type!=='GRUPO_RESTRICAO'&&a.type!=='GRUPO_TOPICO'&&a.type!=='ADICIONAR_AVATAR_AGENDA'&&a.type!=='REMOVER_AVATAR_AGENDA'&&a.type!=='MARCAR_LIDA'&&a.type!=='CHAMADA'&&a.type!=='ENCERRAR_CHAMADA')",
-        "if(!String(a.content||'').trim()&&a.type!=='FLASH'&&a.type!=='LOCALIZACAO'&&a.type!=='APAGAR'&&a.type!=='APAGAR_STATUS'&&a.type!=='APAGAR_STATUS_ID'&&a.type!=='GERENCIAR_ADMIN'&&a.type!=='CRIAR_GRUPO'&&a.type!=='GRUPO_IMAGEM'&&a.type!=='GRUPO_NOME'&&a.type!=='GRUPO_ANUNCIO'&&a.type!=='GRUPO_SAIR'&&a.type!=='GRUPO_RESTRICAO'&&a.type!=='GRUPO_TOPICO'&&a.type!=='ADICIONAR_AVATAR_AGENDA'&&a.type!=='REMOVER_AVATAR_AGENDA'&&a.type!=='MARCAR_LIDA'&&a.type!=='CHAMADA'&&a.type!=='ENCERRAR_CHAMADA')",
+        "if(!String(a.content||'').trim()&&a.type!=='FLASH'&&a.type!=='LOCATION'&&a.type!=='DELETE'&&a.type!=='APAGAR_STATUS'&&a.type!=='APAGAR_STATUS_ID'&&a.type!=='GERENCIAR_ADMIN'&&a.type!=='CRIAR_GRUPO'&&a.type!=='GRUPO_IMAGEM'&&a.type!=='GRUPO_NOME'&&a.type!=='GRUPO_ANUNCIO'&&a.type!=='GRUPO_SAIR'&&a.type!=='GRUPO_RESTRICAO'&&a.type!=='GRUPO_TOPICO'&&a.type!=='ADICIONAR_AVATAR_AGENDA'&&a.type!=='REMOVER_AVATAR_AGENDA'&&a.type!=='MARCAR_LIDA'&&a.type!=='CHAMADA'&&a.type!=='ENCERRAR_CHAMADA')",
+        "if(!String(a.content||'').trim()&&a.type!=='FLASH'&&a.type!=='LOCATION'&&a.type!=='DELETE'&&a.type!=='APAGAR_STATUS'&&a.type!=='APAGAR_STATUS_ID'&&a.type!=='GERENCIAR_ADMIN'&&a.type!=='CRIAR_GRUPO'&&a.type!=='GRUPO_IMAGEM'&&a.type!=='GRUPO_NOME'&&a.type!=='GRUPO_ANUNCIO'&&a.type!=='GRUPO_SAIR'&&a.type!=='GRUPO_RESTRICAO'&&a.type!=='GRUPO_TOPICO'&&a.type!=='ADICIONAR_AVATAR_AGENDA'&&a.type!=='REMOVER_AVATAR_AGENDA'&&a.type!=='MARCAR_LIDA'&&a.type!=='CHAMADA'&&a.type!=='ENCERRAR_CHAMADA')",
     ),
     (
         # A task new ja vem marcada em newTaskPanel, mas o panel so ficava
@@ -131,8 +131,8 @@ PATCHES = [
     (
         "a aba nao tem atendimento com blocos",
         # ancora curta e estavel: o resto da signature pode mudar sem quebrar o gerador
-        "function renderStep(e,i,pai,nivel,vinculo){if(nivel>100)return;",
-        "function renderStep(e,i,pai,nivel,vinculo){if(nivel>100)return;"
+        "function renderStep(e,i,pai,nivel,link){if(nivel>100)return;",
+        "function renderStep(e,i,pai,nivel,link){if(nivel>100)return;"
         "const atendendo=window.standaloneTab?false:usingService;",
     ),
     (
@@ -147,16 +147,16 @@ PATCHES = [
     ),
     (
         "botoes de menu/regra somem na aba",
-        " if(usingService&&e.modoRamo!=='TAREFAS'){",
-        " if(atendendo&&e.modoRamo!=='TAREFAS'){",
+        " if(usingService&&e.branchMode!=='TAREFAS'){",
+        " if(atendendo&&e.branchMode!=='TAREFAS'){",
     ),
     (
         # 10/12, 23:05: o card de dentro e' criado pelo vinculo da option do pai. Na aba avulsa nao
         # ha servico, entao a mesma linha tem de ler `atendendo` -- senao o const global cai em
         # TDZ e a aba inteira morre antes de render qualquer card.
-        "o vinculo do card de dentro le a variavel local",
-        "if(usingService&&vinculo){",
-        "if(atendendo&&vinculo){",
+        "o link do card de dentro le a variavel local",
+        "if(usingService&&link){",
+        "if(atendendo&&link){",
     ),
     (
         "destino da localizacao na aba",

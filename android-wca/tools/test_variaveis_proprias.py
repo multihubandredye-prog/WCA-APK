@@ -239,7 +239,7 @@ class FiosDoApp(unittest.TestCase):
         # classe CSS e literal de tr(); marcador de teste se escreve `dataset.x=...` no codigo --
         # o atributo nunca aparece escrito no HTML (mesma armadilha da guarda de class= em 1.1.93).
         for alvo in ('var-tabs', 'var-row', 'var-criar', 'MINHAS VARIÁVEIS', "dataset.varField='nameText'",
-                     'dataset.varName=p.nameText', 'varPainel'):
+                     'dataset.varName=p.nameText', 'varPanel'):
             self.assertIn(alvo, self.avulsa, 'a janela da aba ENVIOS nao e a mesma do editor')
 
     def test_um_so_caminho_insere_no_campo(self):

@@ -670,8 +670,8 @@ object FlashEventos {
      */
     fun montarDoRegistro(registro: JSONObject, segundos: Int, original: String? = null,
                          contexto: Context? = null): Cartao {
-        val datas = registro.optJSONObject("payload") ?: JSONObject()
-        val body = datas.optJSONObject("body") ?: JSONObject()
+        val data = registro.optJSONObject("payload") ?: JSONObject()
+        val body = data.optJSONObject("body") ?: JSONObject()
         val p = body.optJSONObject("Payload") ?: JSONObject()
         val v = registro.optJSONObject("variaveis") ?: JSONObject()
         val evento = body.optString("Event")
@@ -797,7 +797,7 @@ object FlashEventos {
         "RESPONDIDA_ENQUETE" -> "Voto em enquete"
         "RESPONDIDA_STATUS" -> "Resposta ao status"
         "LINK" -> "Link"
-        "LOCALIZACAO" -> "Localização"
+        "LOCATION" -> "Localização"
         "APAGADA" -> "Mensagem apagada"
         "BOTAO" -> "Clique em botão"
         "CARROSSEL" -> "Clique no carrossel"

@@ -28,7 +28,7 @@ function closeSelector(apply){if(!seletor)return;if(apply){if(seletor.selecionad
   if(!wait){follow();return}
   cartao.classList.add('saindo');
   let done=false;const bem=()=>{if(done)return;done=true;follow()};
-  cartao.addEventListener('animationend',ev=>{if(ev.animationName==='wca-seletor-saida')bem()});
+  cartao.addEventListener('animationend',ev=>{if(ev.animationName==='wca-picker-exit')bem()});
   setTimeout(bem,320)}
 function renderSelector(){if(!seletor)return;const root=$('app');root.replaceChildren();const s=seletor,c=el('div',undefined,'card picker-card');root.append(c);c.append(el('h2',tr('Escolher contatos e grupos')),el('p',tr('Conta selecionada')+': '+((Standalone.contas.find(x=>x.dispositivo===s.device)||{}).nameText||s.device),'muted'));if(s.limite===1)c.append(el('p',tr('Escolha um só: marcar outro troca o anterior.'),'muted'));
  // A aba ENVIOS usa o MESMO seletor do editor: com markType, contatos e grupos

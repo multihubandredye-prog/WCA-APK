@@ -322,7 +322,7 @@ class TelaTest(unittest.TestCase):
         # 16/12, cobranca no aparelho: "e' para ficar la na aba dos perfis mesmo, com um icone"
         self.assertIn("button('',()=>windowPropriedades(f),'prop-icon')", EDITOR,
                       'a linha da lista nao tem o icone de propriedades')
-        self.assertIn("clock.append(icon('engrenagem'))", EDITOR)
+        self.assertIn("clock.append(icon('settings'))", EDITOR)
         self.assertIn('actions.append(clock,exportBtn,button(tr(\'EDITAR\')', EDITOR)
         self.assertNotIn('cabProp', EDITOR, 'o botao voltou para dentro de EDITAR PERFIL')
         # na lista nao ha SALVAR PERFIL: fechar o cartao grava
@@ -332,7 +332,7 @@ class TelaTest(unittest.TestCase):
     def test_o_cartao_de_propriedades(self):
         self.assertIn('function windowPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
         self.assertIn("tr('Propriedades do perfil')", EDITOR)
-        self.assertIn("clock.append(icon('engrenagem'))", EDITOR, 'o icone nao e' + ' a engrenagem')
+        self.assertIn("clock.append(icon('settings'))", EDITOR, 'o icone nao e' + ' a engrenagem')
         self.assertIn("tr('Tempo de espera (segundos)')", EDITOR, 'faltou o campo do tempo')
         self.assertIn("tr('Comentários')", EDITOR, 'faltou o campo de comentarios')
         self.assertIn('f.delaySeconds=Math.min(3600,', EDITOR, 'o campo nao aplica o mesmo teto do Android')
@@ -343,7 +343,7 @@ class TelaTest(unittest.TestCase):
         # 16/12, print das duas telas PERFIS: "esse icone nao tem nada a ver com o icone de
         # propriedades, pode ser uma simples engrenagem" e "quando abre as propriedades o
         # teclado fica por cima". A bolinha preta era o SVG sem fill:none nem stroke.
-        self.assertIn("engrenagem:'<circle cx=\"12\" cy=\"12\" r=\"3\"/>", EDITOR,
+        self.assertIn("settings:'<circle cx=\"12\" cy=\"12\" r=\"3\"/>", EDITOR,
                       'a engrenagem nao entrou no catalogo de caminhos')
         regra = EDITOR[EDITOR.index('.profile-actions button.prop-icon svg{'):]
         regra = regra[:regra.index('}') + 1]
@@ -363,7 +363,7 @@ class TelaTest(unittest.TestCase):
                       'a nota nao recebeu a classe propria (a cascata dos textarea e' + ' vigiada)')
         self.assertIn('fieldComentario.rows=3;', EDITOR)
         for alvo in (AVULSAS,):
-            self.assertIn("clock.append(icon('engrenagem'))", alvo, 'a aba avulsa nao recebeu a engrenagem')
+            self.assertIn("clock.append(icon('settings'))", alvo, 'a aba avulsa nao recebeu a engrenagem')
             self.assertIn('body.wca-typing .select-overlay.prop-overlay{padding-top:1rem}', alvo)
 
 

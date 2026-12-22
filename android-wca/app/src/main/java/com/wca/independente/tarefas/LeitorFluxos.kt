@@ -24,14 +24,14 @@ object LeitorFluxos {
          * perfil inteiro deixa de executar, e nao aparece aviso nenhum na tela.
          */
         fun textoSomente(): Boolean {
-            val actionOk = fluxo.etapas.values.all { step -> step.actions.all { it.type==MotorFluxo.TipoAcao.TEXTO || it.type==MotorFluxo.TipoAcao.PERFIL_NOME || it.type==MotorFluxo.TipoAcao.MARCAR_LIDA || it.type==MotorFluxo.TipoAcao.GERENCIAR_PERFIL || it.type==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.type==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.type==MotorFluxo.TipoAcao.ENQUETE || it.type==MotorFluxo.TipoAcao.LINK || it.type==MotorFluxo.TipoAcao.LOCALIZACAO || it.type==MotorFluxo.TipoAcao.APAGAR || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.type==MotorFluxo.TipoAcao.STATUS_TEXTO || it.type==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.type==MotorFluxo.TipoAcao.OBTER_AVATAR || it.type==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.type==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.type==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.type==MotorFluxo.TipoAcao.CHAMADA || it.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.type==MotorFluxo.TipoAcao.FLASH || ((it.type==MotorFluxo.TipoAcao.IMAGEM || it.type==MotorFluxo.TipoAcao.VIDEO || it.type==MotorFluxo.TipoAcao.AUDIO || it.type==MotorFluxo.TipoAcao.DOCUMENTO || it.type==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.type==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.taskText!=null && it.image!=null) } }
+            val actionOk = fluxo.etapas.values.all { step -> step.actions.all { it.type==MotorFluxo.TipoAcao.TEXTO || it.type==MotorFluxo.TipoAcao.PERFIL_NOME || it.type==MotorFluxo.TipoAcao.MARCAR_LIDA || it.type==MotorFluxo.TipoAcao.GERENCIAR_PERFIL || it.type==MotorFluxo.TipoAcao.FIXAR_CONVERSA || it.type==MotorFluxo.TipoAcao.MENSAGEM_TEMPORARIA || it.type==MotorFluxo.TipoAcao.ENQUETE || it.type==MotorFluxo.TipoAcao.LINK || it.type==MotorFluxo.TipoAcao.LOCATION || it.type==MotorFluxo.TipoAcao.DELETE || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS || it.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || it.type==MotorFluxo.TipoAcao.STATUS_TEXTO || it.type==MotorFluxo.TipoAcao.RESPONDER_STATUS || it.type==MotorFluxo.TipoAcao.OBTER_AVATAR || it.type==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA || it.type==MotorFluxo.TipoAcao.GRUPO_RESTRICAO || it.type==MotorFluxo.TipoAcao.GRUPO_TOPICO || it.type==MotorFluxo.TipoAcao.BOTOES_INTERATIVOS || it.type==MotorFluxo.TipoAcao.CHAMADA || it.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA || it.type==MotorFluxo.TipoAcao.FLASH || ((it.type==MotorFluxo.TipoAcao.IMAGEM || it.type==MotorFluxo.TipoAcao.VIDEO || it.type==MotorFluxo.TipoAcao.AUDIO || it.type==MotorFluxo.TipoAcao.DOCUMENTO || it.type==MotorFluxo.TipoAcao.STATUS_IMAGEM || it.type==MotorFluxo.TipoAcao.STATUS_VIDEO) && it.taskText!=null && it.image!=null) } }
             if (fluxo.tipoGatilho==MotorFluxo.TipoEvento.HORARIO) return actionOk
-            if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.type in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+            if (fluxo.ehMulti()) return fluxo.gatilhos.all { it.type in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA,
                 // Notificacao de app: o motor dela e' a ocorrencia (mesma regra do HORARIO),
                 // mas fora desta lista o perfil inteiro deixa de executar, sem aviso na tela.
                 MotorFluxo.TipoEvento.NOTIFICACAO) } && actionOk
-            return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+            return fluxo.tipoGatilho in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.QUALQUER,MotorFluxo.TipoEvento.BOAS_VINDAS,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.MIDIA,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCATION,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
                 MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_RECUSADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA,MotorFluxo.TipoEvento.NOTIFICACAO) && actionOk
         }
         /**
@@ -75,7 +75,7 @@ object LeitorFluxos {
         if (!a.has("taskText")) return null
         // Consultas (031/032) nao tem mensagem: so um numero ou nada.
         if (a.optString("type") in setOf("OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA")) return null
-        if (a.optString("type")=="APAGAR") {
+        if (a.optString("type")=="DELETE") {
             val t=a.getJSONObject("taskText")
             return TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), t.optString("mensagem",""), false, 0, 0, true)
         }
@@ -89,7 +89,7 @@ object LeitorFluxos {
         if (a.optString("type") in setOf("MARCAR_LIDA","GRUPO_SAIR","APAGAR_STATUS","APAGAR_STATUS_ID",
                 "OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA","PERFIL_NOME",
                 "CRIAR_GRUPO","GERENCIAR_ADMIN","GRUPO_IMAGEM","GRUPO_NOME","GRUPO_ANUNCIO",
-                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null
+                "GRUPO_RESTRICAO","GRUPO_TOPICO","LOCATION","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null
         // Sem mensagem a dica diz o tipo: foi assim que "Failed requirement." apareceu
         // para a tarefa nova ENCERRAR_CHAMADA (print 09:19 de 10/12).
         require(a.opt("taskText") is JSONObject && a.getString("type") in setOf("TEXTO","IMAGEM","VIDEO","AUDIO","DOCUMENTO","STATUS_TEXTO","STATUS_IMAGEM","STATUS_VIDEO","RESPONDER_STATUS","BOTOES_INTERATIVOS","LISTA_INTERATIVA","PIX_CARD","MENCAO_FANTASMA","CARROSSEL")) { "Esta tarefa não envia mensagem de texto." }
@@ -131,7 +131,7 @@ object LeitorFluxos {
         return TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), t.optString("mensagem",""), false, 0, 0, true)
     }
     fun lerLocalizacao(a: JSONObject): MotorFluxo.TarefaLocalizacao? {
-        if (a.optString("type")!="LOCALIZACAO") return null
+        if (a.optString("type")!="LOCATION") return null
         val l=a.optJSONObject("localizacao") ?: error("Localização ausente.")
         return if (l.optBoolean("current",false)) MotorFluxo.TarefaLocalizacao.current()
                else MotorFluxo.TarefaLocalizacao.fixa(l.getString("latitude"),l.getString("longitude"))
@@ -171,7 +171,7 @@ object LeitorFluxos {
         return list
     }
     fun ler(c: Context): List<Config> {
-        val arr=JSONObject(ArmazenamentoFluxos.listar(c)).getJSONArray("fluxos")
+        val arr=ArmazenamentoFluxos.migrarSchema(JSONObject(ArmazenamentoFluxos.listar(c))).getJSONArray("fluxos")
         return (0 until arr.length()).map { i ->
             val f=arr.getJSONObject(i); val nodes=f.getJSONArray("etapas")
             val etapas=(0 until nodes.length()).map { j ->
@@ -223,7 +223,7 @@ object LeitorFluxos {
                         g.optBoolean("notificacaoNovos",true),g.optBoolean("notificationNoGroup",true))
                 }
                 if(gs.isEmpty()) MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.HORARIO,MotorFluxo.Comparacao.IGUAL,"",f.getString("inicio"),etapas,f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
-                else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OU")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
+                else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),f.getString("inicio"),etapas,gs,MotorFluxo.Operador.valueOf(f.optString("operadorGatilhos","OR")),f.optBoolean("incluirProprias",false),f.optBoolean("repetirGatilho",false))
             } else MotorFluxo.Fluxo(f.getString("id"),f.getString("account"),f.getBoolean("active"),MotorFluxo.Origem.valueOf(f.getString("origem")),MotorFluxo.TipoEvento.valueOf(f.getString("tipoGatilho")),MotorFluxo.Comparacao.valueOf(f.getString("comparison")),f.getString("gatilho"),f.getString("inicio"),etapas, f.optBoolean("incluirProprias",false), f.optBoolean("repetirGatilho",false))
             // A revisao e' o que diz "este perfil e' outro". A nota do cartao de PROPRIEDADES
             // nao muda nada do que o perfil faz, entao fica fora do hash: marcar uma nota nao

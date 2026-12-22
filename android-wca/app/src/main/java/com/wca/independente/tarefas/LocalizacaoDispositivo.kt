@@ -58,7 +58,7 @@ object LocalizacaoDispositivo {
                 val actions = etapas.optJSONObject(j)?.optJSONArray("actions") ?: continue
                 for (k in 0 until actions.length()) {
                     val action = actions.optJSONObject(k) ?: continue
-                    if (action.optString("type") == "LOCALIZACAO" &&
+                    if (action.optString("type") == "LOCATION" &&
                         action.optJSONObject("localizacao")?.optBoolean("current", false) == true) return true
                 }
             }

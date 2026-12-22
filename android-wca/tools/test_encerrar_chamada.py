@@ -187,14 +187,14 @@ class ApagarVoltouAFuncionar(unittest.TestCase):
 
     def test_construtor_tem_a_excecao_do_apagar(self):
         motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
-        i = motor.index('} else if (!respostaId.isEmpty() && type == TipoAcao.APAGAR) {')
+        i = motor.index('} else if (!respostaId.isEmpty() && type == TipoAcao.DELETE) {')
         bloco = motor[i:i + 900]
         self.assertIn('Identificador da mensagem inválido', bloco)
         self.assertIn('Citação inválida', bloco)   # a trava segue valendo para os demais
 
     def test_o_motor_e_executado_em_jvm(self):
         java = (AND / 'tools/tarefas-tests/TesteChamadaMotor.java').read_text(encoding='utf-8')
-        self.assertIn('new Acao(TipoAcao.APAGAR, "EVENTO", List.of(), apagar, "7ABC-9"', java)
+        self.assertIn('new Acao(TipoAcao.DELETE, "EVENTO", List.of(), apagar, "7ABC-9"', java)
         self.assertIn('new Acao(TipoAcao.ENCERRAR_CHAMADA, "7ABC-9", List.of())', java)
         self.assertIn('recusa(() -> new Acao(TipoAcao.TEXTO, "oi", List.of(), soTexto, "7ABC-9"', java)
 

@@ -17,7 +17,7 @@ FONTE = (APP / 'app/src/main/java/com/wca/independente/PremiumOnline.kt').read_t
 
 
 def pending(data):
-    """Mesma decisão de PremiumOnline.pedidoPendente."""
+    """Mesma decisão de PremiumOnline.pendingOrder."""
     if ja_atendido(data):
         return None
     lista = data.get('pendingRequests') or []
@@ -30,7 +30,7 @@ def pending(data):
 
 
 def ja_atendido(data):
-    """Mesma decisão de PremiumOnline.jaAtendido."""
+    """Mesma decisão de PremiumOnline.alreadyHandled."""
     if str(data.get('status', '')).lower() == 'pending_activation':
         return False
     pedidos = data.get('pendingRequests') or []
@@ -115,9 +115,9 @@ class PedidoJaAtendidoTest(unittest.TestCase):
         self.assertIsNotNone(pending(dados))
 
     def test_regra_esta_no_codigo_do_app(self):
-        # contrato: a consulta usa jaAtendido() antes de devolver o pedido
-        self.assertIn('fun jaAtendido(', FONTE)
-        self.assertIn('if (jaAtendido(data)) return null', FONTE)
+        # contrato: a consulta usa alreadyHandled() antes de devolver o pedido
+        self.assertIn('fun alreadyHandled(', FONTE)
+        self.assertIn('if (alreadyHandled(data)) return null', FONTE)
         self.assertIn('data.optJSONArray("payments")', FONTE)
 
     def test_conferencia_usa_o_historico_publico(self):
@@ -125,12 +125,12 @@ class PedidoJaAtendidoTest(unittest.TestCase):
         # não resolveu: o app tentava comparar com uma lista que nunca chegava.
         # O histórico é público e lista os pagamentos em `history`.
         self.assertIn('/api/premium/history', FONTE)
-        self.assertIn('fun pedidoJaPago(', FONTE)
+        self.assertIn('fun orderAlreadyPaid(', FONTE)
         self.assertIn('optJSONArray("history")', FONTE)
         for tela in ('PedidoPremiumHome.kt', 'RenovacaoPremium.kt'):
             texto = (APP / 'app/src/main/java/com/wca/independente' / tela).read_text()
             with self.subTest(tela=tela):
-                self.assertIn('PremiumOnline.pedidoJaPago(', texto)
+                self.assertIn('PremiumOnline.orderAlreadyPaid(', texto)
 
     def test_historico_real_marca_o_pedido_como_pago(self):
         # recorte da resposta real de /api/premium/history em 07/12/2026

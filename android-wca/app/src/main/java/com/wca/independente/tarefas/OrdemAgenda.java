@@ -39,7 +39,7 @@ public final class OrdemAgenda {
     public static boolean agendavel(MotorFluxo.Acao a) {
         if (a==null || a.type==null) return false;
         switch (a.type) {
-            case TEXTO: case ENQUETE: case LINK: case LOCALIZACAO:
+            case TEXTO: case ENQUETE: case LINK: case LOCATION:
                 return true;
             case IMAGEM: case VIDEO: case AUDIO: case DOCUMENTO:
                 return a.image!=null;

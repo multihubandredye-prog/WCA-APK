@@ -61,10 +61,10 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
             podeEnviar = false
             worker.execute {
                 val result = runCatching {
-                    val data = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                    val pending = PremiumOnline.pedidoPendente(data)?.takeUnless {
+                    val data = PremiumOnline.checkRenewal(activity.applicationContext, phone)
+                    val pending = PremiumOnline.pendingOrder(data)?.takeUnless {
                         // Mesma conferência do cartão: pedido já pago não abre "VER PEDIDO".
-                        runCatching { PremiumOnline.pedidoJaPago(activity.applicationContext, it) }.getOrDefault(false)
+                        runCatching { PremiumOnline.orderAlreadyPaid(activity.applicationContext, it) }.getOrDefault(false)
                     }
                     val inconclusivo = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
                     if (inconclusivo && pedidoAtual != null) error("Resposta inconclusiva; pedido anterior preservado.")
@@ -139,9 +139,9 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                             if (!dialog.isShowing || worker.isShutdown || !enviando.compareAndSet(false, true)) return@setPositiveButton
                             worker.execute {
                                 val result = runCatching {
-                                    val current = PremiumOnline.pedidoPendente(PremiumOnline.consultarRenovacao(activity.applicationContext, phone))
+                                    val current = PremiumOnline.pendingOrder(PremiumOnline.checkRenewal(activity.applicationContext, phone))
                                     check(current != null && mesmoPedido(anterior, current)) { "O pedido mudou. Consulte novamente." }
-                                    PremiumOnline.cancelarPedido(activity.applicationContext, phone, anterior.optString("requestId"))
+                                    PremiumOnline.cancelOrder(activity.applicationContext, phone, anterior.optString("requestId"))
                                 }
                                 enviando.set(false)
                                 main.post {
@@ -165,11 +165,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                 if (name.length !in 2..100 || index !in planos.indices || name.any { it.code < 32 } || (!edit && !podeEnviar) || (edit && anterior == null) || !enviando.compareAndSet(false, true)) return
                 worker.execute {
                     val result = runCatching {
-                        val latest = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                        val current = PremiumOnline.pedidoPendente(latest)
+                        val latest = PremiumOnline.checkRenewal(activity.applicationContext, phone)
+                        val current = PremiumOnline.pendingOrder(latest)
                         if (edit) check(current != null && anterior != null && mesmoPedido(anterior, current)) { "O pedido mudou. Consulte novamente." }
                         else check(current == null) { "Já existe um pedido pendente para esse número." }
-                        PremiumOnline.solicitar(activity.applicationContext, name, planos[index], precos[index], phone, edit, anterior?.optString("requestId").orEmpty())
+                        PremiumOnline.requestPurchase(activity.applicationContext, name, planos[index], precos[index], phone, edit, anterior?.optString("requestId").orEmpty())
                     }
                     enviando.set(false)
                     main.post {
@@ -236,7 +236,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                 if (worker.isShutdown || !gerandoCobranca.compareAndSet(false, true)) return
                 worker.execute {
                     val result = runCatching {
-                        PremiumOnline.gerarCobrancaAsaas(activity.applicationContext, phone, name, cpf, plan, amount, requestId)
+                        PremiumOnline.createAsaasCharge(activity.applicationContext, phone, name, cpf, plan, amount, requestId)
                     }
                     gerandoCobranca.set(false)
                     val json = result.getOrElse {
@@ -253,7 +253,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                 val id = paymentId.trim().take(64)
                 if (id.isBlank() || worker.isShutdown) return
                 worker.execute {
-                    val result = runCatching { PremiumOnline.consultarCobrancaAsaas(id) }
+                    val result = runCatching { PremiumOnline.fetchAsaasCharge(id) }
                     val json = result.getOrElse {
                         JSONObject().put("success", false).put("error", (it.message ?: "").take(160))
                     }

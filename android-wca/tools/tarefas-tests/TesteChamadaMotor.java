@@ -95,7 +95,7 @@ public class TesteChamadaMotor {
         ok(MotorFluxo.avaliar(f, chamada(TipoEvento.CHAMADA, "audio", true, "551133334444@lid", "c9"),
             null, null).isPresent());
         Fluxo comFiltro = new Fluxo("filtro", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(step),
-            List.of(g(TipoEvento.CHAMADA_RECUSADA, "video")), Operador.OU, false, false);
+            List.of(g(TipoEvento.CHAMADA_RECUSADA, "video")), Operador.OR, false, false);
         ok(MotorFluxo.avaliar(comFiltro, recusada, null, null).get().actions.size() == 2);
         ok(MotorFluxo.avaliar(comFiltro, chamada(TipoEvento.CHAMADA, "audio", true, "5581912345678@lid", "c3"),
             null, null).isEmpty());                                   // audio, e o filtro e' video
@@ -104,7 +104,7 @@ public class TesteChamadaMotor {
             null, null).get().actions.size() == 2);
         // O mesmo gatilho no modo de gatilhos do catalogo tambem funciona.
         Fluxo multi = new Fluxo("multi", "conta", true, Origem.INDIVIDUAL, "resposta", List.of(step),
-            List.of(g(TipoEvento.CHAMADA_ENCERRADA, "")), Operador.OU, false, false);
+            List.of(g(TipoEvento.CHAMADA_ENCERRADA, "")), Operador.OR, false, false);
         ok(MotorFluxo.avaliar(multi, fim, null, null).get().actions.size() == 2);
         ok(MotorFluxo.avaliar(multi, chamada(TipoEvento.CHAMADA_ENCERRADA, "", false, "551133334444@s.whatsapp.net", "c8"),
             null, null).get().actions.size() == 2);
@@ -151,9 +151,9 @@ public class TesteChamadaMotor {
         // perfil morria em ERRO_PROCESSAMENTO. Aqui a acao tem de ser aceita.
         TarefaTexto apagar = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO,
             List.of(), "", false, 0, 0, "", false, true);
-        ok(new Acao(TipoAcao.APAGAR, "EVENTO", List.of(), apagar, "7ABC-9", null, 0, null, null,
+        ok(new Acao(TipoAcao.DELETE, "EVENTO", List.of(), apagar, "7ABC-9", null, 0, null, null,
             List.of(), "", "", "", "", "", List.of(), "", "", List.of()).respostaId.equals("7ABC-9"));
-        recusa(() -> new Acao(TipoAcao.APAGAR, "EVENTO", List.of(), apagar, "id com espaco", null, 0, null, null,
+        recusa(() -> new Acao(TipoAcao.DELETE, "EVENTO", List.of(), apagar, "id com espaco", null, 0, null, null,
             List.of(), "", "", "", "", "", List.of(), "", "", List.of()));
         // A trava de citacao continua valendo para quem nao e' dos tipos do evento:
         // tarefa de texto com id solto em respostaId tem de continuar recusada.

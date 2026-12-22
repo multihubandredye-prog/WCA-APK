@@ -104,7 +104,7 @@ public class TesteNotificacaoMotor {
             new MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO, "Vi o aviso", java.util.List.of())), java.util.List.of());
         MotorFluxo.Fluxo onlyWarning = new MotorFluxo.Fluxo("aviso", "conta", true, MotorFluxo.Origem.AMBOS, "e",
             java.util.List.of(step), java.util.List.of(g("com.whatsapp", "AMBOS", "CONTEM", "pagamento", true)),
-            MotorFluxo.Operador.OU, false, false);
+            MotorFluxo.Operador.OR, false, false);
         MotorFluxo.Evento mensagem = new MotorFluxo.Evento("conta", "5581999999999@s.whatsapp.net",
             "5581999999999@s.whatsapp.net", "m1", MotorFluxo.Origem.INDIVIDUAL, TipoEvento.TEXTO, false,
             "O pagamento foi confirmado", java.util.List.of(), "");
