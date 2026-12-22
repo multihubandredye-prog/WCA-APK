@@ -763,7 +763,7 @@ function limparErroCampo(chave,obj){const mapa=camposErro.get(obj||atual);if(!ma
 // ficava preso mesmo depois de escolher. Marcar o campo com data-erro deixa o erro
 // aparecer logo abaixo do botao, onde a pessoa acabou de olhar.
 function limparErroCampoNo(no){if(!no||!no.isConnected)return;const aviso=no.parentNode&&no.parentNode.querySelector('.erro-campo');if(aviso)aviso.remove();no.removeAttribute('aria-invalid');no.removeAttribute('aria-describedby')}
-function mostrarErroCampo(e){if(!e.campo)return false;const x=e.campo;if(x.obj&&typeof x.obj.tipo==='string'&&Array.isArray(x.obj.formatos))gatilhosExpandidos.add(x.obj);if(x.obj===atual&&(x.chave==='horarioInicio'||x.chave==='horarioFim'||x.chave==='intervaloFaixaMin'))janelaExpandida=true;if(x.etapa){blocosAbertos.add(x.etapa);if(x.etapa.interno&&atual)blocosVisiveis(atual).forEach(b=>blocosAbertos.add(b))}if(x.tarefa){tarefasAbertas.add(x.tarefa);if(x.tarefa.tipo==='TEXTO'&&!window.abaAvulsa)funcaoTelaAberta=x.tarefa}render();const alvo=(camposErro.get(x.obj)||{})[x.chave];if(!alvo||!alvo.isConnected)return false;document.querySelectorAll('.erro-campo').forEach(n=>n.remove());const aviso=el('div',e.message,'erro-campo');aviso.setAttribute('role','alert');aviso.style.color=corErro();alvo.insertAdjacentElement('afterend',aviso);alvo.setAttribute('aria-invalid','true');aviso.id='erro-campo-atual';alvo.setAttribute('aria-describedby',aviso.id);const limpar=()=>limparErroCampoNo(alvo);alvo.addEventListener('input',limpar,{once:true});alvo.addEventListener('change',limpar,{once:true});if(aviso.scrollIntoView)aviso.scrollIntoView({behavior:'smooth',block:'center'});return true}
+function mostrarErroCampo(e){if(!e.campo)return false;const x=e.campo;if(x.obj&&typeof x.obj.tipo==='string'&&Array.isArray(x.obj.formatos))gatilhosExpandidos.add(x.obj);if(x.obj===atual&&(x.chave==='horarioInicio'||x.chave==='horarioFim'||x.chave==='intervaloFaixaMin'))janelaExpandida=true;if(x.etapa){blocosAbertos.add(x.etapa);if(x.etapa.interno&&atual)blocosVisiveis(atual).forEach(b=>blocosAbertos.add(b))}if(x.tarefa){tarefasAbertas.add(x.tarefa);if(FUNCAO_TELA.has(x.tarefa.tipo)&&!window.abaAvulsa)funcaoTelaAberta=x.tarefa}render();const alvo=(camposErro.get(x.obj)||{})[x.chave];if(!alvo||!alvo.isConnected)return false;document.querySelectorAll('.erro-campo').forEach(n=>n.remove());const aviso=el('div',e.message,'erro-campo');aviso.setAttribute('role','alert');aviso.style.color=corErro();alvo.insertAdjacentElement('afterend',aviso);alvo.setAttribute('aria-invalid','true');aviso.id='erro-campo-atual';alvo.setAttribute('aria-describedby',aviso.id);const limpar=()=>limparErroCampoNo(alvo);alvo.addEventListener('input',limpar,{once:true});alvo.addEventListener('change',limpar,{once:true});if(aviso.scrollIntoView)aviso.scrollIntoView({behavior:'smooth',block:'center'});return true}
 function corErro(){const c=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)||[0,0,0];return (+c[0]*.299 + +c[1]*.587 + +c[2]*.114)>150?'rgb(170, 20, 30)':'rgb(255, 112, 112)'}
 function input(parent,label,value,onchange,multi,tipo){parent.append(el('label',label));const x=el(multi?'textarea':'input');if(tipo&&!multi)x.type=tipo;x.value=value||'';x.oninput=()=>onchange(x.value);parent.append(x);return x}
 /**
@@ -974,10 +974,10 @@ function abrirJanelaVariaveis(pegarAlvo){
  setTimeout(encaixarJanelas,0);
  const fundo=el('div',undefined,'var-overlay'),dialogo=el('div',undefined,'var-dialog');
  dialogo.setAttribute('role','dialog');dialogo.setAttribute('aria-modal','true');
- dialogo.setAttribute('aria-label',(typeof window!=='undefined'&&window.abaAvulsa)?tr('Minhas variáveis'):tr('Variáveis do aviso'));
+ dialogo.setAttribute('aria-label',(typeof window!=='undefined'&&window.abaAvulsa)?tr('Minhas variáveis'):tr('Variáveis'));
  let usados=0;
  const cab=el('div',undefined,'var-head');
- cab.append(el('h2',(typeof window!=='undefined'&&window.abaAvulsa)?tr('Minhas variáveis'):tr('Variáveis do aviso')));
+ cab.append(el('h2',(typeof window!=='undefined'&&window.abaAvulsa)?tr('Minhas variáveis'):tr('Variáveis')));
  const fechar=()=>{document.removeEventListener('keydown',escape);fecharJanela(fundo);
   if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus()};
  const x=button('',fechar,'var-fechar');x.append(icone('fechar'));
@@ -2039,7 +2039,7 @@ function abrirSeletorTarefa(e){
       const b=button('',()=>{
         adicionarTarefa(item.tipo);
         painelTarefaNova!=null&&(tarefasAbertas=new WeakSet(),tarefasAbertas.add(painelTarefaNova));
-        if(painelTarefaNova&&painelTarefaNova.tipo==='TEXTO'&&!window.abaAvulsa)funcaoTelaAberta=painelTarefaNova;
+        if(painelTarefaNova&&FUNCAO_TELA.has(painelTarefaNova.tipo)&&!window.abaAvulsa)funcaoTelaAberta=painelTarefaNova;
         fecharSeletorTarefa();
       },'task-picker-tile');
       b.dataset.tipo=item.tipo;
@@ -2087,11 +2087,13 @@ function abrirSeletorTarefa(e){
 
 function fecharSeletorTarefa(){const no=document.querySelector('.task-picker-overlay');seletorTarefa=null;if(no)fecharJanela(no);render();const novo=document.querySelector('.task-panel[data-tarefa-nova]')||no?.querySelector?.('.task-panel[data-tarefa-nova]');if(novo){novo.removeAttribute('data-tarefa-nova');animarEntrada(novo);if(typeof novo.scrollIntoView==='function')novo.scrollIntoView({block:'nearest'})}painelTarefaNova=null}
 let tarefasAbertas=new WeakSet(),blocosAbertos=new WeakSet(),gatilhosExpandidos=new WeakSet();
-// 21/12 (pedido com print 23:25): a funcao de texto vira TELA SEPARADA, no
-// mesmo idioma do seletor de contatos (a pagina inteira troca). O card da
-// funcao continua na lista do perfil, fechado; tocar nele abre a tela da
-// funcao e o X volta para o perfil. As demais funcoes abrem inline por
-// enquanto ("depois a gente faz nas outras"). Na aba ENVIOS nada muda.
+// 21/12-22/12 (pedido): a funcao vira TELA SEPARADA, no mesmo idioma do
+// seletor de contatos (a pagina inteira troca). O card da funcao continua
+// na lista do perfil, fechado; tocar nele abre a tela da funcao e o X volta
+// para o perfil. As funcoes entram em FUNCAO_TELA DUAS EM DUAS (pedido),
+// com o usuario confirmando entre os lotes; as demais abrem inline por
+// enquanto. Na aba ENVIOS nada muda.
+const FUNCAO_TELA=new Set(['TEXTO','IMAGEM','VIDEO']);
 let funcaoTelaAberta=null,funcaoTelaY=0;
 function abrirTelaFuncao(a){if(!a||funcaoTelaAberta===a)return;if(funcaoTelaAberta===null)funcaoTelaY=window.scrollY||0;funcaoTelaAberta=a;tarefasAbertas.add(a);render();try{window.scrollTo(0,0)}catch(_){}}
 function fecharTelaFuncao(){const a=funcaoTelaAberta;if(a===null)return;funcaoTelaAberta=null;tarefasAbertas.delete(a);render();try{window.scrollTo(0,funcaoTelaY||0)}catch(_){}}
