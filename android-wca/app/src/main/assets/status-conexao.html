@@ -55,6 +55,13 @@ body.pausado *{animation-play-state:paused!important}
 body.atencao [data-s]{--c:#ffc233!important}body.atencao .bd{display:none!important}
 body.atencao .ln .fl{background:none;box-shadow:none;width:100%!important;height:0;border-top:0.384615rem dashed var(--c);transition:none!important}
 body.atencao .ln .pk{background:none;box-shadow:none;border:0.384615rem solid var(--c)}
+/* 21/12 (pedido com print 22:20): com o Premium vencido de verdade o ponto
+   OK fica DESATIVADO -- apagado, fora do amarelo de atencao, como um
+   indicador desligado (sem brilho, rotulo fraco). Os quatro passos seguem
+   no amarelo de atencao. */
+body.atencao .trilha .pt:last-child{--c:#5f707c!important}
+body.atencao .trilha .pt:last-child i{box-shadow:none!important;opacity:.85}
+body.atencao .trilha .pt:last-child small{opacity:.35!important}
 
 </style>
 </head>
