@@ -2095,8 +2095,10 @@ let tarefasAbertas=new WeakSet(),blocosAbertos=new WeakSet(),gatilhosExpandidos=
 // esta' em FUNCAO_TELA_AVULSO e cresce lote a lote; o que ainda nao entrou
 // abre inline como antes.
 const FUNCAO_TELA=new Set(['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','ENQUETE','CHAMADA','ENCERRAR_CHAMADA','OBTER_AVATAR','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA','GRUPO_RESTRICAO','GRUPO_TOPICO','GERENCIAR_PERFIL']);
-// ENVIOS (aba avulsa) - lote 1 de 5: Texto, Imagem, Video, Audio, Arquivo.
-const FUNCAO_TELA_AVULSO=new Set(['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO']);
+// ENVIOS (aba avulsa) - lotes de 5 (pedido 22/12). Lotes 1-2: Texto, Imagem,
+// Video, Audio, Arquivo, Botoes interativos, Lista de opcoes, Cartao Pix,
+// Mencao fantasma, Carrossel de imagens.
+const FUNCAO_TELA_AVULSO=new Set(['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL']);
 function funcaoEmTela(tipo){return (window.abaAvulsa?FUNCAO_TELA_AVULSO:FUNCAO_TELA).has(tipo)}
 let funcaoTelaAberta=null,funcaoTelaY=0;
 function abrirTelaFuncao(a){if(!a||funcaoTelaAberta===a)return;if(funcaoTelaAberta===null)funcaoTelaY=window.scrollY||0;funcaoTelaAberta=a;tarefasAbertas.add(a);render();try{window.scrollTo(0,0)}catch(_){}}
