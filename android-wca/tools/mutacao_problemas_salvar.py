@@ -118,7 +118,7 @@ MUTACOES = [
      "mostrarErroCampo(e);",
      ""),
     ('a janela deixa de obedecer a chave de animacao do app',
-     "body.sem-animacao .problemas-overlay,",
+     "body.no-animation .problemas-overlay,",
      ""),
 ]
 

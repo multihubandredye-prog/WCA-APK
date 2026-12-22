@@ -31,9 +31,9 @@ class ServicoNotificacoes : NotificationListenerService() {
         // gatilho por gatilho -- quem desligou "so' notificacoes novas" quer ser acionado
         // tambem pelo update. O carimbo do update e' a hora da chegada: o do re-poste seria o
         // mesmo postTime do aviso anterior e a reserva do banco chamaria aquilo de duplicado.
-        val nova = NotificacoesApp.nova(campos)
-        val enviado = if (nova) campos + mapOf("nova" to "true")
-            else campos + mapOf("nova" to "false", "carimbo" to System.currentTimeMillis().toString())
+        val new = NotificacoesApp.new(campos)
+        val enviado = if (new) campos + mapOf("new" to "true")
+            else campos + mapOf("new" to "false", "carimbo" to System.currentTimeMillis().toString())
         var adiado = false
         runCatching { GerenciadorFluxos.receberNotificacao(app, enviado) { codigo ->
             // Cada aviso que chega deixa uma linha na trilha do cartao do gatilho, com a
@@ -41,7 +41,7 @@ class ServicoNotificacoes : NotificationListenerService() {
             // "o Android nao entregou nada" -- hoje as duas coisas sao iguais na tela.
             // Com tempo de espera o primeiro codigo e' ADIADO; o que chega depois (a execucao
             // de verdade) substitui essa linha em vez de abrir uma segunda.
-            NotificacoesApp.registrarAviso(app, campos, codigo, substituir = adiado)
+            NotificacoesApp.registerWarning(app, campos, codigo, substituir = adiado)
             if (codigo == "ADIADO") adiado = true
         } }
     }

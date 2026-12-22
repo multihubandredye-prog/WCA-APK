@@ -44,11 +44,11 @@ object InstaladorAtualizacao {
     /** Abre a tela do Android que libera "instalar apps desta origem". */
     fun abrirPermissao(context: Context) {
         runCatching {
-            val destino = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            val target = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
             else Intent(Settings.ACTION_SECURITY_SETTINGS)
-            destino.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(destino)
+            target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(target)
         }
     }
 
@@ -57,9 +57,9 @@ object InstaladorAtualizacao {
         val p = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         if (!p.getBoolean(CHAVE_PENDENTE, false)) return null
         val ok = p.getBoolean(CHAVE_OK, false)
-        val texto = p.getString(CHAVE_MENSAGEM, "").orEmpty()
+        val text = p.getString(CHAVE_MENSAGEM, "").orEmpty()
         p.edit().clear().apply()
-        return ok to texto
+        return ok to text
     }
 
     private fun aprovado(url: URL): Boolean =
@@ -78,10 +78,10 @@ object InstaladorAtualizacao {
             conexao.setRequestProperty("User-Agent", "WCA-APK")
             val codigo = conexao.responseCode
             if (codigo in 300..399) {
-                val destino = conexao.getHeaderField("Location")
+                val target = conexao.getHeaderField("Location")
                 conexao.disconnect()
-                check(!destino.isNullOrBlank()) { "Redirecionamento sem destino." }
-                url = URL(url, destino)
+                check(!target.isNullOrBlank()) { "Redirecionamento sem destino." }
+                url = URL(url, target)
                 continue
             }
             check(codigo in 200..299) { "O servidor respondeu $codigo." }
@@ -135,8 +135,8 @@ object InstaladorAtualizacao {
             val intencao = Intent(app, InstalacaoReceiver::class.java)
             val sinalizadores = android.app.PendingIntent.FLAG_UPDATE_CURRENT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) android.app.PendingIntent.FLAG_MUTABLE else 0)
-            val pendente = android.app.PendingIntent.getBroadcast(app, id, intencao, sinalizadores)
-            sessao.commit(pendente.intentSender)
+            val pending = android.app.PendingIntent.getBroadcast(app, id, intencao, sinalizadores)
+            sessao.commit(pending.intentSender)
             sessao = null
         } catch (erro: Throwable) {
             runCatching { sessao?.abandon() }
@@ -149,27 +149,27 @@ object InstaladorAtualizacao {
 class InstalacaoReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent == null) return
-        val estado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val state = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val mensagem = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
-        when (estado) {
+        when (state) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val proxima = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 else @Suppress("DEPRECATION") (intent.getParcelableExtra(Intent.EXTRA_INTENT) as? Intent)
                 if (proxima == null) {
-                    salvar(context, false, "O Android não abriu a tela de instalação.")
+                    save(context, false, "O Android não abriu a tela de instalação.")
                     return
                 }
                 proxima.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 runCatching { context.startActivity(proxima) }
-                    .onFailure { salvar(context, false, "Não foi possível abrir a tela de instalação.") }
+                    .onFailure { save(context, false, "Não foi possível abrir a tela de instalação.") }
             }
-            PackageInstaller.STATUS_SUCCESS -> salvar(context, true, "Aplicativo atualizado.")
-            else -> salvar(context, false, mensagem.ifBlank { "A instalação não foi concluída." })
+            PackageInstaller.STATUS_SUCCESS -> save(context, true, "Aplicativo atualizado.")
+            else -> save(context, false, mensagem.ifBlank { "A instalação não foi concluída." })
         }
     }
 
-    private fun salvar(context: Context, ok: Boolean, mensagem: String) {
+    private fun save(context: Context, ok: Boolean, mensagem: String) {
         context.getSharedPreferences(InstaladorAtualizacao.PREF, Context.MODE_PRIVATE).edit()
             .putBoolean(InstaladorAtualizacao.CHAVE_PENDENTE, true)
             .putBoolean(InstaladorAtualizacao.CHAVE_OK, ok)

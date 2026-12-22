@@ -35,17 +35,17 @@ object MarcaTema {
     // `Drawable` nao tem setTag/getTag no SDK publico (so' a View tem): os
     // desenhos ficam numa lista fraca, que nao segura o desenho na memoria.
     private val desenhosPintados = WeakHashMap<android.graphics.drawable.Drawable, Boolean>()
-    fun marcar(d: android.graphics.drawable.Drawable) { desenhosPintados[d] = true }
-    fun pronta(d: android.graphics.drawable.Drawable?): Boolean = d != null && desenhosPintados[d] == true
-    fun marcar(v: View) { v.setTag(CHAVE_DESENHADO, VALOR) }
-    fun pronta(v: View): Boolean = v.getTag(CHAVE_DESENHADO) == VALOR
+    fun mark(d: android.graphics.drawable.Drawable) { desenhosPintados[d] = true }
+    fun ready(d: android.graphics.drawable.Drawable?): Boolean = d != null && desenhosPintados[d] == true
+    fun mark(v: View) { v.setTag(CHAVE_DESENHADO, VALOR) }
+    fun ready(v: View): Boolean = v.getTag(CHAVE_DESENHADO) == VALOR
     fun ignorar(v: View) { v.setTag(CHAVE_IGNORAR, VALOR) }
     fun ignorada(v: View): Boolean = v.getTag(CHAVE_IGNORAR) == VALOR
 }
 
 /** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
 object TemaWca {
-    data class Paleta(val id:String, val nome:String, val bg:Int, val superficie:Int, val interno:Int, val texto:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
+    data class Paleta(val id:String, val nameText:String, val bg:Int, val superficie:Int, val interno:Int, val text:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
     private fun cor(s:String)=Color.parseColor(s)
     val paletas = listOf(
         Paleta("padrao","Padrão",cor("#030508"),cor("#0a1822"),cor("#102831"),cor("#e3f1ef"),cor("#a8bdc1"),cor("#285464"),cor("#b5fb2a"),cor("#102516")),
@@ -84,17 +84,17 @@ object TemaWca {
      */
     fun repintar(c: Context, original: GradientDrawable): GradientDrawable {
         val cores = try { original.colors } catch (_: Throwable) { null }
-        val novo: GradientDrawable
+        val new: GradientDrawable
         if (cores != null && cores.size >= 2) {
-            novo = GradientDrawable(original.orientation ?: GradientDrawable.Orientation.TOP_BOTTOM, cores.map { adaptar(c, it) }.toIntArray())
+            new = GradientDrawable(original.orientation ?: GradientDrawable.Orientation.TOP_BOTTOM, cores.map { adaptar(c, it) }.toIntArray())
         } else {
-            novo = GradientDrawable()
-            novo.shape = original.shape
+            new = GradientDrawable()
+            new.shape = original.shape
             val cor = original.color?.defaultColor
-            novo.setColor(if (cor != null) adaptar(c, cor) else Color.TRANSPARENT)
+            new.setColor(if (cor != null) adaptar(c, cor) else Color.TRANSPARENT)
         }
-        novo.cornerRadii = original.cornerRadii?.copyOf()
-        novo.cornerRadius = original.cornerRadius
+        new.cornerRadii = original.cornerRadii?.copyOf()
+        new.cornerRadius = original.cornerRadius
         // `strokeWidth`/`strokeColor` sao @hide (nao existem no SDK publico):
         // leitura por reflexao, com defaults seguros se o campo sumir.
         val campos = runCatching {
@@ -108,66 +108,66 @@ object TemaWca {
             is android.content.res.ColorStateList -> k.defaultColor
             else -> Color.TRANSPARENT
         }
-        if (espessura > 0) novo.setStroke(espessura, adaptar(c, corBorda))
-        novo.gradientType = original.gradientType
-        novo.setGradientCenter(original.gradientCenterX, original.gradientCenterY)
-        return novo
+        if (espessura > 0) new.setStroke(espessura, adaptar(c, corBorda))
+        new.gradientType = original.gradientType
+        new.setGradientCenter(original.gradientCenterX, original.gradientCenterY)
+        return new
     }
 
     /** Desenho do projeto convertido para o tema e marcado como pronto. */
     fun pintarDesenho(c: Context, original: GradientDrawable): GradientDrawable {
-        val novo = repintar(c, original)
-        MarcaTema.marcar(novo)
-        return novo
+        val new = repintar(c, original)
+        MarcaTema.mark(new)
+        return new
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("configuracoes_aplicativo", Context.MODE_PRIVATE)
     fun selecionado(c: Context): String = prefs(c).getString("tema", "padrao").let { id -> paletas.firstOrNull { it.id==id }?.id ?: "padrao" }
-    fun definir(c: Context, tema: String) { require(paletas.any { it.id==tema }); prefs(c).edit().putString("tema", tema).apply() }
+    fun define(c: Context, tema: String) { require(paletas.any { it.id==tema }); prefs(c).edit().putString("tema", tema).apply() }
     // O contexto tambem guarda o id ja resolvido de cada paleta: buscar por id
     // numa lista de 9, a cada rotulo, era barato mas somava em telas grandes.
     private val porId = paletas.associateBy { it.id }
     fun paleta(c: Context) = porId[selecionado(c)] ?: paletas.first()
     fun eclipse(c: Context) = selecionado(c)=="eclipse"
-    fun fundo(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).bg
+    fun background(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).bg
     fun superficie(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).superficie
     fun acento(c: Context, corPadrao: Int) = if (selecionado(c)=="padrao") corPadrao else paleta(c).acento
     private fun rgb(x:Int) = x and 0xffffff
     /** Não remapeia vermelho/laranja de erros ou conteúdo de mensagens; mantém alfa. */
-    fun adaptar(c: Context, original:Int, texto:Boolean=false):Int {
+    fun adaptar(c: Context, original:Int, text:Boolean=false):Int {
         if (selecionado(c)=="padrao" || Color.alpha(original)==0) return original
         val p=paleta(c)
         // A cor JA' e' do tema: fica como esta'. O pintor roda a cada mudanca de
         // layout e, sem esta guarda, os cartoes do tema claro (branco/creme)
         // escureciam a cada passada.
-        val alvo=rgb(original)
-        if (alvo==rgb(p.bg) || alvo==rgb(p.superficie) || alvo==rgb(p.interno) || alvo==rgb(p.texto)
-            || alvo==rgb(p.secundario) || alvo==rgb(p.borda) || alvo==rgb(p.acento) || alvo==rgb(p.textoAcento)) return original
+        val target=rgb(original)
+        if (target==rgb(p.bg) || target==rgb(p.superficie) || target==rgb(p.interno) || target==rgb(p.text)
+            || target==rgb(p.secundario) || target==rgb(p.borda) || target==rgb(p.acento) || target==rgb(p.textoAcento)) return original
         val a=Color.alpha(original); val hsv=FloatArray(3);Color.colorToHSV(original,hsv)
         val h=hsv[0];val sat=hsv[1];val v=hsv[2]
         // Avisos e operações destrutivas são semânticos, não apenas decoração.
         if (sat>.45f && (h<25f || h>340f) && v>.45f) return original
         val m = when {
             v>.55f && sat>.42f && h in 65f..190f -> p.acento
-            texto && v<.28f -> p.textoAcento
-            texto && v>.70f -> p.texto
-            texto -> p.secundario
+            text && v<.28f -> p.textoAcento
+            text && v>.70f -> p.text
+            text -> p.secundario
             v<.055f -> p.bg
             v<.18f -> p.superficie
             v<.32f -> p.interno
             v<.55f -> p.borda
-            sat<.25f -> if (p.claro) p.texto else p.texto
+            sat<.25f -> if (p.claro) p.text else p.text
             else -> p.acento
         }
         return Color.argb(a,Color.red(m),Color.green(m),Color.blue(m))
     }
-    private fun cssColor(c:Context, v:String, texto:Boolean):String {
+    private fun cssColor(c:Context, v:String, text:Boolean):String {
         val x=v.substring(1);if(x.length !in listOf(3,6,8))return v
         val expanded=if(x.length==3)x.map { "$it$it" }.joinToString("") else x
         val hex=if(expanded.length==8) expanded.substring(0,6) else expanded
         val a=if(expanded.length==8)expanded.substring(6) else ""
         val n=runCatching { Color.parseColor("#$hex") }.getOrNull() ?: return v
-        return String.format(Locale.ROOT,"#%06x%s",rgb(adaptar(c,n,texto)),a)
+        return String.format(Locale.ROOT,"#%06x%s",rgb(adaptar(c,n,text)),a)
     }
     /** Remapeia exclusivamente declarações CSS; não altera scripts, valores nem conteúdo. */
     fun aplicarHtml(c: Context, html: String): String {
@@ -200,21 +200,21 @@ object TemaWca {
         val texts=WeakHashMap<TextView,Int>()
         val draws=WeakHashMap<android.graphics.drawable.Drawable,Boolean>()
         val checks=WeakHashMap<CompoundButton,Boolean>()
-        fun aplicar(v:View) {
+        fun apply(v:View) {
             if(v is WebView)return
             if(v is TextView) {
-                val atual=v.currentTextColor
-                if(texts[v]!=atual) { val novo=adaptar(context,atual,true);texts[v]=novo;if(novo!=atual)v.setTextColor(novo) }
+                val current=v.currentTextColor
+                if(texts[v]!=current) { val new=adaptar(context,current,true);texts[v]=new;if(new!=current)v.setTextColor(new) }
             }
             if(v is CompoundButton && checks[v]!=true) {
                 checks[v]=true;val p=paleta(context)
                 v.buttonTintList=ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(p.acento,p.secundario))
             }
-            if(!MarcaTema.ignorada(v) && !MarcaTema.pronta(v)) {
+            if(!MarcaTema.ignorada(v) && !MarcaTema.ready(v)) {
                 val bg=v.background
                 if(bg!=null && draws[bg]!=true) {
                     draws[bg]=true
-                    if(!MarcaTema.pronta(bg)) when(bg) {
+                    if(!MarcaTema.ready(bg)) when(bg) {
                         is ColorDrawable -> { val x=bg.color; bg.color=adaptar(context,x) }
                         is GradientDrawable -> {
                             if(Build.VERSION.SDK_INT>=29 && bg.colors!=null) bg.colors=bg.colors!!.map { adaptar(context,it) }.toIntArray()
@@ -223,11 +223,11 @@ object TemaWca {
                     }
                 }
             }
-            if(v is ViewGroup) for(i in 0 until v.childCount) aplicar(v.getChildAt(i))
+            if(v is ViewGroup) for(i in 0 until v.childCount) apply(v.getChildAt(i))
         }
         if(selecionado(context)!="padrao") {
-            root.viewTreeObserver.addOnGlobalLayoutListener { if(selecionado(context)!="padrao") aplicar(root) }
-            aplicar(root)
+            root.viewTreeObserver.addOnGlobalLayoutListener { if(selecionado(context)!="padrao") apply(root) }
+            apply(root)
         }
     }
 }

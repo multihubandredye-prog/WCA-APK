@@ -17,7 +17,7 @@ class TelasRemTest(unittest.TestCase):
                 # dobrar de tamanho num tablet.
                 sem_raiz=re.sub(r'clamp\(5\.2px,1\.5vw,6\.6px\)','',css)
                 self.assertNotRegex(sem_raiz,r'(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b',str(file))
-        self.assertEqual(count,17)  # + NovidadesAtualizacao.kt + ajuda-wca.html + status-conexao.html + janela do QR (Conexoes.kt)
+        self.assertEqual(count,17)  # + NovidadesAtualizacao.kt + help-wca.html + status-conexao.html + janela do QR (Conexoes.kt)
 
     def test_dialogos_nativos_na_escala_das_janelas(self):
         # DialogoWca (as confirmacoes), NovidadesAtualizacao, ProgressoReinicio,
@@ -46,7 +46,7 @@ class TelasRemTest(unittest.TestCase):
         # Fonte proporcional em TODAS as telas: uma raiz so (1.5vw). Antes havia
         # 2vw nos dialogos, 1.7vw no editor e 1.5vw nas janelas -- cada tela tinha
         # um tamanho aparente diferente.
-        telas=['configuracoes-api','menu-wca','caixa-postal','avaliacoes',
+        telas=['configuracoes-api','menu-wca','box-postal','avaliacoes',
                'receiver-eventos','renovacao-premium','tarefas-editor','tarefas-avulsas']
         for nome in telas:
             texto=(BASE/'assets'/f'{nome}.html').read_text()

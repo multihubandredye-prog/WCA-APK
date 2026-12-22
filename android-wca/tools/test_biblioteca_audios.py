@@ -34,14 +34,14 @@ class RoboFixadoOndeOUsuarioSolta(unittest.TestCase):
 class BibliotecaDeAudios(unittest.TestCase):
     def setUp(self):
         self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
-        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
-        self.guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
+        self.guia = (ASSETS / 'help-wca.html').read_text(encoding='utf-8')
 
     def test_o_escolhido_fica_guardado_na_biblioteca(self):
         self.assertIn('"audio-call/biblioteca"', self.kt)
         self.assertIn('listaAudiosJson', self.kt)
-        self.assertIn('.writeText(nome)', self.kt, 'o nome real fica ao lado do arquivo')
-        self.assertIn('fun excluirAudio(caminho: String)', self.kt)
+        self.assertIn('.writeText(nameText)', self.kt, 'o nome real fica ao lado do arquivo')
+        self.assertIn('fun excluirAudio(path: String)', self.kt)
         self.assertIn('Só áudios da lista podem ser excluídos.', self.kt)
 
     def test_o_campo_de_audio_vira_seletor(self):
@@ -72,7 +72,7 @@ class BibliotecaDeAudios(unittest.TestCase):
 
     def test_a_lista_vem_no_estado_e_troca_por_toque(self):
         self.assertIn('Array.isArray(x.audios)', self.html)
-        self.assertIn('.put("audios",lista)', self.kt)
+        self.assertIn('.put("audios",list)', self.kt)
         self.assertIn('definirAudio(x.caminho,x.nome)', self.html, 'toque no nome troca o audio')
         self.assertIn("trUi('Padrão')", self.html, 'o padrao vem marcado')
 

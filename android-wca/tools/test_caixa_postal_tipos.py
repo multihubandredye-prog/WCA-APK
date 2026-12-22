@@ -23,17 +23,17 @@ WHATS = RAIZ / 'api/infrastructure/whatsapp'
 class HistoricoSeparaAudioDeVideo(unittest.TestCase):
     def test_o_agrupamento_inclui_o_tipo(self):
         codigo = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
-        self.assertIn('val tipo = x.optString("tipo")', codigo,
+        self.assertIn('val type = x.optString("type")', codigo,
                       'cada linha carrega o proprio tipo')
-        self.assertIn('val chave = num + "|" + tipo', codigo,
+        self.assertIn('val key = num + "|" + type', codigo,
                       'audio e video do mesmo numero sao grupos separados')
-        self.assertIn('grupos[chave]', codigo,
+        self.assertIn('groups[key]', codigo,
                       'a contagem (N) conta por grupo numero+tipo')
 
 
 class LinhasSemVerdeChamativo(unittest.TestCase):
     def test_nome_e_tipo_das_linhas_em_tom_normal(self):
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('.chamada strong{color:#d3e5e2}', html,
                       'o nome da linha fica em tom normal')
         self.assertIn('.chamada small{color:#8fa6aa;opacity:1}', html,
@@ -46,7 +46,7 @@ class LinhasSemVerdeChamativo(unittest.TestCase):
 
 class TiposDeChamadaNaTela(unittest.TestCase):
     def test_card_tipos_com_tres_opcoes(self):
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('Tipos de chamada', html)
         self.assertIn('data-tipo="audio_video"', html)
         self.assertIn('data-tipo="audio"', html)
@@ -58,13 +58,13 @@ class TiposDeChamadaNaTela(unittest.TestCase):
     def test_opcao_ativa_no_verde_das_demas(self):
         # Pedido de 21/12: a opcao escolhida em "Tipos de chamada" fica em verde
         # IGUAL as outras opcoes marcadas do aplicativo (o mesmo verde do .mode.active).
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('.tipo.active{background:#1c3423;border-color:#a1e030;color:#c6fa66}', html,
                       'a opcao escolhida usa o mesmo verde das outras opcoes marcadas')
         self.assertIn('.mode.active,.device.active,.delay.active{background:#1c3423;border-color:#a1e030;color:#c6fa66}', html)
 
     def test_estado_padrao_dica_e_salvamento(self):
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn("tipoSel='audio_video'", html, 'o padrao e audio e video')
         self.assertIn('p.call_types', html, 'a politica carrega call_types')
         self.assertIn('call_types:tipoSel', html, 'salvar manda call_types na politica')
@@ -104,7 +104,7 @@ class VideoEncerradaNoProtocolo(unittest.TestCase):
 
 class GuiaEIdiomas(unittest.TestCase):
     def test_o_guia_explica_os_tipos(self):
-        guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        guia = (ASSETS / 'help-wca.html').read_text(encoding='utf-8')
         self.assertIn('<td>Tipos de chamada</td>', guia)
         self.assertIn('Chamada de áudio tratada é atendida com o recado; chamada de vídeo tratada é encerrada.', guia)
 

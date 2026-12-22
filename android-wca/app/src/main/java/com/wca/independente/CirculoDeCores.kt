@@ -19,9 +19,9 @@ import android.view.View
  *  - um **ponto de seleção** que acompanha o dedo.
  *
  * Tudo é desenhado com Paint: nenhum arquivo de imagem, nenhuma dependência.
- * A cor escolhida volta em [aoEscolher] como ARGB (alfa cheio).
+ * A cor escolhida volta em [onChoose] como ARGB (alfa cheio).
  */
-class CirculoDeCores(context: Context, private val aoEscolher: (Int) -> Unit) : View(context) {
+class CirculoDeCores(context: Context, private val onChoose: (Int) -> Unit) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val roda = RectF()
     private val faixa = RectF()
@@ -33,21 +33,21 @@ class CirculoDeCores(context: Context, private val aoEscolher: (Int) -> Unit) : 
 
     /** Roda em tamanho fixo: cabe na janela de configurações. */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val largura = (280 * densidade).toInt()
-        val lado = (largura + 46 * densidade).toInt()
-        setMeasuredDimension(resolveSize(largura, widthMeasureSpec), resolveSize(lado, heightMeasureSpec))
+        val width = (280 * densidade).toInt()
+        val lado = (width + 46 * densidade).toInt()
+        setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(lado, heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        val margem = 10 * densidade
-        val lado = minOf(w - 2 * margem, h - (46 * densidade) - 2 * margem)
+        val margin = 10 * densidade
+        val lado = minOf(w - 2 * margin, h - (46 * densidade) - 2 * margin)
         val esquerda = (w - lado) / 2f
-        roda.set(esquerda, margem, esquerda + lado, margem + lado)
-        val topo = margem + lado + 14 * densidade
-        faixa.set(margem, topo, w - margem, topo + 22 * densidade)
+        roda.set(esquerda, margin, esquerda + lado, margin + lado)
+        val topEdge = margin + lado + 14 * densidade
+        faixa.set(margin, topEdge, w - margin, topEdge + 22 * densidade)
     }
 
-    fun definir(argb: Int) {
+    fun define(argb: Int) {
         val hsv = FloatArray(3)
         Color.colorToHSV(argb, hsv)
         matiz = hsv[0]; saturacao = hsv[1]; brilho = hsv[2]
@@ -130,11 +130,11 @@ class CirculoDeCores(context: Context, private val aoEscolher: (Int) -> Unit) : 
                 val graus = Math.toDegrees(kotlin.math.atan2(dy.toDouble(), dx.toDouble())).toFloat()
                 matiz = (if (graus < 0) graus + 360f else graus).coerceIn(0f, 360f)
             }
-            aoEscolher(cor()); invalidate(); return true
+            onChoose(cor()); invalidate(); return true
         }
         if (!faixa.isEmpty && y >= faixa.top - 8 * densidade) {
             brilho = ((x - faixa.left) / faixa.width()).coerceIn(0f, 1f)
-            aoEscolher(cor()); invalidate(); return true
+            onChoose(cor()); invalidate(); return true
         }
         return false
     }

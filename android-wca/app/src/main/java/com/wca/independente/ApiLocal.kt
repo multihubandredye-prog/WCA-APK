@@ -18,7 +18,7 @@ object ApiLocal {
     /** Porta que o aplicativo pediu e nao era livre; par (pedida, efetiva) quando houve troca. */
     private var portaAdotada: Pair<Int, Int>? = null
     /** A porta realmente em uso pelo processo do aplicativo (a pedida quando nao houve troca). */
-    fun portaEfetiva(): Int = porta
+    fun portaEfetiva(): Int = port
     /** (pedida, efetiva) quando a porta configurada estava ocupada e o app adotou outra; null caso contrario. */
     fun trocaDePorta(): Pair<Int, Int>? = portaAdotada
     /**
@@ -29,15 +29,15 @@ object ApiLocal {
      * QR code) nao precisarem reler o arquivo a cada uso; [definirPorta] troca
      * o valor quando a configuracao e' salva e [portaDe] le o que esta no .env.
      */
-    @Volatile private var porta = PORTA_PADRAO
-    fun portaAtual(): Int = porta
+    @Volatile private var port = PORTA_PADRAO
+    fun portaAtual(): Int = port
     fun portaValida(valor: String?): Int? = valor?.trim()?.toIntOrNull()?.takeIf { it in 1024..65535 }
     fun portaDe(context: Context): Int {
-        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
-        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull().orEmpty()
-        return portaValida(Regex("(?m)^[ \\t]*APP_PORT[ \\t]*=([^\\r\\n]*)").find(texto)?.groupValues?.get(1)) ?: PORTA_PADRAO
+        val f = File(Preparacao.root(context), "wca-runtime/.env")
+        val text = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull().orEmpty()
+        return portaValida(Regex("(?m)^[ \\t]*APP_PORT[ \\t]*=([^\\r\\n]*)").find(text)?.groupValues?.get(1)) ?: PORTA_PADRAO
     }
-    fun definirPorta(valor: Int) { if (valor in 1024..65535) porta = valor }
+    fun definirPorta(valor: Int) { if (valor in 1024..65535) port = valor }
     /** Redirecionamento opcional configurado no .env (vazio = nenhum). */
     fun redirecionamentoDe(context: Context): String {
         if (modoRedirecionamento(context) != MODO_API) return ""
@@ -57,11 +57,11 @@ object ApiLocal {
     const val MODO_DESLIGADO = "desligado"
 
     fun modoRedirecionamento(context: Context): String {
-        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
-        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
+        val f = File(Preparacao.root(context), "wca-runtime/.env")
+        val text = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
             .getOrNull().orEmpty()
         val lido = Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=([^\\r\\n]*)")
-            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
+            .find(text)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
         return when (lido) {
             MODO_API, MODO_APLICATIVO, MODO_DESLIGADO -> lido
             else -> MODO_DESLIGADO
@@ -76,22 +76,22 @@ object ApiLocal {
 
     /** Porta + caminho do redirecionamento configurado no .env, sem olhar o modo. */
     private fun enderecoRedirecionamento(context: Context): String {
-        val f = File(Preparacao.raiz(context), "wca-runtime/.env")
-        val texto = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
+        val f = File(Preparacao.root(context), "wca-runtime/.env")
+        val text = runCatching { f.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }
             .getOrNull().orEmpty()
-        fun ler(chave: String): String {
-            val padrao = "(?m)^[ \\t]*" + Regex.escape(chave) + "[ \\t]*=([^\\r\\n]*)"
-            val achado = Regex(padrao).find(texto)?.groupValues?.get(1)?.trim() ?: return ""
+        fun ler(key: String): String {
+            val padrao = "(?m)^[ \\t]*" + Regex.escape(key) + "[ \\t]*=([^\\r\\n]*)"
+            val achado = Regex(padrao).find(text)?.groupValues?.get(1)?.trim() ?: return ""
             return achado.removeSurrounding("\"")
         }
         val p = portaValida(ler("WCA_REDIRECIONAMENTO_PORTA")) ?: return ""
-        val caminho = ler("WCA_REDIRECIONAMENTO_CAMINHO")
-        if (caminho.isEmpty() || !caminho.startsWith("/") || caminho.startsWith("//")) return ""
+        val path = ler("WCA_REDIRECIONAMENTO_CAMINHO")
+        if (path.isEmpty() || !path.startsWith("/") || path.startsWith("//")) return ""
         return "http://127.0.0.1:$p$caminho"
     }
 
     /** Recarrega a porta do .env (chamado antes de iniciar). */
-    fun sincronizarPorta(context: Context) { porta = portaDe(context) }
+    fun sincronizarPorta(context: Context) { port = portaDe(context) }
     private var process: Process? = null
     private var lastStartupFailure: String? = null
     /** Codigo de saida e causa diagnosticada da ultima falha de inicializacao. */
@@ -127,26 +127,26 @@ object ApiLocal {
      * com backup .env.antes-deduplicar, igual a migracao do webhook legado.
      */
     fun repararDuplicidades(config: File) {
-        val texto = runCatching { config.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull() ?: return
+        val text = runCatching { config.takeIf { it.isFile && it.length() in 1..262144 }?.readText() }.getOrNull() ?: return
         val regex = Regex("(?m)^[ \\t]*([A-Z][A-Z0-9_]*)[ \\t]*=")
-        val linhas = texto.lines()
+        val rows = text.lines()
         val ultima = mutableMapOf<String, Int>()
         var repetiu = false
-        linhas.forEachIndexed { i, linha ->
-            val chave = regex.find(linha)?.groupValues?.get(1) ?: return@forEachIndexed
-            if (ultima.containsKey(chave)) repetiu = true
-            ultima[chave] = i
+        rows.forEachIndexed { i, row ->
+            val key = regex.find(row)?.groupValues?.get(1) ?: return@forEachIndexed
+            if (ultima.containsKey(key)) repetiu = true
+            ultima[key] = i
         }
         if (!repetiu) return
-        val limpo = linhas.filterIndexed { i, linha ->
-            val chave = regex.find(linha)?.groupValues?.get(1)
-            chave == null || ultima[chave] == i
+        val limpo = rows.filterIndexed { i, row ->
+            val key = regex.find(row)?.groupValues?.get(1)
+            key == null || ultima[key] == i
         }.joinToString("\n")
         // Mesmo padrao do backup da migracao do webhook (.env.antes-remover-webhook-tasker).
         val backup = File(config.parentFile, ".env.antes-deduplicar")
         if (!backup.exists()) {
             val saida = java.io.FileOutputStream(backup)
-            saida.use { it.write(texto.toByteArray(Charsets.UTF_8)); it.fd.sync() }
+            saida.use { it.write(text.toByteArray(Charsets.UTF_8)); it.fd.sync() }
         }
         val atomic = android.util.AtomicFile(config)
         val out = atomic.startWrite()
@@ -171,7 +171,7 @@ object ApiLocal {
         val before = config.readText()
         val legacy = Regex("(?m)^([ \t]*WHATSAPP_WEBHOOK[ \t]*=[ \t]*)http://localhost:3129/Tasker[ \t]*\\r?$")
         if (legacy.containsMatchIn(before)) {
-            val backup = File(runtime, ".env.antes-remover-webhook-tasker")
+            val backup = File(runtime, ".env.antes-remove-webhook-tasker")
             if (!backup.exists()) {
                 val out = java.io.FileOutputStream(backup)
                 out.use { it.write(before.toByteArray(Charsets.UTF_8)); it.fd.sync() }
@@ -187,16 +187,16 @@ object ApiLocal {
         // (e editavel) nas Configuracoes da API; depois disso quem manda e' o
         // arquivo -- caminho vazio desliga de verdade.
         run {
-            val texto = config.readText()
+            val text = config.readText()
             val faltando = buildList {
-                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_PORTA[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_PORTA=3129")
-                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_CAMINHO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_CAMINHO=/Tasker")
-                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=").containsMatchIn(texto)) add("WCA_REDIRECIONAMENTO_MODO=desligado")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_PORTA[ \\t]*=").containsMatchIn(text)) add("WCA_REDIRECIONAMENTO_PORTA=3129")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_CAMINHO[ \\t]*=").containsMatchIn(text)) add("WCA_REDIRECIONAMENTO_CAMINHO=/Tasker")
+                if (!Regex("(?m)^[ \\t]*WCA_REDIRECIONAMENTO_MODO[ \\t]*=").containsMatchIn(text)) add("WCA_REDIRECIONAMENTO_MODO=desligado")
             }
             if (faltando.isNotEmpty()) {
                 val atomic = android.util.AtomicFile(config)
                 val out = atomic.startWrite()
-                try { out.write((texto.trimEnd() + "\n" + faltando.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
+                try { out.write((text.trimEnd() + "\n" + faltando.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
                 catch (e: Exception) { atomic.failWrite(out); throw e }
             }
         }
@@ -205,25 +205,25 @@ object ApiLocal {
         // A credencial interna continua privada; as do .env permitem Tasker local.
         return listOf(auth, credential(context)).filter { it.isNotBlank() }.joinToString(",")
     }
-    fun configuracaoExiste(context: Context): Boolean = File(Preparacao.raiz(context), "wca-runtime/.env").isFile
+    fun configuracaoExiste(context: Context): Boolean = File(Preparacao.root(context), "wca-runtime/.env").isFile
     /**
-     * Rotas de preparo: existem para a pessoa colocar o numero no aplicativo e ver o estado dele.
+     * Rotas de preparo: existem para a pessoa colocar o numero no aplicativo e ver o state dele.
      *
-     * Cadastro do telefone (POST /devices), lista de conexoes, QR e login sao o caminho de volta
+     * Cadastro do telefone (POST /devices), list de conexoes, QR e login sao o path de volta
      * para dentro do WCA -- o pedido de Premium e' feito em cima do numero principal, entao
      * bloquear isso com a licenca vencida nao e' "negar o uso": e' negar a renovacao. 16/12, 20:55.
      */
     private fun rotaDePreparo(method: String, path: String): Boolean =
         method.equals("GET", ignoreCase = true) || path == "/devices" || path.startsWith("/devices/")
 
-    /** A licenca barra o uso do WhatsApp (enviar, grupo, contato, chamada), nao o aplicativo. */
+    /** A licenca bar o uso do WhatsApp (enviar, group, contato, chamada), nao o aplicativo. */
     private fun exigirLicenca(context: Context, method: String, path: String) {
         if (rotaDePreparo(method, path)) return
         val bloqueio = ControleLicenca.motivo(context)
         check(bloqueio == null) { bloqueio ?: "Licença indisponível." }
     }
 
-    // leituraMs: uma chamada de TELA (lista de contas) nao pode ficar 130 s presa
+    // leituraMs: uma chamada de TELA (list de contas) nao pode ficar 130 s presa
     // em "Carregando..." quando a API demora a responder (pedido de 21/12).
     fun requisicao(context: Context, method: String, path: String, device: String? = null, body: String? = null, leituraMs: Int = 130_000): org.json.JSONObject {
         exigirLicenca(context, method, path)
@@ -266,7 +266,7 @@ object ApiLocal {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
         }
         val limite = 16L * 1024L * 1024L
-        for (arquivo in arquivos) require(arquivo.length() in 1..limite) { "Imagem inválida ou maior que 16 MB." }
+        for (file in arquivos) require(file.length() in 1..limite) { "Imagem inválida ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
         val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
@@ -278,29 +278,29 @@ object ApiLocal {
         try {
             c.outputStream.use { bruto ->
                 val out = java.io.BufferedOutputStream(bruto, 32 * 1024)
-                fun texto(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
-                for ((chave, valor) in campos) {
-                    texto("--$fronteira\r\n")
-                    texto("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
-                    texto("$valor\r\n")
+                fun text(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
+                for ((key, valor) in campos) {
+                    text("--$fronteira\r\n")
+                    text("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
+                    text("$valor\r\n")
                 }
-                for ((indice, arquivo) in arquivos.withIndex()) {
+                for ((indice, file) in arquivos.withIndex()) {
                     // O nome do arquivo importa: sem títulos, a API usa esse nome como
                     // legenda de cada cartão.
-                    texto("--$fronteira\r\n")
-                    texto("Content-Disposition: form-data; name=\"$campoArquivo\"; filename=\"cartao${indice + 1}.jpg\"\r\n")
-                    texto("Content-Type: image/jpeg\r\n\r\n")
-                    arquivo.inputStream().use { it.copyTo(out, 32 * 1024) }
-                    texto("\r\n")
+                    text("--$fronteira\r\n")
+                    text("Content-Disposition: form-data; name=\"$campoArquivo\"; filename=\"cartao${indice + 1}.jpg\"\r\n")
+                    text("Content-Type: image/jpeg\r\n\r\n")
+                    file.inputStream().use { it.copyTo(out, 32 * 1024) }
+                    text("\r\n")
                 }
-                texto("--$fronteira--\r\n")
+                text("--$fronteira--\r\n")
                 out.flush()
             }
             val code = c.responseCode
             val stream = if (code in 200..299) c.inputStream else c.errorStream
-            val texto = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            check(texto.length <= 1_000_000) { "Resposta da API muito grande." }
-            val json = if (texto.isBlank()) org.json.JSONObject() else org.json.JSONObject(texto)
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            check(text.length <= 1_000_000) { "Resposta da API muito grande." }
+            val json = if (text.isBlank()) org.json.JSONObject() else org.json.JSONObject(text)
             check(code in 200..299) { json.optString("message", "Erro HTTP $code").take(200) }
             return json
         } finally { c.disconnect() }
@@ -312,7 +312,7 @@ object ApiLocal {
      * os campos — é assim que a própria API entende "remover a foto do grupo".
      */
     fun requisicaoMultipart(context: Context, device: String?, path: String, campos: Map<String, String>,
-                            arquivo: File?, campoArquivo: String, nomeArquivo: String,
+                            file: File?, campoArquivo: String, nomeArquivo: String,
                             tipoConteudo: String = "image/jpeg"): org.json.JSONObject {
         exigirLicenca(context, "POST", path)
         require(path.startsWith("/") && !path.startsWith("//") && !path.contains("\n") && !path.contains("\r"))
@@ -320,7 +320,7 @@ object ApiLocal {
             check(process?.isAlive == true && responding(context)) { "A API iniciada pelo aplicativo não está online." }
         }
         val limite = 16L * 1024L * 1024L
-        require(arquivo == null || arquivo.length() in 1..limite) { "Arquivo inválido ou maior que 16 MB." }
+        require(file == null || file.length() in 1..limite) { "Arquivo inválido ou maior que 16 MB." }
         val fronteira = "wca" + java.util.UUID.randomUUID().toString().replace("-", "")
         val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10000; c.readTimeout = 130000; c.instanceFollowRedirects = false
@@ -332,27 +332,27 @@ object ApiLocal {
         try {
             c.outputStream.use { bruto ->
                 val out = java.io.BufferedOutputStream(bruto, 32 * 1024)
-                fun texto(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
-                for ((chave, valor) in campos) {
-                    texto("--$fronteira\r\n")
-                    texto("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
-                    texto("$valor\r\n")
+                fun text(t: String) = out.write(t.toByteArray(Charsets.UTF_8))
+                for ((key, valor) in campos) {
+                    text("--$fronteira\r\n")
+                    text("Content-Disposition: form-data; name=\"$chave\"\r\n\r\n")
+                    text("$valor\r\n")
                 }
-                if (arquivo != null) {
-                    texto("--$fronteira\r\n")
-                    texto("Content-Disposition: form-data; name=\"$campoArquivo\"; filename=\"$nomeArquivo\"\r\n")
-                    texto("Content-Type: $tipoConteudo\r\n\r\n")
-                    arquivo.inputStream().use { it.copyTo(out, 32 * 1024) }
-                    texto("\r\n")
+                if (file != null) {
+                    text("--$fronteira\r\n")
+                    text("Content-Disposition: form-data; name=\"$campoArquivo\"; filename=\"$nomeArquivo\"\r\n")
+                    text("Content-Type: $tipoConteudo\r\n\r\n")
+                    file.inputStream().use { it.copyTo(out, 32 * 1024) }
+                    text("\r\n")
                 }
-                texto("--$fronteira--\r\n")
+                text("--$fronteira--\r\n")
                 out.flush()
             }
             val code = c.responseCode
             val stream = if (code in 200..299) c.inputStream else c.errorStream
-            val texto = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            check(texto.length <= 1_000_000) { "Resposta da API muito grande." }
-            val json = if (texto.isBlank()) org.json.JSONObject() else org.json.JSONObject(texto)
+            val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            check(text.length <= 1_000_000) { "Resposta da API muito grande." }
+            val json = if (text.isBlank()) org.json.JSONObject() else org.json.JSONObject(text)
             check(code in 200..299) { json.optString("message", "Erro HTTP $code").take(200) }
             return json
         } finally { c.disconnect() }
@@ -389,7 +389,7 @@ object ApiLocal {
     fun registrarApiParada() { paradaParaTroca = true }
     fun apiParou(): Boolean = paradaParaTroca
     private fun isOccupied(): Boolean = try {
-        Socket().use { it.connect(InetSocketAddress("127.0.0.1", porta), 500) }; true
+        Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500) }; true
     } catch (_: Exception) { false }
     private fun ocupadaEm(valor: Int): Boolean = try {
         Socket().use { it.connect(InetSocketAddress("127.0.0.1", valor), 250) }; true
@@ -431,13 +431,13 @@ object ApiLocal {
      */
     private fun donoDaPorta(): File? = runCatching {
         val inodes = mutableSetOf<String>()
-        for (arquivo in listOf("/proc/net/tcp", "/proc/net/tcp6")) {
-            val linhas = File(arquivo).takeIf { it.canRead() }?.readLines() ?: continue
-            for (linha in linhas.drop(1)) {
-                val campos = linha.trim().split(Regex("\\s+"))
+        for (file in listOf("/proc/net/tcp", "/proc/net/tcp6")) {
+            val rows = File(file).takeIf { it.canRead() }?.readLines() ?: continue
+            for (row in rows.drop(1)) {
+                val campos = row.trim().split(Regex("\\s+"))
                 val local = campos.getOrNull(1) ?: continue
                 val numero = local.substringAfterLast(':').toIntOrNull(16) ?: continue
-                if (numero == porta) campos.getOrNull(9)?.let { inodes.add(it) }
+                if (numero == port) campos.getOrNull(9)?.let { inodes.add(it) }
             }
         }
         if (inodes.isEmpty()) return@runCatching null
@@ -445,7 +445,7 @@ object ApiLocal {
             val fds = File("/proc/$pid/fd").listFiles() ?: continue
             val ouvinte = fds.any { fd ->
                 runCatching { java.nio.file.Files.readSymbolicLink(fd.toPath()).toString() }
-                    .getOrNull()?.let { alvo -> inodes.any { alvo == "socket:[$it]" } } == true
+                    .getOrNull()?.let { target -> inodes.any { target == "socket:[$it]" } } == true
             }
             if (!ouvinte) continue
             val cmdline = runCatching { File("/proc/$pid/cmdline").readBytes().toString(Charsets.UTF_8) }.getOrDefault("")
@@ -462,7 +462,7 @@ object ApiLocal {
             // o segundo mostrava o motivo certo -- licenca vencida -- e pedia para a API subir
             // mesmo assim. Subiu: a licenca nao aparece mais aqui, porque nao barra mais nada no
             // processo. O que status() continua obrigado a dizer e' o motivo real da tentativa:
-            // porta em uso, arquivo nao preparado, binario que este Android nao deixa rodar.
+            // "porta em uso", arquivo nao preparado, binario que este Android nao deixa rodar.
             val ultima = ultimoMotivo ?: lastStartupFailure
             return@synchronized when {
                 startupCode != null || startupCause != null -> falhaInicial(context)
@@ -471,7 +471,7 @@ object ApiLocal {
             }
         }
         if (responding(context)) "API ONLINE — processo local respondeu autenticado." +
-            (portaAdotada?.let { " (porta ${it.second}, a ${it.first} estava em uso)" } ?: "")
+            (portaAdotada?.let { " (port ${it.second}, a ${it.first} estava em uso)" } ?: "")
         else "API INICIANDO ou indisponível — aguardando resposta."
     }
     /**
@@ -533,13 +533,13 @@ object ApiLocal {
         it == '\"' || it == '\\' || it == '$' || it.code < 32 || it.code == 127
     }
     /** Altera somente APP_OS após confirmar que a API não tem dispositivo cadastrado. */
-    fun configurarNomePrimeiraSessao(context: Context, nome: String, report: (String) -> Unit): String = synchronized(lock) {
-        val escolhido = nome.trim().ifEmpty { NOME_SESSAO_PADRAO }
+    fun configurarNomePrimeiraSessao(context: Context, nameText: String, report: (String) -> Unit): String = synchronized(lock) {
+        val escolhido = nameText.trim().ifEmpty { NOME_SESSAO_PADRAO }
         require(nomeSessaoValido(escolhido)) { "Nome inválido. Evite aspas, barras, cifrão e quebras de linha." }
         check(!RegistroDispositivos.temRegistros(context)) { "Já existe uma conexão salva. Nenhum nome foi alterado." }
         val anteriores = listaDispositivos(requisicao(context, "GET", "/devices"))
         check(anteriores.length() == 0) { "Já existe um dispositivo. Nenhum nome foi alterado." }
-        val file = File(Preparacao.raiz(context), "wca-runtime/.env")
+        val file = File(Preparacao.root(context), "wca-runtime/.env")
         check(file.isFile && file.length() in 1..262144) { "Configuração da API indisponível." }
         val original = file.readText()
         val pattern = Regex("(?m)^[ \\t]*APP_OS[ \\t]*=[^\\r\\n]*")
@@ -568,16 +568,16 @@ object ApiLocal {
         // esta' na porta antiga: encerra-lo por [encerrarEsperando] (que olha a
         // porta ATUAL) nao o alcancaria. Guarda a porta anterior para nao deixar
         // duas instancias da API rodando ao mesmo tempo.
-        val portaAnterior = porta
+        val portaAnterior = port
         sincronizarPorta(context)
         val p = process
-        if (porta != portaAnterior) {
+        if (port != portaAnterior) {
             if (p != null && p.isAlive) {
                 p.destroy()
                 if (!p.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()
             }
             process = null
-            return@synchronized iniciar(context, report)
+            return@synchronized start(context, report)
         }
         if (p != null && p.isAlive) {
             report("Encerrando somente a API iniciada pelo aplicativo…")
@@ -589,13 +589,13 @@ object ApiLocal {
             }
         }
         process = null
-        iniciar(context, report)
+        start(context, report)
     }
     fun imagemQr(url: String): android.graphics.Bitmap {
         val parsed = android.net.Uri.parse(url)
         val path = parsed.path ?: ""
         require(parsed.scheme == "http" && parsed.host in listOf("127.0.0.1", "localhost") &&
-            (parsed.port == -1 || parsed.port == porta) && path.matches(Regex("/statics/qrcode/scan-qr-[A-Za-z0-9-]+\\.png"))) {
+            (parsed.port == -1 || parsed.port == port) && path.matches(Regex("/statics/qrcode/scan-qr-[A-Za-z0-9-]+\\.png"))) {
             "Endereço de QR Code inválido."
         }
         val c = URL("http://127.0.0.1:$porta$path").openConnection() as HttpURLConnection
@@ -616,7 +616,7 @@ object ApiLocal {
      */
     private var ultimoMotivo: String? = null
 
-    fun iniciar(context: Context, report: (String) -> Unit): String = synchronized(lock) {
+    fun start(context: Context, report: (String) -> Unit): String = synchronized(lock) {
         val saida = tentarIniciar(context, report)
         // status() usa essa frase para nao deixar a tela trocar o motivo real por "ainda nao
         // iniciada pelo aplicativo" um segundo depois do toque (16/12, 20:31).
@@ -657,7 +657,7 @@ object ApiLocal {
             // fica sem interpolacao dentro do t() justamente para permanecer traduzivel
             // (o catalogo guarda a parte fixa; o numero vai entre parenteses, fora).
             if (isOccupied()) {
-                val pedida = porta
+                val pedida = port
                 report(IdiomaWca.t(context, "A porta configurada está em uso por outra execução. A API do aplicativo vai subir na porta seguinte livre."))
                 val alternativa = primeiraPortaLivreDepoisDe(pedida)
                     ?: return@synchronized IdiomaWca.t(context, "API OFFLINE — a porta da API já está em uso. Nenhum processo foi alterado.") + " (porta $pedida)"
@@ -668,7 +668,7 @@ object ApiLocal {
         report("Verificando arquivos preparados…")
         val binDir = Preparacao.pastaPreparada(context) ?: return@synchronized "API OFFLINE — prepare os arquivos primeiro."
         val bin = Preparacao.nucleoIndependente(context, binDir, report)
-        val runtime = File(Preparacao.raiz(context), "wca-runtime")
+        val runtime = File(Preparacao.root(context), "wca-runtime")
         check(runtime.isDirectory || runtime.mkdirs()) { "Não foi possível preparar a pasta da API." }
         // Não copiamos banco de dados e jamais acessamos o diretório privado do Tasker.
         report("Tentando iniciar a API no armazenamento privado…")
@@ -683,7 +683,7 @@ object ApiLocal {
             return matches.firstOrNull()?.groupValues?.get(1)?.trim()?.trim('"', '\'').orEmpty()
         }
         val webhookSecret = envValue("WHATSAPP_WEBHOOK_SECRET").ifEmpty { "secret" }
-        val receiver = com.wca.independente.receiver.ServidorReceiver.iniciar(context, webhookSecret)
+        val receiver = com.wca.independente.receiver.ServidorReceiver.start(context, webhookSecret)
         // Destinos: o redirecionamento configurado nas Configuracoes da API (ex.:
         // http://127.0.0.1:3129/Tasker), qualquer endereco que ja' esteja no
         // WHATSAPP_WEBHOOK do .env e o receptor interno do proprio aplicativo.
@@ -694,11 +694,11 @@ object ApiLocal {
         // Por que isto existe (16/12/2026, print do aparelho com "codigo 1 - porta em uso"):
         // o binario le a flag --port e DEPOIS a sobrescreve com o APP_PORT do .env
         // (api/cmd/root.go: initEnvConfig faz config.AppPort = viper "app_port"). Como o .env
-        // do usuario continua dizendo 3000 -- de proposito, para nao gravar nada da troca --,
-        // a API escolhida aqui (3001) morria tentando a 3000 de novo. No viper, a variavel de
-        // ambiente vence o arquivo entao APP_PORT neste processo vale mais que o .env, que
+        // do usuario continua dizendo 3000 -- de proposito, para nao save nada da troca --,
+        // a API chosen aqui (3001) morria tentando a 3000 de novo. No viper, a variavel de
+        // ambiente vence o file entao APP_PORT neste processo vale mais que o .env, que
         // fica intocado. --port continua sendo passado para binarios antigos.
-        builder.environment()["APP_PORT"] = porta.toString()
+        builder.environment()["APP_PORT"] = port.toString()
         // Compatível com o núcleo independente futuro; binários antigos ignoram esta variável.
         builder.environment()["WCA_AUTO_CALL_DIR"] = File(context.filesDir, "audio-call").absolutePath
         // O núcleo independente usa o FFmpeg preparado pelo próprio WCA.
@@ -742,7 +742,7 @@ object ApiLocal {
                 startupCode = code
                 startupCause = diagnostic.get()
                 diagnostic.set(null)
-                // Guarda em portugues (estado neutro): quem exibe chama falhaInicial().
+                // Guarda em portugues (state neutro): quem exibe chama falhaInicial().
                 lastStartupFailure = "API OFFLINE — processo encerrou na inicialização"
                 val message = falhaInicial(context)
                 return@synchronized message
@@ -750,20 +750,20 @@ object ApiLocal {
             if (responding(context)) {
                 paradaParaTroca = false
                 val trocada = portaAdotada
-                // A porta trocada vira aviso breve NA TELA (AvisoCurto, 5 s), feito pelo
+                // A port trocada vira warning breve NA TELA (AvisoCurto, 5 s), done pelo
                 // MainActivity quando este resultado chega -- nao notificacao na gaveta.
                 return@synchronized "API ONLINE — processo local respondeu autenticado." +
-                    if (trocada != null) " (porta ${trocada.second}, a ${trocada.first} estava em uso)" else ""
+                    if (trocada != null) " (port ${trocada.second}, a ${trocada.first} estava em uso)" else ""
             }
             try { Thread.sleep(750) } catch (_: InterruptedException) {
                 p.destroy(); process = null; Thread.currentThread().interrupt()
                 return@synchronized "API OFFLINE — inicialização interrompida."
             }
         }
-        // Evita deixar um servidor não verificado ou sem autenticação ativo.
+        // Evita deixar um servidor não verificado ou sem autenticação active.
         p.destroy()
         if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()
         process = null
-        "API OFFLINE — sem resposta autenticada no prazo; processo interrompido. Verifique se a porta está livre e se o Android permite a execução."
+        "API OFFLINE — sem resposta autenticada no deadline; processo interrompido. Verifique se a port está livre e se o Android permite a execução."
     }
 }

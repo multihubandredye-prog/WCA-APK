@@ -3,7 +3,7 @@
 
 A guarda de literais (test_sintaxe_kotlin.py) olha linha por linha: ela ve string que nao
 fecha, mas nao ve funcao que nao fecha. Motivo real para este arquivo existir: numa edicao
-desta versao a funcao itens() de NovidadesAtualizacao ficou sem fechar e o template html()
+desta versao a funcao items() de NovidadesAtualizacao ficou sem fechar e o template html()
 continuava perfeito -- a sonda de layout le justamente o html(), entao ela passou. So' o
 balanco do arquivo inteiro acusa, e isso estava reservado para o CI.
 
@@ -151,13 +151,13 @@ class BalanceamentoTest(unittest.TestCase):
             erro = saldo(despir(ler(caminho)))
             if erro:
                 ruim.append('%s: %s' % (os.path.relpath(caminho, RAIZ), erro))
-        self.assertEqual([], ruim, 'balanceamento errado em %d arquivo(s)' % len(ruim))
+        self.assertEqual([], ruim, 'balanceamento errado em %d file(s)' % len(ruim))
 
     # ------------------------------------------------------------ o lexer tem de acertar
     def test_string_e_comentario_nao_contam(self):
         for trecho in [
             'val s = "ab{c"',
-            'val t = """{"chave": {"""',
+            'val t = """{"key": {"""',
             'val u = "}" + "}"',
             '/* { { */ val x = 1',
             '/* a /* b */ c */',
@@ -183,11 +183,11 @@ class BalanceamentoTest(unittest.TestCase):
         self.assertIsNone(saldo(despir('fun a() { return listOf(1).map { it } }')))
 
     def test_o_balanco_nao_ve_troca_de_ordem__e_a_guarda_e_estrutural(self):
-        # O erro real desta versao (itens() sem fechar, a funcao de baixo por dentro dela e
+        # O erro real desta versao (items() sem fechar, a funcao de baixo por dentro dela e
         # uma chave sobrando no fim) tem contagem PAR: nenhuma contagem de chave acusa. Essa
         # forma tem guarda estrutural em test_layout_novidades.py, no caso
         # test_a_funcao_itens_continua_fechada -- ali a ordem das chaves do trecho importa.
-        par = ('    fun itens(): String {\n        return lista.joinToString("") { n ->\n'
+        par = ('    fun items(): String {\n        return lista.joinToString("") { n ->\n'
                '            "<li>$n</li>"\n        }\n\n    fun outra(): String = ""\n    }\n')
         self.assertIsNone(saldo(despir(par)), 'se um dia o saldo pegar isso, apague este teste')
 

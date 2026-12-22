@@ -15,7 +15,7 @@ class MenuTest(unittest.TestCase):
         for token in ('@keyframes girar', '@keyframes entrar', '<svg', 'data-action="toggle"', 'Habilitar WCA', 'Desabilitar WCA', 'data-action="close"'):
             self.assertIn(token, html)
         # 21/12: o menu fecha ao escolher o item (senao um voltar fechava duas telas).
-        for token in ('!acoes.containsKey(id)', 'settings.blockNetworkLoads = true', 'setCanceledOnTouchOutside(true)', 'if (id != "close") acoes[id]?.invoke()'):
+        for token in ('!actions.containsKey(id)', 'settings.blockNetworkLoads = true', 'setCanceledOnTouchOutside(true)', 'if (id != "close") actions[id]?.invoke()'):
             self.assertIn(token, bridge)
         for token in ('Choreographer.FrameCallback', '.08f', '2_500_000_000L', 'onDetachedFromWindow', 'removeFrameCallback', 'setShadowLayer'):
             self.assertIn(token, botao)
@@ -41,7 +41,7 @@ class MenuTest(unittest.TestCase):
             dic=json.loads((BASE/f'assets/idiomas/{lang}.json').read_text(encoding='utf-8'))
             # chave presente e com valor: valor vazio apagaria o texto do mesmo jeito
             faltando=sorted(t for t in textos if not dic.get(t,'').strip())
-            self.assertEqual(faltando,[],f'{lang}: {len(faltando)} texto(s) do menu sem traducao: {faltando[:4]}')
+            self.assertEqual(faltando,[],f'{lang}: {len(faltando)} text(s) do menu sem traducao: {faltando[:4]}')
 
     def test_item_de_atualizacao_fica_depois_de_verificar_premium(self):
         """O usuario pediu o item logo abaixo de "Verificar Premium"."""

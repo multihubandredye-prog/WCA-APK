@@ -93,8 +93,8 @@ object EscalaTela {
      */
     private fun dpiBase(context: Context, metricas: DisplayMetrics): Int {
         val prefs = context.getSharedPreferences(PREF_ESCALA, Context.MODE_PRIVATE)
-        val salvo = prefs.getInt(CHAVE_DPI_BASE, -1)
-        if (salvo > 0) return salvo
+        val saved = prefs.getInt(CHAVE_DPI_BASE, -1)
+        if (saved > 0) return saved
         prefs.edit().putInt(CHAVE_DPI_BASE, metricas.densityDpi).apply()
         return metricas.densityDpi
     }
@@ -186,7 +186,7 @@ object EscalaTela {
 
     /** Contexto com a densidade e a fonte ajustadas pelo projeto. */
     @SuppressLint("NewApi")
-    fun aplicar(base: Context): Context {
+    fun apply(base: Context): Context {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.JELLY_BEAN_MR1) return base
         // 21/12: auto-cura da base. O attachBaseContext SEMPRE ve' a densidade crua
         // do aparelho; gravar ela a cada abertura apaga qualquer cache velho (a DPI
@@ -204,8 +204,8 @@ object EscalaTela {
         // sistema leva embora locale e os outros campos, e e' assim que o app
         // "esquece" o idioma escolhido.
         val configuracao = Configuration(base.resources.configuration)
-        val alvo = densidadeFinal(base, fator, usuario)
-        if (alvo > 0) configuracao.densityDpi = alvo
+        val target = densidadeFinal(base, fator, usuario)
+        if (target > 0) configuracao.densityDpi = target
         // Com fontScale = 1f, scaledDensity passa a ser igual a density: os
         // textos em sp e as medidas em dp caem na mesma regua do CSS (1rem).
         configuracao.fontScale = FONT_SCALE_FIXO
@@ -223,8 +223,8 @@ object EscalaTela {
      */
     fun contextoComEscala(base: Context): Context {
         val configuracao = Configuration(base.resources.configuration)
-        val alvo = densidadeFinal(base, fator(base), escalaUsuario(base))
-        if (alvo > 0) configuracao.densityDpi = alvo
+        val target = densidadeFinal(base, fator(base), escalaUsuario(base))
+        if (target > 0) configuracao.densityDpi = target
         configuracao.fontScale = FONT_SCALE_FIXO
         return runCatching { base.createConfigurationContext(configuracao) }.getOrDefault(base)
     }
@@ -242,13 +242,13 @@ object EscalaTela {
     @Suppress("DEPRECATION")
     fun aplicarAoVivo(activity: Activity) {
         val metricas = activity.resources.displayMetrics
-        val alvo = densidadeFinal(activity, fator(activity), escalaUsuario(activity))
-        if (alvo <= 0 || alvo == metricas.densityDpi) return
+        val target = densidadeFinal(activity, fator(activity), escalaUsuario(activity))
+        if (target <= 0 || target == metricas.densityDpi) return
         val configuracao = Configuration(activity.resources.configuration)
-        configuracao.densityDpi = alvo
+        configuracao.densityDpi = target
         configuracao.fontScale = FONT_SCALE_FIXO
-        metricas.densityDpi = alvo
-        metricas.density = alvo / 160f
+        metricas.densityDpi = target
+        metricas.density = target / 160f
         metricas.scaledDensity = metricas.density
         activity.resources.updateConfiguration(configuracao, metricas)
     }
@@ -282,13 +282,13 @@ object EscalaTela {
      *  4. O espaço interno (respiro) e o vão entre as peças saem da conta: o
      *     rótulo nunca encosta na borda arredondada.
      */
-    fun ajustarAbas(faixa: android.widget.LinearLayout, abas: List<Button>) {
-        if (abas.isEmpty()) return
+    fun ajustarAbas(faixa: android.widget.LinearLayout, tabs: List<Button>) {
+        if (tabs.isEmpty()) return
         faixa.post {
             val total = faixa.width
             val contexto = faixa.context
             if (total <= 0) return@post
-            val margens = abas.sumOf { aba ->
+            val margens = tabs.sumOf { aba ->
                 val lp = aba.layoutParams as? android.widget.LinearLayout.LayoutParams
                 ((lp?.leftMargin ?: 0) + (lp?.rightMargin ?: 0))
             }
@@ -296,18 +296,18 @@ object EscalaTela {
             if (disponivel <= 0) return@post
 
             val respiro = U(contexto, RESPIRO_INTERNO_DP) * 2
-            val medidor = Paint(abas.first().paint)
-            fun texto(aba: Button): String = aba.text.toString()
+            val medidor = Paint(tabs.first().paint)
+            fun text(aba: Button): String = aba.text.toString()
             val legivel = USp(contexto, FONTE_MINIMA_LEGIVEL_SP)
 
             // 1) tentativa em uma linha, do maior para o menor tamanho legivel
             var tamanho = USp(contexto, FONTE_MAXIMA_SP)
-            var larguras = IntArray(abas.size)
+            var larguras = IntArray(tabs.size)
             var umaLinha = false
             while (tamanho >= legivel) {
                 medidor.textSize = tamanho
-                larguras = IntArray(abas.size) { i ->
-                    medidor.measureText(texto(abas[i])).toInt() + respiro
+                larguras = IntArray(tabs.size) { i ->
+                    medidor.measureText(text(tabs[i])).toInt() + respiro
                 }
                 if (larguras.sum() <= disponivel) { umaLinha = true; break }
                 tamanho -= 0.5f
@@ -317,15 +317,15 @@ object EscalaTela {
             if (!umaLinha) {
                 tamanho = USp(contexto, FONTE_DUAS_LINHAS_SP)
                 medidor.textSize = tamanho
-                larguras = IntArray(abas.size) { i ->
-                    texto(abas[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
+                larguras = IntArray(tabs.size) { i ->
+                    text(tabs[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
                         ?.plus(respiro) ?: respiro
                 }
                 while (larguras.sum() > disponivel && tamanho > USp(contexto, FONTE_MINIMA_LEGIVEL_SP)) {
                     tamanho -= 0.5f
                     medidor.textSize = tamanho
-                    larguras = IntArray(abas.size) { i ->
-                        texto(abas[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
+                    larguras = IntArray(tabs.size) { i ->
+                        text(tabs[i]).split(' ', '\n', '-').maxOfOrNull { medidor.measureText(it).toInt() }
                             ?.plus(respiro) ?: respiro
                     }
                 }
@@ -333,8 +333,8 @@ object EscalaTela {
 
             // 3) sobra dividida igualmente: a fileira continua preenchendo o cartão
             val sobra = (disponivel - larguras.sum()).coerceAtLeast(0)
-            val extra = sobra / abas.size
-            abas.forEachIndexed { i, aba ->
+            val extra = sobra / tabs.size
+            tabs.forEachIndexed { i, aba ->
                 val lp = aba.layoutParams as? android.widget.LinearLayout.LayoutParams
                 if (lp != null) {
                     lp.width = larguras[i] + extra

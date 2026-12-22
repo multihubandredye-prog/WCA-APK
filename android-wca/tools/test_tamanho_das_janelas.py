@@ -31,12 +31,12 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 JAVA = ROOT / 'app/src/main/java/com/wca/independente'
 ASSETS = ROOT / 'app/src/main/assets'
-CHAMADA = 'TamanhoPainel.aplicar(activity, dialog.window)'
+CHAMADA = 'TamanhoPainel.apply(activity, dialog.window)'
 ARQUIVOS_GRANDES = ('CaixaPostal.kt', 'ConfiguracoesApi.kt')
 MEDIDAS = {nome: (JAVA / nome).read_text(encoding='utf-8') for nome in ARQUIVOS_GRANDES}
 TETO_NOVO = 'max-width:100%'
 MOLDURAS = {
-    'caixa-postal.html': '.frame',
+    'box-postal.html': '.frame',
     'menu-wca.html': '.border',
     'renovacao-premium.html': '.border',
 }
@@ -49,7 +49,7 @@ class AsJanelasGrandesTemOMesmoTamanhoTest(unittest.TestCase):
         # propria -- se uma delas ganhar argumento de novo, o encaixe torto volta.
         linhas = {}
         for nome, texto in MEDIDAS.items():
-            aches = [l.strip() for l in texto.splitlines() if 'TamanhoPainel.aplicar' in l]
+            aches = [l.strip() for l in texto.splitlines() if 'TamanhoPainel.apply' in l]
             self.assertEqual(1, len(aches), f'{nome}: esperava uma chamada, achei {aches}')
             self.assertNotIn(CHAMADA + ',', aches[0], f'{nome} voltou a passar tamanho próprio')
             linhas[nome] = aches[0]
@@ -100,7 +100,7 @@ class AvaliacoesTelaInteiraTest(unittest.TestCase):
 
     def test_janelas_de_confirmacao_sao_pequenas(self):
         # LIMPAR e LIGAR (20/12): confirmação em janela pequena, como RESETAR PADRÃO.
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{', html)
         self.assertIn('width:min(52rem,100%)', html, 'caixas de confirmacao maiores que as antigas 36rem')
         # 20/12 (tarde): o TITULO das confirmacoes segue o padrao do

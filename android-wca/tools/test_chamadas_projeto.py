@@ -5,9 +5,9 @@ O compilador e' a unica prova de tipo, e ele so' roda no CI. Mas ha uma classe d
 para ver daqui: inventei `HistoricoReceiver.jsonUltimos(...)` numa versao do redirecionamento --
 a funcao nunca existiu, e os testes de string passaram porque conferiam exatamente o texto que
 eu tinha escrito. Este arquivo cruza cada chamada `Tipo.projeto.metodo(` com as declaracoes do
-arvore e reclama quando o nome nao existe em lugar nenhum.
+arvore e reclama quando o nameText nao existe em lugar nenhum.
 
-Nao substitui o kotlinc: assinatura errada, tipo errado e visibilidade continuam la. So' fecha
+Nao substitui o kotlinc: signature errada, tipo errado e visibilidade continuam la. So' fecha
 o buraco do "metodo que eu imaginei".
 """
 import os
@@ -25,10 +25,10 @@ DECLARACAO = re.compile(
 
 
 def fontes():
-    for diretorio, _pastas, nomes in os.walk(RAIZ):
-        for nome in sorted(nomes):
-            if nome.endswith(('.kt', '.java')):
-                yield os.path.join(diretorio, nome)
+    for diretorio, _pastas, nameTexts in os.walk(RAIZ):
+        for nameText in sorted(nameTexts):
+            if nameText.endswith(('.kt', '.java')):
+                yield os.path.join(diretorio, nameText)
 
 
 def ler(caminho):
@@ -38,7 +38,7 @@ def ler(caminho):
 
 class TiposDoProjeto:
     def __init__(self):
-        self.arquivo_de = {}     # nome do tipo -> caminho, quando o arquivo tem o nome do tipo
+        self.arquivo_de = {}     # nameText do tipo -> caminho, quando o arquivo tem o nameText do tipo
         self.declarados = set()
 
         for caminho in fontes():
@@ -47,7 +47,7 @@ class TiposDoProjeto:
             corpo = ler(caminho)
             for a, b in DECLARACAO.findall(corpo):
                 self.declarados.add(a or b)
-            # construtor e objeto/compannon: o nome do proprio arquivo conta
+            # construtor e objeto/compannon: o nameText do proprio arquivo conta
             self.declarados.add(base)
 
 
@@ -72,7 +72,7 @@ class ChamadasDoProjetoTest(unittest.TestCase):
         self.assertEqual([], inventadas,
                          'metodo chamado sem existir em lugar nenhum: %s' % inventadas[:8])
 
-    def test_a_guarda_pega_um_nome_inventado(self):
+    def test_a_guarda_pega_um_nameText_inventado(self):
         self.tipos.arquivo_de['FakeReceptor'] = '/dev/null'
         anterior = self.tipos.declarados
         try:
@@ -87,14 +87,14 @@ class ChamadasDoProjetoTest(unittest.TestCase):
         finally:
             self.tipos.declarados = anterior
 
-    def test_os_nomes_novos_deste_ciclo_estao_la(self):
+    def test_os_nameTexts_novos_deste_ciclo_estao_la(self):
         # cada API nova que eu usei no redirecionamento, na agenda e nos perfis
-        for nome in ('destinoDoAplicativo', 'modoRedirecionamento', 'enderecoRedirecionamento',
-                     'redirecionamentoDe', 'enviarAsync', 'assinatura', 'segredo',
-                     'comNomeDaAgenda', 'numeroDeQuemEnviou', 'nome', 'numerosDe',
-                     'esperaDe', 'marcado', 'agendavel', 'permite', 'registrarEvento',
+        for nameText in ('destinoDoAplicativo', 'modoRedirecionamento', 'enderecoRedirecionamento',
+                     'redirecionamentoDe', 'enviarAsync', 'signature', 'segredo',
+                     'comNomeDaAgenda', 'numeroDeQuemEnviou', 'nameText', 'numerosDe',
+                     'esperaDe', 'marked', 'agendavel', 'permite', 'registrarEvento',
                      'informar', 'descartou', 'variacoesNumero'):
-            self.assertIn(nome, self.tipos.declarados, '%s nao existe no projeto' % nome)
+            self.assertIn(nameText, self.tipos.declarados, '%s nao existe no projeto' % nameText)
 
 
 if __name__ == '__main__':

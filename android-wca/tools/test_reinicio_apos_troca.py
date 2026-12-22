@@ -33,7 +33,7 @@ class ApiLocalTest(unittest.TestCase):
         self.assertIn('return null', trecho)
 
     def test_iniciar_nao_desiste_na_primeira_porta_ocupada(self):
-        trecho = self.api[self.api.index('fun iniciar(context: Context'):]
+        trecho = self.api[self.api.index('fun start(context: Context'):]
         self.assertIn('encerrarEsperando()', trecho)
         self.assertIn('killProcess', trecho)
         # O aviso de porta em uso continua existindo, mas depois da tentativa.
@@ -57,7 +57,7 @@ class PreparacaoTest(unittest.TestCase):
 
     def test_para_a_api_antes_de_copiar_o_nucleo(self):
         trecho = self.prep[self.prep.index('fun prepararLinha'):]
-        trecho = trecho[:trecho.index('val parent = File(raiz(context)')]
+        trecho = trecho[:trecho.index('val parent = File(root(context)')]
         self.assertIn('encerrarEsperando', trecho)
         self.assertIn('registrarApiParada', trecho)
         # Tem de vir antes da cópia/renomeação da pasta preparada.

@@ -40,13 +40,13 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
         self.assertIn('PremiumOnline.verificar(applicationContext)', self.main)
 
     def test_cartao_nao_faz_requisicao_propria(self):
-        corpo = self.cartao[self.cartao.index('fun atualizar'):]
+        corpo = self.cartao[self.cartao.index('fun update'):]
         corpo = corpo[:corpo.index('fun cancelamentoConfirmado')]
         self.assertNotIn('consultarRenovacao', corpo)
         self.assertNotIn('PremiumOnline.pedidoJaPago', corpo)
 
     def test_cartao_exibe_a_ultima_resposta(self):
-        self.assertIn('private fun aplicar(', self.cartao)
+        self.assertIn('private fun apply(', self.cartao)
         self.assertIn('fun recebeuPedido(', self.cartao)
         self.assertIn('fun renovarAgora(', self.cartao)
 
@@ -73,7 +73,7 @@ class AtualizacaoSilenciosaTest(unittest.TestCase):
         self.assertNotIn('view.visibility', corpo.split('handler.post')[0])
 
     def test_cartao_nunca_esconde_cobranca_por_erro_de_rede(self):
-        corpo = self.cartao[self.cartao.index('private fun aplicar('):]
+        corpo = self.cartao[self.cartao.index('private fun apply('):]
         corpo = corpo[:corpo.index('fun renovarAgora')]
         self.assertIn('getOrDefault(false)', corpo, 'falha na conferencia mantem o cartao visivel')
 

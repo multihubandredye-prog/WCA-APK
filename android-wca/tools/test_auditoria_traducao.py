@@ -64,11 +64,11 @@ LINHA_CHECK = re.compile(r"^\s*check\(")
 
 def _mascara_comentarios(texto: str) -> str:
     """Troca comentarios por espacos, preservando as linhas."""
-    def linha(bloco: str) -> str:
+    def row(bloco: str) -> str:
         return re.sub(r"//.*$", lambda m: " " * len(m.group(0)), bloco, flags=re.M)
 
     texto = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), texto, flags=re.S)
-    return linha(texto)
+    return row(texto)
 
 
 def frases_visiveis() -> dict[str, list[str]]:
@@ -148,7 +148,7 @@ class AuditoriaTraducaoTest(unittest.TestCase):
             if len(frase.split()) < 2:
                 continue
             faltando[frase] = locais
-        self.assertEqual(faltando, {}, f"{len(faltando)} frase(s) sem chave exata: {list(faltando)[:3]}")
+        self.assertEqual(faltando, {}, f"{len(faltando)} frase(s) sem key exata: {list(faltando)[:3]}")
 
     def test_frases_novas_existem_nos_cinco_idiomas(self):
         """O conjunto e' o mesmo nos 5 (test_idiomas) e nenhum valor ficou vazio."""
@@ -167,17 +167,17 @@ class AuditoriaTraducaoTest(unittest.TestCase):
                 if not MARCAS_PT.search(rotulo) or rotulo in self.catalogos["pt"]:
                     continue
                 faltando[f"{arquivo.name}: {rotulo}"] = True
-        self.assertEqual(faltando, {}, f"{len(faltando)} rotulo(s) HTML sem traducao")
+        self.assertEqual(faltando, {}, f"{len(faltando)} label(s) HTML sem traducao")
 
     def test_gancho_global_instalado(self):
         """A rede de seguranca (TraducaoGlobal) precisa estar ligada nas janelas."""
         principal = (FONTE / "MainActivity.kt").read_text(encoding="utf-8")
         dialogo = (FONTE / "DialogoAnimado.kt").read_text(encoding="utf-8")
         hook = (FONTE / "TraducaoGlobal.kt").read_text(encoding="utf-8")
-        self.assertIn("TraducaoGlobal.ligar(overlay)", principal)
+        self.assertIn("TraducaoGlobal.turnOn(overlay)", principal)
         self.assertIn("TraducaoGlobal.vigiar(content)", dialogo)
         # so troca o texto INTEIRO: dado do usuario nunca e' tocado
-        self.assertIn("if (novo != atual) v.text = novo", hook)
+        self.assertIn("if (new != current) v.text = new", hook)
         self.assertIn("setOnHierarchyChangeListener", hook)
 
     def test_texto_com_valor_variavel_casa_por_prefixo(self):
@@ -231,7 +231,7 @@ class AuditoriaTraducaoTest(unittest.TestCase):
             "ResultadoPremium.kt": ('"VERIFICAÇÃO PREMIUM"', '"Usuário"', '"FECHAR"'),
             "Avisos.kt": ('"AVISO IMPORTANTE"', '"FECHAR"'),
             "NovidadesAtualizacao.kt": ("t(",),
-            "ProgressoReinicio.kt": ("IdiomaWca.t(activity, titulo)",),
+            "ProgressoReinicio.kt": ("IdiomaWca.t(activity, title)",),
         }.items():
             texto = (FONTE / arquivo).read_text(encoding="utf-8")
             for frase in frases:

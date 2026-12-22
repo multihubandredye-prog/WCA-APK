@@ -7,7 +7,7 @@ proxima consulta (uma hora depois).
 
 Duas barreiras, testadas aqui:
   1. Atualizacoes.novidades() e verificar() comparam com a versao instalada agora.
-  2. CartaoAtualizacao.atualizar() descarta versao igual a instalada.
+  2. CartaoAtualizacao.update() descarta versao igual a instalada.
 """
 import unittest
 from pathlib import Path
@@ -52,7 +52,7 @@ class JaInstaladaTest(unittest.TestCase):
 
     def test_aviso_pendente_e_cancelado(self):
         corpo = trecho(self.u, 'fun avisarSeNovo(context: Context, n: Novidades) {', 'val p = prefs(context)')
-        self.assertIn('NotificacaoAtualizacao.cancelar(context)', corpo)
+        self.assertIn('NotificacaoAtualizacao.cancel(context)', corpo)
 
 
 if __name__ == '__main__':

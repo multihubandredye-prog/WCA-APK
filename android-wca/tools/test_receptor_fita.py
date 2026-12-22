@@ -60,7 +60,7 @@ def stdlib(kc):
     return None
 
 
-def corpo(nome, texto=HIST):
+def body(nome, texto=HIST):
     i = texto.index(nome)
     saldo, j = 0, texto.index('{', i)
     k = j
@@ -130,25 +130,25 @@ class GuardaDeTexto(unittest.TestCase):
     """As guardas abaixo valem mesmo sem JVM: elas impedem a volta do re-escrever-tudo."""
 
     def test_adicionar_acrescenta_uma_linha_e_nao_reescreve_o_arquivo(self):
-        adicionar = corpo('fun adicionar(context: Context, event: JSONObject')
-        self.assertIn('acrescentar(context, fita(context), linha + "\\n")', adicionar,
+        adicionar = body('fun adicionar(context: Context, event: JSONObject')
+        self.assertIn('acrescentar(context, fita(context), row + "\\n")', adicionar,
                       'adicionar() voltou a nao ser um apendice de linha')
-        self.assertNotIn('escrever(context,', adicionar,
+        self.assertNotIn('write(context,', adicionar,
                          'adicionar() voltou a reescrever o array inteiro a cada aviso')
         self.assertNotIn('cabiveis(next)', adicionar, 'adicionar() voltou a varrer o historico para medir bytes')
 
     def test_a_janela_de_duplicacao_mora_na_memoria(self):
-        ja = corpo('fun jaExiste(context: Context, event: JSONObject)')
-        self.assertIn('chaves.contains(', ja, 'jaExiste() voltou a reabrir o arquivo para responder')
+        ja = body('fun jaExiste(context: Context, event: JSONObject)')
+        self.assertIn('keys.contains(', ja, 'jaExiste() voltou a reabrir o arquivo para responder')
         self.assertNotIn('listar(', ja, 'a deduplicacao voltou a ler o historico inteiro')
 
     def test_o_recibo_do_evento_nao_reescreve_nada(self):
-        diag = corpo('fun diagnostico(context: Context,id: String,codigo: String)')
+        diag = body('fun diagnostico(context: Context,id: String,codigo: String)')
         self.assertIn('"P$id$TAB$codigo\\n"', diag, 'o recibo voltou a reescrever o historico por uma palavra')
         self.assertNotIn('listar(', diag)
 
     def test_o_teto_de_5000_agora_reinicia(self):
-        adicionar = corpo('fun adicionar(context: Context, event: JSONObject')
+        adicionar = body('fun adicionar(context: Context, event: JSONObject')
         self.assertIn('if (total >= MAX_EVENTOS)', adicionar,
                       'chegar em 5.000 voltou a ser janela rolante: o pedido era resetar')
 
@@ -157,30 +157,30 @@ class GuardaDeTexto(unittest.TestCase):
         Resetar so' no aviso seguinte era o buraco: quem abre a tela apenas LE, e se nenhuma
         mensagem chegasse o numero passava o dia inteiro pendurado no teto. O ciclo fecha na
         escrita (com o aviso da vez abrindo a fita nova) E na leitura de um arquivo cheio."""
-        adicionar = corpo('fun adicionar(context: Context, event: JSONObject')
-        escrever = adicionar.index('acrescentar(context, fita(context), linha + "' + chr(92) + 'n")')
-        fechar = adicionar.index('recomecarComOUltimo(context, linha, chave, originalId, event)')
+        adicionar = body('fun adicionar(context: Context, event: JSONObject')
+        escrever = adicionar.index('acrescentar(context, fita(context), row + "' + chr(92) + 'n")')
+        fechar = adicionar.index('recomecarComOUltimo(context, row, key, originalId, event)')
         self.assertGreater(fechar, escrever,
                            'o ciclo voltou a fechar ANTES do aviso entrar: a tela fica em 5.000')
-        carregar = corpo('private fun carregar(context: Context)')
+        carregar = body('private fun load(context: Context)')
         self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 3,
                          'um caminho de saida do carregar esqueceu de fechar o ciclo dos 5.000')
         # 12/12: os dois buracos do "5000 / 5000 que nao reseta" -- os dois tem de continuar
         # fechando o ciclo, e nenhuma leitura pode ficar de fora dele.
-        self.assertNotIn("getOrNull() ?: return", corpo('private fun carregar(context: Context)'),
+        self.assertNotIn("getOrNull() ?: return", body('private fun load(context: Context)'),
                          'o carregar voltou a sair sem contar a fita quando o indice nao le')
         fechar_chamadas = [
-            corpo('fun listarUltimos(context: Context, quantos: Int)'),
-            corpo('fun totalGuardados(context: Context)')]
+            body('fun listarUltimos(context: Context, quantos: Int)'),
+            body('fun totalGuardados(context: Context)')]
         for chamada in fechar_chamadas:
             self.assertIn('fecharCicloSeCheio(context)', chamada,
                           'uma leitura voltou a poder mostrar o teto sem fecha-lo')
-        compactar = corpo('private fun compactar(context: Context)')
+        compactar = body('private fun compactar(context: Context)')
         self.assertIn('lerUltimos(context, MAX_EVENTOS)', compactar,
                       'o corte por bytes voltou a fechar o ciclo pelo caminho de leitura')
         self.assertNotIn('listarUltimos(', compactar,
                          'compactar reentrou no caminho que fecha o ciclo')
-        semente = corpo('private fun recomecarComOUltimo')
+        semente = body('private fun recomecarComOUltimo')
         self.assertIn('total = 0; bytesFita = 0L', semente,
                       'a gravada que falha voltou a deixar o contador no teto')
         self.assertLess(semente.index('ajustadoEm = System.currentTimeMillis()'),
@@ -192,7 +192,7 @@ class GuardaDeTexto(unittest.TestCase):
         self.assertEqual(len([s for s in carregar.split(chr(10)) if 'fecharCicloSeCheio(context)' in s]), 3,
                          'o arquivo com os 5.000 gravados precisa fechar o ciclo tambem sem '
                          'indice (1.1.85 -> 1.1.86), com indice e com indice ilegivel')
-        self.assertIn('if (total < MAX_EVENTOS) return', corpo('private fun fecharCicloSeCheio'))
+        self.assertIn('if (total < MAX_EVENTOS) return', body('private fun fecharCicloSeCheio'))
         self.assertIn('o histórico chegou a 10.000 avisos e recomeçou', HIST,
                       'o reinicio tem de ser dito na linha de ajuste')
 
@@ -203,7 +203,7 @@ class GuardaDeTexto(unittest.TestCase):
         self.assertNotIn('HistoricoReceiver.listar(', SERV, 'o receptor ainda reabre o historico inteiro em algum ponto')
 
     def test_a_fita_e_legada_para_o_array_antigo(self):
-        carregar = corpo('private fun carregar(context: Context)')
+        carregar = body('private fun load(context: Context)')
         self.assertIn('migrar(context, legado)', carregar,
                       'sem migracao, quem vinha da 1.1.85 perderia o historico no update')
 

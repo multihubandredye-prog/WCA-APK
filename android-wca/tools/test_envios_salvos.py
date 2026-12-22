@@ -22,7 +22,7 @@ class EnviosSalvos(unittest.TestCase):
         self.assertIn("40", self.fonte)
 
     def test_ponte_expoe_salvar_listar_apagar(self):
-        for nome in ("salvarEnvio", "listarEnvios", "apagarEnvio"):
+        for nome in ("saveSend", "listSends", "deleteSend"):
             self.assertIn(nome, self.tela)
 
     def test_nao_salva_envio_sem_destino(self):

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-16/12 — Envio avulso: "Valor inválido: chamadaDuracao" interrompia QUALQUER ação
+16/12 — Envio avulso: "Valor inválido: callDuration" interrompia QUALQUER ação
 que não fosse de chamada (o campo só é mandado pelo editor em ações CHAMADA, e o
 exigia em toda ação). Texto simples da aba ENVIOS nunca enviava.
 """
@@ -18,17 +18,17 @@ class ChamadaDuracaoOpcionalTest(unittest.TestCase):
 
     def test_ausente_vale_zero_em_vez_de_derrubar_o_envio(self):
         # A leitura tolerante é o contrato: o editor só manda o campo em CHAMADA.
-        self.assertIn('(json.opt("chamadaDuracao") as? Number)?.toInt() ?: 0', self.executor)
-        f = self.executor.split('val chamadaDuracao =')[1].split('return ExecucaoTarefas.Acao')[0]
-        self.assertIn('require(chamadaDuracao in 0..100000)', f, 'valor mandado continua validado')
+        self.assertIn('(json.opt("callDuration") as? Number)?.toInt() ?: 0', self.executor)
+        f = self.executor.split('val callDuration =')[1].split('return ExecucaoTarefas.Acao')[0]
+        self.assertIn('require(callDuration in 0..100000)', f, 'valor mandado continua validado')
 
     def test_o_editor_continua_mandando_o_campo_so_nas_chamadas(self):
-        self.assertIn("...(a.tipo==='CHAMADA'?{chamadaDuracao:", self.avulsas)
+        self.assertIn("...(a.type==='CHAMADA'?{callDuration:", self.avulsas)
 
     def test_os_outros_inteiros_continuam_obrigatorios(self):
         self.assertIn('inteiro("duracao")', self.executor)
         self.assertIn('inteiro("digitando")', self.executor)
-        self.assertIn('inteiro("encerramentoMinutos")', self.executor)
+        self.assertIn('inteiro("closingMinutes")', self.executor)
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@ class TemaTest(unittest.TestCase):
  def test_padrao_persistencia_e_escolha(self):
   t=(BASE/'java/com/wca/independente/TemaWca.kt').read_text(); c=(BASE/'java/com/wca/independente/ConfiguracoesApp.kt').read_text(); i=(BASE/'java/com/wca/independente/IdiomaWca.kt').read_text()
   self.assertIn('getString("tema", "padrao")',t); self.assertIn('paleta(c).bg',t)
-  self.assertIn('putString("tema", tema)',t); self.assertIn("TemaWca.definir(activity, id)",c)
+  self.assertIn('putString("tema", tema)',t); self.assertIn("TemaWca.define(activity, id)",c)
   # Tema e idioma em campos de selecao: a lista abre so quando o usuario toca.
   self.assertIn("campoSelecao(",c)
   self.assertIn("seletor(activity, t(\"Tema\"), TemaWca.paletas.map",c)
@@ -90,17 +90,17 @@ class TemaNaoVoltaAoTempoDeExecucao(unittest.TestCase):
   # Nada de guardar "ja' pintei esta View/texto" no pintor generico.
   self.assertNotIn('val texts=WeakHashMap<TextView,Int>(); val draws', t)
   # O que nasceu com o tema e' respeitado pela marca, e a View marcada nao e' tocada.
-  self.assertIn('MarcaTema.marcar(novo)', t)
+  self.assertIn('MarcaTema.mark(new)', t)
   self.assertIn('desenhosPintados[d] = true', t)
-  self.assertIn('!MarcaTema.ignorada(v) && !MarcaTema.pronta(v)', t)
+  self.assertIn('!MarcaTema.ignorada(v) && !MarcaTema.ready(v)', t)
   # Cor que ja' e' da paleta fica como esta' (senao o tema claro escurece).
-  self.assertIn('if (alvo==rgb(p.bg) || alvo==rgb(p.superficie)', t)
+  self.assertIn('if (target==rgb(p.bg) || target==rgb(p.superficie)', t)
 
  def test_abas_aplicam_o_tema_antes_de_mostrar(self):
   a=(BASE/'java/com/wca/independente/AnimacaoAbas.kt').read_text()
   self.assertIn('fun aplicarDesenho(doProjeto: GradientDrawable)', a)
   self.assertIn('TemaWca.pintarDesenho(context, doProjeto)', a)
-  self.assertIn('aplicarFundo(b, i == ativo)', a)
+  self.assertIn('aplicarFundo(b, i == active)', a)
 
  def test_marca_nao_usa_api_inexistente(self):
   # `Drawable.setTag(Object)` nao existe (a 1.1.26 quebrou no CI por isso) e
@@ -127,8 +127,8 @@ class CoresDasAbasSeguemOTema(unittest.TestCase):
  def test_texto_das_abas_passa_pelo_tema(self):
   a=(BASE/'java/com/wca/independente/AnimacaoAbas.kt').read_text()
   self.assertIn('private fun corDoTema(cor: Int) = TemaWca.adaptar(activity, cor, true)', a)
-  self.assertIn('corTexto[i] = corDoTema(if (i == ativo) corAtiva else corInativa)', a)
-  self.assertIn('val textoAba = corDoTema(if (i == ativo) corAtiva else corInativa)', a)
+  self.assertIn('corTexto[i] = corDoTema(if (i == active) corAtiva else corInativa)', a)
+  self.assertIn('val textoAba = corDoTema(if (i == active) corAtiva else corInativa)', a)
   self.assertIn('private fun corDoRealce() = TemaWca.adaptar(activity, 0xff9fe3f2.toInt())', a)
   # nenhuma cor CRUA chega ao botao: ou vem de corDoTema, ou de corTexto (que
   # tambem passa por corDoTema antes de ser guardado).

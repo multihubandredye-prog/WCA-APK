@@ -69,7 +69,7 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         val id=item.optString("miniatura")
                         // Caminho do arquivo, nao base64: sao ate 5.000 eventos e
                         // cada foto virava centenas de KB de texto na ponte JS.
-                        if (id.isNotBlank()) MiniaturasReceiver.arquivo(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
+                        if (id.isNotBlank()) MiniaturasReceiver.file(activity.applicationContext,id)?.let { item.put("preview_arquivo",it.absolutePath) }
                     }
                     guardados = total; mostrados = fatia.length()
                     JSONObject().put("eventos",fatia).put("total",total).put("limite",limite)
@@ -83,8 +83,8 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         // payload aqui custaria abrir ~33 MB de JSON na main thread.
                         onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)
                         onStatus?.invoke(mostrados, guardados)
-                        if (json != last) { last = json; web.evaluateJavascript("mostrar(${JSONObject.quote(json)})",null) }
-                    }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os dados foram preservados.")})",null) }
+                        if (json != last) { last = json; web.evaluateJavascript("show(${JSONObject.quote(json)})",null) }
+                    }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os datas foram preservados.")})",null) }
                 }
             }
         }
@@ -112,8 +112,8 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                 runCatching { MiniaturasReceiver.ler(activity.applicationContext, id) }.getOrNull().orEmpty()
 
             /** O que o receptor viu: aceitos, recusados e por que. */
-            @JavascriptInterface fun resumo(): String =
-                runCatching { ServidorReceiver.resumo().toString() }.getOrDefault("{}")
+            @JavascriptInterface fun summary(): String =
+                runCatching { ServidorReceiver.summary().toString() }.getOrDefault("{}")
 
             /** "Carregar mais" da pagina: entrega +50 no proximo ciclo, ja. */
             @JavascriptInterface fun carregarMais() {
@@ -130,12 +130,12 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
             @JavascriptInterface fun copiarOriginal(id: String) {
                 if (destroyed || !active || !id.matches(Regex("[0-9a-f]{32}\\.json"))) return
                 worker.execute {
-                    val texto=runCatching { HistoricoReceiver.lerOriginal(activity.applicationContext,id) }.getOrNull()
+                    val text=runCatching { HistoricoReceiver.lerOriginal(activity.applicationContext,id) }.getOrNull()
                     handler.post {
                         if(destroyed || !active || activity.isFinishing || activity.isDestroyed) return@post
                         val ok=runCatching {
-                            check(texto!=null) { "Original indisponível" }
-                            val clip=android.content.ClipData.newPlainText("JSON do evento",texto)
+                            check(text!=null) { "Original indisponível" }
+                            val clip=android.content.ClipData.newPlainText("JSON do evento",text)
                             if(android.os.Build.VERSION.SDK_INT>=33) clip.description.extras=android.os.PersistableBundle().apply { putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE,true) }
                             (activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip)
                         }.isSuccess

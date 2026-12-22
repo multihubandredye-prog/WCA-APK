@@ -3,7 +3,7 @@
 
 10/12, print 11:24: o botao aparecia e nao fazia nada. Rodando o corpo EXATO do
 handler contra as funcoes reais do editor, o destino voltava a 'USUARIOS': o proprio
-`render()` que o clique dispara re-chamava herdarDestinosDoTopo(), que via a lista
+`render()` que o clique dispara re-chamava herdarTargetTop(), que via a lista
 vazia, re-enchia com o topo do perfil e escrevia o destino por cima da escolha do
 usuario.
 
@@ -25,15 +25,15 @@ from extrair_js import funcao
 RAIZ = base.RAIZ
 ARQS = ('tarefas-editor.html', 'tarefas-avulsas.html')
 ROTULO = 'MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL'
-GUARDA = "if(!semConversaDeOrigem(f)&&t.destino!=='CONVERSA_DO_EVENTO')box.append"
+GUARDA = "if(!withoutSourceChat(f)&&t.target!=='CONVERSA_DO_EVENTO')box.append"
 
 # O stub do prelude serve ao adicionarTarefa; aqui herdarDestinosDoTopo e' justamente
 # a funcao sob teste, entao cede o lugar ao corpo real do HTML.
-SEM_STUB = 'const herdarDestinosDoTopo = () => {};'
+SEM_STUB = 'const herdarTargetTop = () => {};'
 
 # Funcoes de destino de que o painel depende (alem das que adicionarTarefa ja puxa).
-DEPENDENCIAS = ('destinosDoTopo', 'usaDestinosDoTopo', 'herdarDestinosDoTopo',
-                'separarDestinatarios', 'normalizarJid', 'citaAutomatica', 'fonteCitar')
+DEPENDENCIAS = ('targetTop', 'usesTargetTop', 'herdarTargetTop',
+                'splitRecipient', 'normalizarJid', 'citaAutomatic', 'sourceCitar')
 
 VERIFICA = r"""
 const TOPO = ['558197573129@s.whatsapp.net'];
@@ -43,28 +43,28 @@ const perfilHorario = { modoOrigem: 'SELECIONADAS', origensPermitidas: TOPO.slic
                         tipoGatilho: 'HORARIO', horarioAtivo: true };
 // o handler EXATO que a tela instala no botao
 const clica = new Function('t', 'render', %s);
-const reRenderiza = (f, a) => { herdarDestinosDoTopo(f, a); };
+const reRenderiza = (f, a) => { herdarTargetTop(f, a); };
 
 // 1) o perfil que o usuario tem salvo HOJE (1.1.62/1.1.63): a tarefa de texto ficou
 //    gravada como USUARIOS + a lista do topo. Reconstroi esse estado, nao o rascunho
 //    novo -- depois da correcao, tarefa nova em perfil de gatilho nem herda mais.
 const salvo = nova('TEXTO');
-salvo.tarefaTexto.destino = 'USUARIOS';
-salvo.tarefaTexto.categoria = '';
-salvo.tarefaTexto.destinatarios = TOPO.slice();
+salvo.taskText.target = 'USUARIOS';
+salvo.taskText.categoria = '';
+salvo.taskText.recipient = TOPO.slice();
 reRenderiza(perfilGatilho, salvo);
-diz(salvo.tarefaTexto.destino === 'USUARIOS', 'estado gravado foi mexido: ' + salvo.tarefaTexto.destino);
-clica(salvo.tarefaTexto, () => reRenderiza(perfilGatilho, salvo));
-diz(salvo.tarefaTexto.destino === 'CONVERSA_DO_EVENTO',
-    'clique desfeito: voltou a ' + salvo.tarefaTexto.destino);
-diz(salvo.tarefaTexto.destinatarios.length === 0,
-    'a lista herdada continuou la: ' + JSON.stringify(salvo.tarefaTexto.destinatarios));
+diz(salvo.taskText.target === 'USUARIOS', 'estado gravado foi mexido: ' + salvo.taskText.target);
+clica(salvo.taskText, () => reRenderiza(perfilGatilho, salvo));
+diz(salvo.taskText.target === 'CONVERSA_DO_EVENTO',
+    'clique desfeito: voltou a ' + salvo.taskText.target);
+diz(salvo.taskText.recipient.length === 0,
+    'a lista herdada continuou la: ' + JSON.stringify(salvo.taskText.recipient));
 
 // 2) re-renderizar o painel inteiro (fechar e abrir) nao pode reverter
 reRenderiza(perfilGatilho, salvo);
-clica(salvo.tarefaTexto, () => {});
+clica(salvo.taskText, () => {});
 reRenderiza(perfilGatilho, salvo);
-diz(salvo.tarefaTexto.destino === 'CONVERSA_DO_EVENTO', 'um novo render reverter a escolha');
+diz(salvo.taskText.target === 'CONVERSA_DO_EVENTO', 'um novo render reverter a escolha');
 
 // 3) tarefa nova em perfil de HORARIO: herdar continua valendo (print 19:19).
 //    So' faz sentido na tela de perfis -- a aba avulsa nao tem perfil de horario.
@@ -73,29 +73,29 @@ if (%s) {
   // O rascunho de perfil de horario nasce destino 'USUARIOS' com lista vazia (o
   // teste abaixo confere essa linha no HTML); aqui vale o contrato da heranca.
   const horario = nova('TEXTO');
-  horario.tarefaTexto.destino = 'USUARIOS';
-  horario.tarefaTexto.destinatarios = [];
-  herdarDestinosDoTopo(perfilHorario, horario);
-  diz(horario.tarefaTexto.destino === 'USUARIOS',
-      'horario perdeu a heranca: ' + horario.tarefaTexto.destino);
-  diz(JSON.stringify(horario.tarefaTexto.destinatarios) === JSON.stringify(TOPO),
-      'horario sem a lista do topo: ' + JSON.stringify(horario.tarefaTexto.destinatarios));
+  horario.taskText.target = 'USUARIOS';
+  horario.taskText.recipient = [];
+  herdarTargetTop(perfilHorario, horario);
+  diz(horario.taskText.target === 'USUARIOS',
+      'horario perdeu a heranca: ' + horario.taskText.target);
+  diz(JSON.stringify(horario.taskText.recipient) === JSON.stringify(TOPO),
+      'horario sem a lista do topo: ' + JSON.stringify(horario.taskText.recipient));
   // e o botao continua oferecido para quem quiser trocar depois
-  clica(horario.tarefaTexto, () => reRenderiza(perfilHorario, horario));
-  diz(horario.tarefaTexto.destino === 'CONVERSA_DO_EVENTO', 'horario nao deixou trocar');
+  clica(horario.taskText, () => reRenderiza(perfilHorario, horario));
+  diz(horario.taskText.target === 'CONVERSA_DO_EVENTO', 'horario nao deixou trocar');
 }
 
 // 4) sem topo escolhido, nada e inventado
 const semTopo = nova('TEXTO');
-herdarDestinosDoTopo({ modoOrigem: 'TODAS', origensPermitidas: [], tipoGatilho: 'QUALQUER' }, semTopo);
-diz(semTopo.tarefaTexto.destinatarios.length === 0, 'herdou destinatarios sem topo no perfil');
+herdarTargetTop({ modoOrigem: 'TODAS', origensPermitidas: [], tipoGatilho: 'QUALQUER' }, semTopo);
+diz(semTopo.taskText.recipient.length === 0, 'herdou destinatarios sem topo no perfil');
 
 // 5) a escolha vale tambem para os outros paineis que oferecem o botao
 const local = nova('LOCALIZACAO');
-local.tarefaTexto.destino = 'GRUPOS';
-local.tarefaTexto.destinatarios = TOPO.slice();
-clica(local.tarefaTexto, () => reRenderiza(perfilGatilho, local));
-diz(local.tarefaTexto.destino === 'CONVERSA_DO_EVENTO', 'localizacao: clique desfeito');
+local.taskText.target = 'GRUPOS';
+local.taskText.recipient = TOPO.slice();
+clica(local.taskText, () => reRenderiza(perfilGatilho, local));
+diz(local.taskText.target === 'CONVERSA_DO_EVENTO', 'localizacao: clique desfeito');
 
 console.log(falhas.length ? 'FALHAS:\n' + falhas.join('\n') : 'ok');
 process.exit(falhas.length ? 1 : 0);
@@ -163,8 +163,8 @@ class CliqueMudaDestinoTest(unittest.TestCase):
         for nome, html in self.html.items():
             with self.subTest(arquivo=nome):
                 corpo = corpo_do_clique(html)
-                self.assertIn("t.destino='CONVERSA_DO_EVENTO'", corpo)
-                self.assertIn('t.destinatarios=[]', corpo)
+                self.assertIn("t.target='CONVERSA_DO_EVENTO'", corpo)
+                self.assertIn('t.recipient=[]', corpo)
                 self.assertIn('render()', corpo)
                 # tres paineis oferecem o botao: texto/midia com lista herdada, lista
                 # escolhida a mao e localizacao
@@ -175,18 +175,18 @@ class CliqueMudaDestinoTest(unittest.TestCase):
     def test_a_guarda_de_herdar_vem_antes_de_escrever_o_destino(self):
         for nome, html in self.html.items():
             with self.subTest(arquivo=nome):
-                corpo = funcao(html, 'herdarDestinosDoTopo')
-                guarda = "if(t.destino==='CONVERSA_DO_EVENTO')return;"
+                corpo = funcao(html, 'herdarTargetTop')
+                guarda = "if(t.target==='CONVERSA_DO_EVENTO')return;"
                 self.assertIn(guarda, corpo)
                 # ordem e o defeito: depois de escrever, a guarda nao vale nada
-                self.assertLess(corpo.index(guarda), corpo.index('t.destino=partes.'),
+                self.assertLess(corpo.index(guarda), corpo.index('t.target=parts.'),
                                 '%s: guarda chegou tarde demais' % nome)
 
     def test_tarefa_de_gatilho_nasce_com_a_conversa_do_evento(self):
         """E por isso que a heranca so' pode valer para quem nao escolheu destino."""
         for nome, html in self.html.items():
             with self.subTest(arquivo=nome):
-                self.assertIn("destino:semOrigem?'USUARIOS':'CONVERSA_DO_EVENTO'", html)
+                self.assertIn("target:semOrigem?'USUARIOS':'CONVERSA_DO_EVENTO'", html)
 
 
 if __name__ == '__main__':

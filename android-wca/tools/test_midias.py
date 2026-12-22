@@ -37,24 +37,24 @@ class AudioPadraoDaCaixaPostal(unittest.TestCase):
         linhas = [l.strip() for l in (media / 'lista.txt').read_text(encoding='utf-8').splitlines() if l.strip()]
         self.assertIn('audio/voicemail.ogg', linhas, 'o padrao da caixa postal baixa com as midias')
         midias = (JAVA / 'MidiasWca.kt').read_text(encoding='utf-8')
-        self.assertIn('fun arquivo(', midias, 'caminho das midias baixadas')
+        self.assertIn('fun file(', midias, 'caminho das midias baixadas')
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('audio/voicemail.ogg', postal, 'o padrao e o voicemail')
         self.assertIn('"padrao"', postal)
         self.assertIn('padraoExiste', postal)
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('id="resetAudio"', html, 'botao de resetar o padrao')
         self.assertIn('id="resetOverlay"', html, 'o reset pede confirmacao')
         self.assertIn('RESETAR PADRÃO', html)
         self.assertIn("definirAudio(x.audio||padraoAudio,x.nome||'')", html, 'sem audio salvo, abre ja com o padrao; o nome do escolhido vem junto')
-        self.assertIn('function nomeDe(', html, 'o campo mostra o nome, nao o caminho')
+        self.assertIn('function label(', html, 'o campo mostra o nome, nao o caminho')
         self.assertIn('audioPath', html)
-        guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        guia = (ASSETS / 'help-wca.html').read_text(encoding='utf-8')
         self.assertIn('Áudio padrão', guia, 'a guia fala do audio padrao')
         self.assertIn('RESETAR PADRÃO volta para ele, pedindo confirmação antes', guia)
         self.assertIn('Variáveis nos textos e legendas', guia, 'a guia documenta as variaveis')
         self.assertIn('ADICIONAR VARIÁVEL', guia)
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('audio-botoes', html, 'selecionar e ouvir lado a lado')
         self.assertIn('title="RESETAR PADRÃO"', html, 'reset vira so icone')
         self.assertIn('#resetOverlay .selected,#clearOverlay .selected,#callOverlay .selected,#delOverlay .selected{height:auto', html, 'confirmacao em janela pequena')
@@ -78,9 +78,9 @@ class RoboSeCuraSozinho(unittest.TestCase):
         self.assertIn('removeView(video)', robo, 'a superficie do video e recriada a cada carregar')
         self.assertIn('addView(video', robo)
         self.assertIn('fun pronto(): Boolean', robo)
-        self.assertIn('if (mp == null && arquivo != null && isAvailable)', robo, 'o video se recria ao tocar de novo')
+        self.assertIn('if (mp == null && file != null && isAvailable)', robo, 'o video se recria ao tocar de novo')
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.assertGreaterEqual(main.count('roboTudoOk.carregar('), 3, 'criacao, recarregar e o vigia')
+        self.assertGreaterEqual(main.count('roboTudoOk.load('), 3, 'criacao, recarregar e o vigia')
         self.assertIn('!roboTudoOk.pronto()', main, 'o vigia recarrega quando falta midia')
         self.assertIn('resumoInstalacao.recarregarMidias()', main, 'reavalia o robo ao voltar do segundo plano')
         self.assertIn('vigiaRobo', main, 'vigia proprio do robo, fora do diagrama')
@@ -106,13 +106,13 @@ class MidiasBaixadasDoRepositorio(unittest.TestCase):
         # o app procurava na raiz e por isso o download nunca pegava de verdade)
         self.assertIn('"android-wca/resources/media"', self.midias)
         self.assertIn('"resources/media"', self.midias)
-        self.assertIn('RAIZES.firstOrNull { caminho.startsWith("$it/") }', self.midias)
+        self.assertIn('RAIZES.firstOrNull { path.startsWith("$it/") }', self.midias)
         self.assertIn('fun baixarTudo(context: Context, forcar: Boolean = false, progresso: ((String, Int) -> Unit)? = null): Int', self.midias)
         self.assertIn('filesDir, "media"', self.midias)
         self.assertIn('prontos++', self.midias)
 
     def test_midia_mudada_baixa_de_novo_e_o_botao_refaz_tudo(self):
-        self.assertIn('.midias.json', self.midias)
+        self.assertIn('.medias.json', self.midias)
         self.assertIn('shas[relativo] == sha', self.midias)
         self.assertIn('forcar = true', self.main, 'o botao Baixar midia refaz tudo')
 
@@ -133,8 +133,8 @@ class MidiasBaixadasDoRepositorio(unittest.TestCase):
         self.assertIn('SomCliques.preparar(applicationContext)', self.main)
 
     def test_o_progresso_chega_ao_cartao_e_a_janela(self):
-        self.assertIn('cartaoProgresso.atualizar(Preparacao.ETAPA_BINARIO, texto, pct)', self.main)
-        self.assertIn('progress.etapa(texto)', self.main)
+        self.assertIn('cartaoProgresso.update(Preparacao.ETAPA_BINARIO, text, pct)', self.main)
+        self.assertIn('progress.step(text)', self.main)
 
 
 class RoboDoTudoOk(unittest.TestCase):
@@ -153,8 +153,8 @@ class RoboDoTudoOk(unittest.TestCase):
         self.assertIn('topMargin = locH[1] - locR[1] + (header.height - alturaRobo) / 2', self.main,
                       'centralizado no cabecalho')
         self.assertIn('rightMargin = (50 * headerDensity).toInt()', self.main, 'o cantinho antigo')
-        self.assertIn('MidiasWca.arquivo(this@MainActivity, "video/robot-ok.mp4")', self.main)
-        self.assertIn('MidiasWca.arquivo(this@MainActivity, "images/robot-ok.gif")', self.main)
+        self.assertIn('MidiasWca.file(this@MainActivity, "video/robot-ok.mp4")', self.main)
+        self.assertIn('MidiasWca.file(this@MainActivity, "images/robot-ok.gif")', self.main)
         # 20/12 (Tamanho da interface 115%): o robo se MANTENEm cima da linha ao
         # rolar a tela e quando a pagina termina de medir; a conta css->px e'
         # medida (clientWidth), nao chutada pela densidade.
@@ -232,7 +232,7 @@ class ToquesDeClique(unittest.TestCase):
     def test_o_som_padrao_e_o_escolhido(self):
         self.assertIn('PADRAO = "button-ui.mp3"', self.som)
         self.assertIn('fun somEscolhido(context: Context): String', self.som)
-        self.assertIn('fun definirSom(context: Context, nome: String)', self.som)
+        self.assertIn('fun definirSom(context: Context, nameText: String)', self.som)
         self.assertIn('SoundPool', self.som)
 
     def test_o_som_so_toca_em_elemento_clicavel(self):
@@ -243,7 +243,7 @@ class ToquesDeClique(unittest.TestCase):
         self.assertIn('SomCliques.naJanela(owner, window, event)', self.animado)
 
     def test_as_configuracoes_tem_o_silenciador_e_a_escolha(self):
-        self.assertIn('caixa(t("Toque ao clicar em botões")', self.conf)
+        self.assertIn('box(t("Toque ao clicar em botões")', self.conf)
         self.assertIn('SomCliques.definirLigado(activity,on)', self.conf)
         self.assertIn('"Som do clique"', self.conf)
         self.assertIn('t("Nenhum som baixado")', self.conf)
@@ -284,7 +284,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('call.terminate', registro, 'so o fim e registrado')
         self.assertIn('chamadas.json', registro)
         self.assertIn('WHATSAPP_AUTO_ANSWER_CALL', registro, 'so registra com a caixa postal ativa')
-        self.assertIn('AgendaContatos.nome', registro, 'o nome vem da agenda')
+        self.assertIn('AgendaContatos.nameText', registro, 'o nome vem da agenda')
         self.assertIn('fun listar(', registro)
         self.assertIn('upsertLinha', registro, 'oferta e fim gravam na mesma linha, em qualquer ordem')
         self.assertIn('sortedByDescending', registro, 'a lista sai ordenada pela hora REAL da chamada')
@@ -297,7 +297,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('RegistroChamadas.listar(', postal)
         self.assertIn('"dd/MM HH:mm"', postal, 'o horario chega pronto para a tela')
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('id="callLog"', html)
         self.assertIn('CONVERSAR', html, 'o botao abre a conversa, nao faz ligacao')
         self.assertIn('Chamadas registradas', html)
@@ -310,13 +310,13 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
     def test_a_lista_fica_curta_com_rolagem_e_sem_instrucoes_na_tela(self):
         # 20/12: o historico rola DENTRO do cartao (~10 linhas) e os avisos de
         # instrucao sairam da tela — viveram no guia de ajuda.
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('max-height:70rem;overflow-y:auto', html,
                       'a lista rola dentro do cartao, sem esticar a tela')
         for fora in ('Enquanto a caixa postal estava ativa',
                      'Cada WhatsApp possui suas próprias regras.'):
             self.assertNotIn(fora, html, f'"{fora}" nao pode ser exibido na tela')
-        guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        guia = (ASSETS / 'help-wca.html').read_text(encoding='utf-8')
         self.assertIn('A lista registra as chamadas enquanto a caixa postal estava ativa.', guia)
         self.assertIn('Chamadas de vídeo são encerradas quando a caixa postal está ativa e aparecem marcadas na lista.', guia)
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
@@ -324,20 +324,20 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
 
     def test_o_botao_ligar_abre_o_whatsapp_do_aparelho(self):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
-        self.assertIn('fun ligar(', postal)
+        self.assertIn('fun turnOn(', postal)
         self.assertIn('fun ligarEm(', postal)
         self.assertIn('whatsapp://send?phone=', postal, 'abre a conversa do contato no WhatsApp')
         self.assertNotIn('whatsapp://call?phone=', postal, 'o link de chamada direta e rejeitado pelo WhatsApp')
         self.assertIn('Incoming%20call', postal, 'a reconciliacao procura o registro de chamadas da API')
         self.assertIn('"com.whatsapp" to "WhatsApp"', postal, 'dois WhatsApps = escolher; um = direto')
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('escolherLigar(', html)
         self.assertIn('id="callOverlay"', html)
 
     def test_o_nome_do_audio_escolhido_e_o_do_arquivo(self):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('OpenableColumns.DISPLAY_NAME', postal, 'o nome vem do seletor de arquivos')
-        self.assertIn('auto-call.nome', postal, 'o nome do usuario sobrevive ao salvar')
-        html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.assertIn('auto-call.nameText', postal, 'o nome do usuario sobrevive ao salvar')
+        html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('audioSelecionado(path,nome)', html)
         self.assertIn('nome:audioNome', html, 'o nome vai junto no salvamento')

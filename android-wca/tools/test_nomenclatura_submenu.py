@@ -35,8 +35,8 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         cls.avulso = (ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8')
 
     def test_seletor_tem_as_tres_opcoes_certas(self):
-        m = re.search(r"select\(card,tr\('Enviar'\),tipo,\[(.*?)\],v=>|select\(blocoOp,tr\('Enviar'\),tipoV,\[(.*?)\],v=>", self.editor)
-        self.assertIsNotNone(m, 'seletor de destino nao encontrado no editor (card de submenu)')
+        m = re.search(r"select\(card,tr\('Enviar'\),type,\[(.*?)\],v=>|select\(blockOp,tr\('Enviar'\),typeV,\[(.*?)\],v=>", self.editor)
+        self.assertIsNotNone(m, 'seletor de target nao encontrado no editor (card de submenu)')
         # o mesmo trio aparece no card de dentro (op-vinculo) e no card compacto
         # de opcao sem regra propria: vale o que o editor casar primeiro
         trio = m.group(1) or m.group(2)
@@ -79,9 +79,9 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         self.assertIn("cab.append(el('h3',e.interno?tr('Submenu'):tr('Opções')))", self.editor)
         # a trilha descreve o que o card tem (11/12, 09:24: o card de dentro pode apenas
         # responder, sem abrir outro submenu -- entao nao pode ser rotulado por modo fixo)
-        self.assertIn("'Respostas e funções deste caminho'", self.editor)
-        self.assertIn("'Funções deste caminho'", self.editor)
-        self.assertIn("el('span','· '+tr(!e.opcoes.length?'Funções deste caminho'", self.editor)
+        self.assertIn("'Respostas e funções deste path'", self.editor)
+        self.assertIn("'Funções deste path'", self.editor)
+        self.assertIn("el('span','· '+tr(!e.options.length?'Funções deste path'", self.editor)
         self.assertIn("tr('Resposta')+': '+o.resposta", self.editor)
         self.assertIn("o.resposta=v", self.editor)
 
@@ -90,13 +90,13 @@ class NomenclaturaSubmenuTest(unittest.TestCase):
         numero de cada um conta no PAI -- a queixa do print das 14:17 era 'adiciono a regra 5 e
         depois na regra 15, regra 20'. A palavra sai de nivelDoCard, a conta sai de paiDoCard, e o
         badge 'Nivel N' da tela e' a mesma conta (antes o filho de uma raiz dizia 'Nivel 1')."""
-        self.assertIn("function paiDoCard(f,e){if(!e||!e.interno)return null;", self.editor)
-        self.assertIn("const p=paiDoCard(f,e);if(!p)return Math.max(1,blocosVisiveis(f).findIndex(x=>x===e)+1)", self.editor)
-        self.assertIn("function palavraDoCard(f,e){const n=nivelDoCard(f,e);return n<=1?tr('Regra '):n===2?tr('Opção '):tr('Submenu ')}", self.editor)
-        self.assertIn("return palavraDoCard(f,e)+numeroDoCard(f,e)", self.editor)
-        self.assertIn("function nivelInterno(f,alvo){return nivelDoCard(f,alvo)}", self.editor)
+        self.assertIn("function parentCard(f,e){if(!e||!e.interno)return null;", self.editor)
+        self.assertIn("const p=parentCard(f,e);if(!p)return Math.max(1,visibleBlock(f).findIndex(x=>x===e)+1)", self.editor)
+        self.assertIn("function wordCard(f,e){const n=levelCard(f,e);return n<=1?tr('Regra '):n===2?tr('Opção '):tr('Submenu ')}", self.editor)
+        self.assertIn("return wordCard(f,e)+numberCard(f,e)", self.editor)
+        self.assertIn("function internalLevel(f,target){return levelCard(f,target)}", self.editor)
         # o contador plano de etapas nao pode voltar a ser a origem do rotulo
-        self.assertNotIn("function numeroDoCard(f,e){const n=f.etapas.findIndex(x=>x===e)", self.editor)
+        self.assertNotIn("function numberCard(f,e){const n=f.etapas.findIndex(x=>x===e)", self.editor)
 
     def test_catalogos_nos_cinco_idiomas(self):
         # "Submenu" em ingles e igual a chave de proposito; por isso a tabela abaixo

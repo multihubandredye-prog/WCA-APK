@@ -5,7 +5,7 @@ viajando, barra de progresso) e pediu a mesma estrutura e cores -- porem com o
 verificado REAL: "nao por um definido por um tempo, e' para realmente [rodar]
 enquanto deve verificando a conexao". Por isso os pinos garantem que NENHUM
 cronometro proprio decide estado: a ponte window.WCA.definir e' alimentada por
-verificando()/atualizar(), que espelham o cicloAviso real e o estado da API.
+verificando()/update(), que espelham o cicloAviso real e o estado da API.
 """
 from __future__ import annotations
 import json
@@ -36,16 +36,16 @@ class StatusConexaoAnimadoTest(unittest.TestCase):
 
     def test_ponte_recebe_estados_reais(self):
         self.assertIn('window.WCA', self.html)
-        self.assertIn('definir', self.html)
-        self.assertIn('WCA.definir(', self.card)
+        self.assertIn('define', self.html)
+        self.assertIn('WCA.define(', self.card)
         self.assertIn('fun verificando(emAndamento: Boolean)', self.card)
         # 1.1.149: a trilha de cinco pontos recebe os estados reais.
         self.assertIn('"pontos"', self.card)
         self.assertIn('class="pt"', self.html)
         self.assertIn('id="tr"', self.html)
-        self.assertIn('fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String)', self.card)
+        self.assertIn('fun update(api: String, state: String, phone: String, online: Boolean, arquivos: String, list: String)', self.card)
         # Escala da interface (DPI) e' app inteiro -- inclusive o diagrama.
-        self.assertIn('WebViewEscala.dialogo(web)', self.card)
+        self.assertIn('WebViewEscala.dialog(web)', self.card)
         # Nada de rede dentro do WebView do diagrama.
         self.assertIn('blockNetworkLoads = true', self.card)
 
@@ -81,7 +81,7 @@ class IconeDoAparelhoTest(unittest.TestCase):
         # completo quando clicasse"). O icone sozinho alterna o bloco completo.
         info = (BASE / 'java/com/wca/independente/InfoAparelho.kt').read_text(encoding='utf-8')
         self.assertIn('R.drawable.ic_android_aparelho', info)
-        self.assertIn('setOnClickListener { alternar() }', info)
+        self.assertIn('setOnClickListener { toggle() }', info)
         self.assertIn('detalhes.visibility = if (aberto) VISIBLE else GONE', info)
         self.assertIn('visibility = GONE', info)
         self.assertNotIn('resumoDoAparelho', info)

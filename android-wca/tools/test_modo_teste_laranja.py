@@ -60,7 +60,7 @@ class ModoTesteLaranjaTest(unittest.TestCase):
         # A abertura também não dispara mais a onda.
         self.assertNotIn('abas.onda()', self.main)
         # A mola da troca de aba continua no lugar.
-        self.assertIn('abas.toque(index)', self.main)
+        self.assertIn('tabs.toque(index)', self.main)
 
     def test_texto_do_teste_continua_explicito(self):
         self.assertIn('MODO TESTE', self.premium)

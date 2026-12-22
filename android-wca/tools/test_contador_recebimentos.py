@@ -33,7 +33,7 @@ IDIOMAS = ('pt', 'en', 'fr', 'it', 'ru')
 NOVA_CHAVE = 'Avisos guardados no histórico'
 
 
-def corpo(nome: str, texto: str = HIST) -> str:
+def body(nome: str, texto: str = HIST) -> str:
     i = texto.index(nome)
     saldo, j = 0, texto.index('{', i)
     k = j
@@ -119,8 +119,8 @@ class TetoQueCongelavaOContador(unittest.TestCase):
         # 11/12, 10:54: no caminho da fita, chegar em 5.000 REINICIA o historico -- era o
         # pedido ("sempre que chegar a 5.000 e para resetar"). Antes era janela rolante: o
         # contador parava em 5.000 e os 32 MB eram reescritos aviso por aviso.
-        adicionar = corpo('fun adicionar(')
-        self.assertIn('if (total >= MAX_EVENTOS) recomecarComOUltimo(context, linha, chave, originalId, event)', adicionar,
+        adicionar = body('fun adicionar(')
+        self.assertIn('if (total >= MAX_EVENTOS) recomecarComOUltimo(context, row, key, originalId, event)', adicionar,
                       'chegar em 5.000 deixou de reiniciar o historico')
         # 12/12: o corte tem de vir DEPOIS de gravar. Fechando antes, o contador passava o dia
         # parado em "5000 / 5000" -- so' zerava quando o aviso SEGUINTE chegasse, e quem abria a
@@ -128,7 +128,7 @@ class TetoQueCongelavaOContador(unittest.TestCase):
         self.assertGreater(adicionar.index('total >= MAX_EVENTOS'), adicionar.index('acrescentar(context, fita(context)'),
                         'o ciclo tem de fechar DEPOIS do aviso entrar, com ele abrindo a fita nova')
         # e o arquivo que ja' esta' completo no disco fecha na leitura, sem esperar mensagem nenhuma
-        self.assertIn('fecharCicloSeCheio(context)', corpo('private fun carregar(context: Context)'),
+        self.assertIn('fecharCicloSeCheio(context)', body('private fun load(context: Context)'),
                       'um ciclo completo gravado voltou a ficar pendurado na tela')
 
     def test_um_arquivo_com_o_ciclo_completo_fecha_na_leitura(self):
@@ -137,19 +137,19 @@ class TetoQueCongelavaOContador(unittest.TestCase):
         acontecia quando o próximo aviso chegasse, e abrir a tela apenas lê. Quem tem os
         5.000 gravados -- migrado da 1.1.85 ou parado no meio do dia -- tem de ver o ciclo
         fechado na primeira leitura, com e sem índice."""
-        carregar = corpo('private fun carregar(context: Context)', HIST)
+        carregar = body('private fun load(context: Context)', HIST)
         self.assertEqual(carregar.count('fecharCicloSeCheio(context)'), 3,
                          'o ciclo precisa fechar nos dois caminhos de quem nao tem indice '
                          '(a fita migrada da 1.1.85) e de quem tem')
-        fechar = corpo('private fun fecharCicloSeCheio', HIST)
+        fechar = body('private fun fecharCicloSeCheio', HIST)
         self.assertIn('if (total < MAX_EVENTOS) return', fechar)
         self.assertIn('reiniciar(context)', fechar)
         # a janela de duplicacao nao pode ir junto com a fita: mensagem vista ha cinco
         # minutos nao deve entrar repetida no historico que acabou de nascer
-        self.assertIn('chaves.clear()', fechar, 'o ciclo fechado tem de comecar uma janela nova')
+        self.assertIn('keys.clear()', fechar, 'o ciclo fechado tem de comecar uma janela nova')
 
     def test_a_folga_evita_reescrever_tudo_a_cada_aviso(self):
-        ler = corpo('private fun ler(')
+        ler = body('private fun ler(')
         self.assertIn('f.length() > SLACK_BYTES', ler,
                       'sem folga, cada mensagem com o arquivo no teto reserializa ~36 MB')
         slack = int(re.search(r'SLACK_BYTES = ([\d_]+)L', HIST).group(1).replace('_', ''))
@@ -159,7 +159,7 @@ class TetoQueCongelavaOContador(unittest.TestCase):
 
     def test_a_leituraContinua_curando_arquivo_grande(self):
         """O teto novo nao pode reacender o defeito de 1.1.65 (leitura que lanca e cala o receptor)."""
-        ler = corpo('private fun ler(')
+        ler = body('private fun ler(')
         self.assertIn('runCatching { f.readText', ler)
         self.assertIn('arquivar(context, f, "json-corrupt")', ler)
         self.assertNotIn('require(', ler, 'a leitura voltou a recusar o arquivo grande')
@@ -191,7 +191,7 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         O pedido foi tirar APENAS aquela contagem de lado do titulo -- a linha da
         pagina, "Mostrando X de Y", logo abaixo, FICA (confirmado pelo usuario).
         O titulo vira so o nome da tela."""
-        abrir = corpo('private fun abrirRecebimentos()', MAIN)
+        abrir = body('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val nomeBarra = IdiomaWca.t(this@MainActivity, "RECEBIMENTOS WCA")', abrir)
         self.assertIn('maxLines = 1; text = nomeBarra', abrir)
         self.assertNotIn('pintaContador', abrir)
@@ -206,7 +206,7 @@ class ContadorNaBarraDoTitulo(unittest.TestCase):
         nao era fixa nada. Passa a ser desenhada no cabecalho, na linha debaixo do nome, e sai
         de dentro da lista para nao aparecer duas vezes. 18/12: essa linha FICOU -- o que o
         usuario pediu para tirar foi so a contagem do lado do titulo."""
-        abrir = corpo('private fun abrirRecebimentos()', MAIN)
+        abrir = body('private fun abrirRecebimentos()', MAIN)
         self.assertIn('val linhaFixa = TextView(this).apply {', abrir)
         self.assertIn('fun pintaLinhaFixa(mostrados: Int, total: Int)', abrir)
         self.assertIn('IdiomaWca.t(this@MainActivity, "Mostrando {a} de {b}")', abrir)

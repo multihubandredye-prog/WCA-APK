@@ -33,7 +33,7 @@ class AtalhosRapidos(context: Context, private val aoTocar: (String) -> Unit) : 
             setTextColor(TemaWca.adaptar(context, 0xff8ba7ae.toInt(), true)); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(9))
         })
-        val linha = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         // id, ícone, rótulo. "novo" abre ENVIOS, que é onde a tela de envio mora.
         // Agora são os TRÊS ÚNICOS caminhos para Envios, Perfis e Recebimentos:
         // a fileira de abas ficou com INSTALAÇÃO e CONEXÕES (as que trocam o
@@ -44,31 +44,31 @@ class AtalhosRapidos(context: Context, private val aoTocar: (String) -> Unit) : 
             Triple("perfis", R.drawable.ic_atalho_perfis, "Perfis"),
             Triple("recebimentos", R.drawable.ic_atalho_recebimentos, "Recebimentos")
         )
-        pecas.forEachIndexed { i, (id, icone, rotulo) ->
-            if (i > 0) linha.addView(View(context).apply { setBackgroundColor(TemaWca.adaptar(context, 0xff25404a.toInt(), true)) },
+        pecas.forEachIndexed { i, (id, icon, label) ->
+            if (i > 0) row.addView(View(context).apply { setBackgroundColor(TemaWca.adaptar(context, 0xff25404a.toInt(), true)) },
                 LayoutParams(dp(1).coerceAtLeast(1), dp(34)))
             val peca = LinearLayout(context).apply {
                 orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 isClickable = true; isFocusable = true
-                contentDescription = IdiomaWca.t(context, rotulo)
+                contentDescription = IdiomaWca.t(context, label)
                 setPadding(dp(2), 0, dp(2), 0)
                 setOnClickListener { aoTocar(id) }
             }
             val ic = ImageView(context).apply {
-                setImageResource(icone)
+                setImageResource(icon)
                 setColorFilter(TemaWca.acento(context, 0xffb5fb2a.toInt()))
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             peca.addView(ic, LayoutParams(dp(24), dp(24)))
             peca.addView(TextView(context).apply {
-                text = IdiomaWca.t(context, rotulo); Responsivo.tamanho(this, 10.5f)
+                text = IdiomaWca.t(context, label); Responsivo.tamanho(this, 10.5f)
                 setTextColor(TemaWca.adaptar(context, 0xffe3f1ed.toInt(), true))
                 gravity = Gravity.CENTER; maxLines = 1
                 setPadding(0, dp(5), 0, 0)
             })
-            linha.addView(peca, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(peca, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         }
-        addView(linha)
+        addView(row)
     }
 }

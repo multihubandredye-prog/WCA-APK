@@ -51,18 +51,18 @@ object TamanhoPainel {
     const val LARGURA_MAXIMA_DP = 600f
 
     /** Pixels [largura, altura] da janela. */
-    fun medir(activity: Activity, largura: Float = LARGURA, altura: Float = ALTURA): IntArray {
+    fun medir(activity: Activity, width: Float = LARGURA, height: Float = ALTURA): IntArray {
         val tela = activity.resources.displayMetrics
-        val fracao = tela.widthPixels * largura.coerceIn(0.5f, 0.98f)
+        val fracao = tela.widthPixels * width.coerceIn(0.5f, 0.98f)
         val teto = LARGURA_MAXIMA_DP * tela.density
         return intArrayOf(
             minOf(fracao, teto).toInt(),
-            (tela.heightPixels * altura.coerceIn(0.5f, 0.98f)).toInt(),
+            (tela.heightPixels * height.coerceIn(0.5f, 0.98f)).toInt(),
         )
     }
 
     /** Aplica o tamanho à janela (de dentro de um `setOnShowListener`). */
-    fun aplicar(activity: Activity, janela: android.view.Window?) {
+    fun apply(activity: Activity, janela: android.view.Window?) {
         val t = medir(activity)
         janela?.setLayout(t[0], t[1])
     }

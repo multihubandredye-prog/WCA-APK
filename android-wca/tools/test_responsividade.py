@@ -40,7 +40,7 @@ class ResponsividadeTest(unittest.TestCase):
 
     def test_chamada_do_helper_nao_cai_dentro_do_apply(self):
         # `val web = WebView(activity).apply { ... }`: dentro do bloco o nome
-        # `web` ainda NAO existe, entao `WebViewEscala.dialogo(web)` ali nao
+        # `web` ainda NAO existe, entao `WebViewEscala.dialog(web)` ali nao
         # compila (foi o erro de build da 1.0.50). A chamada tem de vir depois
         # do `}` do apply.
         for arquivo in webviews():
@@ -83,7 +83,7 @@ class ResponsividadeTest(unittest.TestCase):
         self.assertIn('useWideViewPort = true', helper)
         self.assertIn('loadWithOverviewMode = true', helper)
         self.assertIn('fun telaCheia(', helper)
-        self.assertIn('fun dialogo(', helper)
+        self.assertIn('fun dialog(', helper)
 
     def test_dialogos_e_telas_usam_o_modo_certo(self):
         telas = ['tarefas/TelaTarefas.kt', 'tarefas/TelaEnvioAvulso.kt',
@@ -97,7 +97,7 @@ class ResponsividadeTest(unittest.TestCase):
         for relativo in dialogos:
             texto = (BASE / relativo).read_text()
             with self.subTest(dialogo=relativo):
-                self.assertIn('WebViewEscala.dialogo(', texto)
+                self.assertIn('WebViewEscala.dialog(', texto)
 
     def test_a_confirmacao_do_editor_usa_a_fonte_da_pagina(self):
         """A caixa do editor tem de sair no mesmo rem do formulário (prints de 12/12).
@@ -118,17 +118,17 @@ class ResponsividadeTest(unittest.TestCase):
                               'a caixa nativa foi trocada de novo por uma janela própria -- no aparelho ela não apareceu')
                 self.assertNotIn('DialogoWca', trecho, relativo + ': onJsConfirm ainda chama DialogoWca')
                 self.assertIn('.setTitle(IdiomaWca.t(activity,"Confirmação"))', trecho)
-                self.assertIn('TituloConfirmacao.aplicar(d)', trecho, relativo + ': o titulo da caixa nativa saiu do padrao')
+                self.assertIn('TituloConfirmacao.apply(d)', trecho, relativo + ': o titulo da caixa nativa saiu do padrao')
                 self.assertIn('d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result)', trecho,
                               relativo + ': o dismiss voltou a não limpar a referência')
 
         for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
             pagina = (APP / 'app/src/main/assets' / nome).read_text(encoding='utf-8')
             with self.subTest(pagina=nome):
-                self.assertIn('function confirmarJanela(titulo,texto,rotulo,acao,perigo)', pagina)
-                for chamada in ('cp.onchange=', 'cat.onchange=', 'function excluir(f)'):
+                self.assertIn('function confirmWindow(title,text,label,action,perigo)', pagina)
+                for chamada in ('cp.onchange=', 'cat.onchange=', 'function deleteProfile(f)'):
                     trecho = pagina.split(chamada)[1][:900]
-                    self.assertIn('confirmarJanela(', trecho, nome + ': ' + chamada + ' ainda pede caixa ao Android')
+                    self.assertIn('confirmWindow(', trecho, nome + ': ' + chamada + ' ainda pede caixa ao Android')
                     self.assertNotIn('window.confirm', trecho, nome + ': ' + chamada + ' usa o confirm nativo')
                 # a moldura da caixa é a do próprio documento: letra em rem, nunca em px
                 css = chr(10).join(bloco + '}' for bloco in pagina.split('}')
@@ -172,7 +172,7 @@ class ResponsividadeTest(unittest.TestCase):
         # Mesmo modelo do NOTAS-GL (1.7745vw com referência limitada a ~420dp):
         # a fonte segue a largura, mas tem piso e teto.
         telas = ['tarefas-editor.html', 'menu-wca.html', 'configuracoes-api.html',
-                 'caixa-postal.html', 'avaliacoes.html', 'receiver-eventos.html',
+                 'box-postal.html', 'avaliacoes.html', 'receiver-eventos.html',
                  'renovacao-premium.html', 'tarefas-avulsas.html']
         for nome in telas:
             texto = (APP / 'app/src/main/assets' / nome).read_text()
@@ -223,13 +223,13 @@ class ResponsivoNativoTest(unittest.TestCase):
         p = (BASE / 'Premium.kt').read_text()
         linhas = p.splitlines()
 
-        def bloco(nome):
+        def block(nome):
             i = next(k for k, l in enumerate(linhas) if f'private val {nome} = TextView' in l)
             return '\n'.join(linhas[i:i + 8])
 
         for nome in ('label', 'dataValidade', 'diasValidade'):
             with self.subTest(texto=nome):
-                b = bloco(nome)
+                b = block(nome)
                 self.assertIn('Responsivo.emPilha', b,
                               f'{nome} ficou com largura "wrap": pode estourar a tela')
         # o "· " que emendava os dois textos na mesma linha nao volta
@@ -269,7 +269,7 @@ class ResponsivoNativoTest(unittest.TestCase):
         # print de 09/12: "0 recebi" — o rotulo WRAP_CONTENT vazava para cima do divisor
         c = (BASE / 'CartaoResumo.kt').read_text()
         self.assertIn('Responsivo.quebravel(this, 2)', c)
-        i = c.index('rotulo.apply')
+        i = c.index('label.apply')
         self.assertIn('LayoutParams.MATCH_PARENT', c[i:i + 400])
 
     def test_dpi_460_do_redmi_cabe_na_conta_da_coluna(self):
@@ -458,13 +458,13 @@ class QuebraNecessariaTest(unittest.TestCase):
             # la, quebrar no meio da palavra do nome do contato era pior que
             # encurtar a frase. As tres frases são curtas ("Progresso", "3/262",
             # "Em execucao") e a linha e flex-wrap:wrap — desce junto, nao estoura.
-            '.progresso-titulo>span:first-child>span':
+            '.progress-title>span:first-child>span':
                 'frase curta + linha com flex-wrap:wrap; quebrar no meio do nome foi'
                 ' o defeito consertado antes',
-            '.progresso-titulo .progresso-estado':
+            '.progress-title .progress-state':
                 'idem; o estado ("Em execucao") e\' de duas palavras no maximo',
         }
-        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html', 'ajuda-wca.html'):
+        for nome in ('tarefas-editor.html', 'tarefas-avulsas.html', 'help-wca.html'):
             html = (self.ASSETS / nome).read_text(encoding='utf-8')
             regras = [(sel.strip(), corpo) for sel, corpo in re.findall(r'([^{}]+)\{([^}]*)\}', html)]
             solto = {}

@@ -162,14 +162,14 @@ class TemaDasVariaveisTest(unittest.TestCase):
 
     def test_o_pintor_de_css_preserva_o_alpha(self):
         """Os 8 digitos das sombras (#00000055) tem de continuar 8 digitos depois do tema."""
-        self.assertIn('rgb(adaptar(c,n,texto)),a)', TEMA,
+        self.assertIn('rgb(adaptar(c,n,text)),a)', TEMA,
                       'cssColor perdeu a guarda do alpha: as sombras viriam solidas')
         self.assertIn('prop=="color" || prop=="fill"', TEMA,
                       'aplicarHtml deixou de tratar cor de texto diferente de cor de fundo')
 
     def test_o_bloco_novo_esta_dentro_de_um_style(self):
         """Fora de <style> o aplicarHtml() nao reescreve: a cor ficaria presa no escuro."""
-        for alvo in ('.var-linha>button{', '.var-dica{', '.var-fechar svg{'):
+        for alvo in ('.var-line>button{', '.var-hint{', '.var-close svg{'):
             self.assertLess(EDITOR.find('<style'), EDITOR.find(alvo), '%s fora do <style>' % alvo)
             self.assertLess(EDITOR.find(alvo), EDITOR.find('</style>'), '%s fora do <style>' % alvo)
 

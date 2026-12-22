@@ -5,7 +5,7 @@ Duas partes, duas ferramentas:
 
 - o motor de troca (VariaveisEvento.java) e compilado e EXECUTADO com o JDK, como os
   outros testes Java do projeto: nenhuma assercao e feita relendo texto-fonte;
-- as funcoes do editor (inserirVariavel, caixaVariaveis, separarTarefas) sao extraidas
+- as funcoes do editor (insertVariable, variablesBox, separarTarefas) sao extraidas
   do proprio HTML e rodadas no node, porque os dois defeitos desta historia nasceram de
   testar o modelo sem rodar o handler (1.1.65) e de amarrar o botao pelo rotulo do
   campo, que no campo principal da tarefa de texto e' dinamico (10/12, 13:43).
@@ -52,8 +52,8 @@ def estado_variaveis(html):
     """As declaracoes de estado da aba MINHAS VARIÁVEIS, lidas DO ARQUIVO. A tabela vem pela
     mesma `lista` do extrair_js que ja traz VARIAVEIS_*: varrer linha a linha nao serve, a
     declaracao pula de linha e o script nascia cortado no meio."""
-    saida = [lista_js(html, 'VARIAVEIS_ESPECIAIS')]
-    for nome in ('VAR_PROPRIAS', 'VAR_NOME_MAX'):
+    saida = [lista_js(html, 'SPECIAL_VARIABLES')]
+    for nome in ('VAR_PROPRIAS', 'VAR_NAME_MAX'):
         m = re.search(r'^\s*const %s *=.*;$' % nome, html, re.M)
         if not m:
             raise AssertionError('o estado %s nao e mais uma constante de uma linha' % nome)
@@ -88,15 +88,15 @@ class MotorJavaTest(unittest.TestCase):
                       'a tarefa enviada nao passa mais pelo motor de variaveis')
         # 1.1.95: a passada leva tambem a fonte das variaveis criadas; sem ela o motor troca o
         # aviso e ignora quem a pessoa criou na janela.
-        self.assertIn('}, fonte, proprias)', ger)
-        self.assertIn('val proprias = VariaveisDoAparelho.fonte(c, fonte)', ger,
+        self.assertIn('}, source, proprias)', ger)
+        self.assertIn('val proprias = VariaveisDoAparelho.source(c, source)', ger,
                       'a fonte das criadas nao e' ' montada antes do laco de tarefas')
 
     def test_o_cartao_do_flash_tambem_recebe_o_texto_trocado(self):
         ger = (BASE / 'GerenciadorFluxos.kt').read_text(encoding='utf-8')
         i = ger.index('FlashEventos.mostrarDoEvento(')
         linha = ger[i:ger.index('\n', i)]
-        self.assertIn('enviada.conteudo', linha, 'o Flash continuaria mostrando {name} cru: ' + linha[:90])
+        self.assertIn('enviada.content', linha, 'o Flash continuaria mostrando {name} cru: ' + linha[:90])
 
 
 @unittest.skipUnless(TEM_NODE, 'node indisponivel neste ambiente')
@@ -104,12 +104,12 @@ class InsercaoTest(unittest.TestCase):
     # 1.1.95: a janela ganhou a aba MINHAS VARIÁVEIS. O estado, as constantes e as funcoes
     # dessa aba vao para o arpao lidos DO ARQUIVO (prelude/estado), nao reescritos aqui: foi
     # assim que a 1.1.93 deixou passar um marcador que ninguem lia.
-    PAINEL = ('inserirVariavel', 'registrarFocoTexto', 'dentroDe', 'alvoDoPainel',
-              'grupoDaVariavel', 'rotuloDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis',
-              'inserirNoCampo', 'ponteVariaveis', 'nomeDeVariavel', 'reservadoDeEvento',
-              'motivoDaVariavel', 'varPropriasLer', 'varPropriasGravar',
+    PAINEL = ('insertVariable', 'registerTextFocus', 'inner', 'panelTarget',
+              'variableGroup', 'labelVariable', 'openVariablesWindow', 'variablesBox',
+              'insertIntoField', 'bridgeVariable', 'nameVariable', 'reservadoEvent',
+              'motivoVariable', 'readOwnVars', 'saveOwnVars',
               # 16/12: a janela passou a olhar o perfil antes de montar grupo.
-              'gatilhosDoPerfil', 'perfilTemAviso', 'perfilSoAviso')
+              'triggerProfile', 'profileHasWarning', 'profileSoWarning')
 
     def prelude(self):
         return '\n'.join([
@@ -131,24 +131,24 @@ class InsercaoTest(unittest.TestCase):
             "global.document=(function(){const corpo=novoNo('body',null);return {createElement:(tag)=>novoNo(tag,null),"
             "body:corpo,querySelector:(se)=>se==='.var-overlay'?(corpo.children.find(x=>x.className==='var-overlay')||null):null,"
             "querySelectorAll:()=>[],addEventListener:()=>{},removeEventListener:()=>{}};})();",
-            "global.setTimeout=()=>0;global.window=global.window||{abaAvulsa:false};",
+            "global.setTimeout=()=>0;global.window=global.window||{standaloneTab:false};",
             # 1.1.95: o corpo da janela passou a ter um painel por aba; quem mede a lista do
             # aviso desce ate' o painel antes de contar secao. Os tres ajudantes abaixo fazem a
             # descida no DOM falso, entao nenhum caso precisa repetir o caminho na mão.
-            "function painelVar(dlg,id){const corpo=dlg.children.filter(x=>x.className==='var-corpo')[0];"
+            "function painelVar(dlg,id){const corpo=dlg.children.filter(x=>x.className==='var-body')[0];"
             "return corpo.children.filter(p=>p.dataset&&p.dataset.varPainel===id)[0]}",
-            "function secoesVar(dlg){return painelVar(dlg,'evento').children.filter(x=>x.className==='var-grupos')[0].children}",
-            "function abasVar(dlg){const g=dlg.children.filter(x=>x.className==='var-abas')[0];return g.children}",
-            "function icone(){return el('span')}",
+            "function secoesVar(dlg){return painelVar(dlg,'evento').children.filter(x=>x.className==='var-groups')[0].children}",
+            "function abasVar(dlg){const g=dlg.children.filter(x=>x.className==='var-tabs')[0];return g.children}",
+            "function icon(){return el('span')}",
             "function button(texto,fn,classe){const b=el('button',texto,classe);if(fn)b.onclick=fn;return b}",
-            "function encaixarJanelas(){}",
-            "function animarEntrada(){}",
-            "function fecharJanela(no){if(no&&no.parentNode){const i=no.parentNode.children.indexOf(no);"
+            "function encaixarWindow(){}",
+            "function animateEntry(){}",
+            "function closeWindow(no){if(no&&no.parentNode){const i=no.parentNode.children.indexOf(no);"
             "if(i>=0)no.parentNode.children.splice(i,1);no.parentNode=null}}",
-            "global.window = {abaAvulsa:false};",
+            "global.window = {standaloneTab:false};",
             "function el(tag,texto,classe){const n=novoNo(tag,null);if(texto!==undefined)n.textContent=texto;"
             "if(classe)n.className=classe;return n}",
-            "function campo(tag){const n=novoNo(tag||'textarea',null);n.selectionStart=0;n.selectionEnd=0;"
+            "function field(tag){const n=novoNo(tag||'textarea',null);n.selectionStart=0;n.selectionEnd=0;"
             "n.chamadas=0;n.oninput=function(){this.chamadas++};return n}",
         ])
 
@@ -156,31 +156,31 @@ class InsercaoTest(unittest.TestCase):
         html = EDITOR.read_text(encoding='utf-8')
         nomes = list(dict.fromkeys(list(funcoes) + list(self.PAINEL)))
         return (self.prelude() + self.tabela(html) + '\n' + estado_variaveis(html)
-                + '\nlet ultimoCampoTexto=null;\n'
+                + '\nlet lastFieldText=null;\n'
                 + '\n'.join(funcao_js(html, f) for f in nomes))
 
     @staticmethod
     def tabela(html):
         """A tabela real de prefixos, do arquivo. Agrupar e' decisao do produto: os
         testes usam a mesma tabela que roda no celular, nao uma copia."""
-        i = html.index('const VARIAVEIS_GRUPOS_DE_APELIDO=[')
-        j = html.index('const VARIAVEIS_AFIXOS=[')
+        i = html.index('const ALIAS_GROUP_VARIABLES=[')
+        j = html.index('const VARIABLE_AFIXOS=[')
         return html[i:html.index(']];', j) + 3] + '\n'
 
     def test_a_chave_entra_na_posicao_do_cursor(self):
         js = self.script() + """
-const c=campo();c.value='ola ';c.selectionStart=c.selectionEnd=4;
-inserirVariavel(c,'{name}');
+const c=field();c.value='ola ';c.selectionStart=c.selectionEnd=4;
+insertVariable(c,'{name}');
 if(c.value!=='ola {name}') throw new Error('texto errado: '+c.value);
 if(c.selectionStart!==10) throw new Error('cursor em '+c.selectionStart);
 if(c.chamadas!==1) throw new Error('o campo nao avisou o modelo (chamadas='+c.chamadas+')');
 // no meio do texto
-const d=campo();d.value='a  b';d.selectionStart=d.selectionEnd=2;
-inserirVariavel(d,'{time}');
+const d=field();d.value='a  b';d.selectionStart=d.selectionEnd=2;
+insertVariable(d,'{time}');
 if(d.value!=='a {time} b') throw new Error('insercao no meio: '+d.value);
 // substituindo uma selecao
-const e=campo();e.value='oi Fulano';e.selectionStart=3;e.selectionEnd=9;
-inserirVariavel(e,'{name}');
+const e=field();e.value='oi Fulano';e.selectionStart=3;e.selectionEnd=9;
+insertVariable(e,'{name}');
 if(e.value!=='oi {name}') throw new Error('selecao nao foi trocada: '+e.value);
 console.log('ok');"""
         r = rodar_node(js)
@@ -191,14 +191,14 @@ console.log('ok');"""
         # 1.1.95: antes o botao nao existia na aba ENVIOS. Agora ele existe -- e cria e insere
         # variaveis proprias -- mas a janela nao oferece nenhuma variavel do evento, porque na
         # aba nao ha aviso acionando. (A pagina de verdade e' medida em tools/test_variaveis_proprias_dom.cjs.)
-        js = self.script().replace('abaAvulsa:false', 'abaAvulsa:true') + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome']];
-const VARIAVEIS_CRUZADAS=['sender_name'];
+        js = self.script().replace('standaloneTab:false', 'standaloneTab:true') + """
+const EVENT_VARIABLES=[['name','Nome']];
+const CROSS_VARIABLES=['sender_name'];
 const box=el('div');
-caixaVariaveis(box,campo());
-const linha=box.children.filter(x=>x.className==='var-linha')[0];
+variablesBox(box,field());
+const linha=box.children.filter(x=>x.className==='var-line')[0];
 if(!linha) throw new Error('sumiu o botao de variaveis da aba ENVIOS');
-const abrir=linha.children.filter(x=>x.className==='var-botao')[0];
+const abrir=linha.children.filter(x=>x.className==='var-button')[0];
 if(!abrir) throw new Error('a linha da aba ENVIOS nao tem botao: '+linha.children.map(x=>x.className));
 abrir.onclick();
 const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
@@ -214,29 +214,29 @@ console.log('ok');"""
         """10/12, 14:07: "deveria ter um local mais proximo da caixa de texto, poderia ser
         no canto superior direito da caixa"."""
         js = self.script() + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome','quem']];
-const VARIAVEIS_GRUPOS=[['quem','Quem enviou']];
-const VARIAVEIS_CRUZADAS=['sender_name'];
+const EVENT_VARIABLES=[['name','Nome','quem']];
+const VARIABLE_GROUPS=[['quem','Quem enviou']];
+const CROSS_VARIABLES=['sender_name'];
 const box=el('div');
-const rotulo=el('label','Mensagem');const msg=campo('textarea');box.append(rotulo,msg);
-caixaVariaveis(box);
+const rotulo=el('label','Mensagem');const msg=field('textarea');box.append(rotulo,msg);
+variablesBox(box);
 const ix=box.children.indexOf(msg);
 if(ix<1) throw new Error('a caixa nao esta no cartao');
 const linha=box.children[ix-1];
-if(linha.className!=='var-linha') throw new Error('a linha que cola na caixa nao e o botao: '+
+if(linha.className!=='var-line') throw new Error('a linha que cola na caixa nao e o botao: '+
   box.children.map(x=>x.tag+'.'+x.className).join(' '));
 if(linha.children.length!==2) throw new Error('a linha nao e dica + botao: '+
   linha.children.map(x=>x.tag+'.'+x.className).join(' '));
-const botao=linha.children.filter(x=>x.className==='var-botao')[0];
-const dica=linha.children.filter(x=>x.className==='var-dica')[0];
+const botao=linha.children.filter(x=>x.className==='var-button')[0];
+const dica=linha.children.filter(x=>x.className==='var-hint')[0];
 if(!botao) throw new Error('sumiu o botao da linha');
 if(!dica) throw new Error('sumiu a dica que da ar ao botao (10/12, 15:46)');
 if(dica.textContent!=='Toque para inserir no texto') throw new Error('dica: '+dica.textContent);
 if(botao.textContent!=='VARIÁVEIS { }') throw new Error('rotulo: '+botao.textContent);
 if(botao.getAttribute('aria-haspopup')!=='dialog') throw new Error('o botao nao declara a janela');
-caixaVariaveis(box);
-if(box.children.filter(x=>x.className==='var-linha').length!==1) throw new Error('botao duplicado no cartao');
-if(box.children[box.children.indexOf(msg)-1].className!=='var-linha') throw new Error('o segundo render moveu o botao');
+variablesBox(box);
+if(box.children.filter(x=>x.className==='var-line').length!==1) throw new Error('botao duplicado no cartao');
+if(box.children[box.children.indexOf(msg)-1].className!=='var-line') throw new Error('o segundo render moveu o botao');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-700:])
@@ -244,12 +244,12 @@ console.log('ok');"""
 
     def test_a_janela_traz_tudo_agrupado_e_a_busca_filtra(self):
         js = self.script() + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome de quem enviou','quem'],['time','Hora do evento','tempo']];
-const VARIAVEIS_GRUPOS=[['quem','Quem enviou'],['mensagem','A mensagem'],['tempo','Data e hora'],['conversa','Conversa e grupo'],['midia','Midia recebida'],['interacao','Enquete, botoes e lista'],['chamada','Chamada'],['perfil','Perfil e dispositivo'],['outras','Outras']];
-const VARIAVEIS_CRUZADAS=['sender_name','call_sender_number','poll_question_text'];
-const box=el('div');const msg=campo('textarea');box.append(msg);
-caixaVariaveis(box);
-box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
+const EVENT_VARIABLES=[['name','Nome de quem enviou','quem'],['time','Hora do evento','tempo']];
+const VARIABLE_GROUPS=[['quem','Quem enviou'],['mensagem','A mensagem'],['tempo','Data e hora'],['conversa','Conversa e grupo'],['midia','Midia recebida'],['interacao','Enquete, botoes e lista'],['chamada','Chamada'],['perfil','Perfil e dispositivo'],['outras','Outras']];
+const CROSS_VARIABLES=['sender_name','call_sender_number','poll_question_text'];
+const box=el('div');const msg=field('textarea');box.append(msg);
+variablesBox(box);
+box.children[0].children.filter(x=>x.className==='var-button')[0].onclick();
 const fundo=document.body.children.filter(x=>x.className==='var-overlay')[0];
 if(!fundo) throw new Error('o botao nao abriu janela nenhuma');
 const dlg=fundo.children[0];
@@ -257,13 +257,13 @@ const dlg0=dlg;
 if(dlg.className!=='var-dialog') throw new Error('classe da janela: '+dlg.className);
 if(dlg.getAttribute('role')!=='dialog'||dlg.getAttribute('aria-modal')!=='true') throw new Error('janela sem a11y');
 const grupos=secoesVar(dlg);
-if(grupos.length!==VARIAVEIS_GRUPOS.length) throw new Error('secoes: '+grupos.length);
-if(!grupos.every(g=>g.children.length===2&&g.children[0].tag==='h3'&&g.children[1].className==='var-grade'))
+if(grupos.length!==VARIABLE_GROUPS.length) throw new Error('secoes: '+grupos.length);
+if(!grupos.every(g=>g.children.length===2&&g.children[0].tag==='h3'&&g.children[1].className==='var-grid'))
   throw new Error('secao sem titulo+grade');
 const titulos=grupos.map(g=>g.children[0].textContent);
 if(titulos[0]!=='Quem enviou') throw new Error('titulos: '+titulos);
 const itens=[];grupos.forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
-if(itens.length!==VARIAVEIS_DO_EVENTO.length+VARIAVEIS_CRUZADAS.length) throw new Error('itens: '+itens.length);
+if(itens.length!==EVENT_VARIABLES.length+CROSS_VARIABLES.length) throw new Error('itens: '+itens.length);
 if(itens[0].children[0].textContent!=='Nome de quem enviou') throw new Error('nome amigavel perdido');
 if(itens[0].children[1].textContent!=='{name}') throw new Error('a chave nao aparece: '+itens[0].children[1].textContent);
 // cada nome tecnico cai no grupo do prefixo
@@ -277,7 +277,7 @@ const visiveis=itens.filter(x=>!x.hidden).map(x=>x.children[1].textContent);
 if(visiveis.length!==1||visiveis[0]!=='{call_sender_number}') throw new Error('busca call: '+visiveis);
 if(grupos.filter(g=>!g.hidden).length!==1) throw new Error('secoes vazias continuam visiveis: '+
   grupos.filter(g=>!g.hidden).map(g=>g.children[0].textContent));
-const vazia=painelVar(dlg0,'evento').children.filter(x=>x.className==='var-vazio')[0];
+const vazia=painelVar(dlg0,'evento').children.filter(x=>x.className==='var-empty')[0];
 if(!vazia.hidden) throw new Error('o aviso de nada-achado apareceu com resultado');
 busca.value='zzzz';busca.oninput();
 if(vazia.hidden) throw new Error('a busca vazia nao mostrou o aviso');
@@ -301,7 +301,7 @@ if(!itens.filter(x=>!x.hidden).length) throw new Error('buscar pelo rotulo amiga
 busca.value='';busca.oninput();
 if(itens.some(x=>x.hidden)) throw new Error('limpar nao devolveu a lista depois dos apelidos');
 // abrir de novo nao empilha uma segunda janela
-box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
+box.children[0].children.filter(x=>x.className==='var-button')[0].onclick();
 if(document.body.children.filter(x=>x.className==='var-overlay').length!==1) throw new Error('janelas empilhadas');
 console.log('ok');"""
         r = rodar_node(js)
@@ -310,16 +310,16 @@ console.log('ok');"""
 
     def test_a_janela_escreve_no_campo_em_foco_do_cartao(self):
         js = self.script() + """
-const VARIAVEIS_DO_EVENTO=[['name','Nome','quem'],['time','Hora','tempo']];
-const VARIAVEIS_GRUPOS=[['quem','Quem'],['mensagem','Mensagem'],['tempo','Tempo'],['conversa','Conversa'],['midia','Midia'],['interacao','Interacao'],['chamada','Chamada'],['perfil','Perfil'],['outras','Outras']];
-const VARIAVEIS_CRUZADAS=['sender_name'];
+const EVENT_VARIABLES=[['name','Nome','quem'],['time','Hora','tempo']];
+const VARIABLE_GROUPS=[['quem','Quem'],['mensagem','Mensagem'],['tempo','Tempo'],['conversa','Conversa'],['midia','Midia'],['interacao','Interacao'],['chamada','Chamada'],['perfil','Perfil'],['outras','Outras']];
+const CROSS_VARIABLES=['sender_name'];
 const box=el('div');
-const msg=campo('textarea'),resp=campo('input');
+const msg=field('textarea'),resp=field('input');
 msg.value='oi ';msg.selectionStart=msg.selectionEnd=3;
 box.append(msg,resp);
-caixaVariaveis(box);
-registrarFocoTexto(msg);
-box.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
+variablesBox(box);
+registerTextFocus(msg);
+box.children[0].children.filter(x=>x.className==='var-button')[0].onclick();
 const dlg=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
 const itens=[];secoesVar(dlg).forEach(g=>g.children[1].children.forEach(x=>itens.push(x)));
 itens[0].onclick();                     // {name}
@@ -327,14 +327,14 @@ if(msg.value!=='oi {name}') throw new Error('nao escreveu no campo em foco: '+ms
 if(msg.selectionStart!==9) throw new Error('cursor em '+msg.selectionStart);
 itens.filter(x=>x.children[1].textContent==='{time}')[0].onclick();
 if(msg.value!=='oi {name}{time}') throw new Error('segunda variavel: '+msg.value);
-const conta=dlg.children.filter(x=>String(x.className).split(' ').indexOf('var-rodape')>=0)[0].children[0];
+const conta=dlg.children.filter(x=>String(x.className).split(' ').indexOf('var-footer')>=0)[0].children[0];
 if(conta.textContent.indexOf('2')<0) throw new Error('o contador nao acompanhou: '+conta.textContent);
 // sem foco em nada, o primeiro campo do cartao recebe
-const box2=el('div');const msg2=campo('textarea');box2.append(msg2);
-ultimoCampoTexto=null;
-caixaVariaveis(box2);
-fecharJanela(document.body.children.filter(x=>x.className==='var-overlay')[0]);
-box2.children[0].children.filter(x=>x.className==='var-botao')[0].onclick();
+const box2=el('div');const msg2=field('textarea');box2.append(msg2);
+lastFieldText=null;
+variablesBox(box2);
+closeWindow(document.body.children.filter(x=>x.className==='var-overlay')[0]);
+box2.children[0].children.filter(x=>x.className==='var-button')[0].onclick();
 const dlg2=document.body.children.filter(x=>x.className==='var-overlay')[0].children[0];
 const it2=[];secoesVar(dlg2).forEach(g=>g.children[1].children.forEach(x=>it2.push(x)));
 it2[0].onclick();
@@ -351,10 +351,10 @@ console.log('ok');"""
 
     def test_todos_os_rotulos_da_janela_sao_traduziveis(self):
         html = EDITOR.read_text(encoding='utf-8')
-        for f in ('grupoDaVariavel', 'abrirJanelaVariaveis', 'caixaVariaveis'):
+        for f in ('variableGroup', 'openVariablesWindow', 'variablesBox'):
             funcao_js(html, f)
-        inicio = html.index('const VARIAVEIS_DO_EVENTO=[')
-        fim = html.index('const VARIAVEIS_CRUZADAS=')
+        inicio = html.index('const EVENT_VARIABLES=[')
+        fim = html.index('const CROSS_VARIABLES=')
         trecho = html[inicio:fim]
         pares = re.findall(r"\['([a-z_]+)',tr\('([^']+)'\),'([a-z]+)'\]", trecho)
         # 16/12: as dez variaveis do aviso entraram na janela (o grupo so aparece num
@@ -383,11 +383,11 @@ console.log('ok');"""
         self.assertEqual(len(set(tecnico)), len(tecnico), 'nome tecnico repetido na lista')
         declarados = {g[0] for g in grupos}
         js = self.script() + '''
-const VARIAVEIS_DO_EVENTO=%s;
-const VARIAVEIS_GRUPOS=%s;
-const VARIAVEIS_CRUZADAS=%s;
+const EVENT_VARIABLES=%s;
+const VARIABLE_GROUPS=%s;
+const CROSS_VARIABLES=%s;
 const fora=[],contagem={};
-VARIAVEIS_CRUZADAS.forEach(function(n){const g=grupoDaVariavel(n);contagem[g]=(contagem[g]||0)+1;});
+CROSS_VARIABLES.forEach(function(n){const g=variableGroup(n);contagem[g]=(contagem[g]||0)+1;});
 const declarados=%s;
 declarados.forEach(function(g){if(!(g in contagem))contagem[g]=0});
 Object.keys(contagem).forEach(function(g){if(declarados.indexOf(g)<0)fora.push(g)});
@@ -433,9 +433,9 @@ class CartaoDoFlashTest(unittest.TestCase):
         self.html = EDITOR.read_text(encoding='utf-8')
 
     def flash(self):
-        """O ramo do cartao do Flash: do `if(a.tipo==='FLASH'){` ate o proximo rotulo."""
-        i = self.html.index("if(a.tipo==='FLASH'){")
-        j = self.html.find('const campoAparencia=', i)
+        """O ramo do cartao do Flash: do `if(a.type==='FLASH'){` ate o proximo rotulo."""
+        i = self.html.index("if(a.type==='FLASH'){")
+        j = self.html.find('const fieldAparencia=', i)
         self.assertGreater(j, i, 'o ramo do Flash mudou de forma')
         return self.html[i:j]
 
@@ -443,12 +443,12 @@ class CartaoDoFlashTest(unittest.TestCase):
         bloco = self.flash()
         for campo in ("tr('Título do cartão (opcional)')", "tr('Texto do cartão (opcional)')"):
             self.assertIn(campo, bloco, 'o Flash do perfil perdeu o campo livre %s' % campo)
-        self.assertIn("a.flashTitulo", bloco, 'o titulo do cartao nao sai da tarefa')
+        self.assertIn("a.flashTitle", bloco, 'o titulo do cartao nao sai da tarefa')
         # o vinculo e' o que amarra o campo ao rascunho: sem ele a caixa mostra o valor de
         # antes de a pessoa digitar e o erro de validacao nao cai nela.
-        self.assertIn("vincular(a,'flashTitulo',campoTitulo);", bloco, 'o campo do titulo nao foi vinculado')
-        self.assertIn("vincular(a,'flashTexto',campoTexto);", bloco, 'o campo do texto nao foi vinculado')
-        self.assertIn("a.flashTexto", bloco, 'o texto do cartao nao sai da tarefa')
+        self.assertIn("bind(a,'flashTitle',fieldTitle);", bloco, 'o campo do titulo nao foi vinculado')
+        self.assertIn("bind(a,'flashText',textField);", bloco, 'o campo do texto nao foi vinculado')
+        self.assertIn("a.flashText", bloco, 'o texto do cartao nao sai da tarefa')
         # o texto livre e' um campo de texto: os limites do Android (120 / 2000)
         self.assertIn(".slice(0,120)", bloco, 'o titulo do cartao pode ser maior que o salvo')
         self.assertIn(".slice(0,2000)", bloco, 'o texto do cartao pode ser maior que o salvo')
@@ -459,7 +459,7 @@ class CartaoDoFlashTest(unittest.TestCase):
 
     def test_o_flash_ganha_o_painel_de_variaveis(self):
         bloco = self.flash()
-        self.assertIn('caixaVariaveis(box)', bloco,
+        self.assertIn('variablesBox(box)', bloco,
                       'o cartao do Flash voltou a negar o painel: sem ele ninguem descobre {notif_title}')
         self.assertNotIn("semVariaveis='1'", bloco, 'o Flash ainda se declara sem variaveis')
         # o exemplo do placeholder tem de ser uma variavel que existe na janela
@@ -468,43 +468,43 @@ class CartaoDoFlashTest(unittest.TestCase):
 
     def test_o_texto_livre_e_trocado_junto_com_o_resto(self):
         java = (BASE / "VariaveisEvento.java").read_text(encoding='utf-8')
-        for campo in ('flashTitulo', 'flashTexto'):
-            self.assertIn('String %s = trocar(a.%s, fonte, proprias);' % (campo, campo), java,
+        for campo in ('flashTitle', 'flashText'):
+            self.assertIn('String %s = trocar(a.%s, source, proprias);' % (campo, campo), java,
                           '%s nao passa pelo trocacao: a variavel sairia literal no cartao' % campo)
             self.assertIn('!java.util.Objects.equals(%s, a.%s)' % (campo, campo), java,
                           '%s nao conta na "mexeu": a tarefa sairia do cache sem trocar nada' % campo)
             self.assertIn('saida.%s = %s;' % (campo, campo), java,
                           '%s nao e copiado na acao: o Android veria texto vazio' % campo)
         motor = (BASE / "MotorFluxo.java").read_text(encoding='utf-8')
-        self.assertIn('public String flashTitulo = "", flashTexto = "";', motor,
+        self.assertIn('public String flashTitle = "", flashText = "";', motor,
                       'o campo nao existe na acao (35 chamadas ao construtor: e atribuido depois)')
 
     def test_o_leitor_de_fluxos_le_os_campos_do_flash(self):
         leitor = (BASE / "LeitorFluxos.kt").read_text(encoding='utf-8')
         self.assertIn('fun aplicarFlash(', leitor, 'a leitura do flash sumiu')
-        self.assertIn('o.optString("flashTitulo", "").take(120)', leitor,
+        self.assertIn('o.optString("flashTitle", "").take(120)', leitor,
                       'o titulo lido nao bate com o limite da tela')
-        self.assertIn('o.optString("flashTexto", "").take(2000)', leitor,
+        self.assertIn('o.optString("flashText", "").take(2000)', leitor,
                       'o texto lido nao bate com o limite da tela')
         inicio = leitor.index('fun lerComCache(')
         corpo = leitor[inicio:inicio + 9000]
-        self.assertIn('aplicarFlash(acoes[acoes.size - 1], copia)', corpo,
+        self.assertIn('aplicarFlash(actions[actions.size - 1], copy)', corpo,
                       'a acao lida do perfil nao recebe o texto livre: o cartao sairia automatico')
 
     def test_o_perfil_leva_os_campos_para_o_cartao(self):
         gerente = (BASE / "GerenciadorFluxos.kt").read_text(encoding='utf-8')
-        self.assertIn('preenchida.flashTitulo, preenchida.flashTexto', gerente,
+        self.assertIn('preenchida.flashTitle, preenchida.flashText', gerente,
                       'a ocorrencia mostra o cartao sem o texto do perfil')
-        self.assertIn('enviada.flashTitulo,enviada.flashTexto', gerente,
+        self.assertIn('enviada.flashTitle,enviada.flashText', gerente,
                       'o caminho de mensagem mostra o cartao sem o texto do perfil')
 
     def test_o_cartao_mostra_o_que_a_pessoa_escreveu(self):
         flash = (BASE.parent / "flash/FlashEventos.kt").read_text(encoding='utf-8')
         for chamada, marca in (('fun montar(', 'tituloLivre'), ('fun montarDoAviso(', 'tituloLivre'),
-                               ('fun mostrarDoAviso(', 'flashTitulo')):
+                               ('fun mostrarDoAviso(', 'flashTitle')):
             i = flash.index(chamada)
             self.assertIn(marca, flash[i:i + 1400], '%s nao recebe o texto livre' % chamada)
-        self.assertEqual(flash.count('linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo)'), 2,
+        self.assertEqual(flash.count('rows = if (body.isEmpty()) rows else listOf("" to body)'), 2,
                          'o texto livre nao substitui a lista de campos nos dois caminhos (evento e aviso)')
         self.assertIn('tituloLivre.trim().ifBlank {', flash,
                       'sem titulo escrito o cartao perderia o titulo automatico')
@@ -513,7 +513,7 @@ class CartaoDoFlashTest(unittest.TestCase):
                          'o texto copiado ainda prefixa o rotulo vazio')
         for arquivo in ('flash/JanelaFlash.kt', 'MainActivity.kt'):
             desenho = (BASE.parent / arquivo).read_text(encoding='utf-8')
-            self.assertIn('if (rotulo.isEmpty()) valor else', desenho,
+            self.assertIn('if (label.isEmpty()) valor else', desenho,
                           '%s desenha ": texto" quando o rotulo esta em branco' % arquivo)
 
     def test_a_hora_do_aviso_e_legivel(self):
@@ -531,32 +531,32 @@ class CartaoDoFlashTest(unittest.TestCase):
             self.assertIn(nome, app, '%s nao foi exposto ao trocacao' % nome)
 
     def test_as_variaveis_do_aviso_aparecem_na_janela(self):
-        self.assertIn('const VARIAVEIS_DO_AVISO=[', self.html, 'a tabela de variaveis do aviso sumiu')
+        self.assertIn('const ALERT_VARIABLES=[', self.html, 'a tabela de variaveis do aviso sumiu')
         for nome in ('notif_app', 'notif_package', 'notif_title', 'notif_text', 'notif_sub',
                      'notif_lines', 'notif_category', 'notif_group', 'notif_time', 'notif_date',
                      'notif_datetime', 'notif_unread'):
             self.assertIn("['%s'," % nome, self.html, '%s nao esta na janela de variaveis' % nome)
-        self.assertIn("['aviso',tr('O aviso que chegou')]", self.html, 'o grupo do aviso nao esta na ordem dos grupos')
+        self.assertIn("['warning',tr('O aviso que chegou')]", self.html, 'o grupo do aviso nao esta na ordem dos grupos')
         # 16/12, 16:45, print do cartao: "essas informacoes aqui nao sao necesarias na tela, so' na
         # guia". A lista deixou de ser nota do formulario -- fica na janela VARIÁVEIS e na guia.
         self.assertNotIn('{notif_package}', self.html, 'a lista de variaveis voltou para a tela do gatilho')
 
     def test_o_grupo_do_aviso_so_aparece_no_perfil_de_aviso(self):
-        self.assertIn("function gatilhosDoPerfil(f){", self.html, 'sumiu a leitura dos gatilhos do perfil')
-        self.assertIn("g.tipo==='NOTIFICACAO'", self.html, 'o gatilho de aviso nao e reconhecido')
-        corpo = self.html[self.html.index('const comAviso='):self.html.index('const comAviso=') + 700]
-        self.assertIn("par[0]==='aviso'?comAviso:!soAviso", corpo,
+        self.assertIn("function triggerProfile(f){", self.html, 'sumiu a leitura dos gatilhos do perfil')
+        self.assertIn("g.type==='NOTIFICACAO'", self.html, 'o gatilho de aviso nao e reconhecido')
+        corpo = self.html[self.html.index('const hasWarning='):self.html.index('const hasWarning=') + 700]
+        self.assertIn("par[0]==='warning'?hasWarning:!onlyWarning", corpo,
                       'a janela voltou a montar grupo sem olhar o perfil')
-        self.assertIn("if(!naAvulsa&&!soAviso){", self.html,
+        self.assertIn("if(!naStandalone&&!onlyWarning){", self.html,
                       'num perfil so de aviso as variaveis do WhatsApp continuam na frente do painel')
-        self.assertIn("if(comAviso)VARIAVEIS_DO_AVISO.forEach", self.html,
+        self.assertIn("if(hasWarning)ALERT_VARIABLES.forEach", self.html,
                       'as variaveis do aviso voltaram a ser montadas sem contexto')
         # os grupos que nao foram montados nao podem estourar no filtro da busca
-        self.assertIn("const s=secoes[par[0]];if(!s)return;", self.html,
+        self.assertIn("const s=sections[par[0]];if(!s)return;", self.html,
                       'o filtro da busca assume grupo que a janela nao montou')
 
     def test_o_alvo_do_painel_so_e_campo_de_texto(self):
-        alvo = funcao_js(self.html, 'alvoDoPainel')
+        alvo = funcao_js(self.html, 'panelTarget')
         self.assertIn("'textarea,input[type=text],input:not([type]):not([type=search])'", alvo,
                       'o alvo do painel voltou a ser um seletor por exclusao: pega radio, color e numero')
         for proibido in ('[type=radio]', '[type=number]', '[type=color]', '[type=file]'):
@@ -565,26 +565,26 @@ class CartaoDoFlashTest(unittest.TestCase):
         # sem o :not([type=search]) ela virava o alvo e {name} era escrito na busca.
         self.assertIn('[type=search]', alvo, 'a caixa de busca voltou a poder ser o alvo do painel')
 
-    def test_caixaVariaveis_nao_desenha_linha_sem_alvo(self):
-        corpo = funcao_js(self.html, 'caixaVariaveis')
-        self.assertIn("if(!primeiro)return ''", corpo,
+    def test_variablesBox_nao_desenha_linha_sem_alvo(self):
+        corpo = funcao_js(self.html, 'variablesBox')
+        self.assertIn("if(!first)return ''", corpo,
                       'sem alvo a linha era anexada no fim do cartao (botao solto)')
         self.assertIn("parent.dataset.semVariaveis", corpo, 'a marca do cartao nao e consultada')
 
     def test_nenhum_botao_no_cartao_marcado(self):
         from test_layout_variaveis import BRUTO  # mesma fonte de CSS/JS
-        js = (InsercaoTest.prelude(self) + '\n' + funcao_js(self.html, 'caixaVariaveis') + '\n'
-              + funcao_js(self.html, 'alvoDoPainel') + '\n' + funcao_js(self.html, 'dentroDe') + '\n'
-              + "let ultimoCampoTexto=null;\n" + """
-const caixa=el('div');caixa.dataset.semVariaveis='1';caixa.append(campo('input'));
-if(caixaVariaveis(caixa)!=='') throw new Error('painel num cartao marcado como sem variaveis');
-if(caixa.children.filter(x=>x.className==='var-linha').length) throw new Error('a linha entrou mesmo assim');
+        js = (InsercaoTest.prelude(self) + '\n' + funcao_js(self.html, 'variablesBox') + '\n'
+              + funcao_js(self.html, 'panelTarget') + '\n' + funcao_js(self.html, 'inner') + '\n'
+              + "let lastFieldText=null;\n" + """
+const caixa=el('div');caixa.dataset.semVariaveis='1';caixa.append(field('input'));
+if(variablesBox(caixa)!=='') throw new Error('painel num cartao marcado como sem variaveis');
+if(caixa.children.filter(x=>x.className==='var-line').length) throw new Error('a linha entrou mesmo assim');
 const mudo=el('div');mudo.append(el('p','so texto'));
-if(caixaVariaveis(mudo)!=='') throw new Error('painel sem alvo de texto');
-if(mudo.children.filter(x=>x.className==='var-linha').length) throw new Error('botao solto num cartao sem caixa de texto');
-const comTexto=el('div');comTexto.append(campo('textarea'));
-caixaVariaveis(comTexto);
-if(!comTexto.children.filter(x=>x.className==='var-linha').length) throw new Error('cartao com caixa de texto ficou sem painel');
+if(variablesBox(mudo)!=='') throw new Error('painel sem alvo de texto');
+if(mudo.children.filter(x=>x.className==='var-line').length) throw new Error('botao solto num cartao sem caixa de texto');
+const comTexto=el('div');comTexto.append(field('textarea'));
+variablesBox(comTexto);
+if(!comTexto.children.filter(x=>x.className==='var-line').length) throw new Error('cartao com caixa de texto ficou sem painel');
 console.log('ok');""")
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
@@ -594,7 +594,7 @@ console.log('ok');""")
 class VoltarJanelaTest(unittest.TestCase):
     """O voltar do Android fecha a janela que esta por cima, nao a tela inteira.
 
-    Em 10/12, 16:22 a janela de variaveis nem era olhada pelo voltarEditor(): ela continuava
+    Em 10/12, 16:22 a janela de variaveis nem era olhada pelo backEditor(): ela continuava
     aberta na cara do usuario enquanto o editar perfil ja' tinha sido descartado. E a ordem
     importa: um overlay por cima de outro tem de sair primeiro.
     """
@@ -602,7 +602,7 @@ class VoltarJanelaTest(unittest.TestCase):
     prelude = InsercaoTest.prelude
     script = InsercaoTest.script
     tabela = staticmethod(InsercaoTest.tabela)
-    PAINEL = ('grupoDaVariavel',)
+    PAINEL = ('variableGroup',)
 
     MONTAGEM = """
 function overlay(classe,z){const n=el('div',undefined,classe);n._z=String(z);n._cliques=0;
@@ -619,22 +619,22 @@ global.document.querySelectorAll=(se)=>{const alvos=String(se).split(',').map(s=
  return document.body.children.filter(x=>alvos.indexOf(x.className)>=0)};
 global.document.querySelector=(se)=>document.body.children.filter(x=>x.className===se.slice(1))[0]||null;
 const Chamadas={galeria:0,catalogo:0,tarefa:0};
-function fecharGaleria(){Chamadas.galeria++}
-function fecharCatalogo(){Chamadas.catalogo++}
-function fecharSeletorTarefa(){Chamadas.tarefa++}
+function closeGallery(){Chamadas.galeria++}
+function closeCatalog(){Chamadas.catalogo++}
+function closeSelectorTask(){Chamadas.tarefa++}
 const aberta=(classe)=>!!document.body.children.filter(x=>x.className===classe)[0];
 """
 
     def script_dos_overlay(self):
-        return self.script('overlayMaisAlto', 'fecharOverlayMaisAlto') + self.MONTAGEM
+        return self.script('overlayMaisAlto', 'closeOverlayMaisAlto') + self.MONTAGEM
 
     def test_a_janela_de_variaveis_sai_pelo_X(self):
         js = self.script_dos_overlay() + """
 const fundo=overlay('var-overlay',1400);
-const cab=el('div',undefined,'var-head');const x=el('span',undefined,'var-fechar');
-let tocado=0;x.onclick=()=>{tocado++;fecharJanela(fundo)};
+const cab=el('div',undefined,'var-head');const x=el('span',undefined,'var-close');
+let tocado=0;x.onclick=()=>{tocado++;closeWindow(fundo)};
 cab.append(x);fundo.append(cab);
-if(!fecharOverlayMaisAlto()) throw new Error('disse que nao fechou nada');
+if(!closeOverlayMaisAlto()) throw new Error('disse que nao fechou nada');
 if(!tocado) throw new Error('fechou por fora do X: o listener do ESC e o foco ficam no ar');
 if(aberta('var-overlay')) throw new Error('a janela continuou no DOM');
 console.log('ok');"""
@@ -647,10 +647,10 @@ console.log('ok');"""
 overlay('galeria-overlay',1250);overlay('var-overlay',1400);overlay('task-picker-overlay',1500);
 if(overlayMaisAlto().className!=='task-picker-overlay')
   throw new Error('escolheu '+overlayMaisAlto().className);
-fecharOverlayMaisAlto();
+closeOverlayMaisAlto();
 if(Chamadas.tarefa!==1) throw new Error('o seletor de tarefa nao saiu pelo proprio fechar');
 if(!aberta('var-overlay')||!aberta('galeria-overlay')) throw new Error('fechou as de baixo junto');
-fecharOverlayMaisAlto();
+closeOverlayMaisAlto();
 if(!aberta('galeria-overlay')||Chamadas.galeria!==0) throw new Error('a segunda vez saiu pela galeria');
 // no empate de z-index (e o caso real: .var-overlay e .image-view-overlay sao 1400) ganha
 // quem foi anexado por ultimo ao body, porque e' esse que pinta por cima na tela
@@ -665,14 +665,14 @@ console.log('ok');"""
     def test_cada_janela_usa_o_proprio_fechar(self):
         js = self.script_dos_overlay() + """
 overlay('catalog-overlay',1300);
-if(!fecharOverlayMaisAlto()||Chamadas.catalogo!==1) throw new Error('catalogo fechado na mao');
+if(!closeOverlayMaisAlto()||Chamadas.catalogo!==1) throw new Error('catalogo fechado na mao');
 document.body.children.length=0;
 const sel=overlay('select-overlay',1000);
-fecharOverlayMaisAlto();
+closeOverlayMaisAlto();
 if(sel._cliques!==1) throw new Error('o seletor nao foi fechado pelo clique no fundo');
 document.body.children.length=0;
 overlay('map-overlay',1000);
-if(!fecharOverlayMaisAlto()) throw new Error('janela sem fechar proprio ficou na Mao');
+if(!closeOverlayMaisAlto()) throw new Error('janela sem fechar proprio ficou na Mao');
 if(aberta('map-overlay')) throw new Error('o fechar generico nao removeu o overlay');
 console.log('ok');"""
         r = rodar_node(js)
@@ -681,7 +681,7 @@ console.log('ok');"""
 
     def test_sem_janela_aberta_devolve_falso(self):
         js = self.script_dos_overlay() + """
-if(fecharOverlayMaisAlto()!==false) throw new Error('inventou janela fechada');
+if(closeOverlayMaisAlto()!==false) throw new Error('inventou janela fechada');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-900:])
@@ -690,7 +690,7 @@ console.log('ok');"""
     def test_a_lista_de_janelas_bate_com_o_css(self):
         """Toda classe que o voltar conhece tem z-index, e nenhum overlay fica de fora."""
         html = EDITOR.read_text(encoding='utf-8')
-        m = re.search(r"const alvos='([^']+)'", html)
+        m = re.search(r"const target='([^']+)'", html)
         self.assertIsNotNone(m, 'a lista de overlays do voltar sumiu do arquivo')
         lista = [s.lstrip('.') for s in m.group(1).split(',')]
         self.assertIn('var-overlay', lista, 'a janela de variaveis saiu da lista do voltar')
@@ -707,27 +707,27 @@ class ConversaDoEventoPersisteTest(unittest.TestCase):
     def base(self):
         return """
 const tr=(x)=>String(x);
-const window={abaAvulsa:false};
+const window={standaloneTab:false};
 """
 
     def separe(self):
         html = EDITOR.read_text(encoding='utf-8')
         return self.base() + '\n'.join(funcao_js(html, f) for f in
-                                       ('normalizarJid', 'separarDestinatarios', 'destinosDoTopo', 'separarTarefas'))
+                                       ('normalizarJid', 'splitRecipient', 'targetTop', 'splitTask'))
 
     def test_o_salvar_nao_desfaz_a_conversa_do_evento(self):
         js = self.separe() + """
 const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net'],
- etapas:[{id:'e',acoes:[
-  {tipo:'TEXTO',conteudo:'oi',tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[],categoria:'',citarMensagem:false}},
-  {tipo:'TEXTO',conteudo:'sem escolha',tarefaTexto:{destino:'USUARIOS',destinatarios:[],categoria:'',citarMensagem:false}}
+ etapas:[{id:'e',actions:[
+  {tipo:'TEXTO',conteudo:'oi',taskText:{target:'CONVERSA_DO_EVENTO',recipient:[],categoria:'',citarMensagem:false}},
+  {tipo:'TEXTO',conteudo:'sem escolha',taskText:{target:'USUARIOS',recipient:[],categoria:'',citarMensagem:false}}
  ]}]};
-separarTarefas(f);
-const a=f.etapas[0].acoes;
-if(a[0].tarefaTexto.destino!=='CONVERSA_DO_EVENTO') throw new Error('o salvar desfez a escolha: '+a[0].tarefaTexto.destino);
-if(a[0].tarefaTexto.destinatarios.length) throw new Error('reencheu a lista: '+JSON.stringify(a[0].tarefaTexto.destinatarios));
-if(a[1].tarefaTexto.destinatarios.length!==1) throw new Error('a heranca do topo parou de funcionar');
-if(a[0].tarefaTexto.destino!=='CONVERSA_DO_EVENTO') throw new Error('a separacao dividiu a conversa do evento');
+splitTask(f);
+const a=f.etapas[0].actions;
+if(a[0].taskText.target!=='CONVERSA_DO_EVENTO') throw new Error('o salvar desfez a escolha: '+a[0].taskText.target);
+if(a[0].taskText.recipient.length) throw new Error('reencheu a lista: '+JSON.stringify(a[0].taskText.recipient));
+if(a[1].taskText.recipient.length!==1) throw new Error('a heranca do topo parou de funcionar');
+if(a[0].taskText.target!=='CONVERSA_DO_EVENTO') throw new Error('a separacao dividiu a conversa do evento');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-800:])
@@ -736,12 +736,12 @@ console.log('ok');"""
     def test_a_conversa_do_evento_nao_e_dividida_pelo_topo_misto(self):
         js = self.separe() + """
 const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net','120363012345678901@g.us'],
- etapas:[{id:'e',acoes:[{tipo:'TEXTO',conteudo:'oi',tarefaTexto:{destino:'CONVERSA_DO_EVENTO',destinatarios:[],categoria:'',citarMensagem:false}}]}]};
-separarTarefas(f);
-const a=f.etapas[0].acoes;
+ etapas:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{target:'CONVERSA_DO_EVENTO',recipient:[],categoria:'',citarMensagem:false}}]}]};
+splitTask(f);
+const a=f.etapas[0].actions;
 if(a.length!==1) throw new Error('a conversa do evento virou '+a.length+' tarefas');
-if(a[0].tarefaTexto.destino!=='CONVERSA_DO_EVENTO') throw new Error('mudou para '+a[0].tarefaTexto.destino);
-if(a[0].tarefaTexto.destinatarios.length) throw new Error('puxou o topo para dentro');
+if(a[0].taskText.target!=='CONVERSA_DO_EVENTO') throw new Error('mudou para '+a[0].taskText.target);
+if(a[0].taskText.recipient.length) throw new Error('puxou o topo para dentro');
 console.log('ok');"""
         r = rodar_node(js)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr[-600:])
@@ -750,9 +750,9 @@ console.log('ok');"""
     def test_a_tarefa_de_citacao_continua_no_topo(self):
         js = self.separe() + """
 const f={modoOrigem:'SELECIONADAS',origensPermitidas:['558197573129@s.whatsapp.net'],
- etapas:[{id:'e',acoes:[{tipo:'TEXTO',conteudo:'oi',tarefaTexto:{destino:'USUARIOS',destinatarios:[],categoria:'',citarMensagem:true}}]}]};
-separarTarefas(f);
-const t=f.etapas[0].acoes[0].tarefaTexto;
+ etapas:[{id:'e',actions:[{tipo:'TEXTO',conteudo:'oi',taskText:{destino:'USUARIOS',destinatarios:[],categoria:'',citarMensagem:true}}]}]};
+splitTask(f);
+const t=f.etapas[0].actions[0].taskText;
 if(t.destinatarios.length) throw new Error('citacao nao deveria herdar o topo aqui: '+JSON.stringify(t.destinatarios));
 console.log('ok');"""
         r = rodar_node(js)
@@ -785,14 +785,14 @@ class ReservaDaAgendaTest(unittest.TestCase):
 
     def test_a_ligacao_do_envio_usa_a_reserva(self):
         self.assertIn('val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte', self.ger)
-        self.assertIn('val fonte = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->', self.ger,
+        self.assertIn('val source = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->', self.ger,
                       'a fonte do envio voltou a ser crua: {name} some na chamada')
-        self.assertIn('AgendaContatos.nome(c, numero)', self.ger,
+        self.assertIn('AgendaContatos.nameText(c, numero)', self.ger,
                       'sem runCatching a agenda sem permissao derrubaria o envio')
-        self.assertIn('runCatching { AgendaContatos.nome(c, numero) }.getOrDefault("")', self.ger)
+        self.assertIn('runCatching { AgendaContatos.nameText(c, numero) }.getOrDefault("")', self.ger)
 
     def test_a_agenda_nao_varre_a_lista_inteira(self):
-        i = self.agenda.index('fun nome(c: Context, numero: String): String')
+        i = self.agenda.index('fun nameText(c: Context, numero: String): String')
         corpo = self.agenda[i:self.agenda.index('\n    /**', i + 10)]
         # o caminho que a referencia do Android documenta para identificador de chamada
         self.assertIn('ContactsContract.PhoneLookup.CONTENT_FILTER_URI', corpo,
@@ -806,7 +806,7 @@ class ReservaDaAgendaTest(unittest.TestCase):
                          'a tabela de telefones nao devolve nome; foi o erro da 1.1.69')
         self.assertIn('if (saida.isNotEmpty()) break', corpo, 'varias variantes: paramos na primeira')
         self.assertIn('60_000L', corpo, 'sem cache o custo cai em cada evento recebido')
-        self.assertNotIn('contatos(c)', corpo,
+        self.assertNotIn('contacts(c)', corpo,
                          'varrer a agenda inteira a cada evento e o atraso que o usuario pediu para tirar')
         self.assertIn('variacoesNumero(bruto)', corpo, 'sem as variantes o nono digito perde o contato')
 
@@ -876,14 +876,14 @@ class CaixaDeTextoTest(unittest.TestCase):
                       'a caixa de texto voltou ao tamanho pequeno')
         self.assertIn('.var-dialog{', css, 'a janela de variaveis sumiu do CSS')
         # sem estas tres linhas a janela vira faixa quando o teclado abre (08/12)
-        self.assertIn('.salvos-overlay,.var-overlay{--wca-vv:100vh}', css)
+        self.assertIn('.saved-overlay,.var-overlay{--wca-vv:100vh}', css)
         self.assertIn('.save-dialog,.var-dialog{height:auto;max-height:calc(var(--wca-vv) - 1.6rem)}', css)
-        self.assertIn(".task-picker-overlay,.remove-overlay,.salvos-overlay,.var-overlay'", css)
-        self.assertIn('.var-linha{display:flex;align-items:center;justify-content:space-between', css,
+        self.assertIn(".task-picker-overlay,.remove-overlay,.saved-overlay,.var-overlay'", css)
+        self.assertIn('.var-line{display:flex;align-items:center;justify-content:space-between', css,
                       'o botao saiu da linha acima da caixa')
         # 10/12, 15:46: sem ar em cima e embaixo a linha cola na caixa de texto
         self.assertIn('margin:1.2rem 0 .9rem', css, 'a linha voltou a colar na caixa')
-        self.assertIn('.var-dica{', css, 'a dica do botao sumiu do CSS')
+        self.assertIn('.var-hint{', css, 'a dica do botao sumiu do CSS')
 
     def test_o_campo_Mensagem_do_cartao_de_texto_fica_sob_o_painel(self):
         """10/12, 13:43: o botao nao aparecia.
@@ -894,18 +894,18 @@ class CaixaDeTextoTest(unittest.TestCase):
         legenda, pergunta e respostas da enquete de uma vez.
         """
         html = EDITOR.read_text(encoding='utf-8')
-        campo = ("tr(a.tipo==='STATUS_TEXTO'?\"Texto do status\":a.tipo==='RESPONDER_STATUS'?"
+        campo = ("tr(a.type==='STATUS_TEXTO'?\"Texto do status\":a.type==='RESPONDER_STATUS'?"
                  "\"Resposta ao status\":'Mensagem')")
-        self.assertIn(campo, html, 'o campo de mensagem mudou de novo; o painel precisa cobri-lo')
+        self.assertIn(campo, html, 'o field de mensagem mudou de new; o panel precisa cobri-lo')
         i = html.index(campo)
-        j = html.index('caixaVariaveis(box);')
+        j = html.index('variablesBox(box);')
         self.assertLess(i, j, 'o painel do cartao precisa vir depois dos campos do cartao')
-        self.assertLess(j, html.index("if(n>0){const sobeTarefa=button(tr('SUBIR')"),
+        self.assertLess(j, html.index("if(n>0){const sobeTask=button(tr('SUBIR')"),
                         'o painel entrou depois dos botoes do cartao')
         # 16/12: o cartao do Flash ganhou campo de texto livre, entao ha dois cartoes com
         # painel -- cada um com um so botao. Mais que isso e duplicacao dentro do cartao.
-        self.assertEqual(2, html.count('caixaVariaveis(box)'), 'mais de um painel por cartao duplica o botao')
-        self.assertEqual(0, html.count('caixaVariaveis(box,vincular'),
+        self.assertEqual(2, html.count('variablesBox(box)'), 'mais de um painel por cartao duplica o botao')
+        self.assertEqual(0, html.count('variablesBox(box,vincular'),
                         'cabo por rotulo volta a perder campo de rotulo dinamico')
 
 

@@ -51,8 +51,8 @@ class ChangelogTest(unittest.TestCase):
 
     def test_aviso_mudou_para_a_pasta_resources(self):
         avisos = (BASE / 'java/com/wca/independente/Avisos.kt').read_text()
-        self.assertIn('contents/resources/avisos.txt?ref=main', avisos)
-        self.assertIn('/main/resources/avisos.txt', avisos)
+        self.assertIn('contents/resources/warnings.txt?ref=main', avisos)
+        self.assertIn('/main/resources/warnings.txt', avisos)
         self.assertNotIn('WCA-APK/main/avisos.txt', avisos)
         self.assertTrue((ROOT / 'resources/avisos.txt').is_file())
         self.assertFalse((ROOT / 'avisos.txt').exists())
@@ -84,7 +84,7 @@ class ChangelogTest(unittest.TestCase):
         # Botao sem contagem: o numero aparecia como "$count" na tela.
         # O rotulo do botao agora vem do catalogo (a janela ficava sempre em
         # portugues); o script continua trocando para as duas frases traduzidas.
-        self.assertIn('id=\'botaoMais\' onclick=\'alternar()\'>${t("VER TUDO")}</button>', janela)
+        self.assertIn('id=\'botaoMais\' onclick=\'toggle()\'>${t("VER TUDO")}</button>', janela)
         self.assertIn('${JSONObject.quote(t("MOSTRAR MENOS"))} : ${JSONObject.quote(t("VER TUDO"))}', janela)
         self.assertNotIn('VER TUDO (', janela)
         self.assertNotIn('$count', janela)
@@ -156,7 +156,7 @@ class JanelaDeNovidadesTraduzida(unittest.TestCase):
 
     def test_rotulos_e_notas_passam_pelo_catalogo(self):
         janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
-        self.assertIn('private fun t(texto: String): String = IdiomaWca.t(activity, texto)', janela)
+        self.assertIn('private fun t(text: String): String = IdiomaWca.t(activity, text)', janela)
         # cada rotulo fixo usa t(...)
         for rotulo in ('Atualização disponível', 'Aplicativo:', 'O QUE MUDOU',
                        'TODAS AS MUDANÇAS', 'VER TUDO', 'MOSTRAR MENOS',
@@ -164,7 +164,7 @@ class JanelaDeNovidadesTraduzida(unittest.TestCase):
                        'Esta versão não trouxe lista de mudanças.'):
             self.assertIn('t("%s")' % rotulo, janela, rotulo)
         # e as notas do changelog tambem
-        self.assertIn('val traduzida = t(nota)', janela)
+        self.assertIn('val traduzida = t(note)', janela)
 
     def test_todo_item_do_changelog_tem_traducao(self):
         texto = (ROOT / 'resources/changelog.txt').read_text(encoding='utf-8')

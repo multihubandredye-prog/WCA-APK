@@ -42,14 +42,14 @@ class AbaAnimada @JvmOverloads constructor(
     private val avaliador = ArgbEvaluator()
 
     /** Fundo em uso e a cor de repouso dele (a que vale com brilho = 0). */
-    private var fundo: GradientDrawable? = null
+    private var background: GradientDrawable? = null
     private var corRepouso: Int = 0xff0a1a22.toInt()
 
     var brilho: Float = 0f
         set(valor) {
-            val novo = valor.coerceIn(0f, 1f)
-            if (novo == field) return
-            field = novo
+            val new = valor.coerceIn(0f, 1f)
+            if (new == field) return
+            field = new
             // A COR DE FUNDO acompanha a animacao: o mesmo valor que desenha a faixa
             // clareia a peca inteira, do tom de repouso ate o petroleo do brilho.
             // Antes so a faixa diagonal aparecia e o fundo ficava parado -- o relato
@@ -68,15 +68,15 @@ class AbaAnimada @JvmOverloads constructor(
      * desenho por estado; quem o aplica e' [aplicarFundo], que passa o tema
      * ANTES -- senao a aba piscava com a cor antiga a cada troca de fundo.
      */
-    fun usarFundo(novo: GradientDrawable, cor: Int) {
-        fundo = novo
+    fun usarFundo(new: GradientDrawable, cor: Int) {
+        background = new
         corRepouso = cor
-        background = novo
+        background = new
         pintarFundo()
     }
 
     private fun pintarFundo() {
-        fundo?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)
+        background?.setColor(avaliador.evaluate(brilho, corRepouso, COR_DO_BRILHO) as Int)
     }
 
     /**
@@ -134,7 +134,7 @@ class AbaAnimada @JvmOverloads constructor(
  */
 class AnimacaoAbas(
     private val activity: android.app.Activity,
-    private val botoes: List<AbaAnimada>,
+    private val buttons: List<AbaAnimada>,
     private val fundoAba: (Boolean) -> GradientDrawable,
     /** Cores do PROJETO; o tema e' aplicado por [corDoTema] antes de cada uso. */
     private val corAtiva: Int,
@@ -188,25 +188,25 @@ class AnimacaoAbas(
     private var desenhoAtivo: GradientDrawable? = null
     private var desenhoInativo: GradientDrawable? = null
 
-    private fun desenho(ativo: Boolean): GradientDrawable {
-        val guardado = if (ativo) desenhoAtivo else desenhoInativo
+    private fun desenho(active: Boolean): GradientDrawable {
+        val guardado = if (active) desenhoAtivo else desenhoInativo
         if (guardado != null) return guardado
         // O desenho guardado precisa sair do projeto, nao do tema: `fundoAba`
         // usa as cores fixas, e aplicarDesenho passa o tema em cima. Guardar o
         // ja' pintado impediria uma segunda troca de tema.
-        val novo = fundoAba(ativo)
-        if (ativo) desenhoAtivo = novo else desenhoInativo = novo
-        return novo
+        val new = fundoAba(active)
+        if (active) desenhoAtivo = new else desenhoInativo = new
+        return new
     }
 
     /** Coloca o fundo certo no botao, sempre passando o tema. */
-    private fun aplicarFundo(b: AbaAnimada, ativo: Boolean) {
+    private fun aplicarFundo(b: AbaAnimada, active: Boolean) {
         // O desenho do projeto (`fundoAba`) e' guardado uma vez e repintado a
         // cada aplicacao: o botao recebe SEMPRE o desenho ja' com o tema.
-        b.aplicarDesenho(desenho(ativo))
+        b.aplicarDesenho(desenho(active))
         // O pintor generico do TemaWca nao pode desfazer o que acabou de ser
         // aplicado aqui: a peca carrega a marca na propria View.
-        MarcaTema.marcar(b)
+        MarcaTema.mark(b)
     }
 
     /**
@@ -223,8 +223,8 @@ class AnimacaoAbas(
     private fun corDoRealce() = TemaWca.adaptar(activity, 0xff9fe3f2.toInt())
 
     private val density = activity.resources.displayMetrics.density
-    private var ativo = 0
-    private val corTexto = IntArray(botoes.size) { corInativa }
+    private var active = 0
+    private val corTexto = IntArray(buttons.size) { corInativa }
     private var animador: ValueAnimator? = null
     private var pulso: ValueAnimator? = null
 
@@ -232,14 +232,14 @@ class AnimacaoAbas(
 
     /** Sem animação: cada peça pega o estado final na hora (visual de antes). */
     private fun pintarSemAnimacao() {
-        botoes.forEachIndexed { i, b ->
+        buttons.forEachIndexed { i, b ->
             b.scaleX = 1f; b.scaleY = 1f
             b.translationY = 0f
             b.brilho = 0f
-            corTexto[i] = corDoTema(if (i == ativo) corAtiva else corInativa)
+            corTexto[i] = corDoTema(if (i == active) corAtiva else corInativa)
             b.setTextColor(corTexto[i])
             // O realce é o mesmo desenho de sempre: fundo da aba ativa.
-            aplicarFundo(b, i == ativo)
+            aplicarFundo(b, i == active)
         }
         // Sem animação a barra nem aparece: o fundo cheio do botão já marca a aba.
         realce.visibility = View.INVISIBLE
@@ -255,18 +255,18 @@ class AnimacaoAbas(
      * barra daria um pulo no meio do caminho.
      */
     fun definirAtiva(indice: Int, repetir: Boolean = true) {
-        val anterior = ativo
-        ativo = indice.coerceIn(0, botoes.lastIndex)
+        val anterior = active
+        active = indice.coerceIn(0, buttons.lastIndex)
         if (!ligada()) { pintarSemAnimacao(); return }
         // O fundo cheio continua no PRÓPRIO botão (visual de sempre) e troca na hora;
         // a barra é que caminha com a mola. Assim nada cobre o texto da aba.
-        botoes.forEachIndexed { i, b ->
-            aplicarFundo(b, i == ativo)
-            val textoAba = corDoTema(if (i == ativo) corAtiva else corInativa)
+        buttons.forEachIndexed { i, b ->
+            aplicarFundo(b, i == active)
+            val textoAba = corDoTema(if (i == active) corAtiva else corInativa)
             b.setTextColor(textoAba)
             corTexto[i] = textoAba
         }
-        if (anterior != ativo) moverRealce(anterior, ativo) else if (repetir && animador == null) posicionarRealce(ativo)
+        if (anterior != active) moverRealce(anterior, active) else if (repetir && animador == null) posicionarRealce(active)
     }
 
     /** Altura da barra do indicador (3 dp, mínimo 2 px). */
@@ -274,13 +274,13 @@ class AnimacaoAbas(
 
     /** Coloca a barra no destino, sem animação (abertura, rotação, volta do app). */
     fun posicionarRealce(indice: Int) {
-        val alvo = botoes.getOrNull(indice) ?: return
-        if (alvo.width <= 0) return
+        val target = buttons.getOrNull(indice) ?: return
+        if (target.width <= 0) return
         realce.visibility = View.VISIBLE
-        realce.x = alvo.left.toFloat()
-        realce.y = (alvo.top + alvo.height - alturaDaBarra).toFloat()
+        realce.x = target.left.toFloat()
+        realce.y = (target.top + target.height - alturaDaBarra).toFloat()
         realce.layoutParams = (realce.layoutParams ?: android.view.ViewGroup.LayoutParams(0, 0)).also {
-            it.width = alvo.width
+            it.width = target.width
             it.height = alturaDaBarra
         }
         realce.requestLayout()
@@ -293,22 +293,22 @@ class AnimacaoAbas(
      * aplicado é exatamente o destino, então nunca sobra vão no fim.
      */
     private fun moverRealce(de: Int, para: Int) {
-        val destino = botoes.getOrNull(para) ?: return
-        if (destino.width <= 0) return
-        val origem = botoes[de].takeIf { it.width > 0 } ?: destino
+        val target = buttons.getOrNull(para) ?: return
+        if (target.width <= 0) return
+        val origem = buttons[de].takeIf { it.width > 0 } ?: target
         val partida = if (realce.visibility == View.VISIBLE) realce.x else origem.left.toFloat()
 
         realce.visibility = View.VISIBLE
         realce.layoutParams = (realce.layoutParams ?: android.view.ViewGroup.LayoutParams(0, 0)).also {
-            it.width = destino.width.coerceAtLeast(1)
+            it.width = target.width.coerceAtLeast(1)
             it.height = alturaDaBarra
         }
         realce.requestLayout()
-        realce.y = (destino.top + destino.height - alturaDaBarra).toFloat()
+        realce.y = (target.top + target.height - alturaDaBarra).toFloat()
 
         animador?.cancel()
         val inicio = partida
-        val fim = destino.left.toFloat()
+        val fim = target.left.toFloat()
         animador = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = DURACAO_MOLA_MS
             interpolator = android.view.animation.PathInterpolator(.34f, 1.56f, .64f, 1f)
@@ -323,7 +323,7 @@ class AnimacaoAbas(
 
     /** Toque mínimo de escala na aba escolhida: 1.00 -> 1.045 -> 1.00 em 260 ms. */
     private fun pulsar(indice: Int) {
-        val b = botoes.getOrNull(indice) ?: return
+        val b = buttons.getOrNull(indice) ?: return
         pulso?.cancel()
         pulso = ValueAnimator.ofFloat(1f, ESCALA_DO_TOQUE, 1f).apply {
             duration = 260L
@@ -340,8 +340,8 @@ class AnimacaoAbas(
      * (a tela nem troca); em outra, a barra caminha com a mola.
      */
     fun toque(indice: Int) {
-        if (indice !in botoes.indices) return
-        if (indice == ativo) {
+        if (indice !in buttons.indices) return
+        if (indice == active) {
             if (ligada()) { posicionarRealce(indice); pulsar(indice) }
             return
         }
@@ -359,10 +359,10 @@ class AnimacaoAbas(
     /** Coloca tudo em repouso e a barra na aba ativa (chamado ao abrir a tela). */
     fun repousar() {
         parar()
-        botoes.forEach { b ->
+        buttons.forEach { b ->
             b.scaleX = 1f; b.scaleY = 1f; b.translationY = 0f; b.brilho = 0f
         }
-        posicionarRealce(ativo)
+        posicionarRealce(active)
     }
 
     /**
@@ -374,23 +374,23 @@ class AnimacaoAbas(
      * do app); este metodo garante que nenhum deles deixe a cor do projeto
      * aparecendo, sem depender de quando o pintor generico rodar.
      */
-    fun sincronizar(indice: Int = ativo) {
-        ativo = indice.coerceIn(0, botoes.lastIndex)
-        botoes.forEachIndexed { i, b ->
-            aplicarFundo(b, i == ativo)
-            val texto = corDoTema(if (i == ativo) corAtiva else corInativa)
-            b.setTextColor(texto)
-            corTexto[i] = texto
+    fun sincronizar(indice: Int = active) {
+        active = indice.coerceIn(0, buttons.lastIndex)
+        buttons.forEachIndexed { i, b ->
+            aplicarFundo(b, i == active)
+            val text = corDoTema(if (i == active) corAtiva else corInativa)
+            b.setTextColor(text)
+            corTexto[i] = text
         }
-        if (animador == null) posicionarRealce(ativo)
+        if (animador == null) posicionarRealce(active)
     }
 
     /** Devolve a fileira ao lugar depois de uma troca de aba. */
     fun estabilizar() {
         animador?.cancel(); animador = null
         pulso?.cancel(); pulso = null
-        botoes.forEach { b -> b.scaleX = 1f; b.scaleY = 1f; b.translationY = 0f }
-        posicionarRealce(ativo)
+        buttons.forEach { b -> b.scaleX = 1f; b.scaleY = 1f; b.translationY = 0f }
+        posicionarRealce(active)
     }
 
     fun parar() {
@@ -399,5 +399,5 @@ class AnimacaoAbas(
     }
 
     /** A barra só pode ser posicionada com a fileira medida e visível. */
-    fun pronta(): Boolean = botoes.isNotEmpty() && botoes.all { it.width > 0 && it.height > 0 && it.isShown }
+    fun ready(): Boolean = buttons.isNotEmpty() && buttons.all { it.width > 0 && it.height > 0 && it.isShown }
 }

@@ -10,7 +10,7 @@ Cobranca do aparelho (16/12, print da tela "Propriedades do Perfil" do Tasker):
 
 O que tem de ficar verdade:
 
-  1. o atraso e' do PERFIL (campo `atrasoSegundos` no rascunho, lido com teto);
+  1. o atraso e' do PERFIL (campo `delaySeconds` no rascunho, lido com teto);
   2. ele NAO dorme na thread da fila -- a fila do motor e' uma so' e um sleep ali
      atrasaria todas as outras conversas (foi o que a analise de hoje mostrou);
      a execucao e' remarcada num agendador e volta pela mesma fila;
@@ -41,11 +41,11 @@ AVULSAS = (RAIZ / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding
 RECEBIMENTO = (RAIZ / 'app/src/main/assets/receiver-eventos.html').read_text(encoding='utf-8')
 MOTOR = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
 ATIVIDADE = (RAIZ / 'app/src/main/java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
-AJUDA = (RAIZ / 'app/src/main/assets/ajuda-wca.html').read_text(encoding='utf-8')
+AJUDA = (RAIZ / 'app/src/main/assets/help-wca.html').read_text(encoding='utf-8')
 IDIOMAS = RAIZ / 'app/src/main/assets/idiomas'
 
 
-def corpo(texto, nome):
+def body(texto, nome):
     """Do cabecalho `fun nome(` ate a chave que fecha o corpo."""
     m = re.search(r'\b(?:fun|internal fun|@Synchronized internal fun)\s+' + re.escape(nome) + r'\s*\(', texto)
     assert m, 'fun %s nao existe' % nome
@@ -73,15 +73,15 @@ def corpo(texto, nome):
 
 class LeituraTest(unittest.TestCase):
     def test_o_atraso_mora_na_config_e_tem_teto(self):
-        self.assertIn('val atrasoSegundos: Int = 0', LEITOR, 'o tempo de espera nao virou campo do perfil')
-        self.assertIn('f.optInt("atrasoSegundos",0).coerceIn(0,3600)', LEITOR,
+        self.assertIn('val delaySeconds: Int = 0', LEITOR, 'o tempo de espera nao virou campo do perfil')
+        self.assertIn('f.optInt("delaySeconds",0).coerceIn(0,3600)', LEITOR,
                       'o rascunho nao e lido, ou o teto (uma hora) nao e aplicado')
 
     def test_o_valor_default_nao_muda_ninguem(self):
         # quem nao marcou tempo tem de continuar rodando na hora: 0 e' default no data class
         # e no JSON antigo -- sem regravar os perfis que ja' existem no aparelho.
-        self.assertIn('val atrasoSegundos: Int = 0', LEITOR)
-        self.assertEqual(1, LEITOR.count('f.optInt("atrasoSegundos",0)'),
+        self.assertIn('val delaySeconds: Int = 0', LEITOR)
+        self.assertEqual(1, LEITOR.count('f.optInt("delaySeconds",0)'),
                          'o tempo e lido em mais de um lugar: um deles pode escapar do teto')
         self.assertEqual(1, LEITOR.count('Config(fluxo,'), 'ha mais de um construtor de perfil para ajustar')
 
@@ -101,12 +101,12 @@ class MotorTest(unittest.TestCase):
         self.assertIn('ThreadPoolExecutor(1,1,0L,TimeUnit.SECONDS,ArrayBlockingQueue(128))', GERENCIADOR,
                       'a fila deixou de ser uma thread so')
         self.assertIn('newSingleThreadScheduledExecutor', GERENCIADOR, 'sumiu o agendador da espera')
-        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):GERENCIADOR.index('config.atrasoSegundos>0') + 900]
+        gate = GERENCIADOR[GERENCIADOR.index('config.delaySeconds>0'):GERENCIADOR.index('config.delaySeconds>0') + 900]
         self.assertNotIn('Thread.sleep', gate, 'a espera virou sono na thread da fila: atrasaria todas as conversas')
         self.assertIn('adiar(', gate, 'a execucao nao foi remarcarada')
 
     def test_a_remarcacao_volta_pela_mesma_fila(self):
-        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):GERENCIADOR.index('config.atrasoSegundos>0') + 900]
+        gate = GERENCIADOR[GERENCIADOR.index('config.delaySeconds>0'):GERENCIADOR.index('config.delaySeconds>0') + 900]
         self.assertIn('fila.execute', gate, 'a execucao adiada nao passa pela fila do motor')
         self.assertIn('processar(c,e,transporte,intervaloMs,diagnostico,registro,true)', gate,
                       'a segunda passada nao se identifica como reexecucao')
@@ -117,17 +117,17 @@ class MotorTest(unittest.TestCase):
         self.assertIn('reexecucao: Boolean = false', GERENCIADOR, 'o sinal de reexecucao sumiu da assinatura')
 
     def test_a_sessao_so_e_gravada_quando_comeca(self):
-        gate = GERENCIADOR[GERENCIADOR.index('config.atrasoSegundos>0'):]
-        guardar = gate.index('dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,"","EXECUTANDO")')
-        espera = gate.index('config.atrasoSegundos>0')
+        gate = GERENCIADOR[GERENCIADOR.index('config.delaySeconds>0'):]
+        guardar = gate.index('dbh.save(db,e,config.fluxo.id,config.revisao,next.step,"","EXECUTANDO")')
+        espera = gate.index('config.delaySeconds>0')
         self.assertLess(espera, guardar,
                         'a sessao e\' gravada antes da espera: a reexecucao cairia em CONVERSA_BLOQUEADA')
 
     def test_o_caminho_do_aviso_obedece_o_mesmo_tempo(self):
-        aviso = corpo(GERENCIADOR, 'processarNotificacao')
-        self.assertIn('cfg.atrasoSegundos > 0', aviso, 'o perfil de notificacao ignorou o tempo de espera')
+        aviso = body(GERENCIADOR, 'processarNotificacao')
+        self.assertIn('cfg.delaySeconds > 0', aviso, 'o perfil de notificacao ignorou o tempo de espera')
         self.assertIn('informar("ADIADO")', aviso, 'a espera do aviso nao aparece na trilha')
-        self.assertIn('continue', aviso[aviso.index('cfg.atrasoSegundos > 0'):],
+        self.assertIn('continue', aviso[aviso.index('cfg.delaySeconds > 0'):],
                       'o perfil adiado continuou rodando na hora')
         self.assertIn('fila.execute { rodarOcorrencia(', aviso, 'a ocorrencia adiada nao volta pela fila')
 
@@ -135,23 +135,23 @@ class MotorTest(unittest.TestCase):
         i = GERENCIADOR.index('internal fun rodarOcorrencia')
         self.assertIn('@Synchronized', GERENCIADOR[i - 30:i],
                       'a ocorrencia remarcada pode rodar junto com a agenda do sistema')
-        fun = corpo(GERENCIADOR, 'rodarOcorrencia')
-        self.assertIn('executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, fonte, campos)', fun)
+        fun = body(GERENCIADOR, 'rodarOcorrencia')
+        self.assertIn('executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, source, campos)', fun)
         self.assertIn('"EXECUTOU|$fim"', fun, 'o resumo da trilha mudou de lugar')
 
     def test_a_espera_le_o_perfil_da_sua_volta(self):
         # a espera roda depois do laco: ela carrega o perfil daquela volta, nao a
         # variavel do for (que acabaria no ultimo perfil que casou).
-        aviso = corpo(GERENCIADOR, 'processarNotificacao')
+        aviso = body(GERENCIADOR, 'processarNotificacao')
         self.assertIn('val adiada = cfg', aviso, 'a ocorrencia adiada capturou a variavel do laco')
-        self.assertIn('rodarOcorrencia(c, adiada, quando, campos, fonte, dbh)', aviso)
-        self.assertNotIn(', informar)', aviso + corpo(GERENCIADOR, 'rodarOcorrencia'),
+        self.assertIn('rodarOcorrencia(c, adiada, quando, campos, source, dbh)', aviso)
+        self.assertNotIn(', informar)', aviso + body(GERENCIADOR, 'rodarOcorrencia'),
                          'funcao local passada por nome nao compila: tem de ser lambda')
 
     def test_a_trilha_nao_se_duplica_na_espera(self):
-        self.assertIn('substituir: Boolean = false', APP, 'registrarAviso nao tem como atualizar a linha')
-        corpo_aviso = corpo(APP, 'registrarAviso')
-        self.assertIn('x.optString("pacote") == linha.optString("pacote")', corpo_aviso,
+        self.assertIn('substituir: Boolean = false', APP, 'registerWarning nao tem como atualizar a linha')
+        corpo_aviso = body(APP, 'registerWarning')
+        self.assertIn('x.optString("pacote") == row.optString("pacote")', corpo_aviso,
                       'a linha nao e achada pelo mesmo aviso')
         self.assertIn('return@runCatching', corpo_aviso, 'achou a linha e abriu outra mesmo assim')
         self.assertIn('substituir = adiado', SERVICO, 'o chamador nao distingue a chegada da execucao')
@@ -164,12 +164,12 @@ class MotorTest(unittest.TestCase):
 
 class VoltarTest(unittest.TestCase):
     def test_o_volver_desfaz_a_marcacao_antes_de_fechar(self):
-        self.assertIn('function voltarEditor(){if(selecionados){sairSelecao();return true}', EDITOR,
+        self.assertIn('function backEditor(){if(selecionados){exitSelection();return true}', EDITOR,
                       'o voltar fechou a janela por cima da marcacao')
         # e a janela da lista tem de perguntar a pagina antes de se fechar
         i = ATIVIDADE.index('val perfis = dialogoListaPerfis')
         bloco = ATIVIDADE[i:i + 700]
-        self.assertIn('tela.voltar { perfis.dismiss() }', bloco,
+        self.assertIn('tela.back { perfis.dismiss() }', bloco,
                       'o voltar da lista voltou a fechar a janela sem passar pela pagina')
         self.assertNotIn('nao tem camada interna', bloco)
 
@@ -178,24 +178,24 @@ class ResumoDoGrupoTest(unittest.TestCase):
     """O resumo que o Android junta ('7 novas mensagens') -- print do cartao 16/12, 15:35."""
 
     def test_o_gatilho_conhece_a_chave(self):
-        self.assertIn('public final boolean notificacaoSemGrupo;', MOTOR)
-        self.assertIn('this.notificacaoSemGrupo = deNotificacao && notificacaoSemGrupo;', MOTOR)
-        self.assertIn('if (g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))) return false;', MOTOR)
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', LEITOR)
-        self.assertIn('require(!g.has("notificacaoSemGrupo") || g.opt("notificacaoSemGrupo") is Boolean)', ARMAZ)
+        self.assertIn('public final boolean notificationNoGroup;', MOTOR)
+        self.assertIn('this.notificationNoGroup = deNotificacao && notificationNoGroup;', MOTOR)
+        self.assertIn('if (g.notificationNoGroup && "true".equals(field(campos, "grupo"))) return false;', MOTOR)
+        self.assertIn('g.optBoolean("notificationNoGroup",true)', LEITOR)
+        self.assertIn('require(!g.has("notificationNoGroup") || g.opt("notificationNoGroup") is Boolean)', ARMAZ)
 
     def test_o_aviso_sabe_se_e_resumo(self):
         # 16/12, 18:08, no aparelho: "mesmo as notificacoes normais que tao chegando nao tao
         # ativando o perfil ... quando eu desmarcou comecou a exibir o flash". O Android marca
         # todo aviso de chat como grupo nesse Xiaomi, entao a marca crua no campo grupo calava
         # o perfil inteiro. Quem decide passou a ser o nucleo (medido em TesteResumoGrupo).
-        self.assertIn('val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }'
-                      '.getOrDefault(false), titulo, corpo)', APP)
-        self.assertIn('"grupo" to (if (resumo) "true" else "false")', APP)
+        self.assertIn('val summary = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }'
+                      '.getOrDefault(false), title, body)', APP)
+        self.assertIn('"grupo" to (if (summary) "true" else "false")', APP)
         self.assertNotIn('"grupo" to (if (runCatching { sbn.isGroup }', APP,
                       'a marca crua do Android voltou a decidir o que e resumo')
         self.assertIn('"notif_group" to "grupo"', APP, 'faltou a variavel {notif_group}')
-        self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'a trilha nao guarda se era resumo')
+        self.assertIn('.put("group", campos["group"] ?: "false")', APP, 'a trilha nao guarda se era resumo')
 
     def test_a_tela_mostra_o_que_a_trilha_sabia(self):
         self.assertIn("tr('Ignorar o resumo do grupo')", EDITOR)
@@ -204,20 +204,20 @@ class ResumoDoGrupoTest(unittest.TestCase):
         for fora in ('app-trilho', "tr('AVISOS RECEBIDOS PELO WCA')", 'function avisosDoOuvinte()',
                      'function rotuloAviso(codigo)', 'function ouvinteConectado()'):
             self.assertNotIn(fora, EDITOR, 'a trilha voltou para a tela: %s' % fora)
-        self.assertIn('.put("grupo", campos["grupo"] ?: "false")', APP, 'o registro nao guarda mais o resumo')
-        self.assertIn("['notif_group',tr('É resumo de grupo?'),'aviso']", EDITOR)
+        self.assertIn('.put("group", campos["group"] ?: "false")', APP, 'o registro nao guarda mais o resumo')
+        self.assertIn("['notif_group',tr('É resumo de grupo?'),'warning']", EDITOR)
         # 16/12, 18:43: o contador que vinha escrito dentro do titulo ganhou azulejo e campo proprios
-        self.assertIn("['notif_unread',tr('Mensagens não lidas'),'aviso']", EDITOR)
+        self.assertIn("['notif_unread',tr('Mensagens não lidas'),'warning']", EDITOR)
         self.assertIn('"notif_unread" to "nao_lidas"', APP)
         self.assertIn('"nao_lidas" to naoLidas', APP)
         self.assertIn('val particao = MotorFluxo.separarContagemDoTitulo(bruto)', APP)
         # 16/12, 16:45: "essa opcao deveria ser marcada por padrao". Ausente vale ligado,
         # entao perfil guardado antes da chave existir tambem passa a ignorar o resumo.
-        self.assertIn('g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;', EDITOR)
-        self.assertIn('cg.checked=g.notificacaoSemGrupo!==false;', EDITOR)
-        self.assertIn('g.notificacaoNovos=true;g.notificacaoSemGrupo=true;', EDITOR)
-        self.assertNotIn('g.notificacaoSemGrupo=false;', EDITOR, 'o gatilho novo nasceu sem o filtro')
-        self.assertIn('delete g.notificacaoSemGrupo', EDITOR)
+        self.assertIn('g.notificationNoGroup=not?g.notificationNoGroup!==false:false;', EDITOR)
+        self.assertIn('cg.checked=g.notificationNoGroup!==false;', EDITOR)
+        self.assertIn('g.notificacaoNovos=true;g.notificationNoGroup=true;', EDITOR)
+        self.assertNotIn('g.notificationNoGroup=false;', EDITOR, 'o gatilho novo nasceu sem o filtro')
+        self.assertIn('delete g.notificationNoGroup', EDITOR)
 
 
 class GuiaTest(unittest.TestCase):
@@ -320,24 +320,24 @@ class GuiaTest(unittest.TestCase):
 class TelaTest(unittest.TestCase):
     def test_as_propriedades_moram_na_lista_dos_perfis(self):
         # 16/12, cobranca no aparelho: "e' para ficar la na aba dos perfis mesmo, com um icone"
-        self.assertIn("button('',()=>janelaPropriedades(f),'prop-icone')", EDITOR,
+        self.assertIn("button('',()=>windowPropriedades(f),'prop-icon')", EDITOR,
                       'a linha da lista nao tem o icone de propriedades')
-        self.assertIn("relogio.append(icone('engrenagem'))", EDITOR)
-        self.assertIn('actions.append(relogio,exportar,button(tr(\'EDITAR\')', EDITOR)
+        self.assertIn("clock.append(icon('engrenagem'))", EDITOR)
+        self.assertIn('actions.append(clock,exportBtn,button(tr(\'EDITAR\')', EDITOR)
         self.assertNotIn('cabProp', EDITOR, 'o botao voltou para dentro de EDITAR PERFIL')
         # na lista nao ha SALVAR PERFIL: fechar o cartao grava
-        self.assertIn("function fechar(){document.removeEventListener('keydown',escape);fecharJanela(fundo);gravar()}", EDITOR)
+        self.assertIn("function fechar(){document.removeEventListener('keydown',escape);closeWindow(background);save()}", EDITOR)
         self.assertIn('if(gravando||!mudou)return;', EDITOR, 'fechar sem mexer gravaria o documento a toa')
 
     def test_o_cartao_de_propriedades(self):
-        self.assertIn('function janelaPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
+        self.assertIn('function windowPropriedades(f){', EDITOR, 'sumiu o cartao de propriedades')
         self.assertIn("tr('Propriedades do perfil')", EDITOR)
-        self.assertIn("relogio.append(icone('engrenagem'))", EDITOR, 'o icone nao e' + ' a engrenagem')
+        self.assertIn("clock.append(icon('engrenagem'))", EDITOR, 'o icone nao e' + ' a engrenagem')
         self.assertIn("tr('Tempo de espera (segundos)')", EDITOR, 'faltou o campo do tempo')
         self.assertIn("tr('Comentários')", EDITOR, 'faltou o campo de comentarios')
-        self.assertIn('f.atrasoSegundos=Math.min(3600,', EDITOR, 'o campo nao aplica o mesmo teto do Android')
+        self.assertIn('f.delaySeconds=Math.min(3600,', EDITOR, 'o campo nao aplica o mesmo teto do Android')
         self.assertIn('f.comentario=String(v||\'\').slice(0,500)', EDITOR, 'o comentario pode crescer sem limite')
-        self.assertIn('janelaPropriedades', AVULSAS, 'a aba ENVIOS nao recebeu o cartao gerado')
+        self.assertIn('windowPropriedades', AVULSAS, 'a aba ENVIOS nao recebeu o cartao gerado')
 
     def test_o_icone_e_engrenagem_com_traco_e_o_cartao_sobe_para_o_teclado(self):
         # 16/12, print das duas telas PERFIS: "esse icone nao tem nada a ver com o icone de
@@ -345,36 +345,36 @@ class TelaTest(unittest.TestCase):
         # teclado fica por cima". A bolinha preta era o SVG sem fill:none nem stroke.
         self.assertIn("engrenagem:'<circle cx=\"12\" cy=\"12\" r=\"3\"/>", EDITOR,
                       'a engrenagem nao entrou no catalogo de caminhos')
-        regra = EDITOR[EDITOR.index('.profile-actions button.prop-icone svg{'):]
+        regra = EDITOR[EDITOR.index('.profile-actions button.prop-icon svg{'):]
         regra = regra[:regra.index('}') + 1]
         self.assertIn('fill:none', regra, 'sem isto o icone vem preenchido de preto')
         self.assertIn('stroke:currentColor', regra, 'o icone nao herda a cor do botao')
         # o cartao: marca as proprias classes e o CSS que o tira de tras do teclado
-        self.assertIn("fundo.classList.add('prop-overlay');dialogo.classList.add('prop-cartao');", EDITOR)
+        self.assertIn("background.classList.add('prop-overlay');dialog.classList.add('prop-cartao');", EDITOR)
         self.assertIn('.select-overlay.prop-overlay{align-items:flex-start;overflow:auto', EDITOR,
                       'o cartao nao cola no topo nem rola por dentro')
-        self.assertIn('body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}', EDITOR,
+        self.assertIn('body.wca-typing .select-overlay.prop-overlay{padding-top:1rem}', EDITOR,
                       'o cartao nao sobe quando o teclado abre (a marca vem do teclado-formularios.js)')
-        self.assertIn('body.wca-digitando .select-overlay.prop-overlay .prop-cartao{max-height:46vh}', EDITOR,
+        self.assertIn('body.wca-typing .select-overlay.prop-overlay .prop-cartao{max-height:46vh}', EDITOR,
                       'o cartao nao limita a altura com o teclado aberto')
-        self.assertIn('.prop-nota{min-height:9rem;resize:vertical}', EDITOR,
+        self.assertIn('.prop-note{min-height:9rem;resize:vertical}', EDITOR,
                       'a nota continua herdando os 29rem de altura das outras paginas')
-        self.assertIn("campoComentario.classList.add('prop-nota')", EDITOR,
+        self.assertIn("fieldComentario.classList.add('prop-note')", EDITOR,
                       'a nota nao recebeu a classe propria (a cascata dos textarea e' + ' vigiada)')
-        self.assertIn('campoComentario.rows=3;', EDITOR)
+        self.assertIn('fieldComentario.rows=3;', EDITOR)
         for alvo in (AVULSAS,):
-            self.assertIn("relogio.append(icone('engrenagem'))", alvo, 'a aba avulsa nao recebeu a engrenagem')
-            self.assertIn('body.wca-digitando .select-overlay.prop-overlay{padding-top:1rem}', alvo)
+            self.assertIn("clock.append(icon('engrenagem'))", alvo, 'a aba avulsa nao recebeu a engrenagem')
+            self.assertIn('body.wca-typing .select-overlay.prop-overlay{padding-top:1rem}', alvo)
 
 
     def test_a_marcacao_entra_por_toque_longo(self):
         # 16/12, cobranca no aparelho: "aperto e seguro no perfil e nao ta marcando". No
         # Android o gesto e' do sistema: ele toma o toque, manda pointercancel e o
         # cronometro morria. As tres mudancas ficam presas aqui.
-        for marca in ("row.addEventListener('pointerdown',esperar)",
-                      "row.addEventListener('touchstart',esperar,{passive:true})",
+        for marca in ("row.addEventListener('pointerdown',wait)",
+                      "row.addEventListener('touchstart',wait,{passive:true})",
                       "crono=setTimeout(reconhecer,420)",
-                      "const reconhecer=()=>{if(mudo)return;mudo=f.id;soltarCrono();engolido=f.id;entrarSelecao(f.id)}",
+                      "const reconhecer=()=>{if(mudo)return;mudo=f.id;soltarCrono();engolido=f.id;enterSelection(f.id)}",
                       "['pointerup','pointerleave'].forEach(ev=>row.addEventListener(ev,largar))"):
             self.assertIn(marca, EDITOR, 'o toque longo da lista mudou: %s' % marca[:44])
         bloco = EDITOR[EDITOR.index('let crono=null'):EDITOR.index('let crono=null') + 1600]
@@ -391,45 +391,45 @@ class TelaTest(unittest.TestCase):
     def test_a_barra_tem_as_tres_acoes_sem_o_sair(self):
         # 16/12, cobranca no aparelho: "nao e' necessario o botao de sair, eu saio com o
         # botao de voltar" -- a barra fica com as tres acoes e o voltar trata a marcacao.
-        barra = EDITOR[EDITOR.index('function barraSelecao(){'):EDITOR.index('function marcarTodos(ligar){')]
+        barra = EDITOR[EDITOR.index('function selectionBar(){'):EDITOR.index('function markAll(turnOn){')]
         for rotulo in ("tr('ATIVAR')", "tr('DESATIVAR')", "tr('EXCLUIR')"):
             self.assertIn(rotulo, barra, 'a barra de marcacao perdeu %s' % rotulo)
         self.assertNotIn("tr('SAIR')", barra, 'a barra voltou a ter botao SAIR')
-        self.assertIn('barra.append(acoes);return barra}', barra)
+        self.assertIn('bar.append(actions);return bar}', barra)
         self.assertIn("String(selecionados.size)+' '+tr('SELECIONADOS')", barra, 'a barra nao diz quantos')
-        self.assertIn("barra.append(el('strong',String(selecionados.size)+' '+tr('SELECIONADOS'))", barra,
+        self.assertIn("bar.append(el('strong',String(selecionados.size)+' '+tr('SELECIONADOS'))", barra,
                       'a barra nao mostra quantos estao marcados')
         # na marcacao os botoes por linha somem: a barra faz para todos
-        self.assertIn("actions.append(relogio,exportar,button(tr('EDITAR')", EDITOR)
+        self.assertIn("actions.append(clock,exportBtn,button(tr('EDITAR')", EDITOR)
 
     def test_excluir_passa_pela_caixa_de_confirmacao(self):
-        fun = EDITOR[EDITOR.index('function excluirSelecionados(){'):][:900]
-        self.assertIn('confirmarJanela(', fun, 'exclusao em massa acontece sem confirmar')
+        fun = EDITOR[EDITOR.index('function deleteSelected(){'):][:900]
+        self.assertIn('confirmWindow(', fun, 'exclusao em massa acontece sem confirmar')
         self.assertIn("tr('Excluir os perfis selecionados? As mensagens do WhatsApp não serão afetadas.')", fun)
         self.assertIn('selecionados=null', fun, 'a marcacao sobreviveu a exclusao')
         self.assertIn('novos.fluxos=novos.fluxos.filter(', fun, 'nada foi removido do documento')
 
     def test_um_salvar_para_o_lote(self):
-        fun = EDITOR[EDITOR.index('function marcarTodos(ligar){'):]
+        fun = EDITOR[EDITOR.index('function markAll(turnOn){'):]
         fun = fun[:900]
-        self.assertEqual(1, fun.count('FluxosBridge.salvar('), 'cada perfil marcado gravou separado')
+        self.assertEqual(1, fun.count('FluxosBridge.save('), 'cada perfil marcado gravou separado')
         self.assertIn('if(gravando)return', fun, 'dois toques na barra mandariam duas listas concorrentes')
-        self.assertIn('ligar&&!perfilTexto(x)', fun,
+        self.assertIn('turnOn&&!textProfile(x)', fun,
                       'perfil antigo foi ligado em massa, o que o interruptor recusa um a um')
         self.assertIn("tr('Ativação temporariamente indisponível nesta versão de testes.')", fun,
                       'sem ponte de execucao a barra prometeu o que nao pode cumprir')
 
     def test_o_tempo_aparece_na_lista(self):
-        self.assertIn("const espera=Number(f.atrasoSegundos)||0?' · '+tr('espera')+' '+tempoDeEsperaLegivel(f):''", EDITOR,
+        self.assertIn("const espera=Number(f.delaySeconds)||0?' · '+tr('espera')+' '+timeEsperaLegivel(f):''", EDITOR,
                       'o resumo do perfil nao mostra a espera marcada')
-        fun = EDITOR[EDITOR.index('function tempoDeEsperaLegivel(f){'):]
+        fun = EDITOR[EDITOR.index('function timeEsperaLegivel(f){'):]
         fun = fun[:400]
         self.assertIn("tr('h')", fun)
         self.assertIn("tr('min')", fun)
         self.assertIn("return s+' s'", fun, 'abaixo de um minuto faltou a unidade de segundos')
 
     def test_o_estado_da_marcacao_fica_fora_do_rascunho(self):
-        self.assertIn('selecionados=null', EDITOR.split('let documento=')[1].split('\n')[0],
+        self.assertIn('selecionados=null', EDITOR.split('let doc=')[1].split('\n')[0],
                       'o conjunto marcado nao foi declarado junto do resto do estado da pagina')
         self.assertNotIn('"selecionados"', EDITOR, 'a marcacao virou campo gravado no perfil')
 
@@ -512,5 +512,5 @@ class AridadeDasChamadasTest(unittest.TestCase):
     def test_a_chamada_do_validador_passa_o_resumo_do_grupo(self):
         # nao basta a aridade: o validador tem de ler a chave nova, senao o rascunho com o
         # filtro ligado passa na conferencia e o filtro se perde na volta
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', ARMAZ)
-        self.assertIn('g.optBoolean("notificacaoSemGrupo",true)', LEITOR)
+        self.assertIn('g.optBoolean("notificationNoGroup",true)', ARMAZ)
+        self.assertIn('g.optBoolean("notificationNoGroup",true)', LEITOR)

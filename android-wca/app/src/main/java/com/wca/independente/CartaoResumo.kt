@@ -39,7 +39,7 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
     private val divisorChamadas: View
 
     /** Uma coluna do resumo: número grande em cima, rótulo pequeno embaixo. */
-    private fun coluna(numero: TextView, rotulo: TextView): LinearLayout {
+    private fun coluna(numero: TextView, label: TextView): LinearLayout {
         val col = LinearLayout(context).apply {
             orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(6), dp(2), dp(6), dp(2))
@@ -49,15 +49,15 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             setTextColor(cor(0xffb5fb2a.toInt())); gravity = Gravity.CENTER
         }
-        rotulo.apply {
-            Responsivo.tamanho(rotulo, 10.5f); setTextColor(cor(0xffa8bdc1.toInt())); gravity = Gravity.CENTER
+        label.apply {
+            Responsivo.tamanho(label, 10.5f); setTextColor(cor(0xffa8bdc1.toInt())); gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, 0)
             // Dentro de coluna com peso, o rotulo precisa da largura da coluna:
             // sem isso "recebidas hoje" passava para cima do divisor.
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
             Responsivo.quebravel(this, 2)
         }
-        col.addView(numero); col.addView(rotulo)
+        col.addView(numero); col.addView(label)
         return col
     }
 
@@ -77,11 +77,11 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
             setTextColor(cor(0xff8ba7ae.toInt())); setTypeface(null, Typeface.BOLD)
             setPadding(0, 0, 0, dp(10))
         })
-        val linha = LinearLayout(context).apply {
+        val row = LinearLayout(context).apply {
             orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         }
         // 12/12, 13:47: a fileira TELAS logo acima é Envios · Perfis · Recebimentos.
-        // O resumo vinha em outra ordem (perfil ativo primeiro), e o olho do usuario
+        // O resumo vinha em outra ordem ("perfil ativo" primeiro), e o olho do usuario
         // lia a linha de baixo com a sequência de cima na cabeça — parecia que os
         // numeros estavam trocados de coluna. As colunas seguem agora a MESMA
         // sequência dos lancadores; só a ordem visual muda, a conta de cada numero
@@ -89,22 +89,22 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
         val cEnvios = coluna(envios, rotuloEnvios)
         val cPerfis = coluna(perfis, rotuloPerfis)
         val cRecebidos = coluna(recebidos, rotuloRecebidos)
-        linha.addView(cEnvios, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        linha.addView(divisor())
-        linha.addView(cPerfis, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        linha.addView(divisor())
-        linha.addView(cRecebidos, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(cEnvios, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(divisor())
+        row.addView(cPerfis, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(divisor())
+        row.addView(cRecebidos, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         // "Chamadas recebidas" so' aparece com a caixa postal ativa (pedido de
         // 21/12): e' a contagem de chamadas de HOJE no log que a propria tela da
         // caixa postal mostra. Sem caixa postal a coluna some, junto com o
         // divisor, para nao' sobrar buraco entre as outras.
         divisorChamadas = divisor()
         cChamadas = coluna(chamadas, rotuloChamadas)
-        linha.addView(divisorChamadas)
-        linha.addView(cChamadas, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(divisorChamadas)
+        row.addView(cChamadas, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         divisorChamadas.visibility = GONE
         cChamadas.visibility = GONE
-        addView(linha)
+        addView(row)
     }
 
     private fun divisor() = View(context).apply {
@@ -131,13 +131,13 @@ class CartaoResumo(context: Context) : LinearLayout(context) {
      * [chamadasHoje] = chamadas de hoje no log da caixa postal, ou null quando a
      * caixa postal nao' esta' ativa (ai a coluna fica escondida).
      */
-    fun atualizar(perfisAtivos: Int, enviosSalvos: Int, recebidasHoje: Int, chamadasHoje: Int? = null) {
+    fun update(perfisAtivos: Int, savedSend: Int, recebidasHoje: Int, chamadasHoje: Int? = null) {
         fun s(n: Int, singular: String, plural: String) = IdiomaWca.t(context, if (n == 1) singular else plural)
         perfis.text = perfisAtivos.toString()
-        envios.text = enviosSalvos.toString()
+        envios.text = savedSend.toString()
         recebidos.text = recebidasHoje.toString()
         rotuloPerfis.text = s(perfisAtivos, "perfil ativo", "perfis ativos")
-        rotuloEnvios.text = s(enviosSalvos, "envio salvo", "envios salvos")
+        rotuloEnvios.text = s(savedSend, "envio salvo", "envios salvos")
         rotuloRecebidos.text = s(recebidasHoje, "recebida hoje", "recebidas hoje")
         val mostrarChamadas = chamadasHoje != null
         cChamadas.visibility = if (mostrarChamadas) VISIBLE else GONE

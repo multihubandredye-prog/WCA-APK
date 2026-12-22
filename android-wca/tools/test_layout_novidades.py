@@ -42,17 +42,17 @@ VALORES = [
      '${esc(novaApi)}</b>" else ""\n    ', ''),
     ('t("O QUE MUDOU")', 'O QUE MUDOU'),
     ('if (notas.isEmpty()) "<p class=\'vazio\'>${t("Esta versão não trouxe lista de '
-     'mudanças.")}</p>"\n    else "<ul>" + itens(notas, false) + "</ul>"',
+     'mudanças.")}</p>"\n    else "<ul>" + items(notas, false) + "</ul>"',
      '<ul>' + ('<li>' + NOTA + '</li>' * 3) + '</ul>'),
     ('t("TODAS AS MUDANÇAS")', 'TODAS AS MUDANÇAS'),
-    ('itens(notas, true)', '<ul>' + ('<li>' + NOTA + '</li>' * 3) + '</ul>'),
+    ('items(notas, true)', '<ul>' + ('<li>' + NOTA + '</li>' * 3) + '</ul>'),
     ('if (precisaAbrir()) "<button type=\'button\' class=\'mais\' id=\'botaoMais\' '
-     'onclick=\'alternar()\'>${t("VER TUDO")}</button>" else ""',
-     "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO</button>"),
+     'onclick=\'toggle()\'>${t("VER TUDO")}</button>" else ""',
+     "<button type='button' class='mais' id='botaoMais' onclick='toggle()'>VER TUDO</button>"),
     # a mesma interpolacao antes do corte existir (a janela que o usuario fotografou)
     ('if (notas.size > maximoResumo) "<button type=\'button\' class=\'mais\' id=\'botaoMais\' '
-     'onclick=\'alternar()\'>${t("VER TUDO")}</button>" else ""',
-     "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>VER TUDO</button>"),
+     'onclick=\'toggle()\'>${t("VER TUDO")}</button>" else ""',
+     "<button type='button' class='mais' id='botaoMais' onclick='toggle()'>VER TUDO</button>"),
     ('t("DEPOIS")', 'DEPOIS'),
     ('if (versaoNova.isBlank()) t("ATUALIZAR API") else t("BAIXAR E INSTALAR")', 'BAIXAR E INSTALAR'),
     ('JSONObject.quote(t("MOSTRAR MENOS"))', '"MOSTRAR MENOS"'),
@@ -63,7 +63,7 @@ SONDA = """(() => {
   const frame = document.querySelector('.frame').getBoundingClientRect();
   const dentro = (el) => { const r = el.getBoundingClientRect();
     return r.height > 0 && r.top >= frame.top - 1 && r.bottom <= frame.bottom + 1; };
-  const resumo = document.getElementById('resumo');
+  const resumo = document.getElementById('summary');
   const acoes = document.querySelector('.actions');
   const botao = document.getElementById('botaoMais');
   const rolagem = document.getElementById('rolagem');
@@ -177,8 +177,8 @@ class ResumoCortadoTest(unittest.TestCase):
 
     def test_nota_longa_e_cortada_no_resumo(self):
         self.assertIn('private val limiteResumo = 240', self.j)
-        self.assertIn('private fun resumo(nota: String): String {', self.j)
-        self.assertIn('val mostra = if (todas) traduzida else resumo(traduzida)', self.j,
+        self.assertIn('private fun summary(note: String): String {', self.j)
+        self.assertIn('val mostra = if (todas) traduzida else summary(traduzida)', self.j,
                       'o resumo voltou a imprimir a nota inteira -- e ai os botoes saem da tela')
         self.assertIn("+ \"…\"", self.j, 'sem a reticencia o corte fica invisivel')
         # cortar no espaco: a nota nao pode terminar em meia palavra
@@ -189,12 +189,12 @@ class ResumoCortadoTest(unittest.TestCase):
                       'com nota cortada e so tres itens o botao sumia: o resto era ilegivel')
         self.assertNotIn('if (notas.size > maximoResumo) "<button', self.j,
                          'voltar a contar itens nao cobre nota cortada')
-        self.assertIn('notas.take(maximoResumo).any { resumo(t(it)) != t(it).trim() }', self.j)
+        self.assertIn('notas.take(maximoResumo).any { summary(t(it)) != t(it).trim() }', self.j)
 
     def test_o_que_nao_rola_nao_encolhe(self):
         # so' resumo e rolagem encolhem; titulo, versao, botao e acoes ficam inteiros
         self.assertIn('h2,.versao,.mais,.actions{flex:0 0 auto}', self.j)
-        self.assertIn('.resumo{flex:1 1 auto;min-height:0;overflow-y:auto', self.j)
+        self.assertIn('.summary{flex:1 1 auto;min-height:0;overflow-y:auto', self.j)
 
     def test_a_nota_inteira_fica_no_title(self):
         self.assertIn('else if (mostra != traduzida) esc(traduzida) else ""', self.j,
@@ -204,9 +204,9 @@ class ResumoCortadoTest(unittest.TestCase):
         # A insercao do corte deixou uma chave solta no arquivo: o html() continuava lido
         # pela sonda de layout e nada acusava -- por isso o balanco de chaves agora existe
         # em test_sintaxe_kotlin.py e a Conferencia aqui pega o par.
-        ini = self.j.index('private fun itens(lista: List<String>, todas: Boolean): String {')
+        ini = self.j.index('private fun items(list: List<String>, todas: Boolean): String {')
         ate = self.j[ini:self.j.index('/** Nota longa vira uma frase')]
-        self.assertEqual(ate.count('{'), ate.count('}'), 'itens() nao fecha antes da proxima funcao')
+        self.assertEqual(ate.count('{'), ate.count('}'), 'items() nao fecha antes da proxima funcao')
 
 
 if __name__ == '__main__':

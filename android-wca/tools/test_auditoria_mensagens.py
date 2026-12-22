@@ -37,16 +37,16 @@ class GrupoExistenteTest(unittest.TestCase):
         trecho = MOTOR[MOTOR.index("public boolean mexeEmGrupo()"):]
         trecho = trecho[:trecho.index("}")]
         for tipo in ("GRUPO_RESTRICAO", "GRUPO_TOPICO"):
-            self.assertIn(f"tipo==TipoAcao.{tipo}", trecho)
+            self.assertIn(f"type==TipoAcao.{tipo}", trecho)
 
     def test_restricao_valida_o_valor(self):
         # "1" bloqueia, "0" libera -- qualquer outro valor para no motor.
         self.assertIn('throw new IllegalArgumentException("Escolha bloquear ou liberar a edição do grupo")', MOTOR)
-        self.assertIn('tipo == TipoAcao.GRUPO_RESTRICAO', MOTOR)
+        self.assertIn('type == TipoAcao.GRUPO_RESTRICAO', MOTOR)
 
     def test_topico_vazio_continua_valido(self):
         # Tópico vazio LIMPA a descricao: nao pode virar erro.
-        trecho = MOTOR[MOTOR.index("else if (tipo == TipoAcao.GRUPO_TOPICO)"):]
+        trecho = MOTOR[MOTOR.index("else if (type == TipoAcao.GRUPO_TOPICO)"):]
         trecho = trecho[:trecho.index("else if")]
         self.assertNotIn("conteudo.trim().isEmpty()", trecho)
 
@@ -63,12 +63,12 @@ class LinkTest(unittest.TestCase):
 class AlvosDaAbaTest(unittest.TestCase):
     def test_tarefas_de_conversa_montam_alvos(self):
         # O ramo novo de paraAcaoAvulsa; sem ele o aviso do print 18:02 volta.
-        self.assertIn("a.tipo==='MARCAR_LIDA'||a.tipo==='FIXAR_CONVERSA'||a.tipo==='MENSAGEM_TEMPORARIA'", FERRAMENTA)
+        self.assertIn("a.type==='MARCAR_LIDA'||a.type==='FIXAR_CONVERSA'||a.type==='MENSAGEM_TEMPORARIA'", FERRAMENTA)
         self.assertIn("const escolhidos=", FERRAMENTA)
 
     def test_eliminar_grupos_nao_pede_lista_do_topo(self):
         # Os grupos ja' sao escolhidos dentro do cartao; nao pode pedir duas vezes.
-        trecho = FERRAMENTA[FERRAMENTA.index("const TIPOS_SEM_DESTINO=["):]
+        trecho = FERRAMENTA[FERRAMENTA.index("const TYPES_WITHOUT_TARGET=["):]
         trecho = trecho[:trecho.index("];")]
         self.assertIn("GRUPO_SAIR", trecho)
 

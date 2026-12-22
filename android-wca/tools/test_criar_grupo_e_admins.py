@@ -30,12 +30,12 @@ class Tipos(unittest.TestCase):
             self.assertIn("GERENCIAR_ADMIN", fonte)
 
     def test_nao_publicam_no_status(self):
-        # consulta() inclui os tipos de grupo, mas noStatus() precisa exclui-los:
+        # query() inclui os tipos de grupo, mas noStatus() precisa exclui-los:
         # senao o grupo iria para status@broadcast.
         trecho = EXECUCAO[EXECUCAO.index("public boolean noStatus()"):]
-        self.assertIn("consulta() && !grupo()", trecho[:400])
+        self.assertIn("query() && !group()", trecho[:400])
         trecho = MOTOR[MOTOR.index("public boolean noStatus()"):]
-        self.assertIn("consulta() && !grupo()", trecho[:400])
+        self.assertIn("query() && !group()", trecho[:400])
 
     def test_sem_destinatario_na_pausa(self):
         trecho = EXECUCAO[EXECUCAO.index("public static boolean semDestinatario"):]
@@ -57,7 +57,7 @@ class Regras(unittest.TestCase):
         # (o app junta os jids depois): a validacao nao pode barrar o disparo.
         trecho = EXECUCAO[EXECUCAO.index("case GERENCIAR_ADMIN:"):]
         trecho = trecho[:900]
-        self.assertIn("alvos.isEmpty()", trecho)
+        self.assertIn("target.isEmpty()", trecho)
         self.assertNotIn("alvos.size() < 2", trecho)
         self.assertIn("endsWith(\"@g.us\")", trecho)
 
@@ -100,7 +100,7 @@ class API(unittest.TestCase):
         # O grupo pode existir mesmo se a promocao falhar: a resposta avisa.
         trecho = DESPACHANTE[DESPACHANTE.index("private fun criarGrupo"):]
         trecho = trecho[:2000]
-        self.assertIn("aviso", trecho)
+        self.assertIn("warning", trecho)
 
     def test_aba_recebe_o_resultado_sem_destinatario(self):
         trecho = AVULSO[AVULSO.index("fun consultar("):]
@@ -112,7 +112,7 @@ class API(unittest.TestCase):
 #/ 12/12, 11:36: os titulos das tarefas entraram tambem no mapa NOMES_TIPO_TARETA (a janela do que
 #/ falta cita a tarefa pelo nome do seletor). A busca entao comeca no seletor, nao no inicio do arquivo.
 def titulo_do_seletor(texto, titulo):
-    i = texto.index('function opcao(titulo,chaveIcone')
+    i = texto.index('function option(title,keyIcon')
     return texto.index("'" + titulo + "'", i)
 
 
@@ -126,10 +126,10 @@ class Tela(unittest.TestCase):
         for titulo in ("Criar grupo", "Tornar administradores"):
             i = titulo_do_seletor(EDITOR, titulo)
             trecho = EDITOR[max(0, i-140):i]
-            self.assertIn("if(window.abaAvulsa)", trecho, titulo)
+            self.assertIn("if(window.standaloneTab)", trecho, titulo)
 
     def test_botao_alterna_adm(self):
-        trecho = EDITOR[EDITOR.index("function ajudaParticipantes"):]
+        trecho = EDITOR[EDITOR.index("function helpParticipant"):]
         trecho = trecho[:2600]
         self.assertIn("admins", trecho)
         self.assertIn("aria-pressed", trecho)
@@ -137,19 +137,19 @@ class Tela(unittest.TestCase):
         self.assertIn("'NÃO ADM'", trecho)
 
     def test_primeiro_nasce_adm(self):
-        trecho = EDITOR[EDITOR.index("function ajudaParticipantes"):]
+        trecho = EDITOR[EDITOR.index("function helpParticipant"):]
         trecho = trecho[:3000]
         self.assertIn("a.admins=[a.participantes[0]]", trecho)
 
     def test_escolha_chega_ao_android(self):
         # A tela guarda em opcoes "ADMIN:<jid>", que e o que ExecucaoTarefas le.
-        trecho = EDITOR[EDITOR.index("function atualizarOpcoesParticipantes"):]
+        trecho = EDITOR[EDITOR.index("function updateOptionParticipant"):]
         trecho = trecho[:900]
         self.assertIn("'ADMIN:'", trecho)
-        self.assertIn("a.alvos=", trecho)
+        self.assertIn("a.target=", trecho)
 
     def test_aba_mostra_grupo_sem_lista_de_destinatarios(self):
-        trecho = EXTRA[EXTRA.index("const TIPOS_SEM_DESTINO"):]
+        trecho = EXTRA[EXTRA.index("const TYPES_WITHOUT_TARGET"):]
         trecho = trecho[:420]
         self.assertIn("'CRIAR_GRUPO'", trecho)
         self.assertIn("'GERENCIAR_ADMIN'", trecho)
@@ -157,7 +157,7 @@ class Tela(unittest.TestCase):
         self.assertIn("CRIAR_GRUPO:'Criar grupo'", EXTRA)
 
     def test_botao_adm_tem_css(self):
-        self.assertIn("button.adm.ativo", CSS)
+        self.assertIn("button.adm.active", CSS)
         # px segue proibido, exceto nos limites do clamp() da raiz (o teto).
         sem_raiz = CSS.replace("clamp(5.2px,1.5vw,6.6px)", "")
         self.assertNotRegex(sem_raiz, r"(?<![\w.])-?(?:\d+(?:\.\d*)?|\.\d+)px\b")

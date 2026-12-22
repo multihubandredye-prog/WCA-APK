@@ -31,10 +31,10 @@ object AvisoCurto {
     /** Tempo na tela, pedido literal do usuario: 5 segundos. */
     const val DURACAO_MS = 5_000L
     private val handler = Handler(Looper.getMainLooper())
-    private var atual: View? = null
-    private val remover = Runnable { esconder() }
+    private var current: View? = null
+    private val remove = Runnable { esconder() }
 
-    fun mostrar(context: Context, texto: String) {
+    fun show(context: Context, text: String) {
         handler.post {
             val activity = context as? Activity ?: return@post
             if (activity.isFinishing || activity.isDestroyed) return@post
@@ -44,11 +44,11 @@ object AvisoCurto {
             // pode ficar atrás de um diálogo aberto (pedido de 20/12).
             // (21/12) So' gruda em janela que NAO esta' fechando: o aviso colado no
             // dialogo que fecha some junto em ~100 ms ("Midia baixada" piscava).
-            val topo = DialogoAnimado.topo()
-            val janelaTopo = if (topo is DialogoAnimado && (!topo.isShowing || topo.isFechando())) null
-                else topo?.window?.decorView as? ViewGroup
+            val topEdge = DialogoAnimado.topEdge()
+            val janelaTopo = if (topEdge is DialogoAnimado && (!topEdge.isShowing || topEdge.isFechando())) null
+                else topEdge?.window?.decorView as? ViewGroup
             val tela = janelaTopo ?: activity.findViewById<ViewGroup>(android.R.id.content) ?: return@post
-            val aviso = LinearLayout(activity).apply {
+            val warning = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(
@@ -61,35 +61,35 @@ object AvisoCurto {
                     setStroke((1 * densidade).toInt(), Color.parseColor("#B5FB2A"))
                 }
             }
-            val icone = ImageView(activity).apply {
+            val icon = ImageView(activity).apply {
                 setImageResource(R.mipmap.ic_launcher_round)
                 val lado = (26 * densidade).toInt()
                 layoutParams = LinearLayout.LayoutParams(lado, lado).apply {
                     marginEnd = (10 * densidade).toInt()
                 }
             }
-            val rotulo = TextView(activity).apply {
-                text = texto
+            val label = TextView(activity).apply {
+                text = text
                 setTextColor(Color.parseColor("#B5FB2A"))
                 Responsivo.tamanho(this, 13f)
                 gravity = Gravity.CENTER_VERTICAL
             }
-            aviso.addView(icone)
-            aviso.addView(rotulo)
+            warning.addView(icon)
+            warning.addView(label)
             val params = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
             )
             params.setMargins((20 * densidade).toInt(), (48 * densidade).toInt(), (20 * densidade).toInt(), 0)
-            tela.addView(aviso, params)
-            atual = aviso
-            handler.removeCallbacks(remover)
-            handler.postDelayed(remover, DURACAO_MS)
+            tela.addView(warning, params)
+            current = warning
+            handler.removeCallbacks(remove)
+            handler.postDelayed(remove, DURACAO_MS)
         }
     }
 
     private fun esconder() {
-        val aviso = atual ?: return
-        (aviso.parent as? ViewGroup)?.removeView(aviso)
-        atual = null
+        val warning = current ?: return
+        (warning.parent as? ViewGroup)?.removeView(warning)
+        current = null
     }
 }

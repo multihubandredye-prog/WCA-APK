@@ -76,17 +76,17 @@ public class TesteNotificacaoMotor {
               "pacote ausente nao aciona filtro de app");
         check(!MotorFluxo.notificacaoCasa(new MotorFluxo.Gatilho(TipoEvento.TEXTO, Comparacao.CONTEM, "x", List.of()),
                   "com.whatsapp", zap),
-              "gatilho de outro tipo nunca casa como notificacao");
+              "gatilho de outro type nunca casa como notificacao");
         check(MotorFluxo.campo(campos("a", "b", "c", "d"), "titulo").equals("a"), "campo devolve o valor");
         check(MotorFluxo.campo(null, "titulo").equals(""), "campo de mapa ausente e texto vazio");
 
         // os filtros sao zerados fora do gatilho de notificacao (a tela pode guardar rascunho)
         Gatilho deTexto = new MotorFluxo.Gatilho(TipoEvento.TEXTO, Comparacao.IGUAL, "oi", List.of(),
             0, "", "", List.of(), "", "com.whatsapp", "TITULO", false);
-        check(deTexto.notificacaoApp.isEmpty() && deTexto.notificacaoCampo.equals("AMBOS") && deTexto.notificacaoNovos,
+        check(deTexto.notificacaoApp.isEmpty() && deTexto.notificationField.equals("AMBOS") && deTexto.notificacaoNovos,
               "fora de NOTIFICACAO os filtros dao zerados");
-        check(g("", "", "CONTEM", "", true).notificacaoCampo.equals("AMBOS"), "campo vazio e AMBOS");
-        check(g("com.whatsapp", "titulo", "CONTEM", "", true).notificacaoCampo.equals("TITULO"),
+        check(g("", "", "CONTEM", "", true).notificationField.equals("AMBOS"), "campo vazio e AMBOS");
+        check(g("com.whatsapp", "titulo", "CONTEM", "", true).notificationField.equals("TITULO"),
               "campo e lido sem caixa");
 
         // o que tem de ser recusado na hora de gravar
@@ -100,15 +100,15 @@ public class TesteNotificacaoMotor {
         // 7) o aviso nao entra pelo caminho da mensagem: quem so' espera notificacao nao e'
         // acionado por um WhatsApp escrito igual ao aviso (a lista de conversas do perfil
         // continua valendo para o que ele enviar, mas o gatilho em si e' outra porta).
-        MotorFluxo.Etapa etapa = new MotorFluxo.Etapa("e", java.util.List.of(
+        MotorFluxo.Etapa step = new MotorFluxo.Etapa("e", java.util.List.of(
             new MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO, "Vi o aviso", java.util.List.of())), java.util.List.of());
-        MotorFluxo.Fluxo soAviso = new MotorFluxo.Fluxo("aviso", "conta", true, MotorFluxo.Origem.AMBOS, "e",
-            java.util.List.of(etapa), java.util.List.of(g("com.whatsapp", "AMBOS", "CONTEM", "pagamento", true)),
+        MotorFluxo.Fluxo onlyWarning = new MotorFluxo.Fluxo("aviso", "conta", true, MotorFluxo.Origem.AMBOS, "e",
+            java.util.List.of(step), java.util.List.of(g("com.whatsapp", "AMBOS", "CONTEM", "pagamento", true)),
             MotorFluxo.Operador.OU, false, false);
         MotorFluxo.Evento mensagem = new MotorFluxo.Evento("conta", "5581999999999@s.whatsapp.net",
             "5581999999999@s.whatsapp.net", "m1", MotorFluxo.Origem.INDIVIDUAL, TipoEvento.TEXTO, false,
             "O pagamento foi confirmado", java.util.List.of(), "");
-        check(MotorFluxo.avaliar(soAviso, mensagem, null, null).isEmpty(),
+        check(MotorFluxo.avaliar(onlyWarning, mensagem, null, null).isEmpty(),
               "mensagem escrita igual ao aviso nao aciona o perfil de notificacao");
 
         System.out.println(erros == 0 ? "NOTIFICACAO — tudo certo" : "NOTIFICACAO — " + erros + " falha(s)");

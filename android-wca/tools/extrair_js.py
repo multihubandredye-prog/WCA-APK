@@ -72,7 +72,7 @@ def funcao(texto, nome):
     """Do `function nome(` até a chave que fecha o corpo."""
     i = local(texto, nome)
     if i < 0:
-        raise AssertionError('função %s não existe no arquivo' % nome)
+        raise AssertionError('função %s não existe no file' % nome)
     fim = _varredura(texto, texto.index('{', i), '{', '}')
     if fim < 0:
         raise AssertionError('corpo de %s não fechou' % nome)
@@ -83,7 +83,7 @@ def lista(texto, nome):
     """`const NOME = [...]` inteiro (com a declaração), para injetar no harness."""
     m = re.search(r'const %s\s*=\s*\[' % re.escape(nome), texto)
     if not m:
-        raise AssertionError('const %s não existe no arquivo' % nome)
+        raise AssertionError('const %s não existe no file' % nome)
     fim = _varredura(texto, texto.index('[', m.end() - 1), '[', ']')
     if fim < 0:
         raise AssertionError('lista de %s não fechou' % nome)

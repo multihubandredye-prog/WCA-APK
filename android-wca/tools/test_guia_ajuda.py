@@ -55,7 +55,7 @@ GATILHOS = ["Texto específico", "Clique em botão", "Qualquer mensagem", "Image
 
 class GuiaDeAjuda(unittest.TestCase):
     def setUp(self):
-        self.guia = (ASSETS / "ajuda-wca.html").read_text(encoding="utf-8")
+        self.guia = (ASSETS / "help-wca.html").read_text(encoding="utf-8")
 
     def test_menu_tem_o_item_e_a_janela_e_local(self):
         menu = (ASSETS / "menu-wca.html").read_text(encoding="utf-8")
@@ -64,17 +64,17 @@ class GuiaDeAjuda(unittest.TestCase):
         self.assertIn('data-action="help"', menu)
         self.assertIn("Guia de Ajuda", menu)
         self.assertIn('"help" to { AjudaWca.abrir(this) }', main)
-        self.assertIn('PAGINA = "ajuda-wca.html"', janela)
+        self.assertIn('PAGINA = "help-wca.html"', janela)
         self.assertIn("assets.open(PAGINA)", janela)
         self.assertIn("blockNetworkLoads = true", janela)
         self.assertIn('web.removeJavascriptInterface("AjudaBridge")', janela)
-        self.assertIn("MolduraDialogo.aplicar", janela)
+        self.assertIn("MolduraDialogo.apply", janela)
         self.assertIn("fun html(c: Context, html: String)", (JAVA / "IdiomaWca.kt").read_text(encoding="utf-8"))
 
     def test_todo_tipo_da_grade_aparece_no_guia(self):
         for arquivo in ("tarefas-editor.html", "tarefas-avulsas.html"):
             html = (ASSETS / arquivo).read_text(encoding="utf-8")
-            oferecidos = set(re.findall(r"opcao\('[^']*','[^']*','([A-Z_]+)'", html))
+            oferecidos = set(re.findall(r"option\('[^']*','[^']*','([A-Z_]+)'", html))
             self.assertGreaterEqual(len(oferecidos), 30, arquivo)
             for tipo in oferecidos:
                 self.assertIn(tipo, TIPOS, f"{tipo} nao documentado no teste")
@@ -132,7 +132,7 @@ class GuiaEmQualquerTela(unittest.TestCase):
     """
 
     def test_etiqueta_de_tipo_pode_quebrar(self):
-        html = (ASSETS / "ajuda-wca.html").read_text(encoding="utf-8")
+        html = (ASSETS / "help-wca.html").read_text(encoding="utf-8")
         regra = [l for l in html.splitlines() if l.strip().startswith('summary .tag{')]
         self.assertEqual(len(regra), 1, 'resumo do guia sem a regra .tag')
         corpo = regra[0]

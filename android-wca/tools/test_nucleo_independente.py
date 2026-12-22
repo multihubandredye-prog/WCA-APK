@@ -31,7 +31,7 @@ class NucleoIndependenteTest(unittest.TestCase):
         self.assertIn("binarioIndependenteValido(source, esperado)", p)
         self.assertIn("android.util.AtomicFile(installed)", p)
         # O SHA-256 vem do manifest, não de uma constante que envelhece.
-        self.assertIn('manifest.getJSONObject("assets").getJSONObject(nome)', p)
+        self.assertIn('manifest.getJSONObject("assets").getJSONObject(nameText)', p)
         self.assertIn("Preparacao.nucleoIndependente(context, binDir, report)", api)
 
     def test_regex_do_caminho_escrito_corretamente_em_kotlin(self):

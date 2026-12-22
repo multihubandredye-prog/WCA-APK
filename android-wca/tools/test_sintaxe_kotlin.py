@@ -22,7 +22,7 @@ ASPAS, APOS, BARRA = chr(34), chr(39), chr(92)
 def varrer(linha, estado=None):
     """Percorre uma linha de Kotlin. Retorna (estado para a proxima linha, problemas).
 
-    estados: None, 'bloco', 'triplo', 'string', 'char0' (ainda sem conteudo), 'char1'.
+    estados: None, 'block', 'triplo', 'string', 'char0' (ainda sem conteudo), 'char1'.
     """
     i, n, problemas = 0, len(linha), []
     while i < n:
@@ -31,7 +31,7 @@ def varrer(linha, estado=None):
             if linha[i:i + 2] == '//':
                 return None, problemas
             if linha[i:i + 2] == '/*':
-                estado, i = 'bloco', i + 2
+                estado, i = 'block', i + 2
                 continue
             if linha[i:i + 3] == ASPAS * 3:
                 estado, i = 'triplo', i + 3
@@ -44,7 +44,7 @@ def varrer(linha, estado=None):
                 continue
             i += 1
             continue
-        if estado == 'bloco':
+        if estado == 'block':
             if linha[i:i + 2] == '*/':
                 estado, i = None, i + 2
             else:
@@ -122,7 +122,7 @@ class LiteraisKotlinTest(unittest.TestCase):
         for caminho in arquivos():
             for a in analisar(ler(caminho)):
                 ruim.append('%s %s' % (os.path.relpath(caminho, RAIZ), a))
-        self.assertEqual([], ruim, 'literais quebrados em %d linha(s)' % len(ruim))
+        self.assertEqual([], ruim, 'literais quebrados em %d row(s)' % len(ruim))
 
     # ---------------------------------------------------------------- o lint tem de doler
     def test_pega_aspas_escapada_engolindo_o_fechamento(self):
@@ -145,7 +145,7 @@ class LiteraisKotlinTest(unittest.TestCase):
             "        val b = s.trim('" + ASPAS + "', '" + BARRA + BARRA + "')",
             "        val c = s.trim('" + ASPAS + "')",
             '        val corpo = "{' + BARRA + ASPAS + 'ok' + BARRA + ASPAS + ': true}"',
-            '        val t = """{"chave": "$valor"}"""',
+            '        val t = """{"key": "$valor"}"""',
             '        return "http://127.0.0.1:$p$caminho"',
             "        val d = 'a'",
             "        val e = '" + BARRA + ASPAS + "'",

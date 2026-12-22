@@ -45,7 +45,7 @@ class ApagarStatusTest(unittest.TestCase):
 
     def test_status_nunca_age_na_conversa_do_evento(self):
         self.assertIn('if(ehStatus) listOf("status@broadcast")', self.gerenciador)
-        self.assertIn('TipoAcao.APAGAR_STATUS || acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID', self.gerenciador)
+        self.assertIn('TipoAcao.APAGAR_STATUS || action.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID', self.gerenciador)
 
     def test_apagar_status_nao_grava_ultimo_envio(self):
         trecho = self.despachante[self.despachante.index('// Revogar não devolve message_id'):]
@@ -61,16 +61,16 @@ class ApagarStatusTest(unittest.TestCase):
         self.assertIn('TipoAcao.APAGAR_STATUS_ID', self.leitor)  # textoSomente
 
     def test_editor_oferece_os_dois_tiles(self):
-        self.assertIn("opcao('Apagar todos os status','megafone','APAGAR_STATUS'", self.editor)
-        self.assertIn("opcao('Apagar status por ID','megafone','APAGAR_STATUS_ID'", self.editor)
-        # O editor remove tarefaTexto: o Android rejeita envio de texto nesses tipos.
-        self.assertIn("if(tipo==='APAGAR_STATUS'||tipo==='APAGAR_STATUS_ID'){delete tarefa.tarefaTexto", self.editor)
+        self.assertIn("option('Apagar todos os status','megafone','APAGAR_STATUS'", self.editor)
+        self.assertIn("option('Apagar status por ID','megafone','APAGAR_STATUS_ID'", self.editor)
+        # O editor remove taskText: o Android rejeita envio de texto nesses tipos.
+        self.assertIn("if(type==='APAGAR_STATUS'||type==='APAGAR_STATUS_ID'){delete task.taskText", self.editor)
 
     def test_editor_valida_o_identificador(self):
-        self.assertIn("if(a.tipo==='APAGAR_STATUS_ID'){const s2=a.statusId||{};", self.editor)
+        self.assertIn("if(a.type==='APAGAR_STATUS_ID'){const s2=a.statusId||{};", self.editor)
         self.assertIn("Informe o identificador do status.", self.editor)
         # Campos vazios de conteúdo e de envio não são exigidos nesses tipos.
-        self.assertIn("a.tipo!=='APAGAR_STATUS'&&a.tipo!=='APAGAR_STATUS_ID'", self.editor)
+        self.assertIn("a.type!=='APAGAR_STATUS'&&a.type!=='APAGAR_STATUS_ID'", self.editor)
 
     def test_teste_java_cobre_os_dois_tipos(self):
         teste = (TOOLS / 'tarefas-tests/TesteMotorFluxo.java').read_text(encoding='utf-8')

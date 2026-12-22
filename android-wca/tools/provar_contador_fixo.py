@@ -31,7 +31,7 @@ window.ReceiverBridge = {
   copiarOriginal: () => {},
   miniatura: () => '',
 };
-window.wcaTexto = (k) => k;
+window.wcaText = (k) => k;
 """
 
 ENCHER = """(n) => {

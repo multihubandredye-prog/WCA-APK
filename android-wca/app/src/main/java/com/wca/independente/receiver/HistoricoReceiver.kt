@@ -95,7 +95,7 @@ object HistoricoReceiver {
     private var hojeContagem = 0
     private var diaAtual = ""
     private var bytesFita = 0L
-    private val chaves = LinkedHashSet<String>()
+    private val keys = LinkedHashSet<String>()
     private val idsVivos = HashSet<String>()
     private val originaisVivos = HashSet<String>()
     /** Recibos de diagnostico que chegaram depois do evento; aplicados na leitura. */
@@ -143,7 +143,7 @@ object HistoricoReceiver {
             ?: return@synchronized arquivar(context, f, "json-corrupt")
         var saida = arr
         var corte = ""
-        if (saida.length() > MAX_EVENTOS) { saida = podar(saida, MAX_EVENTOS); corte = "linhas" }
+        if (saida.length() > MAX_EVENTOS) { saida = podar(saida, MAX_EVENTOS); corte = "rows" }
         // O corte por linha e' barato (copia o array); o por bytes varre e resserializa tudo,
         // entao so' entra depois da folga -- nunca a cada POST com o arquivo no teto.
         if (saida.length() > MAX_EVENTOS || f.length() > SLACK_BYTES) {
@@ -152,7 +152,7 @@ object HistoricoReceiver {
             }
         }
         if (corte.isEmpty()) return@synchronized saida
-        escrever(context, saida)
+        write(context, saida)
         motivoAjuste = if (corte == "bytes") "trimmed-bytes" else "trimmed-rows"
         ultimoAjuste = IdiomaWca.t(context, if (corte == "bytes")
             "o histórico cresceu demais e os registros mais antigos foram removidos"
@@ -194,15 +194,15 @@ object HistoricoReceiver {
     private fun arquivar(context: Context, origem: File, motivo: String): JSONArray {
         val dir = origem.parentFile
         runCatching { dir?.listFiles()?.filter { it.name.startsWith("historico-inservivel-") }?.forEach { it.delete() } }
-        val destino = File(dir, "historico-inservivel-${System.currentTimeMillis()}.json")
-        val recuperado = runCatching { origem.renameTo(destino) }.getOrDefault(false)
+        val target = File(dir, "historico-inservivel-${System.currentTimeMillis()}.json")
+        val recuperado = runCatching { origem.renameTo(target) }.getOrDefault(false)
         motivoAjuste = motivo
         ultimoAjuste = IdiomaWca.t(context, if (recuperado)
             "arquivo do histórico ilegível posto em quarentena"
         else { runCatching { origem.delete() }; "arquivo do histórico ilegível descartado" })
         return JSONArray()
     }
-    private fun escrever(context: Context, arr: JSONArray) {
+    private fun write(context: Context, arr: JSONArray) {
         runCatching {
             val f = file(context)
             if (f.parentFile?.let { it.isDirectory || it.mkdirs() } != true) return@runCatching
@@ -233,12 +233,12 @@ object HistoricoReceiver {
      * migrado para a fita nessa primeira chamada -- o custo de uma vez, na thread que
      * esta' mexendo no historico, em vez de se pagar a cada aviso.
      */
-    private fun carregar(context: Context) {
+    private fun load(context: Context) {
         if (carregado) return
         carregado = true
         // Recomecar do zero toda vez: se um limpar() mexeu no disco por fora, o estado
         // em memoria nao pode continuar contando o que ja' nao existe.
-        total = 0; hojeContagem = 0; chaves.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
+        total = 0; hojeContagem = 0; keys.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
         diaAtual = hoje()
         val legado = file(context)
         val fita = fita(context)
@@ -250,24 +250,24 @@ object HistoricoReceiver {
             fecharCicloSeCheio(context)     // sem indice nao se passa pelo fim do carregar()
             return
         }
-        val texto = runCatching { ind.readText(Charsets.UTF_8) }.getOrNull()
+        val text = runCatching { ind.readText(Charsets.UTF_8) }.getOrNull()
             // 12/12, o buraco do "5000 / 5000": carregado=true foi marcado logo acima, entao
             // carregar() nunca mais roda nesta execucao. Sair por aqui sem contar a fita deixava
             // o cabecalho em 5.000 para sempre (ou em zero, com a fita cheia por baixo). Refazer
             // o indice a partir da fita e' o unico caminho que sabe o tamanho real do ciclo.
             ?: run { reconstruir(context); fecharCicloSeCheio(context); return }
-        for (linha in texto.split('\n')) {
-            if (linha.isEmpty()) continue
-            val tipo = linha[0]
-            val partes = linha.substring(1).split(TAB)
-            if (tipo == 'E' && partes.size >= 4) {
+        for (row in text.split('\n')) {
+            if (row.isEmpty()) continue
+            val type = row[0]
+            val parts = row.substring(1).split(TAB)
+            if (type == 'E' && parts.size >= 4) {
                 total++
-                if (partes[3] == diaAtual) hojeContagem++
-                if (partes[0].isNotEmpty()) chaves.add(partes[0])
-                if (partes[1].isNotEmpty()) originaisVivos.add(partes[1])
-                if (partes[2].isNotEmpty()) idsVivos.add(partes[2])
-            } else if (tipo == 'P' && partes.size >= 2 && idsVivos.contains(partes[0])) {
-                recibos[partes[0]] = partes[1]
+                if (parts[3] == diaAtual) hojeContagem++
+                if (parts[0].isNotEmpty()) keys.add(parts[0])
+                if (parts[1].isNotEmpty()) originaisVivos.add(parts[1])
+                if (parts[2].isNotEmpty()) idsVivos.add(parts[2])
+            } else if (type == 'P' && parts.size >= 2 && idsVivos.contains(parts[0])) {
+                recibos[parts[0]] = parts[1]
             }
         }
         // Cada aviso escreve na fita E no indice. Caiu a energia entre as duas linhas?
@@ -297,17 +297,17 @@ object HistoricoReceiver {
     private fun reconstruir(context: Context) {
         val sb = StringBuilder()
         val recibosAntigos = HashMap(recibos)   // o status dos avisos nao se joga fora
-        total = 0; hojeContagem = 0; chaves.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
+        total = 0; hojeContagem = 0; keys.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
         recibos.putAll(recibosAntigos)
         reconstruido = true
         runCatching {
-            fita(context).forEachLine(Charsets.UTF_8) { linha ->
-                if (linha.isEmpty()) return@forEachLine
-                val item = runCatching { JSONObject(linha) }.getOrNull() ?: return@forEachLine
+            fita(context).forEachLine(Charsets.UTF_8) { row ->
+                if (row.isEmpty()) return@forEachLine
+                val item = runCatching { JSONObject(row) }.getOrNull() ?: return@forEachLine
                 if (!RegistroEvento.util(item)) return@forEachLine
                 total++
                 if (diaDo(item) == diaAtual) hojeContagem++
-                RegistroEvento.chaveRepetida(item)?.let { chaves.add(it) }
+                RegistroEvento.chaveRepetida(item)?.let { keys.add(it) }
                 item.optString("original_id").takeIf { it.isNotEmpty() }?.let { originaisVivos.add(it) }
                 item.optString("diagnostico_id").takeIf { it.isNotEmpty() }?.let { idsVivos.add(it) }
                 sb.append('E').append(RegistroEvento.chaveRepetida(item) ?: "").append(TAB)
@@ -345,10 +345,10 @@ object HistoricoReceiver {
         if (ok) runCatching { legado.delete() }
     }
     /** true quando a linha chegou no disco. Falha vira ajuste visivel, nunca mudez. */
-    private fun acrescentar(context: Context, arquivo: File, texto: String): Boolean {
+    private fun acrescentar(context: Context, file: File, text: String): Boolean {
         val ok = runCatching {
-            arquivo.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
-            FileOutputStream(arquivo, true).use { it.write(texto.toByteArray(StandardCharsets.UTF_8)) }
+            file.parentFile?.let { if (!it.isDirectory) it.mkdirs() }
+            FileOutputStream(file, true).use { it.write(text.toByteArray(StandardCharsets.UTF_8)) }
             true
         }.getOrDefault(false)
         if (!ok) { motivoAjuste = "write-failed"; ultimoAjuste = IdiomaWca.t(context, "o histórico não conseguiu gravar o aviso mais recente") }
@@ -357,29 +357,29 @@ object HistoricoReceiver {
 
     /** Quantos avisos estao' guardados agora (le o contador em memoria). */
     fun totalGuardados(context: Context): Int = synchronized(lock) {
-        carregar(context); fecharCicloSeCheio(context); total
+        load(context); fecharCicloSeCheio(context); total
     }
     /** Quantos chegaram HOJE, no fuso do aparelho -- sem reabrir o historico (11/12, 10:54). */
     fun recebidasHoje(context: Context): Int = synchronized(lock) {
-        carregar(context)
+        load(context)
         val d = hoje()
         if (d != diaAtual) { diaAtual = d; hojeContagem = contarHoje(context, d) }
         hojeContagem
     }
     /** So' usado quando o dia virou: varre o indice (linhas curtas), nunca a fita. */
     private fun contarHoje(context: Context, d: String): Int {
-        total = 0; hojeContagem = 0; chaves.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
-        val texto = runCatching { indice(context).readText(Charsets.UTF_8) }.getOrNull() ?: return 0
+        total = 0; hojeContagem = 0; keys.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
+        val text = runCatching { indice(context).readText(Charsets.UTF_8) }.getOrNull() ?: return 0
         diaAtual = d
-        for (linha in texto.split('\n')) {
-            if (linha.isEmpty() || linha[0] != 'E') continue
-            val partes = linha.substring(1).split(TAB)
-            if (partes.size < 4) continue
+        for (row in text.split('\n')) {
+            if (row.isEmpty() || row[0] != 'E') continue
+            val parts = row.substring(1).split(TAB)
+            if (parts.size < 4) continue
             total++
-            if (partes[3] == d) hojeContagem++
-            if (partes[0].isNotEmpty()) chaves.add(partes[0])
-            if (partes[1].isNotEmpty()) originaisVivos.add(partes[1])
-            if (partes[2].isNotEmpty()) idsVivos.add(partes[2])
+            if (parts[3] == d) hojeContagem++
+            if (parts[0].isNotEmpty()) keys.add(parts[0])
+            if (parts[1].isNotEmpty()) originaisVivos.add(parts[1])
+            if (parts[2].isNotEmpty()) idsVivos.add(parts[2])
         }
         return hojeContagem
     }
@@ -404,7 +404,7 @@ object HistoricoReceiver {
      * nao ao que esta' gravado. E' o que a aba RECEBIMENTOS pede a cada 3 s.
      */
     fun listarUltimos(context: Context, quantos: Int): JSONArray = synchronized(lock) {
-        carregar(context)
+        load(context)
         // 12/12: o ciclo tambem fecha AQUI, e nao só quando o estado e' carregado pela primeira
         // vez. `carregado` e' uma vez por execucao do processo -- sem esta linha, um dos
         // caminhos de erro abaixo deixava a tela em "5000 / 5000" ate' alguem reiniciar o
@@ -419,32 +419,32 @@ object HistoricoReceiver {
         if (quantos <= 0) return@synchronized saida
         val f = fita(context)
         if (!f.isFile) return@synchronized lerLegivel(context)   // ainda sem fita: array legado
-        val linhas = ArrayDeque<String>()
+        val rows = ArrayDeque<String>()
         runCatching {
             RandomAccessFile(f, "r").use { raf ->
                 var pos = raf.length()
-                val bloco = 256 * 1024
+                val block = 256 * 1024
                 val cauda = StringBuilder()
-                while (pos > 0L && linhas.size < quantos) {
-                    val tamanho = minOf(bloco.toLong(), pos).toInt()
+                while (pos > 0L && rows.size < quantos) {
+                    val tamanho = minOf(block.toLong(), pos).toInt()
                     pos -= tamanho
                     val buf = ByteArray(tamanho)
                     raf.seek(pos); raf.readFully(buf)
                     cauda.insert(0, String(buf, StandardCharsets.UTF_8))
-                    val partes = cauda.toString().split('\n')
+                    val parts = cauda.toString().split('\n')
                     cauda.setLength(0)
-                    if (pos > 0L) cauda.append(partes.firstOrNull() ?: "")
+                    if (pos > 0L) cauda.append(parts.firstOrNull() ?: "")
                     // Os blocos vem de tras para frente: cada linha do bloco entra na
                      // FRENTE da lista (assim a pagina sai em ordem antigo -> nova) e o
                      // que passa do pedido sai pela FRENTE -- cortar pelo fim deitaria
                      // fora justamente os avisos mais novos, que sao os que a tela quer.
-                    for (i in (partes.size - 1) downTo (if (pos > 0L) 1 else 0)) if (partes[i].isNotEmpty()) linhas.addFirst(partes[i])
-                    while (linhas.size > quantos) linhas.removeFirst()
+                    for (i in (parts.size - 1) downTo (if (pos > 0L) 1 else 0)) if (parts[i].isNotEmpty()) rows.addFirst(parts[i])
+                    while (rows.size > quantos) rows.removeFirst()
                 }
             }
         }
-        for (linha in linhas) {
-            val item = runCatching { JSONObject(linha) }.getOrNull() ?: continue
+        for (row in rows) {
+            val item = runCatching { JSONObject(row) }.getOrNull() ?: continue
             if (!RegistroEvento.util(item)) continue
             recibos[item.optString("diagnostico_id")]?.let { runCatching { item.put("diagnostico", it) } }
             saida.put(item)
@@ -471,13 +471,13 @@ object HistoricoReceiver {
      * pode encolher, e o carregar() refaz o indice quando os dois deixam de bater.
      */
     fun limpar(context: Context) = synchronized(lock) {
-        carregar(context)
+        load(context)
         val f = fita(context)
         if (f.parentFile?.let { it.isDirectory || it.mkdirs() } == true) {
             val a = AtomicFile(f); val out = a.startWrite()
             try { out.write(ByteArray(0)); a.finishWrite(out) } catch (e: Exception) { a.failWrite(out) }
         }
-        vazio(indice(context))
+        empty(indice(context))
         runCatching { file(context).delete() }        // o array legado nao pode voltar a ser lido
         MiniaturasReceiver.limpar(context, emptySet())
         limparOriginais(context, emptySet())
@@ -485,7 +485,7 @@ object HistoricoReceiver {
     }
 
     /** Arquivo vazio pelo caminho atomico -- assim o corte dos 5.000 comeca a fita nova. */
-    private fun vazio(d: File) = runCatching {
+    private fun empty(d: File) = runCatching {
         val a = AtomicFile(d); val out = a.startWrite()
         try { out.write(ByteArray(0)); a.finishWrite(out) } catch (e: Exception) { a.failWrite(out) }
     }
@@ -498,7 +498,7 @@ object HistoricoReceiver {
             // cinco minutos nao deve entrar repetida no historico que acabou de nascer, e o
             // dia nao acabou so porque o ciclo do historico acabou.
             hojeContagem = 0
-            chaves.clear()
+            keys.clear()
         }
         carregado = true
     }
@@ -509,7 +509,7 @@ object HistoricoReceiver {
      * [recomecarComOUltimo], que aproveita o aviso da vez.
      */
     private fun reiniciar(context: Context) {
-        vazio(fita(context)); vazio(indice(context))
+        empty(fita(context)); empty(indice(context))
         runCatching { file(context).delete() }
         MiniaturasReceiver.limpar(context, emptySet())
         limparOriginais(context, emptySet())
@@ -529,7 +529,7 @@ object HistoricoReceiver {
     private fun fecharCicloSeCheio(context: Context) {
         if (total < MAX_EVENTOS) return
         reiniciar(context)
-        chaves.clear(); hojeContagem = 0     // o ciclo que acabou de fechar nao deixa rastro
+        keys.clear(); hojeContagem = 0     // o ciclo que acabou de fechar nao deixa rastro
     }
 
     /**
@@ -541,20 +541,20 @@ object HistoricoReceiver {
      * reinicio = true): uma mensagem vista ha' cinco minutos nao deve entrar repetida no
      * historico que acabou de nascer, e o dia nao acaba porque o ciclo do historico acabou.
      */
-    private fun recomecarComOUltimo(context: Context, linha: String, chave: String?, originalId: String?, event: JSONObject) {
+    private fun recomecarComOUltimo(context: Context, row: String, key: String?, originalId: String?, event: JSONObject) {
         val miniatura = event.optString("miniatura").takeIf { it.isNotEmpty() }
         val diagnostico = event.optString("diagnostico_id").takeIf { it.isNotEmpty() }
         val dia = diaDo(event)
-        vazio(fita(context)); vazio(indice(context))
+        empty(fita(context)); empty(indice(context))
         runCatching { file(context).delete() }
         MiniaturasReceiver.limpar(context, setOfNotNull(miniatura))
         limparOriginais(context, setOfNotNull(originalId))
         esvaziarMemoria(reinicio = true)
-        if (acrescentar(context, fita(context), linha + "\n")) {
+        if (acrescentar(context, fita(context), row + "\n")) {
             acrescentar(context, indice(context),
-                "E${chave ?: ""}$TAB${originalId ?: ""}$TAB${diagnostico ?: ""}$TAB$dia\n")
+                "E${key ?: ""}$TAB${originalId ?: ""}$TAB${diagnostico ?: ""}$TAB$dia\n")
             total = 1
-            bytesFita = linha.toByteArray(StandardCharsets.UTF_8).size + 1L
+            bytesFita = row.toByteArray(StandardCharsets.UTF_8).size + 1L
             if (originalId != null) originaisVivos.add(originalId)
             if (diagnostico != null) idsVivos.add(diagnostico)
             ajustadoEm = System.currentTimeMillis()
@@ -575,7 +575,7 @@ object HistoricoReceiver {
     /** Disponível apenas para um registro ainda existente; não aceita caminhos. */
     fun lerOriginal(context: Context, id: String): String? = synchronized(lock) {
         if (!id.matches(Regex("[0-9a-f]{32}\\.json"))) return@synchronized null
-        carregar(context)
+        load(context)
         // O indice diz se o original ainda pertence a um aviso guardado: nao precisa
         // abrir 32 MB para responder "sim" (11/12, 10:54).
         if (!originaisVivos.contains(id)) return@synchronized null
@@ -591,7 +591,7 @@ object HistoricoReceiver {
      */
     fun diagnostico(context: Context,id: String,codigo: String) = synchronized(lock) {
         if(!id.matches(Regex("[0-9a-f]{32}")) || !codigo.matches(Regex("[A-Z_]{1,60}"))) return@synchronized
-        carregar(context)
+        load(context)
         if(!idsVivos.contains(id)) return@synchronized
         acrescentar(context, indice(context), "P$id$TAB$codigo\n")
         recibos[id] = codigo
@@ -605,8 +605,8 @@ object HistoricoReceiver {
      * Evento sem identificador nunca e' considerado repetido.
      */
     fun jaExiste(context: Context, event: JSONObject): Boolean {
-        val chave = RegistroEvento.chaveRepetida(event) ?: return false
-        return synchronized(lock) { carregar(context); chaves.contains(chave) }
+        val key = RegistroEvento.chaveRepetida(event) ?: return false
+        return synchronized(lock) { load(context); keys.contains(key) }
     }
     /**
      * Acrescenta o aviso ao fim da fita. Custo proporcional ao AVISO, nao ao historico.
@@ -617,7 +617,7 @@ object HistoricoReceiver {
      * teto, o que e' raro.
      */
     fun adicionar(context: Context, event: JSONObject, original: ByteArray? = null) = synchronized(lock) {
-        carregar(context)
+        load(context)
         // O corte dos 5.000 nao e' mais aqui: ele aconteceria antes do aviso da vez entrar,
         // entao a tela passava o tempo dela mostrando "5000 / 5000" ate' alguem mandar outra
         // mensagem. Fecha o ciclo depois de gravar, com o aviso que o fechou abrindo a fita
@@ -630,25 +630,25 @@ object HistoricoReceiver {
             try { out.write(original);a.finishWrite(out) } catch (e:Exception) { a.failWrite(out);throw e };id
         }.getOrNull() else null
         if(originalId!=null)event.put("original_id",originalId)
-        val miniatura = runCatching { MiniaturasReceiver.criar(context, event) }.getOrNull()
+        val miniatura = runCatching { MiniaturasReceiver.create(context, event) }.getOrNull()
         if (miniatura != null) event.put("miniatura", miniatura)
-        val chave = RegistroEvento.chaveRepetida(event)
-        val linha = event.toString()
-        val bytes = linha.toByteArray(StandardCharsets.UTF_8)
-        val gravou = acrescentar(context, fita(context), linha + "\n")
+        val key = RegistroEvento.chaveRepetida(event)
+        val row = event.toString()
+        val bytes = row.toByteArray(StandardCharsets.UTF_8)
+        val gravou = acrescentar(context, fita(context), row + "\n")
         if (!gravou) { if (originalId != null) runCatching { File(originais(context), originalId).delete() }; return@synchronized }
-        acrescentar(context, indice(context), "E${chave ?: ""}$TAB${originalId ?: ""}$TAB${event.optString("diagnostico_id")}$TAB${diaDo(event)}\n")
+        acrescentar(context, indice(context), "E${key ?: ""}$TAB${originalId ?: ""}$TAB${event.optString("diagnostico_id")}$TAB${diaDo(event)}\n")
         bytesFita += bytes.size + 1L
         total++
         if (diaAtual != hoje()) diaAtual = hoje()          // execuacao atravessando a meia-noite
         if (diaDo(event) == diaAtual) hojeContagem++
-        if (chave != null) chaves.add(chave)
+        if (key != null) keys.add(key)
         if (originalId != null) originaisVivos.add(originalId)
         if (event.optString("diagnostico_id").isNotEmpty()) idsVivos.add(event.optString("diagnostico_id"))
         // O limite de bytes nao pode recusar a CHEGADA: o evento novo fica e os mais
         // antigos saem. Recusar era justamente o que calava o receptor para sempre.
         if (bytesFita > SLACK_BYTES) compactar(context)
-        if (total >= MAX_EVENTOS) recomecarComOUltimo(context, linha, chave, originalId, event)
+        if (total >= MAX_EVENTOS) recomecarComOUltimo(context, row, key, originalId, event)
     }
     /**
      * Corta a fita quando os corpos grandes a passam do teto: guarda os mais novos que
@@ -670,10 +670,10 @@ object HistoricoReceiver {
             FileOutputStream(fita(context)).use { it.write(sb.toString().toByteArray(StandardCharsets.UTF_8)) }
             FileOutputStream(indice(context)).use { it.write(idx.toString().toByteArray(StandardCharsets.UTF_8)) }
         }
-        total = retidos.length(); hojeContagem = 0; chaves.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
+        total = retidos.length(); hojeContagem = 0; keys.clear(); idsVivos.clear(); originaisVivos.clear(); recibos.clear()
         for (i in 0 until retidos.length()) {
             val item = retidos.optJSONObject(i) ?: continue
-            RegistroEvento.chaveRepetida(item)?.let { chaves.add(it) }
+            RegistroEvento.chaveRepetida(item)?.let { keys.add(it) }
             item.optString("original_id").takeIf { it.isNotEmpty() }?.let { originaisVivos.add(it) }
             item.optString("diagnostico_id").takeIf { it.isNotEmpty() }?.let { idsVivos.add(it) }
             if (diaDo(item) == diaAtual) hojeContagem++

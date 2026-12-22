@@ -41,34 +41,34 @@ object AgendaContatos {
             c.checkSelfPermission(PERMISSAO_ESCREVER) == PackageManager.PERMISSION_GRANTED
 
     /** Mensagem pronta para a tela; vazia quando esta tudo certo. */
-    fun aviso(c: Context): String =
+    fun warning(c: Context): String =
         if (permitida(c)) "" else "Permita o acesso aos contatos para atualizar as fotos da agenda."
 
     @Volatile private var cacheUsada: Pair<Long, Boolean>? = null
 
     /** O aviso da tela inicial só aparece quando alguma tarefa mexe nas fotos da agenda. */
     fun usadaEmAlgumPerfil(c: Context): Boolean = runCatching {
-        val arquivo = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
-        val marca = if (arquivo.isFile) arquivo.lastModified() else -1L
+        val file = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
+        val marca = if (file.isFile) file.lastModified() else -1L
         val anterior = cacheUsada
         if (anterior != null && anterior.first == marca) anterior.second
         else {
-            val texto = ArmazenamentoFluxos.listar(c)
-            val achou = temAcaoDeAgenda(org.json.JSONObject(texto))
+            val text = ArmazenamentoFluxos.listar(c)
+            val achou = temAcaoDeAgenda(org.json.JSONObject(text))
             cacheUsada = marca to achou
             achou
         }
     }.getOrDefault(false)
 
-    private fun temAcaoDeAgenda(raiz: JSONObject): Boolean {
-        val fluxos = raiz.optJSONArray("fluxos") ?: return false
+    private fun temAcaoDeAgenda(root: JSONObject): Boolean {
+        val fluxos = root.optJSONArray("fluxos") ?: return false
         for (i in 0 until fluxos.length()) {
             val etapas = fluxos.optJSONObject(i)?.optJSONArray("etapas") ?: continue
             for (j in 0 until etapas.length()) {
-                val acoes = etapas.optJSONObject(j)?.optJSONArray("acoes") ?: continue
-                for (k in 0 until acoes.length()) {
-                    val tipo = acoes.optJSONObject(k)?.optString("tipo") ?: continue
-                    if (tipo == "ADICIONAR_AVATAR_AGENDA" || tipo == "REMOVER_AVATAR_AGENDA") return true
+                val actions = etapas.optJSONObject(j)?.optJSONArray("actions") ?: continue
+                for (k in 0 until actions.length()) {
+                    val type = actions.optJSONObject(k)?.optString("type") ?: continue
+                    if (type == "ADICIONAR_AVATAR_AGENDA" || type == "REMOVER_AVATAR_AGENDA") return true
                 }
             }
         }
@@ -76,7 +76,7 @@ object AgendaContatos {
     }
 
 
-    private class Contato(val id: Long, val nome: String, val numeros: List<String>)
+    private class Contato(val id: Long, val nameText: String, val numbers: List<String>)
 
     /** Todas as variacoes que o numero pode ter no WhatsApp (com e sem o nono digito). */
     internal fun variacoesNumero(bruto: String): List<String> {
@@ -119,12 +119,12 @@ object AgendaContatos {
     @Volatile private var ultimoNome: Pair<String, String>? = null
     @Volatile private var ultimoNomeEm = 0L
 
-    fun nome(c: Context, numero: String): String {
+    fun nameText(c: Context, numero: String): String {
         val bruto = numero.trim()
         if (bruto.isEmpty()) return ""
-        val agora = android.os.SystemClock.elapsedRealtime()
+        val now = android.os.SystemClock.elapsedRealtime()
         val guardado = ultimoNome
-        if (guardado != null && guardado.first == bruto && agora - ultimoNomeEm < 60_000L) return guardado.second
+        if (guardado != null && guardado.first == bruto && now - ultimoNomeEm < 60_000L) return guardado.second
         var saida = ""
         // O exemplo oficial da referencia Android: PhoneLookup com o numero codificado no URI.
         // Casa com o numero como o contato salvou (com ou sem 55, com ou sem o nono digito),
@@ -140,7 +140,7 @@ object AgendaContatos {
             if (saida.isNotEmpty()) break
         }
         ultimoNome = bruto to saida
-        ultimoNomeEm = agora
+        ultimoNomeEm = now
         return saida
     }
 
@@ -160,7 +160,7 @@ object AgendaContatos {
     }
 
     /** Leitura da agenda: id, nome, numeros e se ja tem foto. */
-    private fun contatos(c: Context): List<Contato> {
+    private fun contacts(c: Context): List<Contato> {
         val saida = ArrayList<Contato>()
         val cursor = c.contentResolver.query(ContactsContract.Contacts.CONTENT_URI,
             arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME,
@@ -170,20 +170,20 @@ object AgendaContatos {
             while (cr.moveToNext() && saida.size < LIMITE_CONTATOS) {
                 if (cr.getInt(2) <= 0) continue
                 val id = cr.getLong(0)
-                val nome = cr.getString(1) ?: ""
-                saida.add(Contato(id, nome, numerosDe(c.contentResolver, id)))
+                val nameText = cr.getString(1) ?: ""
+                saida.add(Contato(id, nameText, numerosDe(c.contentResolver, id)))
             }
         }
         return saida
     }
 
     private fun numerosDe(resolver: ContentResolver, idContato: Long): List<String> {
-        val numeros = ArrayList<String>()
+        val numbers = ArrayList<String>()
         val cursor = resolver.query(CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(CommonDataKinds.Phone.NUMBER),
-            CommonDataKinds.Phone.CONTACT_ID + " = ?", arrayOf(idContato.toString()), null) ?: return numeros
-        cursor.use { cr -> while (cr.moveToNext()) numeros.add(cr.getString(0) ?: "") }
-        return numeros.filter { it.isNotBlank() }
+            CommonDataKinds.Phone.CONTACT_ID + " = ?", arrayOf(idContato.toString()), null) ?: return numbers
+        cursor.use { cr -> while (cr.moveToNext()) numbers.add(cr.getString(0) ?: "") }
+        return numbers.filter { it.isNotBlank() }
     }
 
     /** Conta crua usada para gravar a foto; null quando o contato só existe no agregado. */
@@ -214,7 +214,7 @@ object AgendaContatos {
     /** Grava a foto na conta crua. DATA15 é o campo que o Android sincroniza. */
     private fun gravarFoto(resolver: ContentResolver, idContato: Long, bytes: ByteArray): Boolean {
         val cru = contaCrua(resolver, idContato) ?: return false
-        val valores = ContentValues().apply {
+        val values = ContentValues().apply {
             put(ContactsContract.Data.RAW_CONTACT_ID, cru)
             put(ContactsContract.Data.MIMETYPE, CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
             put(CommonDataKinds.Photo.PHOTO, bytes)
@@ -225,8 +225,8 @@ object AgendaContatos {
             arrayOf(cru.toString(), CommonDataKinds.Photo.CONTENT_ITEM_TYPE), null)
         val idFoto = existente?.use { cr -> if (cr.moveToFirst()) cr.getLong(0) else null }
         return runCatching {
-            if (idFoto != null) resolver.update(ContentUris.withAppendedId(endereco, idFoto), valores, null, null) > 0
-            else resolver.insert(endereco, valores) != null
+            if (idFoto != null) resolver.update(ContentUris.withAppendedId(endereco, idFoto), values, null, null) > 0
+            else resolver.insert(endereco, values) != null
         }.getOrDefault(false)
     }
 
@@ -234,23 +234,23 @@ object AgendaContatos {
      * 029-adicionarAvatarAgenda: atualiza as fotos dos contatos da agenda.
      * [somenteSemFoto] = true atualiza só quem ainda nao tem (equivalente ao update_mode).
      */
-    fun atualizar(c: Context, dispositivo: String, somenteSemFoto: Boolean,
+    fun update(c: Context, dispositivo: String, somenteSemFoto: Boolean,
                   aoMudar: (String) -> Unit = {}): String {
         val resolver = c.contentResolver
         var atualizados = 0; var pulados = 0; var semFoto = 0
-        val lista = contatos(c)
-        aoMudar("Contatos: ${lista.size}")
-        for ((indice, contato) in lista.withIndex()) {
+        val list = contacts(c)
+        aoMudar("Contatos: ${list.size}")
+        for ((indice, contato) in list.withIndex()) {
             // O nome vai junto para a tela mostrar QUEM esta sendo processado, com a
             // posicao. Antes so saia "Enviando..." e a janela parecia travada.
-            aoMudar("contato|${indice + 1}/${lista.size}|${contato.nome}|processando")
+            aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|processando")
             if (somenteSemFoto && jaTemFoto(resolver, contato.id)) {
                 pulados++
-                aoMudar("contato|${indice + 1}/${lista.size}|${contato.nome}|pulou")
+                aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|pulou")
                 continue
             }
             var gravou = false
-            for (numero in contato.numeros) {
+            for (numero in contato.numbers) {
                 val url = urlDoAvatar(c, dispositivo, numero)
                 if (url.isBlank()) continue
                 val bytes = baixarImagem(url) ?: continue
@@ -258,20 +258,20 @@ object AgendaContatos {
             }
             if (gravou) atualizados++
             else semFoto++
-            aoMudar("contato|${indice + 1}/${lista.size}|${contato.nome}|${if (gravou) "ok" else "sem_foto"}")
+            aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|${if (gravou) "ok" else "sem_foto"}")
         }
         return JSONObject()
             .put("status", "success")
-            .put("total_contatos", lista.size)
+            .put("total_contatos", list.size)
             .put("atualizados", atualizados)
             .put("pulados", pulados)
             .put("sem_foto", semFoto)
-            .put("limitados", if (lista.size >= LIMITE_CONTATOS) LIMITE_CONTATOS else 0)
+            .put("limitados", if (list.size >= LIMITE_CONTATOS) LIMITE_CONTATOS else 0)
             .toString()
     }
 
     /** 030-removerAvatarAgenda: apaga a foto de todos os contatos que tem uma. */
-    fun remover(c: Context, aoMudar: (String) -> Unit = {}): String {
+    fun remove(c: Context, aoMudar: (String) -> Unit = {}): String {
         val resolver = c.contentResolver
         var removidos = 0; var falhas = 0
         val cursor = resolver.query(ContactsContract.Data.CONTENT_URI,
@@ -295,26 +295,26 @@ object AgendaContatos {
      * Devolve o caminho gravado ou vazio quando nao foi possivel.
      */
     fun salvarEmDownload(c: Context, numero: String, bytes: ByteArray): String {
-        val nome = "avatar-" + numero.replace(Regex("[^0-9]"), "") + ".jpg"
+        val nameText = "avatar-" + numero.replace(Regex("[^0-9]"), "") + ".jpg"
         return runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 29) {
-                val valores = ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nome)
+                val values = ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nameText)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                     put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
                         android.os.Environment.DIRECTORY_DOWNLOADS)
                 }
                 val uri = c.contentResolver.insert(
-                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores) ?: return ""
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return ""
                 c.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                 uri.toString()
             } else {
                 val pasta = android.os.Environment.getExternalStoragePublicDirectory(
                     android.os.Environment.DIRECTORY_DOWNLOADS)
                 if (!pasta.isDirectory && !pasta.mkdirs()) return ""
-                val arquivo = java.io.File(pasta, nome)
-                arquivo.writeBytes(bytes)
-                arquivo.absolutePath
+                val file = java.io.File(pasta, nameText)
+                file.writeBytes(bytes)
+                file.absolutePath
             }
         }.getOrDefault("")
     }
@@ -326,10 +326,10 @@ object AgendaContatos {
     }
 
     /** 031-obterAvatar: URL da foto de um numero (vazio quando nao existe). */
-    fun obterAvatar(c: Context, dispositivo: String, numero: String, salvar: Boolean = false): String {
+    fun obterAvatar(c: Context, dispositivo: String, numero: String, save: Boolean = false): String {
         val url = urlDoAvatar(c, dispositivo, numero)
         val saida = JSONObject().put("url", url).put("numero", numero)
-        if (salvar && url.isNotBlank()) saida.put("arquivo", salvarUrlEmDownload(c, numero, url))
+        if (save && url.isNotBlank()) saida.put("file", salvarUrlEmDownload(c, numero, url))
         return saida.toString()
     }
 }

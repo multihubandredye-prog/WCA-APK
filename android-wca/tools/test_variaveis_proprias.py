@@ -128,8 +128,8 @@ def lista_kotlin(texto):
 
 
 def lista_js(texto):
-    bloco = re.search(r'const VARIAVEIS_ESPECIAIS=\[(.*?)\];', texto, re.S)
-    assert bloco, 'sumiu VARIAVEIS_ESPECIAIS no editor'
+    bloco = re.search(r'const SPECIAL_VARIABLES=\[(.*?)\];', texto, re.S)
+    assert bloco, 'sumiu SPECIAL_VARIABLES no editor'
     return sorted(set(re.findall(r"'([a-z_]+)'", bloco.group(1))))
 
 
@@ -137,7 +137,7 @@ def nomes_do_java():
     """Os nomes que o procurar() do Java responde sem olhar o aviso."""
     corpo = JAVA.read_text(encoding='utf-8')
     dentro = corpo[corpo.index('private static String procurar('):corpo.index('private static String formatado(')]
-    return sorted(set(re.findall(r'nome\.equals\("([a-z_]+)"\)', dentro)))
+    return sorted(set(re.findall(r'nameText\.equals\("([a-z_]+)"\)', dentro)))
 
 
 class TabelasDeNome(unittest.TestCase):
@@ -161,13 +161,13 @@ class TabelasDeNome(unittest.TestCase):
 
     def test_o_editor_recusa_pelo_nome_normalizado(self):
         ed = EDITOR.read_text(encoding='utf-8')
-        self.assertIn('if(reservadoDeEvento(nome))return tr(', ed)
-        for tabela in ('VARIAVEIS_ESPECIAIS', 'VARIAVEIS_CRUZADAS', 'VARIAVEIS_DO_EVENTO', 'VARIAVEIS_GRUPOS_DE_APELIDO'):
+        self.assertIn('if(reservadoEvent(nameText))return tr(', ed)
+        for tabela in ('SPECIAL_VARIABLES', 'CROSS_VARIABLES', 'EVENT_VARIABLES', 'ALIAS_GROUP_VARIABLES'):
             self.assertIn(tabela, ed, 'reservadoDeEvento nao consulta ' + tabela)
 
     def test_o_molde_de_nome_e_o_mesdo_dos_dos_lados(self):
         kt = re.search(r'MOLDE = Regex\("\[a-z\]\[a-z0-9_\]\{1,(\d+)\}"\)', KOTLIN.read_text(encoding='utf-8'))
-        js = re.search(r"if\(!/\^\[a-z\]\[a-z0-9_\]\{1,(\d+)\}\$/.test\(nome\)\)", EDITOR.read_text(encoding='utf-8'))
+        js = re.search(r"if\(!/\^\[a-z\]\[a-z0-9_\]\{1,(\d+)\}\$/.test\(nameText\)\)", EDITOR.read_text(encoding='utf-8'))
         self.assertTrue(kt and js, 'sumiu o molde de nome em um dos lados')
         self.assertEqual(kt.group(1), js.group(1))
         self.assertEqual('40', re.search(r'NOME_MAX = (\d+)', KOTLIN.read_text(encoding='utf-8')).group(1))
@@ -189,29 +189,29 @@ class FiosDoApp(unittest.TestCase):
             self.assertIn('IdiomaWca.t(activity, it)', texto, nome + ': a frase de recusa sai sem traduo')
 
     def test_a_ponte_e_escolhida_pelo_editor_e_pelo_avulso(self):
-        self.assertIn("function ponteVariaveis(){return (typeof ponteAvulsa==='function'&&ponteAvulsa())"
+        self.assertIn("function bridgeVariable(){return (typeof bridgeStandalone==='function'&&bridgeStandalone())"
                      "||window.FluxosBridge||window.AvulsoBridge}", self.editor)
         for arquivo in (self.editor, self.avulsa):
-            self.assertIn('ponteVariaveis()', arquivo)
+            self.assertIn('bridgeVariable()', arquivo)
             self.assertIn('gravarVariaveisProprias(', arquivo)
 
     # 1.1.95: tres caminhos de envio (aviso do perfil, agenda, aba ENVIOS). A conta correta nao e'
     # "uma vez no arquivo", e "uma vez por envio": ler preferencia dentro do laco de tarefas foi o
     # que a guarda sempre proibiu, e continua sendo o que ela mide -- agora em cada caminho.
     def test_a_lista_e_lida_uma_vez_por_caminho_de_envio(self):
-        cortes = {'aviso do perfil': 'for ((indice,acao) in next.acoes.withIndex())',
+        cortes = {'aviso do perfil': 'for ((indice,action) in next.actions.withIndex())',
                   'agenda': 'for(item in fila)'}
         aviso = self.fluxos.index('internal fun processar(')
         ocorrencia = self.fluxos.index('internal fun executarOcorrencia(')
         partes = (self.fluxos[aviso:ocorrencia], self.fluxos[ocorrencia:])
         self.assertEqual(2, len(partes), 'sumiu um caminho de envio do arquivo')
         for (nome, corte), alvo in zip(cortes.items(), partes):
-            self.assertEqual(1, alvo.count('VariaveisDoAparelho.fonte('),
+            self.assertEqual(1, alvo.count('VariaveisDoAparelho.source('),
                              'o caminho %s le a lista do aparelho mais de uma vez' % nome)
-            self.assertLess(alvo.index('VariaveisDoAparelho.fonte('), alvo.index(cortes[nome]),
+            self.assertLess(alvo.index('VariaveisDoAparelho.source('), alvo.index(cortes[nome]),
                             'no caminho %s a lista foi lida DENTRO do laco de tarefas' % nome)
-        antes = self.fluxos.index('val proprias = VariaveisDoAparelho.fonte(c, fonte)')
-        depois_fonte = self.fluxos.index('val fonte = VariaveisEvento.comNomeDaAgenda(bruta)')
+        antes = self.fluxos.index('val proprias = VariaveisDoAparelho.source(c, source)')
+        depois_fonte = self.fluxos.index('val source = VariaveisEvento.comNomeDaAgenda(bruta)')
         self.assertLess(depois_fonte, antes, 'a lista e lida antes da fonte do evento')
 
     def test_a_avulsa_e_a_agenda_trocam_as_variaveis_criadas(self):
@@ -220,36 +220,36 @@ class FiosDoApp(unittest.TestCase):
         # 15/12: a ocorrencia passou a aceitar a fonte do aviso (notificacao). O valor
         # continua nulo no caminho do horario -- a assinatura e' que garante -- e a lista
         # do aparelho segue entrando no preencher, que e' o que esta guarda mede.
-        self.assertIn('VariaveisEvento.preencher(acao, fonteEvento, proprias)', self.fluxos,
+        self.assertIn('VariaveisEvento.preencher(action, fonteEvento, proprias)', self.fluxos,
                       'a agenda voltou a mandar o texto cru')
         self.assertIn('fonteEvento:VariaveisEvento.Fonte?=null', self.fluxos,
                       'a ocorrencia sem aviso deixou de ter fonte de evento nula')
         avulso = AVULSO_EXEC.read_text(encoding='utf-8')
-        self.assertIn('VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.fonte(c, null))',
+        self.assertIn('VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.source(c, null))',
                       avulso, 'a aba ENVIOS voltou a mandar {nome} cru para o WhatsApp')
 
     def test_a_passada_das_duas_fontes_entra_no_preencher(self):
-        self.assertIn('}, fonte, proprias)', self.fluxos)
-        self.assertIn('public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte, Fonte proprias)',
+        self.assertIn('}, source, proprias)', self.fluxos)
+        self.assertIn('public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte source, Fonte proprias)',
                       JAVA.read_text(encoding='utf-8'))
-        self.assertIn('return preencher(a, fonte, null);', JAVA.read_text(encoding='utf-8'),
+        self.assertIn('return preencher(a, source, null);', JAVA.read_text(encoding='utf-8'),
                       'a passada antiga mudou de comportamento')
 
     def test_a_janela_nao_e_a_mesma_em_duas_paginas(self):
         # classe CSS e literal de tr(); marcador de teste se escreve `dataset.x=...` no codigo --
         # o atributo nunca aparece escrito no HTML (mesma armadilha da guarda de class= em 1.1.93).
-        for alvo in ('var-abas', 'var-row', 'var-criar', 'MINHAS VARIÁVEIS', "dataset.varCampo='nome'",
-                     'dataset.varNome=p.nome', 'varPainel'):
+        for alvo in ('var-tabs', 'var-row', 'var-criar', 'MINHAS VARIÁVEIS', "dataset.varField='nameText'",
+                     'dataset.varName=p.nameText', 'varPainel'):
             self.assertIn(alvo, self.avulsa, 'a janela da aba ENVIOS nao e a mesma do editor')
 
     def test_um_so_caminho_insere_no_campo(self):
         # a definicao + o cartao do evento + o cartao criado
-        self.assertEqual(3, self.editor.count('inserirNoCampo('), 'o caminho de inserir se duplicou')
-        self.assertNotIn("inserirVariavel(alvo,'{'+nome+'}');\n  usados++;", self.editor)
+        self.assertEqual(3, self.editor.count('insertIntoField('), 'o caminho de inserir se duplicou')
+        self.assertNotIn("insertVariable(alvo,'{'+nome+'}');\n  usados++;", self.editor)
 
     def test_o_documento_gravado_e_o_que_a_tela_mostra(self):
-        self.assertIn('const treta=varPropriasGravar(depois);', self.editor)
-        self.assertIn('VAR_PROPRIAS.lista=depois;', self.editor,
+        self.assertIn('const treta=saveOwnVars(after);', self.editor)
+        self.assertIn('VAR_PROPRIAS.list=after;', self.editor,
                       'a tela adotou a lista antes de o aparelho confirmar a gravao')
 
     def test_a_gravacao_recusa_em_vez_de_gravar_meio_documento(self):

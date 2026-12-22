@@ -27,53 +27,53 @@ public final class OrdemAgenda {
 
     /** Um envio: posicao da acao na etapa, acao e destino. */
     public static final class Item {
-        public final int posicao;
-        public final MotorFluxo.Acao acao;
-        public final String destino;
-        Item(int posicao, MotorFluxo.Acao acao, String destino) {
-            this.posicao=posicao; this.acao=acao; this.destino=destino;
+        public final int position;
+        public final MotorFluxo.Acao action;
+        public final String target;
+        Item(int position, MotorFluxo.Acao action, String target) {
+            this.position=position; this.action=action; this.target=target;
         }
     }
 
     /** A acao entra na agenda? (as mesmas que o motor agendado sabe enviar) */
     public static boolean agendavel(MotorFluxo.Acao a) {
-        if (a==null || a.tipo==null) return false;
-        switch (a.tipo) {
+        if (a==null || a.type==null) return false;
+        switch (a.type) {
             case TEXTO: case ENQUETE: case LINK: case LOCALIZACAO:
                 return true;
             case IMAGEM: case VIDEO: case AUDIO: case DOCUMENTO:
-                return a.imagem!=null;
+                return a.image!=null;
             default:
                 return false;
         }
     }
 
     /** Ordem dos destinos: a da primeira acao que tem destinatarios proprios. */
-    public static List<String> destinos(List<MotorFluxo.Acao> acoes) {
+    public static List<String> target(List<MotorFluxo.Acao> actions) {
         LinkedHashSet<String> saida=new LinkedHashSet<>();
-        for (MotorFluxo.Acao a : acoes) {
-            if (!agendavel(a) || a.tarefaTexto==null) continue;
-            if (a.tarefaTexto.destino==TarefaTexto.Destino.CONVERSA_DO_EVENTO) continue;
-            saida.addAll(a.tarefaTexto.resolver(null));
+        for (MotorFluxo.Acao a : actions) {
+            if (!agendavel(a) || a.taskText==null) continue;
+            if (a.taskText.target==TarefaTexto.Destino.CONVERSA_DO_EVENTO) continue;
+            saida.addAll(a.taskText.resolver(null));
         }
         return new ArrayList<>(saida);
     }
 
     /** Fila final: para cada destino, todas as acoes, na ordem da tela. */
-    public static List<Item> montar(List<MotorFluxo.Acao> acoes, Set<String> feitos) {
+    public static List<Item> montar(List<MotorFluxo.Acao> actions, Set<String> feitos) {
         List<Item> fila=new ArrayList<>();
-        for (String destino : destinos(acoes)) {
-            boolean grupo=destino.endsWith("@g.us");
-            for (int i=0;i<acoes.size();i++) {
-                MotorFluxo.Acao a=acoes.get(i);
-                if (!agendavel(a) || a.tarefaTexto==null) continue;
-                TarefaTexto t=a.tarefaTexto;
-                if (t.destino==TarefaTexto.Destino.CONVERSA_DO_EVENTO) continue;
-                if (t.destino==TarefaTexto.Destino.GRUPOS && !grupo) continue;
-                if (t.destino==TarefaTexto.Destino.USUARIOS && grupo) continue;
-                if (!t.destinatarios.contains(destino)) continue;
-                if (feitos!=null && feitos.contains(i+"|"+destino)) continue;
-                fila.add(new Item(i,a,destino));
+        for (String target : target(actions)) {
+            boolean group=target.endsWith("@g.us");
+            for (int i=0;i<actions.size();i++) {
+                MotorFluxo.Acao a=actions.get(i);
+                if (!agendavel(a) || a.taskText==null) continue;
+                TarefaTexto t=a.taskText;
+                if (t.target==TarefaTexto.Destino.CONVERSA_DO_EVENTO) continue;
+                if (t.target==TarefaTexto.Destino.GRUPOS && !group) continue;
+                if (t.target==TarefaTexto.Destino.USUARIOS && group) continue;
+                if (!t.recipient.contains(target)) continue;
+                if (feitos!=null && feitos.contains(i+"|"+target)) continue;
+                fila.add(new Item(i,a,target));
             }
         }
         return fila;

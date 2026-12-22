@@ -33,16 +33,16 @@ object RegistroChamadas {
         Executors.newSingleThreadExecutor { r -> Thread(r, "WCA-chamadas").apply { isDaemon = true } }
     }
 
-    private fun arquivo(c: Context) = File(c.filesDir, "audio-call/chamadas.json")
+    private fun file(c: Context) = File(c.filesDir, "audio-call/chamadas.json")
 
     /** O evento cru do receiver; so' as chamadas interessam. */
     fun receber(context: Context, event: JSONObject) {
-        val body = event.optJSONObject("dados")?.optJSONObject("body") ?: return
-        val tipo = body.optString("Event")
-        if (tipo != "call.offer" && tipo != "call.terminate") return
+        val body = event.optJSONObject("payload")?.optJSONObject("body") ?: return
+        val type = body.optString("Event")
+        if (type != "call.offer" && type != "call.terminate") return
         val p = body.optJSONObject("Payload") ?: return
         val app = context.applicationContext
-        runCatching { fila.execute { runCatching { tratar(app, body, p, tipo) } } }
+        runCatching { fila.execute { runCatching { tratar(app, body, p, type) } } }
     }
 
     /** Linha nova ou reforco da linha do mesmo CallID (a reconciliacao usa). */
@@ -55,7 +55,7 @@ object RegistroChamadas {
 
     /** A lista esvaziada; chamadas novas continuam sendo registradas. */
     fun limpar(c: Context) {
-        synchronized(lock) { escrever(c, JSONArray()) }
+        synchronized(lock) { write(c, JSONArray()) }
     }
 
     /** As chamadas registradas, da mais recente para a mais antiga. */
@@ -66,10 +66,10 @@ object RegistroChamadas {
 
     /** A caixa postal esta' ATIVADA neste instante? */
     private fun caixaAtiva(c: Context): Boolean = runCatching {
-        val f = File(Preparacao.raiz(c), "wca-runtime/.env")
-        val texto = f.takeIf { it.isFile }?.readText().orEmpty()
+        val f = File(Preparacao.root(c), "wca-runtime/.env")
+        val text = f.takeIf { it.isFile }?.readText().orEmpty()
         Regex("(?m)^[ \\t]*WHATSAPP_AUTO_ANSWER_CALL[ \\t]*=([^\\r\\n]*)")
-            .find(texto)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") == "true"
+            .find(text)?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") == "true"
     }.getOrDefault(false)
 
     /** O carimbo do evento: o corpo vale mais que o payload (ver lerChamada). */
@@ -83,21 +83,21 @@ object RegistroChamadas {
     }
 
     private fun tratar(c: Context, body: JSONObject, p: JSONObject, evento: String) {
-        val conta = digitos(body.optString("DeviceID"))
+        val account = digitos(body.optString("DeviceID"))
         val bruto = p.optString("CallID").ifBlank { p.optString("ID") }
         val instante = carimbo(body, p)
-        val ativo = caixaAtiva(c)
+        val active = caixaAtiva(c)
         if (evento == "call.offer") {
             val de = digitos(p.optString("From"))
             if (de.isEmpty()) return
             val campos = JSONObject()
                 .put("num", de)
-                .put("nome", runCatching { AgendaContatos.nome(c, de) }.getOrDefault(""))
-                .put("tipo", p.optString("CallType").trim().lowercase())
+                .put("nameText", runCatching { AgendaContatos.nameText(c, de) }.getOrDefault(""))
+                .put("type", p.optString("CallType").trim().lowercase())
                 .put("ini", instante)
-                .put("conta", conta)
+                .put("account", account)
                 .put("auto", p.optBoolean("AutoRejected", false))
-                .put("ativo", ativo)
+                .put("active", active)
             synchronized(lock) {
                 atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
             }
@@ -107,14 +107,14 @@ object RegistroChamadas {
         synchronized(lock) {
             val id = if (bruto.isNotEmpty()) bruto else "f" + instante
             val existe = achar(ler(c), id) != null
-            if (!ativo && !existe) return
+            if (!active && !existe) return
             val campos = JSONObject()
                 .put("num", de)
-                .put("nome", if (de.isNotEmpty()) runCatching { AgendaContatos.nome(c, de) }.getOrDefault("") else "")
+                .put("nameText", if (de.isNotEmpty()) runCatching { AgendaContatos.nameText(c, de) }.getOrDefault("") else "")
                 .put("fim", instante)
                 .put("motivo", p.optString("ShutdownCauser").trim().take(60))
-                .put("conta", conta)
-                .put("ativo", ativo)
+                .put("account", account)
+                .put("active", active)
             atualizarOuCriar(c, id, campos)
         }
     }
@@ -135,35 +135,35 @@ object RegistroChamadas {
      */
     private fun atualizarOuCriar(c: Context, id: String, campos: JSONObject) {
         val arr = ler(c)
-        val linha = achar(arr, id) ?: JSONObject().put("id", id).also { arr.put(it) }
+        val row = achar(arr, id) ?: JSONObject().put("id", id).also { arr.put(it) }
         for (k in campos.keys()) {
             val v = campos.opt(k) ?: continue
             if (v is String && v.isEmpty()) continue
-            val atual = linha.opt(k)
-            val vazio = atual == null || (atual is String && atual.isEmpty())
+            val current = row.opt(k)
+            val empty = current == null || (current is String && current.isEmpty())
             when {
-                k == "ativo" || k == "auto" -> linha.put(k, atual == true || v == true)
-                k == "nome" -> if (vazio) linha.put(k, v)
-                else -> linha.put(k, v)
+                k == "active" || k == "auto" -> row.put(k, current == true || v == true)
+                k == "nameText" -> if (empty) row.put(k, v)
+                else -> row.put(k, v)
             }
         }
-        val lista = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        val list = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
             .sortedByDescending { maxOf(it.optLong("fim"), it.optLong("ini")) }
-        val novo = JSONArray()
-        for (x in lista) if (novo.length() < MAX) novo.put(x)
-        escrever(c, novo)
+        val new = JSONArray()
+        for (x in list) if (new.length() < MAX) new.put(x)
+        write(c, new)
     }
 
     private fun ler(c: Context): JSONArray = runCatching {
-        val f = arquivo(c)
+        val f = file(c)
         if (!f.isFile) JSONArray() else JSONArray(f.readText())
     }.getOrDefault(JSONArray())
 
-    private fun escrever(c: Context, arr: JSONArray) {
-        val alvo = arquivo(c)
-        val dir = alvo.parentFile ?: return
+    private fun write(c: Context, arr: JSONArray) {
+        val target = file(c)
+        val dir = target.parentFile ?: return
         if (!dir.isDirectory && !dir.mkdirs()) return
-        val atomic = AtomicFile(alvo)
+        val atomic = AtomicFile(target)
         val out = atomic.startWrite()
         try {
             out.write(arr.toString().toByteArray(Charsets.UTF_8))

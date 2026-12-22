@@ -107,7 +107,7 @@ MUTACOES = [
     # 16/12: o Flash do perfil ganhou campo de texto livre (a 'Caixa de Diálogo' do Tasker),
     # entao a ancora que protege o cartao passou a ser o vinculo dos campos novos -- tirar o
     # vinculo desliga o campo do rascunho salvo, que e' exatamente o erro de 10/12 de novo.
-    ("o campo livre do flash saiu do vinculo do rascunho", lambda t: cortar(t, "vincular(a,'flashTitulo',campoTitulo);"),
+    ("o campo livre do flash saiu do vinculo do rascunho", lambda t: cortar(t, "vincular(a,'flashTitle',campoTitulo);"),
      "tools/test_variaveis_evento.py"),
     ("alvo do painel por exclusao de novo", lambda t: troca(
         # 1.1.95: a janela ganhou campo de busca (type=search) dentro do cartao, entao o seletor
@@ -122,10 +122,10 @@ MUTACOES = [
         t, "  conta.textContent=' — '+usados+' '+tr('variáveis inseridas');\n  fechar();",
         "  conta.textContent=' — '+usados+' '+tr('variáveis inseridas');")),
     ("aviso fecha antes de escrever no campo", lambda t: troca(
-        t, "inserirVariavel(alvo,'{'+chave+'}');", "fechar();inserirVariavel(alvo,'{'+chave+'}');")),
+        t, "insertVariable(alvo,'{'+chave+'}');", "fechar();insertVariable(alvo,'{'+chave+'}');")),
     ("aviso fecha num toque que nao tem campo", lambda t: troca(
-        t, "  if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}\n  inserirVariavel(alvo,'{'+chave+'}');",
-        "  inserirVariavel(alvo,'{'+chave+'}');")),
+        t, "  if(!alvo){if(ultimoCampoTexto&&ultimoCampoTexto.focus)ultimoCampoTexto.focus();return}\n  insertVariable(alvo,'{'+chave+'}');",
+        "  insertVariable(alvo,'{'+chave+'}');")),
     # 1.1.95: a aba nova tem quatro portas que podem sumir sem derrubar a pagina. Cada mutacao
     # recria um erro possivel; a mordida vem da suite jsdom (test_variaveis_proprias_dom.cjs),
     # que e' comportamento -- a guarda de fonte so' nao bastaria aqui.
@@ -134,8 +134,8 @@ MUTACOES = [
     ("a janela da aba ENVIOS oferece o aviso", lambda t: troca(
         t, "if(!naAvulsa)abas.append(abaEvento);", "abas.append(abaEvento);"), "tools/test_variaveis_proprias_dom.cjs"),
     ("o cartao criado nao passa pela porta de inserir", lambda t: troca(
-        t, "const b=button('',()=>inserirNoCampo(p.nome,b),'var-item');",
-        "const b=button('',()=>{p.alvo=p.alvo||pegarAlvo();if(p.alvo)inserirVariavel(p.alvo,'{'+p.nome+'}')},'var-item');"),
+        t, "const b=button('',()=>insertIntoField(p.nome,b),'var-item');",
+        "const b=button('',()=>{p.alvo=p.alvo||getTarget();if(p.alvo)insertVariable(p.alvo,'{'+p.nome+'}')},'var-item');"),
      "tools/test_variaveis_proprias_dom.cjs"),
     ("o aparelho recusou e a tela mudou mesmo assim", lambda t: troca(
         t, "  if(treta){aviso.textContent=treta;aviso.hidden=false;guardado.hidden=true;return}",
@@ -158,7 +158,7 @@ MUTACOES = [
     ("dois cartoes abertos ao mesmo tempo", lambda t: troca(
         t, "fecharGestao();if(aberto)return", "if(aberto)return"), "tools/test_layout_variaveis.py"),
     ("o cartao reaberto deixa fantasma no redraw", lambda t: troca(
-        t, "gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;gerirBotao=null;",
+        t, "gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;manageButton=null;",
         "gradeMinhas.textContent='';linhasMinhas.length=0;"), "tools/test_layout_variaveis.py"),
     ("o texto cortado perde as reticencias", lambda t: troca(
         t, ".var-uso{margin:0;color:#a8bdc1;font-size:1.28rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -198,7 +198,7 @@ MUTACOES = [
         ".var-row[data-var-aberta='1']{border-color:#b5fb2a;background:#12ab34}"),
      "tools/test_layout_variaveis.py"),
     ("o total da busca sai da tela", lambda t: troca(
-        t, "totalMinhas.hidden=total===0;", "totalMinhas.hidden=true;"),
+        t, "myTotal.hidden=total===0;", "myTotal.hidden=true;"),
      "tools/test_variaveis_proprias_dom.cjs"),
 ]
 

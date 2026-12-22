@@ -56,26 +56,26 @@ class NovidadesAtualizacao(
      * a traducao automatica que o IdiomaWca.html aplica nas paginas. Sem esta
      * chamada os rotulos e as notas do changelog apareciam sempre em portugues.
      */
-    private fun t(texto: String): String = IdiomaWca.t(activity, texto)
+    private fun t(text: String): String = IdiomaWca.t(activity, text)
 
-    private fun itens(lista: List<String>, todas: Boolean): String {
-        val visiveis = if (todas) lista else lista.take(maximoResumo)
+    private fun items(list: List<String>, todas: Boolean): String {
+        val visible = if (todas) list else list.take(maximoResumo)
         // A nota vem do changelog em portugues: passa pelo catalogo como qualquer
         // outro texto. Sem traducao cadastrada, sai o original.
-        return visiveis.joinToString("") { nota ->
-            val traduzida = t(nota)
-            val mostra = if (todas) traduzida else resumo(traduzida)
+        return visible.joinToString("") { note ->
+            val traduzida = t(note)
+            val mostra = if (todas) traduzida else summary(traduzida)
             // Se o idioma tem traducao, o original fica no title (toque longo nao
             // existe aqui, mas o leitor de tela le). No resumo o title carrega sempre a
             // nota inteira: o texto visivel pode estar cortado pelo limiteResumo.
-            val titulo = if (traduzida != nota) esc(nota) else if (mostra != traduzida) esc(traduzida) else ""
-            if (titulo.isEmpty()) "<li>${esc(mostra)}</li>" else "<li title=\"$titulo\">${esc(mostra)}</li>"
+            val title = if (traduzida != note) esc(note) else if (mostra != traduzida) esc(traduzida) else ""
+            if (title.isEmpty()) "<li>${esc(mostra)}</li>" else "<li title=\"$titulo\">${esc(mostra)}</li>"
         }
     }
 
     /** Nota longa vira uma frase: corta no ultimo espaco antes do limite e marca com … */
-    private fun resumo(nota: String): String {
-        val limpa = nota.trim()
+    private fun summary(note: String): String {
+        val limpa = note.trim()
         if (limpa.length <= limiteResumo) return limpa
         val base = limpa.take(limiteResumo)
         val espaco = base.lastIndexOf(' ')
@@ -88,7 +88,7 @@ class NovidadesAtualizacao(
      * adianta ter poucos itens: a frase continua incompleta na tela.
      */
     private fun precisaAbrir(): Boolean =
-        notas.size > maximoResumo || notas.take(maximoResumo).any { resumo(t(it)) != t(it).trim() }
+        notas.size > maximoResumo || notas.take(maximoResumo).any { summary(t(it)) != t(it).trim() }
 
     private fun html(): String = """<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
 body{font-size:2.222222rem}
@@ -99,19 +99,19 @@ main{border-radius:2.916667rem;background:#0a1822;padding:2.5rem 2.777778rem;max
 h2{color:#b5fb2a;text-align:center;font-size:2.5rem;margin:0 0 1.666667rem}
 .versao{text-align:center;font-size:1.666667rem;color:#9eb3b9;margin:0 0 1.666667rem;line-height:1.45}
 .versao b{color:#c8f18b}
-.rotulo{font-size:1.5rem;letter-spacing:.12em;color:#8fb3a2;margin:0 0 .833333rem}
+.label{font-size:1.5rem;letter-spacing:.12em;color:#8fb3a2;margin:0 0 .833333rem}
 ul{margin:0;padding:0 0 0 1.666667rem;list-style:none}
 li{position:relative;font-size:1.805556rem;line-height:1.5;margin:0 0 1.111111rem;color:#d7e9eb}
 li:before{content:"➪";position:absolute;left:-1.666667rem;color:#b5fb2a}
-.resumo{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem}
+.summary{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem}
 .rolagem{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:.555556rem;display:none}
 .rolagem.aberta{display:block}
-.resumo.escondido{display:none}
+.summary.escondido{display:none}
 .mais{display:block;width:100%;margin:.833333rem 0 0;font:600 1.666667rem system-ui;border-radius:1.388889rem;padding:1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .actions{display:flex;gap:1.388889rem;margin-top:1.666667rem;flex:0 0 auto}
 .action{flex:1;font:600 1.805556rem system-ui;border-radius:1.527778rem;padding:1.805556rem 1.388889rem;color:#b5fb2a;background:#123941;border:0.138889rem solid #315b56}
 .secondary{color:#bac9cb;background:#0b2028}
-.vazio{font-size:1.805556rem;color:#9eb3b9;margin:0}
+.empty{font-size:1.805556rem;color:#9eb3b9;margin:0}
 h2,.versao,.mais,.actions{flex:0 0 auto}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="frame"><main>
@@ -119,24 +119,24 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 <p class="versao">${t("Aplicativo:")} <b>${esc(versaoAtual)} → ${esc(versaoNova)}</b>${
         if (versaoApi != null && novaApi != null) "<br>API: <b>${esc(versaoApi)} → ${esc(novaApi)}</b>" else ""
     }</p>
-<div class="resumo" id="resumo"><div class="rotulo">${t("O QUE MUDOU")}</div>${if (notas.isEmpty()) "<p class='vazio'>${t("Esta versão não trouxe lista de mudanças.")}</p>"
-    else "<ul>" + itens(notas, false) + "</ul>"}</div>
-<div class="rolagem" id="rolagem"><div class="rotulo">${t("TODAS AS MUDANÇAS")}</div><ul>${itens(notas, true)}</ul></div>
-${if (precisaAbrir()) "<button type='button' class='mais' id='botaoMais' onclick='alternar()'>${t("VER TUDO")}</button>" else ""}
+<div class="summary" id="summary"><div class="label">${t("O QUE MUDOU")}</div>${if (notas.isEmpty()) "<p class='empty'>${t("Esta versão não trouxe lista de mudanças.")}</p>"
+    else "<ul>" + items(notas, false) + "</ul>"}</div>
+<div class="rolagem" id="rolagem"><div class="label">${t("TODAS AS MUDANÇAS")}</div><ul>${items(notas, true)}</ul></div>
+${if (precisaAbrir()) "<button type='button' class='mais' id='botaoMais' onclick='toggle()'>${t("VER TUDO")}</button>" else ""}
 <div class="actions">
 <button class="action secondary" type="button" onclick="WcaNovidades.fechar()">${t("DEPOIS")}</button>
-<button class="action" type="button" onclick="WcaNovidades.baixar()">${if (versaoNova.isBlank()) t("ATUALIZAR API") else t("BAIXAR E INSTALAR")}</button>
+<button class="action" type="button" onclick="WcaNovidades.download()">${if (versaoNova.isBlank()) t("ATUALIZAR API") else t("BAIXAR E INSTALAR")}</button>
 </div></main></div>
 <script>
-function alternar(){
-  const r=document.getElementById('resumo'), c=document.getElementById('rolagem'), b=document.getElementById('botaoMais');
+function toggle(){
+  const r=document.getElementById('summary'), c=document.getElementById('rolagem'), b=document.getElementById('botaoMais');
   const aberta=c.classList.toggle('aberta');
   r.classList.toggle('escondido', aberta);
   // Botao sem numero: antes a contagem dependia de interpolacao dentro de uma
-  // string JS com aspas simples, que nao interpola -- e o texto saia literal
-  // na tela. A contagem nao acrescentava nada; o botao basta.
+  // string JS com aspas simple, que nao interpola -- e o text saia literal
+  // na tela. A contagem nao acrescentava nada; o button basta.
   // As duas frases chegam prontas do Kotlin: interpolar o catalogo dentro de
-  // string JS com aspas simples NAO interpola (o texto literal ia para a tela).
+  // string JS com aspas simple NAO interpola (o text literal ia para a tela).
   b.textContent = aberta ? ${JSONObject.quote(t("MOSTRAR MENOS"))} : ${JSONObject.quote(t("VER TUDO"))};
 }
 </script></body></html>"""
@@ -149,14 +149,14 @@ function alternar(){
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         web.setBackgroundColor(Color.TRANSPARENT)
         web.settings.javaScriptEnabled = true
-        WebViewEscala.dialogo(web)
+        WebViewEscala.dialog(web)
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() = activity.runOnUiThread { if (dialog.isShowing) dialog.dismiss() }
-            @JavascriptInterface fun baixar() = activity.runOnUiThread {
+            @JavascriptInterface fun download() = activity.runOnUiThread {
                 if (dialog.isShowing) dialog.dismiss()
                 if (versaoNova.isBlank() && aoBaixarApi != null) aoBaixarApi.invoke() else aoBaixar()
             }
@@ -165,12 +165,12 @@ function alternar(){
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.setOnShowListener {
             val display = activity.resources.displayMetrics
-            val largura = (display.widthPixels - (32 * display.density).toInt()).coerceAtMost((480 * display.density).toInt())
+            val width = (display.widthPixels - (32 * display.density).toInt()).coerceAtMost((480 * display.density).toInt())
             // Nunca ocupa a tela inteira: sobra margem em cima e embaixo.
-            val altura = (display.heightPixels * 0.72f).toInt()
-            dialog.window?.setLayout(largura, altura)
+            val height = (display.heightPixels * 0.72f).toInt()
+            dialog.window?.setLayout(width, height)
         }
-        web.loadDataWithBaseURL("https://atualizacao.wca.invalid/", MolduraDialogo.aplicar(html(), activity), "text/html", "UTF-8", null)
+        web.loadDataWithBaseURL("https://atualizacao.wca.invalid/", MolduraDialogo.apply(html(), activity), "text/html", "UTF-8", null)
         dialog.show()
     }
 }

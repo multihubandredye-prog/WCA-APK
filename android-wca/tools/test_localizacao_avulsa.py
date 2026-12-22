@@ -15,7 +15,7 @@ class LocalizacaoAvulsa(unittest.TestCase):
         self.despachante = (RAIZ / "DespachanteFluxos.kt").read_text(encoding="utf-8")
 
     def test_montar_continua_exigindo_coordenada(self):
-        self.assertIn('require(!loc.atual) { "Localização atual não resolvida." }', self.despachante)
+        self.assertIn('require(!loc.current) { "Localização atual não resolvida." }', self.despachante)
 
     def test_executor_resolve_antes_de_montar(self):
         trecho = self.executor

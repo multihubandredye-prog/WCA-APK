@@ -15,37 +15,37 @@ import android.webkit.WebViewClient
 /** Menu local com ações explicitamente autorizadas; não acessa o Tasker. */
 object MenuWca {
     /** Menu aberto agora: o reinicio o fecha para cair na tela inicial (17/12 18:50). */
-    private var atual: Dialog? = null
+    private var current: Dialog? = null
     /** 21/12: sem assinatura valida ficam ativos Guia de Ajuda, Suporte Tecnico,
      *  Verificar atualizacoes (pedido da noite: o app precisa poder se atualizar),
-     *  Verificar Premium, Reiniciar WCA e Assinatura Premium (pedido com print).
+     *  Verificar Premium, Reiniciar WCA e "Assinatura Premium" (pedido com print).
      *  Os demais saem apagados e respondem com a mensagem formal do motivo
      *  (ControleLicenca). */
     private val SEM_LICENCA = setOf("settings", "voicemail", "review", "reinstall", "media", "toggle")
 
     /** Fecha o menu, se estiver aberto. Sem efeito quando ja' esta' fechado. */
     fun fechar() {
-        val d = atual; atual = null
+        val d = current; current = null
         runCatching { if (d?.isShowing == true) d.dismiss() }
     }
 
-    fun abrir(activity: Activity, paused: Boolean, acoes: Map<String, () -> Unit>) {
+    fun abrir(activity: Activity, paused: Boolean, actions: Map<String, () -> Unit>) {
         val web = WebView(activity)
         val dialog = object : DialogoAnimado(activity) {
-            override fun aoFechar() { if (atual === this) atual = null; web.removeJavascriptInterface("MenuBridge"); web.destroy() }
+            override fun aoFechar() { if (current === this) current = null; web.removeJavascriptInterface("MenuBridge"); web.destroy() }
             override fun onWindowFocusChanged(hasFocus: Boolean) {
                 super.onWindowFocusChanged(hasFocus)
-                if (hasFocus) { val atual = activity.getSharedPreferences("api_local", android.content.Context.MODE_PRIVATE).getBoolean("wca_pausado", false); web.evaluateJavascript("atualizarPausa($atual)", null) }
+                if (hasFocus) { val current = activity.getSharedPreferences("api_local", android.content.Context.MODE_PRIVATE).getBoolean("wca_pausado", false); web.evaluateJavascript("atualizarPausa($atual)", null) }
             }
         }
         val handler = Handler(Looper.getMainLooper())
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
+        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialog(web)
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun action(id: String) {
-                if (id != "close" && !acoes.containsKey(id)) return
+                if (id != "close" && !actions.containsKey(id)) return
                 handler.post {
                     if (!dialog.isShowing || activity.isFinishing || activity.isDestroyed) return@post
                     val bloqueio = if (id in SEM_LICENCA) ControleLicenca.motivo(activity) else null
@@ -57,7 +57,7 @@ object MenuWca {
                             DialogoWca.Builder(activity).setTitle("Assinatura Premium")
                                 .setMessage(bloqueio).setPositiveButton("OK", null).show()
                         }
-                    } else if (id != "close") acoes[id]?.invoke()
+                    } else if (id != "close") actions[id]?.invoke()
                 }
             }
         }, "MenuBridge")
@@ -68,6 +68,6 @@ object MenuWca {
             .replace("__LICENCA__", (ControleLicenca.motivo(activity) != null).toString())
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); dialog.setCanceledOnTouchOutside(true)
         dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((440*d.density).toInt()), (d.heightPixels*.88f).toInt()) }
-        web.loadDataWithBaseURL("https://menu.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); atual = dialog; dialog.show()
+        web.loadDataWithBaseURL("https://menu.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null); current = dialog; dialog.show()
     }
 }

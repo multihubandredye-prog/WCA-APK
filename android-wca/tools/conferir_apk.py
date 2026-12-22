@@ -172,27 +172,27 @@ def principal(v: str) -> int:
             editor = z.read(nome).decode('utf-8')
         else:
             avulsas = z.read(nome).decode('utf-8')
-    ajuda = z.read('assets/ajuda-wca.html').decode('utf-8') if 'assets/ajuda-wca.html' in nomes else ''
+    ajuda = z.read('assets/help-wca.html').decode('utf-8') if 'assets/help-wca.html' in nomes else ''
     confere('a guia de ajuda esta empacotada', bool(ajuda) and '</html>' in ajuda)
     confere('o card de menu tem campo de nome no editor', "tr('Nome do card')" in editor)
     confere('o titulo do card cita o nome (rotuloCard)', "function rotuloCard(f,e)" in editor)
     confere('o card de dentro e fechavel no editor', "}else if(e.interno){const abrir=button(" in editor)
-    confere('a porta unica das regras esta no perfil', "porta.dataset.portaRegras='1'" in editor
+    confere('a porta unica das regras esta no perfil', "porta.dataset.rulesPort='1'" in editor
             and "'rules-gate'" in editor and 'function abrirTelaMenu()' in editor
             and "tr('ADICIONAR REGRAS')" in editor and "tr('EDITAR REGRAS')" in editor)
     confere('o botao flutuante de criar regra nao volta nunca', "fab.dataset.fabRegra" not in editor
             and '.btn-fab-regra{position:fixed' not in editor)
     confere('criar regra e a ultima linha da lista, sempre plural',
-            "criar.dataset.criarRegras='1'" in editor and "tr('+ ADICIONAR REGRAS')" in editor
+            "criar.dataset.createRules='1'" in editor and "tr('+ ADICIONAR REGRAS')" in editor
             and "tr('Adicionar regra')" not in editor)
     confere('nenhuma outra porta sobra no editor', "tr('TELA DO MENU')" not in editor
             and 'class="regra-tela"' not in editor and "regra.dataset.regraTela" not in editor)
     confere('o botao de abrir a tela do card nao volta nunca', 'tm-open' not in editor
             and "tr('ABRIR A TELA DESTA REGRA')" not in editor and 'sairParaFicha' not in editor)
-    confere('a tela das regras leva a pagina inteira do card', 'pagina.dataset.telaRegra=focoMenu;' in editor
-            and "topo.dataset.regraTopo=e.id;" in editor and ".tm-regra.na-tela" in editor)
+    confere('a tela das regras leva a pagina inteira do card', 'pagina.dataset.ruleScreen=focoMenu;' in editor
+            and "topo.dataset.topRule=e.id;" in editor and ".tm-regra.na-tela" in editor)
     confere('o + de dentro entra no card criado dentro da tela',
-            'if(telaMenu&&nova.destino)descerNoMenu(nova.destino)' in editor)
+            'if(menuScreen&&nova.destino)descerNoMenu(nova.destino)' in editor)
     confere('a dica do card nao promete mais uma tela a mais',
             'abrir a tela dele' not in editor and 'Para abrir a tela dele, toque no card.' not in editor
             and 'Cada opção vira um card dentro deste. Toque no card para abrir as caixas dele' in editor)
@@ -200,14 +200,14 @@ def principal(v: str) -> int:
             and "tr('VOLTAR')" in editor and "tr('VOLTAR PARA AS REGRAS')" in editor)
     confere('o + de criar card de dentro mora dentro do card, com nome de escopo',
             "tr('+ ADICIONAR OPÇÃO')" in editor and "tr('+ ADICIONAR SUBMENU')" in editor
-            and "mais.dataset.addRegra='1'" in editor and "painel.append(mais);" in editor
+            and "mais.dataset.addRule='1'" in editor and "painel.append(mais);" in editor
             and "cab.append(mais)" not in editor)
     confere('o item de submenu e card com Receber/Enviar no editor',
             "tr('Receber')" in editor and "tr('Enviar')" in editor and '.submenu-card{' in editor)
     confere('a nomenclatura de grupo de respostas saiu do editor',
             "tr('Grupo de responses ')" not in editor and "tr('Grupo de respostas ')" not in editor)
     confere('a avulsa continua sem cards de atendimento',
-            'window.abaAvulsa?false:usandoAtendimento' in avulsas)
+            'window.standaloneTab?false:usandoAtendimento' in avulsas)
     for texto in ("tr('Bloco ", "'+ BLOCO'", 'REMOVER BLOCO', 'Bloco inicial'):
         confere('editor sem o rotulo antigo %r' % texto, texto not in editor)
         confere('avulsa sem o rotulo antigo %r' % texto, texto not in avulsas)
@@ -255,9 +255,9 @@ def principal(v: str) -> int:
                 'cp.onchange=()=>{if(cp.checked){cp.checked=false;confirmarJanela(' in pagina
                 and 'function excluir(f){if(gravando)return;' in pagina)
     confere('a avulsa carrega a tela das regras mas nunca a desenha',
-            'function abrirTelaMenu()' in avulsas and "porta.dataset.portaRegras='1'" in avulsas
-            and 'const naLista=usandoAtendimento&&!window.abaAvulsa;' in avulsas
-            and 'const naLista=usandoAtendimento&&!window.abaAvulsa;' in editor)
+            'function abrirTelaMenu()' in avulsas and "porta.dataset.rulesPort='1'" in avulsas
+            and 'const naLista=usandoAtendimento&&!window.standaloneTab;' in avulsas
+            and 'const naLista=usandoAtendimento&&!window.standaloneTab;' in editor)
 
     for texto in ('CONFIRMAR',):
         for i in IDIOMAS:
@@ -279,9 +279,9 @@ def principal(v: str) -> int:
                 'dataset.varAba=id' in pagina and 'dataset.varPainel=' in pagina
                 and "tr('MINHAS VARIÁVEIS')" in pagina and 'ponteVariaveis()' in pagina)
         confere('%s cria, edita e remove variavel pela mesma janela' % nome,
-                "dataset.varCampo='nome'" in pagina and 'dataset.varCriar=' in pagina
-                and 'dataset.varRemover=' in pagina and 'dataset.varEditar=' in pagina
-                and 'varPropriasGravar(' in pagina)
+                "dataset.varField='nome'" in pagina and 'dataset.varCreate=' in pagina
+                and 'dataset.varRemove=' in pagina and 'dataset.varEditar=' in pagina
+                and 'saveOwnVars(' in pagina)
         confere('%s nao oferece variavel de aviso na aba ENVIOS' % nome,
                 'if(!naAvulsa)abas.append(abaEvento);' in pagina
                 # o botao da aba do evento existe, mas trocar para ele na aba ENVIOS nao faz nada
@@ -375,7 +375,7 @@ def principal(v: str) -> int:
     confere('a tarefa de tela roda na ocorrência do aviso',
             tem(dex, 'mostrarDoAviso') and tem(dex, 'montarDoAviso'))
     confere('o ouvinte conta os avisos que chegaram', tem(dex, 'wca_avisos_recentes')
-            and tem(dex, 'registrarAviso') and tem(dex, 'avisosRecentes'))
+            and tem(dex, 'registerWarning') and tem(dex, 'avisosRecentes'))
     confere('o app pede a reconexao do ouvinte depois do update',
             tem(dex, 'requestRebind') and tem(dex, 'onListenerDisconnected'))
     confere('as variaveis do aviso estao nas duas paginas',
@@ -383,8 +383,8 @@ def principal(v: str) -> int:
     # 16/12, terceira cobranca no aparelho (o print da "Caixa de Diálogo" do Tasker): o Flash
     # do perfil passou a ter titulo e texto proprios, e as variaveis do aviso entraram na janela.
     confere('o flash do perfil carrega o texto livre',
-            tem(dex, 'flashTitulo') and tem(dex, 'flashTexto')
-            and "a.flashTitulo" in editor and "a.flashTitulo" in avulsas)
+            tem(dex, 'flashTitle') and tem(dex, 'flashText')
+            and "a.flashTitle" in editor and "a.flashTitle" in avulsas)
     confere('a janela de variaveis conhece o aviso',
             'VARIAVEIS_DO_AVISO' in editor and 'VARIAVEIS_DO_AVISO' in avulsas
             and "g.tipo==='NOTIFICACAO'" in editor)
@@ -428,8 +428,8 @@ def principal(v: str) -> int:
     confere('o flash de segundos em branco salva', "a.tipo!=='FLASH'" in editor)
     # 16/12, quarta cobranca no aparelho: tempo de espera e nota por perfil, propriedades na
     # lista (nao dentro de EDITAR PERFIL) e a marcacao por toque longo que nao pegava.
-    confere('o perfil guarda o tempo de espera', tem(dex, 'atrasoSegundos')
-            and 'atrasoSegundos' in editor and 'atrasoSegundos' in avulsas)
+    confere('o perfil guarda o tempo de espera', tem(dex, 'delaySeconds')
+            and 'delaySeconds' in editor and 'delaySeconds' in avulsas)
     confere('a espera agenda sem segurar a fila do motor', tem(dex, 'processarAgendado')
             and tem(dex, 'ADIADO'))
     confere('o perfil guarda a nota', tem(dex, 'comentario')
@@ -450,8 +450,8 @@ def principal(v: str) -> int:
     barra = editor.split('function barraSelecao(){', 1)[1].split('\nfunction ')[0]
     confere('a barra da marcacao tem as tres acoes em lote',
             "button(tr('ATIVAR')" in barra and "button(tr('DESATIVAR')" in barra
-            and "button(tr('EXCLUIR'),()=>excluirSelecionados()" in barra
-            and 'function excluirSelecionados' in editor and 'function marcarTodos' in editor)
+            and "button(tr('EXCLUIR'),()=>deleteSelected()" in barra
+            and 'function deleteSelected' in editor and 'function marcarTodos' in editor)
     confere('a barra da marcacao nao tem botao SAIR', "tr('SAIR')" not in editor
             and 'const cabProp=' not in editor)
     confere('o toque longo marca a linha', 'setTimeout(reconhecer,420)' in editor
@@ -469,14 +469,14 @@ def principal(v: str) -> int:
     # 16/12: o resumo do grupo ("7 novas mensagens") acionava o perfil uma segunda vez por aviso.
     confere('o ouvinte ve o resumo do grupo', tem(dex, 'isGroup') and tem(dex, 'notif_group')
             and 'notif_group' in editor and 'notif_group' in avulsas)
-    confere('o motor conhece a chave do resumo', tem(dex, 'notificacaoSemGrupo'))
+    confere('o motor conhece a chave do resumo', tem(dex, 'notificationNoGroup'))
     # 16/12, 18:08, no aparelho: a marca do Android sozinha calava o perfil inteiro em ROM que
     # agrupa por conversa. Quem decide o resumo passou a ser o nucleo, olhando a contagem.
     confere('o resumo do grupo e decidido pelo texto, nao so pela marca',
             tem(dex, 'pareceResumo') and tem(dex, 'VOCAB_RESUMO')
             and D_CHAVE_RESUMO in ajuda and D_CHAVE_RESUMO in catalogo['pt'])
     confere('a chave do resumo esta no cartao do gatilho',
-            "tr('Ignorar o resumo do grupo')" in editor and 'notificacaoSemGrupo' in editor
+            "tr('Ignorar o resumo do grupo')" in editor and 'notificationNoGroup' in editor
             and 'Ignorar o resumo do grupo' in catalogo['pt'])
     # 16/12, 16:45: a lista saiu do cartao (registro continua no aparelho)
     confere('o cartao do gatilho nao lista mais os avisos recebidos',
@@ -486,10 +486,10 @@ def principal(v: str) -> int:
     # 16/12, 16:45: "Ignorar o resumo do grupo deveria ser marcado por padrao" -- a chave vem
     # ligada no cartao novo, no cartao aberto e nos dois leitores kotlin do rascunho guardado.
     confere('o filtro do resumo vem ligado por padrao',
-            'cg.checked=g.notificacaoSemGrupo!==false;' in editor
-            and 'g.notificacaoNovos=true;g.notificacaoSemGrupo=true;' in editor
-            and 'g.notificacaoSemGrupo=not?g.notificacaoSemGrupo!==false:false;' in editor
-            and 'cg.checked=g.notificacaoSemGrupo!==false;' in avulsas)
+            'cg.checked=g.notificationNoGroup!==false;' in editor
+            and 'g.notificacaoNovos=true;g.notificationNoGroup=true;' in editor
+            and 'g.notificationNoGroup=not?g.notificationNoGroup!==false:false;' in editor
+            and 'cg.checked=g.notificationNoGroup!==false;' in avulsas)
     # ...e a lista de variaveis mudou de lugar: a tela nao, a guia sim
     confere('as variaveis do aviso moram na guia',
             'Nas tarefas use' not in editor and 'Nas tarefas use' not in avulsas
@@ -540,7 +540,7 @@ def principal(v: str) -> int:
     # 16/12, quarta cobranca no aparelho (o print das "Propriedades do Perfil" do Tasker e a
     # lista com dez perfis): tempo de espera por perfil e marcacao em massa por toque longo.
     confere('o tempo de espera do perfil chega ao android',
-            tem(dex, 'atrasoSegundos') and tem(dex, 'ADIADO'))
+            tem(dex, 'delaySeconds') and tem(dex, 'ADIADO'))
     confere('a espera e remarcarada sem dormir a fila do motor',
             tem(dex, 'newSingleThreadScheduledExecutor') and tem(dex, 'adiar')
             and tem(dex, 'rodarOcorrencia'))
@@ -550,7 +550,7 @@ def principal(v: str) -> int:
             "tr('Tempo de espera (segundos)')" in editor and "tr('Comentários')" in avulsas)
     confere('a marcacao em massa esta nas duas paginas',
             all(t in editor and t in avulsas for t in ('entrarSelecao', 'barraSelecao',
-                                                       'marcarTodos', 'excluirSelecionados')))
+                                                       'marcarTodos', 'deleteSelected')))
     confere('o toque longo sai da linha do perfil',
             "row.addEventListener('pointerdown',esperar)" in editor
             and "row.addEventListener('pointerdown',esperar)" in avulsas)

@@ -28,4 +28,4 @@ class StatusIdiomasTest(unittest.TestCase):
   self.assertIn('IdiomaWca.t(this@MainActivity, "WHATS CONNECT API")',main)
   self.assertIn('message.startsWith("API ONLINE")',main)
   avisos=(ROOT/'java/com/wca/independente/Avisos.kt').read_text()
-  self.assertIn('text = estado.texto',avisos)
+  self.assertIn('text = state.text',avisos)

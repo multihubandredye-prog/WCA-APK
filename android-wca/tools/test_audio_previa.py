@@ -4,14 +4,14 @@ BASE=Path(__file__).resolve().parents[1]/'app/src/main'
 class AudioPreviaTest(unittest.TestCase):
     def test_reproducao_local_nao_faz_chamada(self):
         src=(BASE/'java/com/wca/independente/CaixaPostal.kt').read_text()
-        html=(BASE/'assets/caixa-postal.html').read_text()
-        preview=src.split('@JavascriptInterface fun testarAudio',1)[1].split('@JavascriptInterface fun escolherAudio',1)[0]
-        for part in ('File("/storage/emulated/0").canonicalFile','File(caminho).canonicalFile','20_000_000','setDataSource(it.fd)','prepareAsync()', 'liberarPlayer()'):
+        html=(BASE/'assets/box-postal.html').read_text()
+        preview=src.split('@JavascriptInterface fun testarAudio',1)[1].split('@JavascriptInterface fun chooseAudio',1)[0]
+        for part in ('File("/storage/emulated/0").canonicalFile','File(path).canonicalFile','20_000_000','setDataSource(it.fd)','prepareAsync()', 'liberarPlayer()'):
             self.assertIn(part,preview)
         # 20/12: a instrução saiu da tela do sistema ("não é pra ser exibido na
         # tela") e passou a valer no guia de ajuda; o status do teste ficou curto.
         self.assertNotIn('não realiza uma chamada', html)
-        guia = (BASE/'assets/ajuda-wca.html').read_text()
+        guia = (BASE/'assets/help-wca.html').read_text()
         self.assertIn('O teste reproduz o arquivo neste aparelho; não realiza uma chamada.', guia)
         self.assertIn('Reproduzindo no aparelho.', src)
         self.assertNotIn('ApiLocal.requisicao', preview)
@@ -32,7 +32,7 @@ class AudioPreviaTest(unittest.TestCase):
         self.assertIn('orig.absolutePath', s)
         self.assertIn('else -> audioSalvo', s, 'sem original recuperavel mostra o convertido (nao mente)')
         self.assertIn('.put("audio",audioTela)', s)
-        guia=(BASE/'assets/ajuda-wca.html').read_text()
+        guia=(BASE/'assets/help-wca.html').read_text()
         self.assertIn('A prévia toca o arquivo escolhido como ele é.', guia,
                       'o guia avisa que a chamada soa na qualidade da chamada')
 

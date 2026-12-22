@@ -15,15 +15,15 @@ class BuscaDeFuncoes(unittest.TestCase):
         for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
             with self.subTest(arquivo=nome):
                 s = (ASSETS / nome).read_text(encoding='utf-8')
-                self.assertIn("busca.type='search'", s)
-                self.assertIn("busca.placeholder=tr('Pesquisar por nome')", s)
-                self.assertIn('card.append(titulo,dica,busca,corpo,rodape)', s)
+                self.assertIn("search.type='search'", s)
+                self.assertIn("search.placeholder=tr('Pesquisar por nome')", s)
+                self.assertIn('card.append(title,hint,search,body,footer)', s)
 
     def test_o_filtro_esconde_secao_e_grupo_vazios(self):
         for nome in ('tarefas-editor.html', 'tarefas-avulsas.html'):
             with self.subTest(arquivo=nome):
                 s = (ASSETS / nome).read_text(encoding='utf-8')
-                self.assertIn("busca.oninput=filtrarFuncoes", s)
+                self.assertIn("search.oninput=filtrarFunction", s)
                 self.assertIn("tile.style.display=ok?'':'none'", s)
-                self.assertIn("secao.style.display=visiveis?'':'none'", s)
-                self.assertIn("grupo.style.display=visiveis?'':'none'", s)
+                self.assertIn("section.style.display=visible?'':'none'", s)
+                self.assertIn("group.style.display=visible?'':'none'", s)

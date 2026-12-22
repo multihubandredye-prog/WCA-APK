@@ -45,23 +45,23 @@ class PedidoPremiumHome(
     init {
         view.addView(TextView(activity).apply { text = IdiomaWca.t(activity, "Pedido Premium pendente"); Responsivo.tamanho(this, 14f); setTextColor(0xffe9d35e.toInt()); setTypeface(null, Typeface.BOLD) })
         view.addView(info, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(8*d).toInt() })
-        val botoes = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
+        val buttons = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; weightSum = 2f }
         // Sem CANCELAR aqui o usuario ficava preso: o pedido aparecia na tela principal
         // e a unica forma de desistir estava dentro do "VER PEDIDO". A Central de
         // referencia (central-wca-2.33.html) sempre teve esse botao no cartao.
         // 17/12: o caminho que o usuario quer estimular e' o PIX COPIA E COLA (o
         // automatico, que ativa sozinho). Ele vira o botao principal do cartao; a
         // chave manual (Copar chave Pix) desce para DEPOIS dos botoes.
-        botoes.addView(TextView(activity).apply {
+        buttons.addView(TextView(activity).apply {
             text=IdiomaWca.t(activity, "PAGAR COM PIX COPIA E COLA"); Responsivo.tamanho(this, 12f); gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xff102a29.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
             background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xffc9f56d.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xffc9f56d.toInt()) }; setOnClickListener { abrir() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (6*d).toInt() })
-        botoes.addView(TextView(activity).apply {
+        buttons.addView(TextView(activity).apply {
             text=IdiomaWca.t(activity, "CANCELAR PEDIDO"); Responsivo.tamanho(this, 12f); gravity=Gravity.CENTER; setTypeface(null, Typeface.BOLD); setTextColor(0xffffb4b4.toInt()); setPadding(0,(11*d).toInt(),0,(11*d).toInt())
             background=GradientDrawable().apply { cornerRadius=10*d; setColor(0xff2a1416.toInt()); setStroke((1*d).toInt().coerceAtLeast(1),0xff8a3a42.toInt()) }
             setOnClickListener { confirmarCancelamento() }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        view.addView(botoes, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        view.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         view.addView(cartaoPix.view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin=(10*d).toInt() })
     }
     /**
@@ -73,14 +73,14 @@ class PedidoPremiumHome(
      * no ciclo de 6 h (MonitorLicencaJob), no botao VERIFICAR PREMIUM e no fluxo
      * do VER PEDIDO. O cartao apenas reflete a ultima resposta recebida.
      */
-    fun atualizar(forcar: Boolean = false) {
+    fun update(forcar: Boolean = false) {
         if (fechado) return
-        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) atualizar(forcar) }; return }
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) update(forcar) }; return }
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone != numero) { numero = phone; generation++; ultimaConsulta = null; view.visibility = View.GONE; emAndamento = false }
         if (phone.length !in 10..15) return
         if (forcar) renovarAgora { }          // VER PEDIDO / retorno da janela: consulta agora
-        else ultimaConsulta?.let { ultimaConsulta = null; aplicar(it) }
+        else ultimaConsulta?.let { ultimaConsulta = null; apply(it) }
     }
 
     /** Guarda uma resposta de consulta ja feita para o cartao exibir sem ir a rede. */
@@ -96,7 +96,7 @@ class PedidoPremiumHome(
             val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
             if (phone.isNotBlank() && numero.isNotBlank() && phone != numero) return@post
             if (phone.isNotBlank()) numero = phone
-            aplicar(data)
+            apply(data)
         }
     }
 
@@ -110,18 +110,18 @@ class PedidoPremiumHome(
     }
 
     /** Aplica a resposta recebida (nenhuma requisicao aqui). */
-    private fun aplicar(data: JSONObject, tentativas: Int = 4) {
+    private fun apply(data: JSONObject, tentativas: Int = 4) {
         // Rede de seguranca: qualquer View mexida fora da thread principal mata o
         // aplicativo ("Only the original thread that created a view hierarchy can
         // touch its views"). Se chegar de outra thread, volta pela thread principal.
-        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) aplicar(data, tentativas) }; return }
+        if (Looper.myLooper() != Looper.getMainLooper()) { handler.post { if (!fechado) apply(data, tentativas) }; return }
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone.length !in 10..15) {
             // Reabertura: o arquivo de dispositivos ainda nao estava pronto e o
             // cartao simplesmente nao nascia ("sumia ao atualizar o aplicativo").
             // Sem telefone valido nao ha o que consultar, mas ha o que desenhar:
             // tenta de novo ate o registro local responder.
-            if (tentativas > 0) handler.postDelayed({ if (!fechado) aplicar(data, tentativas - 1) }, 900)
+            if (tentativas > 0) handler.postDelayed({ if (!fechado) apply(data, tentativas - 1) }, 900)
             return
         }
         val pending = PremiumOnline.pedidoPendente(data)
@@ -175,7 +175,7 @@ class PedidoPremiumHome(
             handler.post {
                 if (fechado || activity.isDestroyed || generation != g) return@post
                 emAndamento = false
-                result.onSuccess { aplicar(it) }
+                result.onSuccess { apply(it) }
                     .onFailure { mostrarErro(it.message?.take(160) ?: "Nao foi possivel consultar o pedido Premium.") }
             }
         }
@@ -189,16 +189,16 @@ class PedidoPremiumHome(
      * era apenas informativo -- nao havia como cancelar sem abrir outra janela.
      */
     private fun confirmarCancelamento() {
-        val atual = pedidoAtual ?: return
+        val current = pedidoAtual ?: return
         if (fechado || emAndamento) return
         DialogoWca.Builder(activity).setTitle("Cancelar pedido Premium?")
             .setMessage("O pedido pendente será removido do servidor. Nenhuma cobrança será feita.")
             .setNegativeButton("NÃO", null)
-            .setPositiveButton("CANCELAR PEDIDO") { _, _ -> cancelar(atual) }
+            .setPositiveButton("CANCELAR PEDIDO") { _, _ -> cancel(current) }
             .show()
     }
 
-    private fun cancelar(pedido: JSONObject) {
+    private fun cancel(pedido: JSONObject) {
         val phone = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
         if (phone.length !in 10..15) return
         emAndamento = true
@@ -207,8 +207,8 @@ class PedidoPremiumHome(
             // enquanto a janela estava aberta (mesma checagem do VER PEDIDO).
             val result = runCatching {
                 val fresco = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                val agora = PremiumOnline.pedidoPendente(fresco)
-                check(agora != null && agora.optString("requestId") == pedido.optString("requestId")) { "O pedido mudou. Consulte novamente." }
+                val now = PremiumOnline.pedidoPendente(fresco)
+                check(now != null && now.optString("requestId") == pedido.optString("requestId")) { "O pedido mudou. Consulte novamente." }
                 PremiumOnline.cancelarPedido(activity.applicationContext, phone, pedido.optString("requestId"))
             }
             handler.post {
@@ -218,7 +218,7 @@ class PedidoPremiumHome(
                 val ok = data?.optBoolean("cancelled") == true
                 if (ok) { pedidoAtual = null; view.visibility = View.GONE }
                 // O servidor e' a fonte da verdade: recarrega em seguida.
-                atualizar(true)
+                update(true)
                 val msg = when {
                     ok -> data?.optString("message")?.ifBlank { "Pedido cancelado." } ?: "Pedido cancelado."
                     result.isFailure -> result.exceptionOrNull()?.message?.take(160) ?: "Nao foi possivel cancelar o pedido."
@@ -236,7 +236,7 @@ class PedidoPremiumHome(
         val date=p.optString("lastRequestAtBR").ifBlank { "data não informada" }.take(60)
         val count=data.optJSONArray("pendingRequests")?.length() ?: 0
         info.text=(if(count>1) "$count pedidos pendentes. Exibindo o mais recente.\n" else "")+"Plano: $plan"+(if(amount.isNotBlank()) " · Valor: $amount" else "")+"\nEnviado em: $date"
-        cartaoPix.carregar()
+        cartaoPix.load()
         view.visibility=View.VISIBLE
     }
     fun encerrar() { fechado=true; generation++; worker.shutdown() }

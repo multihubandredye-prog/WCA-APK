@@ -23,7 +23,7 @@ import android.webkit.WebView
  * Não mexe em `javaScriptEnabled` nem em `domStorageEnabled`: cada tela decide.
  */
 object WebViewEscala {
-    /** Zoom de texto neutro: o CSS manda, não a fonte do sistema. */
+    /** Zoom de texto neutro: o CSS manda, não a "fonte do sistema". */
     const val TEXT_ZOOM = 100
 
     /**
@@ -53,7 +53,7 @@ object WebViewEscala {
      * e a fonte sai diferente da dos outros diálogos. O que importa é o `textZoom`:
      * com ele neutro, todos os diálogos ficam na mesma escala em qualquer aparelho.
      */
-    fun dialogo(web: WebView) {
+    fun dialog(web: WebView) {
         web.settings.apply {
             textZoom = zoom(web.context)
             builtInZoomControls = false

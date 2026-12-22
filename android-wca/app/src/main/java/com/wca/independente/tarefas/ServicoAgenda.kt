@@ -25,6 +25,6 @@ class ServicoAgenda:Service() {
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onDestroy(){fila.shutdown();super.onDestroy()}
     companion object {
-        fun iniciar(c:Context,id:String,rev:String,quando:Long) { c.startForegroundService(Intent(c,ServicoAgenda::class.java).putExtra("id",id).putExtra("rev",rev).putExtra("quando",quando)) }
+        fun start(c:Context,id:String,rev:String,quando:Long) { c.startForegroundService(Intent(c,ServicoAgenda::class.java).putExtra("id",id).putExtra("rev",rev).putExtra("quando",quando)) }
     }
 }

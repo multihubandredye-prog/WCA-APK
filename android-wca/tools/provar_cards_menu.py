@@ -26,8 +26,8 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 PAGINA = (RAIZ / 'app/src/main/assets/tarefas-editor.html').resolve()
 
 PONTE = """
-window.FluxosBridge = { carregar() {}, salvar() {}, escolherMidia() {}, miniatura() {} };
-window.wcaTexto = (k) => k;
+window.FluxosBridge = { carregar() {}, salvar() {}, chooseMedia() {}, miniatura() {} };
+window.wcaText = (k) => k;
 window.confirm = () => true;
 window.scrollTo = () => {};
 """

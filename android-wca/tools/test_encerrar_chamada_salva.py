@@ -3,7 +3,7 @@
 
 10/12, print 09:19 -- ao adicionar a tarefa o editor mostrava "Tarefa anterior
 indisponível" no resumo do bloco e "Failed requirement." na barra de status: o
-rascunho saía com `tarefaTexto` (o editor não conhecia o tipo na lista de tipos
+rascunho saía com `taskText` (o editor não conhecia o tipo na lista de tipos
 sem mensagem) e o `require` nu do LeitorFluxos derrubava o salvamento sem dizer
 nada.
 
@@ -55,22 +55,22 @@ const tr = (x) => String(x);
 const alert = (m) => { global.__alerta = m };
 const status = () => {};
 const render = () => {};
-const herdarDestinosDoTopo = () => {};
-const semConversaDeOrigem = () => false;
-var seletorTarefa = { acoes: [], posicaoMenu: -1 };
-var atual = { acoes: [], etapas: [], tipoGatilho: 'QUALQUER', gatilhos: [] };
-var tarefasAbertas = new WeakSet();
-var painelTarefaNova = null;
+const herdarTargetTop = () => {};
+const withoutSourceChat = () => false;
+var taskSelector = { actions: [], posicaoMenu: -1 };
+var currentFlow = { actions: [], etapas: [], tipoGatilho: 'QUALQUER', gatilhos: [] };
+var openTasks = new WeakSet();
+var newTaskPanel = null;
 var tarefaNova = null;
-// a tarefa vai para seletorTarefa.acoes, mas o ponteiro vivo é painelTarefaNova
-// (a função zera seletorTarefa no fim).
+// a tarefa vai para taskSelector.actions, mas o ponteiro vivo é newTaskPanel
+// (a função zera taskSelector no fim).
 let criada = [];
 function nova(tipo) {
-  seletorTarefa = { acoes: [], posicaoMenu: -1 };
-  painelTarefaNova = null;
-  adicionarTarefa(tipo);
-  criada = seletorTarefa === null ? [painelTarefaNova] : [];
-  return painelTarefaNova;
+  taskSelector = { actions: [], posicaoMenu: -1 };
+  newTaskPanel = null;
+  addTask(tipo);
+  criada = taskSelector === null ? [newTaskPanel] : [];
+  return newTaskPanel;
 }
 """
 
@@ -79,31 +79,31 @@ CHECKS = r"""
 const a = nova('ENCERRAR_CHAMADA');
 diz(!!a, 'nenhuma tarefa criada');
 if (a) {
-  diz(a.tipo === 'ENCERRAR_CHAMADA', 'tipo perdido: ' + JSON.stringify(a.tipo));
-  diz(!('tarefaTexto' in a), 'saiu com tarefaTexto (era isto que explodia no require): ' + JSON.stringify(Object.keys(a)));
-  diz(Array.isArray(a.opcoes) && a.opcoes.length === 0, 'opções: ' + JSON.stringify(a.opcoes));
-  diz(a.conteudo === '', 'conteúdo deveria nascer vazio: ' + JSON.stringify(a.conteudo));
+  diz(a.type === 'ENCERRAR_CHAMADA', 'tipo perdido: ' + JSON.stringify(a.type));
+  diz(!('taskText' in a), 'saiu com taskText (era isto que explodia no require): ' + JSON.stringify(Object.keys(a)));
+  diz(Array.isArray(a.options) && a.options.length === 0, 'opções: ' + JSON.stringify(a.options));
+  diz(a.content === '', 'conteúdo deveria nascer vazio: ' + JSON.stringify(a.content));
   diz(!global.__alerta, 'alert indevido: ' + global.__alerta);
 }
 for (const t of ['CHAMADA', 'FLASH', 'MARCAR_LIDA']) {
   const tNova = nova(t);
-  diz(tNova && !('tarefaTexto' in tNova), t + ' deveria nascer sem tarefaTexto');
+  diz(tNova && !('taskText' in tNova), t + ' deveria nascer sem taskText');
 }
 const tex = nova('TEXTO');
 diz(criada.length === 1 && criada[0] === tex, 'a tarefa não entrou na lista do bloco');
-diz(tex && tex.tarefaTexto && tex.tarefaTexto.destino === 'CONVERSA_DO_EVENTO',
-    'TEXTO perdeu a tarefa de envio: ' + JSON.stringify(tex && tex.tarefaTexto));
-diz(tex && Array.isArray(tex.tarefaTexto.destinatarios), 'destinatários de TEXTO');
+diz(tex && tex.taskText && tex.taskText.target === 'CONVERSA_DO_EVENTO',
+    'TEXTO perdeu a tarefa de envio: ' + JSON.stringify(tex && tex.taskText));
+diz(tex && Array.isArray(tex.taskText.recipient), 'destinatários de TEXTO');
 
 // --- resumo do bloco: a tarefa precisa ter nome ---------------------------
-const inicio = html.indexOf("a.tipo==='TEXTO'?tr(a.tarefaTexto");
+const inicio = html.indexOf("a.type==='TEXTO'?tr(a.taskText");
 const cauda = "tr('Tarefa anterior indisponível')";
 diz(inicio >= 0, 'cadeia de rótulos do painel não encontrada');
 if (inicio >= 0) {
   const fim = html.indexOf(cauda, inicio);
   diz(fim > inicio, 'fim da cadeia de rótulos não encontrado');
   const expressao = html.slice(inicio, fim + cauda.length);
-  const da = (tipo) => { const a = { tipo }; return eval('(' + expressao + ')'); };
+  const da = (tipo) => { const a = { type: tipo }; return eval('(' + expressao + ')'); };
   diz(da('ENCERRAR_CHAMADA') === 'Encerrar chamada', 'resumo do bloco: ' + da('ENCERRAR_CHAMADA'));
   diz(da('CHAMADA') === 'Realizar chamada', 'resumo de CHAMADA: ' + da('CHAMADA'));
   diz(da('TEXTO') === 'Texto', 'resumo de TEXTO: ' + da('TEXTO'));
@@ -136,7 +136,7 @@ def harness(texto_html, verificacoes, extras=()):
     `extras` acrescenta trechos do proprio HTML (o contador do resumo, por
     exemplo), ja' que nao sao chamados por adicionarTarefa.
     """
-    fonte = funcao(texto_html, 'adicionarTarefa')
+    fonte = funcao(texto_html, 'addTask')
     declaradas, vistas = [], set()
 
     def resolve(const):
@@ -163,7 +163,7 @@ def linha_html(texto_html, comeco):
     return texto_html[i:texto_html.index(NL, i)]
 
 
-CONTADOR_HTML = ('const TIPOS_TAREFA_RESUMO=new Set([', 'const temMidiaResumo=', 'const contaTarefas=')
+CONTADOR_HTML = ('const TASK_SUMMARY_TYPES=new Set([', 'const hasMediaSummary=', 'const accountTask=')
 
 
 class EditorGeraTarefaSemTextoTest(unittest.TestCase):
@@ -208,7 +208,7 @@ class ResumoDoBlocoTest(unittest.TestCase):
     def test_rotulo_existe_na_cadeia_do_painel(self):
         for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
             with self.subTest(arquivo=nome):
-                self.assertIn("a.tipo==='ENCERRAR_CHAMADA'?tr('Encerrar chamada'):tr('Tarefa anterior indisponível')", txt)
+                self.assertIn("a.type==='ENCERRAR_CHAMADA'?tr('Encerrar chamada'):tr('Tarefa anterior indisponível')", txt)
 
     def test_o_tipo_e_conhecido_em_toda_a_tela(self):
         for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
@@ -224,7 +224,7 @@ class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
         self.assertIn('"GRUPO_RESTRICAO","GRUPO_TOPICO","LOCALIZACAO","CHAMADA","ENCERRAR_CHAMADA","GERENCIAR_PERFIL")) return null', LEITOR)
 
     def test_o_require_que_explode_tem_mensagem(self):
-        m = re.search(r'require\(a\.opt\("tarefaTexto"\) is JSONObject[^\n]*\{ "([^"]+)" \}', LEITOR)
+        m = re.search(r'require\(a\.opt\("taskText"\) is JSONObject[^\n]*\{ "([^"]+)" \}', LEITOR)
         self.assertIsNotNone(m, 'o require da tarefa de texto voltou a ficar mudo')
         self.assertEqual('Esta tarefa não envia mensagem de texto.', m.group(1))
 
@@ -232,7 +232,7 @@ class AndroidAceitaOQueOEditorSalvaTest(unittest.TestCase):
         # ArmazenamentoFluxos: o tipo cai no ramo genérico, que só cobra mensagem dos
         # tipos de texto -- e o Conteudo vazio é preenchido pelo CallID no despacho.
         self.assertIn('if (tipoAcao == MotorFluxo.TipoAcao.TEXTO || tipoAcao == MotorFluxo.TipoAcao.STATUS_TEXTO)', ARMAZ)
-        self.assertIn('require(conteudo.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', ARMAZ)
+        self.assertIn('require(content.isNotBlank()) { "Tarefa ${k + 1}: preencha a mensagem." }', ARMAZ)
         # textoSomente(): sem o tipo aqui o perfil inteiro era ignorado sem aviso.
         corpo = LEITOR.split('fun textoSomente()')[1].split('fun origemPermite')[0]
         self.assertIn('MotorFluxo.TipoAcao.ENCERRAR_CHAMADA', corpo)
@@ -333,11 +333,11 @@ class ExecutaEmTodaChamadaTest(unittest.TestCase):
     DESP = (TAREFAS / 'DespachanteFluxos.kt').read_text(encoding='utf-8')
 
     def test_encerrar_chamada_nao_reserva_nem_confirma(self):
-        m = re.search(r'else if \(enviada\.tipo==MotorFluxo\.TipoAcao\.CHAMADA \|\| '
-                      r'enviada\.tipo==MotorFluxo\.TipoAcao\.ENCERRAR_CHAMADA\)', self.GER)
+        m = re.search(r'else if \(enviada\.type==MotorFluxo\.TipoAcao\.CHAMADA \|\| '
+                      r'enviada\.type==MotorFluxo\.TipoAcao\.ENCERRAR_CHAMADA\)', self.GER)
         self.assertIsNotNone(m, 'a tarefa voltou a cair no ramo de mensagem')
         # o ramo tem de vir antes do else que reserva/confirma o envio
-        self.assertLess(m.start(), self.GER.index('dbh.reservarEnvio(db,e.conta,destino)'))
+        self.assertLess(m.start(), self.GER.index('dbh.reservarEnvio(db,e.account,target)'))
         # corpo do ramo, sem os comentarios (eles citam os nomes que estamos caçando)
         trecho = self.GER[m.start():self.GER.index('} else', m.start())]
         codigo = '\n'.join(l for l in trecho.splitlines() if not l.strip().startswith('//'))
@@ -346,22 +346,22 @@ class ExecutaEmTodaChamadaTest(unittest.TestCase):
         self.assertIn('transporte.enviar(', codigo)
 
     def test_reserva_nao_fica_presa_sem_identificador(self):
-        ini = self.GER.index('dbh.reservarEnvio(db,e.conta,destino)')
-        fim = self.GER.index('dbh.confirmarEnvio(db,e.conta,destino,id)')
+        ini = self.GER.index('dbh.reservarEnvio(db,e.account,target)')
+        fim = self.GER.index('dbh.confirmarEnvio(db,e.account,target,id)')
         trecho = self.GER[ini:fim]
         self.assertIn('if (id.isBlank())', trecho)
-        self.assertIn('dbh.liberarReserva(db,e.conta,destino)', trecho)
+        self.assertIn('dbh.liberarReserva(db,e.account,target)', trecho)
         self.assertIn('error("A API não confirmou o envio.")', trecho)
 
     def test_o_despacho_confirma_o_contracto_do_vazio(self):
-        self.assertIn('efetiva.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.DESP)
+        self.assertIn('efetiva.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.DESP)
 
 
 class ResponderQuemAcionouTest(unittest.TestCase):
     """10/12, print 10:43: a tarefa de envio herdava a lista do topo e a alternativa
     "Conversa que acionou o perfil" só existia dentro da caixa de destino."""
 
-    BOTAO = "button(tr('MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL'),()=>{t.destino='CONVERSA_DO_EVENTO';t.categoria='';t.destinatarios=[];render()})"
+    BOTAO = "button(tr('MUDAR PARA A CONVERSA QUE ACIONOU O PERFIL'),()=>{t.target='CONVERSA_DO_EVENTO';t.categoria='';t.recipient=[];render()})"
 
     def test_o_botao_aparece_em_cada_ramo_de_destino(self):
         for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
@@ -372,10 +372,10 @@ class ResponderQuemAcionouTest(unittest.TestCase):
     def test_o_botao_nao_aparece_para_perfil_de_horario(self):
         # Sem conversa de origem nao ha a quem responder: todo botao precisa da guarda,
         # nao basta uma delas existir (a checagem por mutacao pegou essa armadilha).
-        guarda = "if(!semConversaDeOrigem(f)&&t.destino!=='CONVERSA_DO_EVENTO')box.append"
+        guarda = "if(!withoutSourceChat(f)&&t.target!=='CONVERSA_DO_EVENTO')box.append"
         for nome, txt in (('editor', EDIT), ('avulso', AVUL)):
             with self.subTest(arquivo=nome):
-                self.assertEqual(3, txt.count(guarda), '%s: botao sem guarda em algum ramo' % nome)
+                self.assertEqual(3, txt.count(guarda), '%s: button sem guarda em algum ramo' % nome)
 
     def test_o_javascript_embarcado_projaria(self):
         """Sem isto um edicao no HTML quebrava a tela e so aparecia no aparelho."""
@@ -400,45 +400,45 @@ class ResponderQuemAcionouTest(unittest.TestCase):
 
 CHECKS_CONTADOR = r"""
 // 1) o rascunho real de cada tarefa do menu tem de ser contado como 1
-const tiposMenu = [...new Set([...html.matchAll(/opcao\('([^']*)','[^']*','([A-Z_0-9]+)'/g)].map(m => m[2]))];
+const tiposMenu = [...new Set([...html.matchAll(/option\('([^']*)','[^']*','([A-Z_0-9]+)'/g)].map(m => m[2]))];
 diz(tiposMenu.length >= 30, 'menu de tarefas quase vazio: ' + tiposMenu.length);
 const quebrados = [], naoContados = [];
 for (const tipo of tiposMenu) {
   let a = null;
   try { a = nova(tipo); } catch (e) { quebrados.push(tipo + ':' + String(e.message).slice(0, 40)); continue; }
   if (!a) { naoContados.push(tipo + ':sem rascunho'); continue; }
-  const n = contaTarefas({ etapas: [{ acoes: [a] }] });
+  const n = accountTask({ etapas: [{ actions: [a] }] });
   if (n !== 1) naoContados.push(tipo + ':' + n);
 }
 diz(!quebrados.length, 'adicionarTarefa quebrou: ' + quebrados.join(', '));
 diz(!naoContados.length, 'tarefas que o resumo nao conta: ' + naoContados.join(', '));
 
 // 2) o caso do print 11:09
-const perfilDoPrint = { etapas: [{ acoes: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
-diz(contaTarefas(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + contaTarefas(perfilDoPrint));
-diz(contaTarefas({ etapas: [{ acoes: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
+const perfilDoPrint = { etapas: [{ actions: [nova('ENCERRAR_CHAMADA'), nova('TEXTO')] }] };
+diz(accountTask(perfilDoPrint) === 2, 'print 11:09: duas tarefas contadas como ' + accountTask(perfilDoPrint));
+diz(accountTask({ etapas: [{ actions: [nova('ENCERRAR_CHAMADA')] }] }) === 1, 'so Encerrar chamada');
 
 // 3) soma entre blocos, e nada de contar duas vezes
-diz(contaTarefas({ etapas: [{ acoes: [nova('IMAGEM')], opcoes: [] }, { acoes: [nova('AUDIO')] }] }) === 2,
+diz(accountTask({ etapas: [{ actions: [nova('IMAGEM')], opcoes: [] }, { actions: [nova('AUDIO')] }] }) === 2,
     'uma tarefa em cada bloco');
-diz(contaTarefas({ etapas: [] }) === 0, 'perfil sem etapa');
-diz(contaTarefas({}) === 0, 'perfil sem etapas');
+diz(accountTask({ etapas: [] }) === 0, 'perfil sem etapa');
+diz(accountTask({}) === 0, 'perfil sem etapas');
 
 // 4) invariante: tudo que o contador soma tem de ter nome na linha do bloco --
 //    foi assim que 7 tipos apareceram como "Tarefa anterior indisponível".
-const ini = html.indexOf("a.tipo==='TEXTO'?tr(a.tarefaTexto");
+const ini = html.indexOf("a.type==='TEXTO'?tr(a.taskText");
 const cauda = "tr('Tarefa anterior indisponível')";
 diz(ini >= 0, 'cadeia de rótulos do bloco não encontrada');
 if (ini >= 0) {
   const cadeia = html.slice(ini, html.indexOf(cauda, ini) + cauda.length);
   // `a` precisa ser PARAMETRO: eval enxerga o escopo de onde esta escrito, nao o do
   // chamador -- foi assim que o teste do outro painel funciona.
-  const nomeDe = (a) => eval('(' + cadeia + ')');
+  const nameOf = (a) => eval('(' + cadeia + ')');
   // o rotulo de reserva SEM as aspas do tr(...): fatiar por indice e' o que deixou
   // esta checagem muda na primeira versao (comparava com "'Tarefa anterior...'").
   const reserva = 'Tarefa anterior indisponível';
   diz(cauda === "tr('" + reserva + "')", 'reserva mudou: ' + cauda);
-  const mudos = [...TIPOS_TAREFA_RESUMO].filter(k => nomeDe({ tipo: k }) === reserva);
+  const mudos = [...TASK_SUMMARY_TYPES].filter(k => nameOf({ type: k }) === reserva);
   diz(!mudos.length, 'contadas no resumo mas sem nome: ' + mudos.join(', '));
 }
 console.log(falhas.length ? 'FALHAS:\n' + falhas.join('\n') : 'ok');
@@ -450,8 +450,8 @@ class ResumoContadorDeTarefasTest(unittest.TestCase):
     """10/12, print 11:09: o perfil tinha "Encerrar chamada" + "Texto" e a lista
     dizia "Chamada recebida → 1 tarefa".
 
-    `contaTarefas` nao percorre as acoes contra uma regra unica: ele consulta
-    TIPOS_TAREFA_RESUMO, uma lista a parte, mantida junto com perfilTexto(). Toda
+    `accountTask` nao percorre as acoes contra uma regra unica: ele consulta
+    TASK_SUMMARY_TYPES, uma lista a parte, mantida junto com textProfile(). Toda
     tarefa nova precisa entrar ali, e ENCERRAR_CHAMADA foi criada sem isso.
     """
 
@@ -491,7 +491,7 @@ class ResumoContadorDeTarefasTest(unittest.TestCase):
         # mensagem de erro direta: o teste de node diz o numero, aqui fica o motivo
         for nome, texto in self.textos.items():
             with self.subTest(arquivo=nome):
-                linha = linha_html(texto, 'const TIPOS_TAREFA_RESUMO=new Set([')
+                linha = linha_html(texto, 'const TASK_SUMMARY_TYPES=new Set([')
                 self.assertIn("'ENCERRAR_CHAMADA'", linha,
                               '%s: tipo ausente do contador do resumo' % nome)
 
@@ -504,12 +504,12 @@ class ResumoContadorDeTarefasTest(unittest.TestCase):
         """
         for nome, texto in self.textos.items():
             with self.subTest(arquivo=nome):
-                linha = linha_html(texto, 'const TIPOS_TAREFA_RESUMO=new Set([')
+                linha = linha_html(texto, 'const TASK_SUMMARY_TYPES=new Set([')
                 conhecidos = set(re.findall(r"'([A-Z_0-9]+)'", linha))
                 self.assertGreaterEqual(len(conhecidos), 30, '%s: conjunto pequeno' % nome)
                 # tipos gravados sem entrada no conjunto so' podem ser os de midia,
-                # que a clausula do contaTarefas cobre a parte
-                clausula = linha_html(texto, 'const contaTarefas=')
+                # que a clausula do accountTask cobre a parte
+                clausula = linha_html(texto, 'const accountTask=')
                 por_midia = set(re.findall(r"'([A-Z_0-9]+)'", clausula)) & set(re.findall(
                     r"opcao\('(?:[^']*)','[^']*','([A-Z_0-9]+)'", texto))
                 for tipo in sorted(por_midia):
@@ -540,8 +540,8 @@ class ChamadaDeGrupoIgnoradaTest(unittest.TestCase):
     def test_a_tarefa_e_saltada_antes_de_qualquer_post(self):
         i = self.GER.index(self.CONDICAO)
         # antes do ramo que envia e antes de qualquer reserva de envio
-        self.assertLess(i, self.GER.index('enviada.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA)'))
-        self.assertLess(i, self.GER.index('dbh.reservarEnvio(db,e.conta,destino)'))
+        self.assertLess(i, self.GER.index('enviada.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA)'))
+        self.assertLess(i, self.GER.index('dbh.reservarEnvio(db,e.account,target)'))
         corpo = self._ramo()
         self.assertIn('continue', corpo)
         self.assertIn('ignorouChamadaDeGrupo=true', corpo)
@@ -554,8 +554,8 @@ class ChamadaDeGrupoIgnoradaTest(unittest.TestCase):
         self.assertNotIn('return', self._ramo(), 'saltar a tarefa nao pode abortar o evento')
 
     def test_o_diagnostico_distingue_ignorado_de_enviado(self):
-        ini = self.GER.index('mostraMenu=next.mostrarMenu')
-        fim = self.GER.index('informar(if(next.acoes.isEmpty()')
+        ini = self.GER.index('mostraMenu=next.showMenu')
+        fim = self.GER.index('informar(if(next.actions.isEmpty()')
         trecho = self.GER[ini:fim]
         salto = self.GER[self.GER.index('ignorouChamadaDeGrupo=true'):self.GER.index('algumEnvio=true')]
         # As duas flags precisam existir: sem algumEnvio, "encerrar + texto" num grupo
@@ -571,7 +571,7 @@ class ChamadaDeGrupoIgnoradaTest(unittest.TestCase):
                         'algumEnvio=true antes do salto contaria a tarefa ignorada como enviada')
 
     def test_todo_codigo_de_diagnostico_tem_rotulo_na_tela(self):
-        linha = self.GER[self.GER.index('informar(if(next.acoes.isEmpty()'):]
+        linha = self.GER[self.GER.index('informar(if(next.actions.isEmpty()'):]
         linha = linha[:linha.index(chr(10))]
         codigos = set(re.findall(r'"([A-Z][A-Z_]{6,})"', linha))
         codigos |= set(re.findall(r'informar\("([A-Z][A-Z_]{6,})"\)', self.GER))

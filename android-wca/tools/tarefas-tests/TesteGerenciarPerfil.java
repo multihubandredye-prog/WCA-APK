@@ -5,17 +5,17 @@ import java.util.*;
 /**
  * Regras da função GERENCIAR_PERFIL (14/12, desenho do Tasker): um item por perfil-alvo
  * em `opcoes`, cada um podendo trazer o próprio modo ("INVERTER:vip"). Sem prefixo vale
- * `conteudo` -- que e' exatamente o formato que a versao 1.1.107 gravava, entao rascunho
+ * `content` -- que e' exatamente o formato que a versao 1.1.107 gravava, entao rascunho
  * velho continua executando.
  */
 public class TesteGerenciarPerfil {
     static void ok(boolean b, String o) { if (!b) throw new AssertionError(o); }
-    static void recusa(String modo, List<String> alvos, String espera) {
-        try { new Acao(TipoAcao.GERENCIAR_PERFIL, modo, alvos); throw new AssertionError("aceitou: " + espera); }
+    static void recusa(String modo, List<String> target, String espera) {
+        try { new Acao(TipoAcao.GERENCIAR_PERFIL, modo, target); throw new AssertionError("aceitou: " + espera); }
         catch (IllegalArgumentException e) { ok(e.getMessage().contains(espera), "mensagem errada: " + e.getMessage()); }
     }
-    static Acao aceita(String modo, List<String> alvos) {
-        Acao a = new Acao(TipoAcao.GERENCIAR_PERFIL, modo, alvos);
+    static Acao aceita(String modo, List<String> target) {
+        Acao a = new Acao(TipoAcao.GERENCIAR_PERFIL, modo, target);
         ok(a.gerenciaPerfil(), "predicado não marcou a ação de perfil");
         return a;
     }
@@ -63,6 +63,6 @@ public class TesteGerenciarPerfil {
         ok(!Acao.ehModoPerfil("PROPRIO"), "PROPRIO nao e' modo");
         ok(Acao.ehModoPerfil("INVERTER"), "INVERTER tem de ser modo");
 
-        System.out.println("GERENCIAR_PERFIL — " + (4) + " grupos de regras, fronteiras e não-regressão OK");
+        System.out.println("GERENCIAR_PERFIL — " + (4) + " groups de regras, fronteiras e não-regressão OK");
     }
 }

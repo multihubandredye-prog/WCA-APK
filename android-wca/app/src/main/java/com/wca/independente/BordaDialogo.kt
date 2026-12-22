@@ -31,13 +31,13 @@ class BordaDialogo(context: Context) : FrameLayout(context) {
             Choreographer.getInstance().postFrameCallback(this)
         }
     }
-    private fun atualizar() {
-        val ativo = isAttachedToWindow && windowVisibility == View.VISIBLE
-        if (ativo && !running) { running=true; Choreographer.getInstance().postFrameCallback(frame) }
-        else if (!ativo && running) { running=false; Choreographer.getInstance().removeFrameCallback(frame) }
+    private fun update() {
+        val active = isAttachedToWindow && windowVisibility == View.VISIBLE
+        if (active && !running) { running=true; Choreographer.getInstance().postFrameCallback(frame) }
+        else if (!active && running) { running=false; Choreographer.getInstance().removeFrameCallback(frame) }
     }
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); atualizar() }
-    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); atualizar() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); update() }
+    override fun onWindowVisibilityChanged(visibility: Int) { super.onWindowVisibilityChanged(visibility); update() }
     override fun onDetachedFromWindow() { running=false; Choreographer.getInstance().removeFrameCallback(frame); super.onDetachedFromWindow() }
     override fun dispatchDraw(canvas: Canvas) {
         super.dispatchDraw(canvas)

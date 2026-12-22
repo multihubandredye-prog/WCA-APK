@@ -28,7 +28,7 @@ class MotorTest(unittest.TestCase):
         # Fixar aceita 1/0; temporaria aceita os valores que a API documenta.
         self.assertIn('throw new IllegalArgumentException("Escolha fixar ou desafixar a conversa")', MOTOR)
         for segundos in ("86400", "604800", "7776000"):
-            self.assertIn(f'conteudo.equals("{segundos}")', MOTOR)
+            self.assertIn(f'content.equals("{segundos}")', MOTOR)
 
     def test_nao_sao_tarefas_de_envio(self):
         # Sem destinatario: a acao roda como consulta, nao cria reserva de envio.
@@ -41,12 +41,12 @@ class DespachanteTest(unittest.TestCase):
     def test_endpoints_da_api(self):
         self.assertIn('"/pin"', DESPACHANTE)
         self.assertIn('"/disappearing"', DESPACHANTE)
-        self.assertIn('put("pinned",fixar)', DESPACHANTE)
+        self.assertIn('put("pinned",pin)', DESPACHANTE)
         self.assertIn('put("timer_seconds",segundos)', DESPACHANTE)
 
     def test_uma_chamada_por_contato_ou_grupo(self):
         # O progresso mostra uma linha por alvo, como no marcar como lida.
-        self.assertIn('aoMudar("contato|${indice+1}/${alvos.size}|$jid|processando")', DESPACHANTE)
+        self.assertIn('aoMudar("contato|${indice+1}/${target.size}|$jid|processando")', DESPACHANTE)
 
     def test_valores_aceitos(self):
         self.assertIn("segundos==86400L", DESPACHANTE)
@@ -68,8 +68,8 @@ class ArmazenamentoELeitorTest(unittest.TestCase):
 
 class EditorTest(unittest.TestCase):
     def test_aparecem_no_seletor(self):
-        self.assertIn("opcao('Fixar conversa','pin','FIXAR_CONVERSA'", EDITOR)
-        self.assertIn("opcao('Mensagens temporárias','relogio','MENSAGEM_TEMPORARIA'", EDITOR)
+        self.assertIn("option('Fixar conversa','pin','FIXAR_CONVERSA'", EDITOR)
+        self.assertIn("option('Mensagens temporárias','clock','MENSAGEM_TEMPORARIA'", EDITOR)
 
     def test_painel_tem_as_opcoes(self):
         for texto in ("Fixar no topo", "Desafixar", "Desativado", "24 horas", "7 dias", "90 dias"):
@@ -77,7 +77,7 @@ class EditorTest(unittest.TestCase):
 
     def test_nao_pede_identificador_de_mensagem(self):
         # A tarefa de marcar como lida pergunta o identificador; estas nao.
-        self.assertIn("if(a.tipo==='FIXAR_CONVERSA'||a.tipo==='MENSAGEM_TEMPORARIA'){", EDITOR)
+        self.assertIn("if(a.type==='FIXAR_CONVERSA'||a.type==='MENSAGEM_TEMPORARIA'){", EDITOR)
 
 
 if __name__ == "__main__":

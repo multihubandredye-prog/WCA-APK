@@ -27,7 +27,7 @@ object LocalizacaoDispositivo {
     }
 
     /** Mensagem pronta para o aviso da tela; vazia quando está tudo certo. */
-    fun aviso(c: Context): String = when {
+    fun warning(c: Context): String = when {
         !permitida(c) -> "Ative a permissão de localização para o WCA."
         !ligada(c) -> "Ative a localização do aparelho."
         else -> ""
@@ -37,29 +37,29 @@ object LocalizacaoDispositivo {
 
     /** O aviso na tela inicial só faz sentido quando algum perfil pede a localização atual. */
     fun usadaEmAlgumPerfil(c: Context): Boolean = runCatching {
-        val arquivo = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
+        val file = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
         // Reaproveita a resposta enquanto o arquivo não mudar: isto roda a cada onResume.
-        val marca = if (arquivo.isFile) arquivo.lastModified() else -1L
+        val marca = if (file.isFile) file.lastModified() else -1L
         val anterior = cacheUsada
         if (anterior != null && anterior.first == marca) anterior.second
         else {
-            val texto = ArmazenamentoFluxos.listar(c)
-            val achou = temLocalizacaoAtual(org.json.JSONObject(texto))
+            val text = ArmazenamentoFluxos.listar(c)
+            val achou = temLocalizacaoAtual(org.json.JSONObject(text))
             cacheUsada = marca to achou
             achou
         }
     }.getOrDefault(false)
 
-    private fun temLocalizacaoAtual(raiz: org.json.JSONObject): Boolean {
-        val fluxos = raiz.optJSONArray("fluxos") ?: return false
+    private fun temLocalizacaoAtual(root: org.json.JSONObject): Boolean {
+        val fluxos = root.optJSONArray("fluxos") ?: return false
         for (i in 0 until fluxos.length()) {
             val etapas = fluxos.optJSONObject(i)?.optJSONArray("etapas") ?: continue
             for (j in 0 until etapas.length()) {
-                val acoes = etapas.optJSONObject(j)?.optJSONArray("acoes") ?: continue
-                for (k in 0 until acoes.length()) {
-                    val acao = acoes.optJSONObject(k) ?: continue
-                    if (acao.optString("tipo") == "LOCALIZACAO" &&
-                        acao.optJSONObject("localizacao")?.optBoolean("atual", false) == true) return true
+                val actions = etapas.optJSONObject(j)?.optJSONArray("actions") ?: continue
+                for (k in 0 until actions.length()) {
+                    val action = actions.optJSONObject(k) ?: continue
+                    if (action.optString("type") == "LOCALIZACAO" &&
+                        action.optJSONObject("localizacao")?.optBoolean("current", false) == true) return true
                 }
             }
         }

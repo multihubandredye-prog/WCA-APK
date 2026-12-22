@@ -30,11 +30,11 @@ class LayoutSemSobreposicaoTest(unittest.TestCase):
         self.assertIn('PERMISSÕES NECESSÁRIAS', self.ajuste)
         self.assertIn('v.maxLines = 2', self.ajuste)
         self.assertIn('v.isSingleLine = false', self.ajuste)
-        self.assertIn('AjusteTexto.aplicar(overlay)', self.main)
+        self.assertIn('AjusteTexto.apply(overlay)', self.main)
 
     def test_botao_reduz_a_fonte_ate_caber(self):
-        self.assertIn('medidor.measureText(texto) <= disponivel', self.ajuste)
-        self.assertIn('9.5f * botao.resources.displayMetrics.density', self.ajuste)
+        self.assertIn('medidor.measureText(text) <= disponivel', self.ajuste)
+        self.assertIn('9.5f * button.resources.displayMetrics.density', self.ajuste)
 
     def test_sem_largura_magica_de_145dp(self):
         # maxWidth fixo presumia a largura dos icones e espremia o texto

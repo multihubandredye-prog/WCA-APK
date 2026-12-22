@@ -24,8 +24,8 @@ object ControleLicenca {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         val cancelled = context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString("cancelado_phone", "").orEmpty()
         if (phone.isNotBlank() && cancelled == phone) return "Assinatura Premium cancelada. Renove para voltar a utilizar o WCA."
-        val license = runCatching { LicencaLocal.atual(context) }.getOrNull() ?: return "Não foi possível verificar a licença local."
-        if (license.expired) return if (license.tipo == "premium") "Assinatura Premium expirada. Renove para voltar a utilizar o WCA." else "Período de teste expirado. Ative o Premium para continuar."
+        val license = runCatching { LicencaLocal.current(context) }.getOrNull() ?: return "Não foi possível verificar a licença local."
+        if (license.expired) return if (license.type == "premium") "Assinatura Premium expirada. Renove para voltar a utilizar o WCA." else "Período de teste expirado. Ative o Premium para continuar."
         return null
     }
     /**
@@ -36,7 +36,7 @@ object ControleLicenca {
      * justamente quem precisava renovar. O bloqueio de uso fica no ApiLocal.exigirLicenca, que e'
      * onde a acao acontece; o processo continuar no ar nao libera nada.
      */
-    fun aplicar(context: Context): String? = motivo(context)
+    fun apply(context: Context): String? = motivo(context)
     fun agendar(context: Context) {
         val scheduler = context.getSystemService(JobScheduler::class.java)
         if (scheduler.getPendingJob(JOB) != null) return
@@ -47,11 +47,11 @@ object ControleLicenca {
     @Synchronized fun verificarSeDevido(context: Context) {
         val prefs = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis(); val last = prefs.getLong("ultima_tentativa", 0L)
-        if (last > 0 && now >= last && now - last < SEIS_HORAS) { aplicar(context); return }
-        if (RegistroDispositivos.telefonePrincipal(context).length !in 10..15) { aplicar(context); return }
+        if (last > 0 && now >= last && now - last < SEIS_HORAS) { apply(context); return }
+        if (RegistroDispositivos.telefonePrincipal(context).length !in 10..15) { apply(context); return }
         check(prefs.edit().putLong("ultima_tentativa", now).commit())
         runCatching { PremiumOnline.verificar(context) }
-        aplicar(context)
+        apply(context)
     }
     fun registrarTentativa(context: Context) {
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putLong("ultima_tentativa", System.currentTimeMillis()).apply()

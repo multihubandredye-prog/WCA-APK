@@ -15,9 +15,9 @@ import android.view.WindowManager
 open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     companion object {
         /** Janelas abertas, da mais de fundo para a mais à frente. */
-        private val abertos = ArrayDeque<DialogoAnimado>()
+        private val opens = ArrayDeque<DialogoAnimado>()
         /** A janela que está por cima de todas agora (o aviso curto entra nela). */
-        fun topo(): Dialog? = synchronized(abertos) { abertos.lastOrNull() }
+        fun topEdge(): Dialog? = synchronized(opens) { opens.lastOrNull() }
         /** Último voltar tratado; compartilhado com MainActivity (21/12). */
         @Volatile private var ultimoVoltar = 0L
         /**
@@ -26,9 +26,9 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
          * atrás — "o voltar volta duas telas". true = já houve um voltar há pouco.
          */
         fun voltarRecente(): Boolean {
-            val agora = SystemClock.uptimeMillis()
-            if (agora - ultimoVoltar < 600L) return true
-            ultimoVoltar = agora
+            val now = SystemClock.uptimeMillis()
+            if (now - ultimoVoltar < 600L) return true
+            ultimoVoltar = now
             return false
         }
     }
@@ -41,7 +41,7 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     private var finalizado = false
     private var sequencia = 0
     protected open fun aoFechar() {}
-    private fun conteudo(): View? = window?.findViewById(android.R.id.content)
+    private fun content(): View? = window?.findViewById(android.R.id.content)
     /** Paginas HTML podem vir embrulhadas na moldura (BordaDialogo), nao so como filho direto. */
     private fun contemWebView(v: View): Boolean {
         if (v is WebView) return true
@@ -58,9 +58,9 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
             if (ticket != sequencia || finalizado) return
             val t = ((SystemClock.uptimeMillis()-inicio).toFloat()/duracao).coerceIn(0f,1f)
             val suave = if (abrindo) 1f-(1f-t)*(1f-t)*(1f-t) else t*t
-            val destino = if (abrindo) 1f else .55f
+            val target = if (abrindo) 1f else .55f
             val alphaDestino = if (abrindo) 1f else 0f
-            val escala = inicialEscala + (destino-inicialEscala)*suave
+            val escala = inicialEscala + (target-inicialEscala)*suave
             view.scaleX=escala;view.scaleY=escala;view.alpha=inicialAlpha+(alphaDestino-inicialAlpha)*suave
             if (t >= 1f) aoTerminar() else view.postOnAnimation(this)
         } }
@@ -73,10 +73,10 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     override fun show() {
         if (isShowing) return
         fechando=false;finalizado=false;val ticket=++sequencia
-        synchronized(abertos) { abertos.remove(this); abertos.addLast(this) }
+        synchronized(opens) { opens.remove(this); opens.addLast(this) }
         window?.setWindowAnimations(0)
         super.show()
-        val content=conteudo() ?: return
+        val content=content() ?: return
         // Conteudo HTML puro ja traz as cores do tema dentro da propria pagina: re-tematizar
         // aqui reescreve a cor no meio do zoom e engasga a animacao de abertura/fechamento.
         val htmlPuro = !contemWebView(content)
@@ -94,7 +94,7 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     override fun dismiss() {
         if (fechando) return
         fechando=true;val ticket=++sequencia
-        val content=conteudo()
+        val content=content()
         if (!isShowing || content==null || owner.isFinishing || owner.isDestroyed || !IdiomaWca.animacoes(owner)) { finalizar();return }
         window?.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
         zoom(content,false,ticket) { finalizar() }
@@ -103,7 +103,7 @@ open class DialogoAnimado(private val owner: Activity) : Dialog(owner) {
     private fun finalizar() {
         if (finalizado) return
         finalizado=true
-        synchronized(abertos) { abertos.remove(this) }
+        synchronized(opens) { opens.remove(this) }
         try { aoFechar() } finally {
             super.dismiss()
             window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)

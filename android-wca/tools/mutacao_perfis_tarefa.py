@@ -33,7 +33,7 @@ MOTOR = RAIZ / 'app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java'
 MUTACOES = [
     # --- o seletor FUNCOES e os dois grupos ---
     ('a aba ENVIOS ganha o cartao de perfis', EDITOR,
-     "if(!window.abaAvulsa)opcao('Ativar ou desligar perfis'",
+     "if(!window.standaloneTab)opcao('Ativar ou desligar perfis'",
      "if(true)opcao('Ativar ou desligar perfis'", 'contrato'),
     ('o grupo "Perfis" desaparece da janela', EDITOR,
      "bloco=secao('Ativar ou desligar perfis','Perfis');",
@@ -45,8 +45,8 @@ MUTACOES = [
     ('a tarefa nasce no modo errado', EDITOR,
      "if(tipo==='GERENCIAR_PERFIL'){tarefa.alvos=[];tarefa.opcoes=[];tarefa.conteudo='ATIVAR';}",
      "if(tipo==='GERENCIAR_PERFIL'){tarefa.alvos=[];tarefa.opcoes=[];tarefa.conteudo='DESATIVAR';}", 'dom'),
-    ('o cartao deixa tarefaTexto no rascunho velho', EDITOR,
-     "if(MODOS.indexOf(a.conteudo)<0)a.conteudo='ATIVAR';\n      delete a.tarefaTexto;",
+    ('o cartao deixa taskText no rascunho velho', EDITOR,
+     "if(MODOS.indexOf(a.conteudo)<0)a.conteudo='ATIVAR';\n      delete a.taskText;",
      "if(MODOS.indexOf(a.conteudo)<0)a.conteudo='ATIVAR';", 'dom'),
     ('o modo deixa de viajar com o perfil', EDITOR,
      "if(modo)(velho>=0?x.splice(Math.min(velho,x.length),0,modo+':'+id):x.push(modo+':'+id));",

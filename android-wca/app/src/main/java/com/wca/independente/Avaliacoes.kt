@@ -94,8 +94,8 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
         if (current.length !in 7..15) {
             DialogoWca.Builder(activity).setTitle("Conexão necessária").setMessage("Conecte um número principal para avaliar o aplicativo.").setPositiveButton("FECHAR", null).show(); return
         }
-        val license = runCatching { LicencaLocal.atual(activity) }.getOrNull()
-        val name = license?.nome?.takeUnless { it == "Teste" }.orEmpty()
+        val license = runCatching { LicencaLocal.current(activity) }.getOrNull()
+        val name = license?.name?.takeUnless { it == "Teste" }.orEmpty()
         val initial = JSONObject().put("phone", current).put("name", name)
         val html = activity.assets.open("avaliacoes.html").bufferedReader().use { it.readText() }
             .replace("__DADOS_INICIAIS__", Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP))
@@ -104,7 +104,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
             override fun aoFechar() { web.removeJavascriptInterface("ReviewBridge"); web.destroy() }
         }
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
+        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialog(web)
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true }
         var knownReviews: JSONArray? = null // Acesso somente pelo executor sequencial.
@@ -161,7 +161,7 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
                             JSONObject().put("ok", true).put("kind", action).put("message", "Operação confirmada pelo serviço.")
                         }
                     }.getOrElse {
-                        val msg = if (action != "list" && it is java.net.SocketTimeoutException) "O serviço demorou para responder. A operação pode ter sido concluída; atualize a lista antes de tentar novamente." else it.message?.take(240) ?: "Não foi possível acessar as avaliações."
+                        val msg = if (action != "list" && it is java.net.SocketTimeoutException) "O serviço demorou para responder. A operação pode ter sido concluída; atualize a list antes de tentar novamente." else it.message?.take(240) ?: "Não foi possível acessar as avaliações."
                         JSONObject().put("ok", false).put("message", msg)
                     }
                     handler.post { if (dialog.isShowing && !activity.isDestroyed) web.evaluateJavascript("response(${JSONObject.quote(result.toString())})", null) }
@@ -175,6 +175,6 @@ class Avaliacoes(private val activity: Activity, private val worker: ExecutorSer
         dialog.window?.setFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN, android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN)
         if (android.os.Build.VERSION.SDK_INT >= 27) { val a = dialog.window?.attributes; if (a != null) { a.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES; dialog.window?.attributes = a } }
         dialog.setOnShowListener { dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
-        web.loadDataWithBaseURL("https://avaliacoes.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
+        web.loadDataWithBaseURL("https://avaliacoes.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
 }

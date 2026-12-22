@@ -24,7 +24,7 @@ Estas travas cobrem o caminho inteiro, porque cada ponta sozinha parece inocente
 """
 
 
-def linhas(texto, busca):
+def rows(texto, busca):
     """As linhas de `texto` que contêm `busca`."""
     return [l for l in texto.splitlines() if busca in l]
 
@@ -34,12 +34,12 @@ class Anuncio(unittest.TestCase):
         self.arm = (BASE / 'java/com/wca/independente/tarefas/ArmazenamentoFluxos.kt').read_text()
         self.tela = (BASE / 'java/com/wca/independente/tarefas/TelaTarefas.kt').read_text()
         self.html = (BASE / 'assets/tarefas-editor.html').read_text(encoding='utf-8')
-        self.assertIn('function perfisMudaram(json){', self.html)
-        corpo = self.html.split('function perfisMudaram(json){')[1]
+        self.assertIn('function profileMudaram(json){', self.html)
+        corpo = self.html.split('function profileMudaram(json){')[1]
         self.js = corpo[:corpo.index(chr(10) + '}')]
 
     def test_um_caminho_so_anuncia_depois_da_escrita(self):
-        corpo = self.arm.split('fun salvar')[1].split('data class EstadoPerfis')[0]
+        corpo = self.arm.split('fun save')[1].split('data class EstadoPerfis')[0]
         self.assertIn('a.finishWrite(out)', corpo)
         self.assertLess(corpo.index('a.finishWrite(out)'), corpo.index('anunciarMudanca()'),
                         'anuncia antes de o arquivo estar gravado')
@@ -78,7 +78,7 @@ class Anuncio(unittest.TestCase):
         chamada = re.search(r'js\("(\w+)\(\$\{JSONObject\.quote\(bruto\)\}\)"\)', self.tela)
         self.assertTrue(chamada, 'a tela nao chama a funcao de renovacao')
         nome = chamada.group(1)
-        self.assertEqual(nome, 'perfisMudaram')
+        self.assertEqual(nome, 'profileMudaram')
         self.assertIn('function %s(json){' % nome, self.html, 'o HTML nao define %s' % nome)
         avulso = (BASE / 'assets/tarefas-avulsas.html').read_text(encoding='utf-8')
         self.assertIn('function %s(json){' % nome, avulso, 'o arquivo gerado da aba ENVIOS ficou de fora')
@@ -88,13 +88,13 @@ class Anuncio(unittest.TestCase):
                       'procura a linha por indice: um perfil removido desloca todas')
         self.assertIn("const row=el('div',undefined,'profile-row'),info=el('div',undefined,'profile-info');row.dataset.perfil=f.id;",
                       self.html, 'a linha da lista nao guarda o id do perfil')
-        guarda = [l for l in self.js.splitlines() if 'if(atual||' in l][0]
-        for nome in ('seletor', 'seletorTarefa', 'catalogo', 'galeria', 'gravando', 'alternando'):
+        guarda = [l for l in self.js.splitlines() if 'if(currentFlow||' in l][0]
+        for nome in ('seletor', 'taskSelector', 'catalogo', 'galeria', 'gravando', 'alternando'):
             self.assertIn(nome, guarda, 'a renovacao pisa em %s' % nome)
         # o editor aberto so' acompanha o estado dos perfis que ele nao esta gravando
-        self.assertIn('if(g.id===atual.id)return', self.js)
+        self.assertIn('if(g.id===currentFlow.id)return', self.js)
         self.assertIn('render();window.scrollTo(0,y)', self.js, 'refazendo a estrutura nao devolve a rolagem')
-        self.assertIn("@keyframes perfilVivo", self.html, 'o aviso visual da linha que mudou nao existe')
+        self.assertIn("@keyframes liveProfile", self.html, 'o aviso visual da linha que mudou nao existe')
 
     def test_nada_de_frase_nova_sem_traducao(self):
         pt = json.loads((BASE / 'assets/idiomas/pt.json').read_text(encoding='utf-8'))

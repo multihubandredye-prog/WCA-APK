@@ -56,40 +56,40 @@ public final class TesteVariaveisEvento {
         VariaveisEvento.Fonte f = fonte(evento());
 
         // 1. A frase do pedido do usuario, montada com os valores do evento.
-        checa("frase pedida", VariaveisEvento.aplicar("ola {name} esse e o seu numero {number} confirmado as {time}", f),
+        checa("frase pedida", VariaveisEvento.apply("ola {name} esse e o seu numero {number} confirmado as {time}", f),
             "ola Andre esse e o seu numero 558197573129 confirmado as " + hora("HH:mm:ss"));
 
         // 2. Apelido em portugues e nome cru do webhook dao no mesmo lugar.
-        checa("apelido pt == nome do webhook", VariaveisEvento.aplicar("{nome}|{sender_name}", f), "Andre|Andre");
-        checa("numero", VariaveisEvento.aplicar("{numero} {number}", f), "558197573129 558197573129");
-        checa("grupo", VariaveisEvento.aplicar("{grupo} / {group_jid}", f), "Familia / 1203630@g.us");
-        checa("resposta da enquete", VariaveisEvento.aplicar("{resposta}", f), "Sim");
-        checa("botao escolhido", VariaveisEvento.aplicar("{botao}", f), "Opção 2");
+        checa("apelido pt == nome do webhook", VariaveisEvento.apply("{nome}|{sender_name}", f), "Andre|Andre");
+        checa("numero", VariaveisEvento.apply("{numero} {number}", f), "558197573129 558197573129");
+        checa("grupo", VariaveisEvento.apply("{grupo} / {group_jid}", f), "Familia / 1203630@g.us");
+        checa("resposta da enquete", VariaveisEvento.apply("{resposta}", f), "Sim");
+        checa("botao escolhido", VariaveisEvento.apply("{botao}", f), "Opção 2");
 
         // 3. Chave que o aplicativo nao conhece fica INTACTA ("Promoção {20%}").
-        checa("desconhecida intacta", VariaveisEvento.aplicar("Promoção {20%} e {nao_existe}", f),
+        checa("desconhecida intacta", VariaveisEvento.apply("Promoção {20%} e {nao_existe}", f),
             "Promoção {20%} e {nao_existe}");
         // 3b. chave sem fechamento tambem.
-        checa("sem fechamento", VariaveisEvento.aplicar("a {name", f), "a {name");
+        checa("sem fechamento", VariaveisEvento.apply("a {name", f), "a {name");
         // 3c. chave com espaco nao e' variavel.
-        checa("com espaco", VariaveisEvento.aplicar("{nome do cara}", f), "{nome do cara}");
+        checa("com espaco", VariaveisEvento.apply("{nome do cara}", f), "{nome do cara}");
 
         // 4. Variavel que EXISTE mas veio vazia vira texto vazio (nao sobra {chave} na mensagem).
-        checa("vazia some", VariaveisEvento.aplicar("[{poll_question}]", f), "[]");
+        checa("vazia some", VariaveisEvento.apply("[{poll_question}]", f), "[]");
 
         // 5. {caption} varre as cinco chaves de legenda e pega a primeira preenchida.
-        checa("legenda da primeira preenchida", VariaveisEvento.aplicar("{caption}", f), "video do dia");
-        checa("legenda em pt", VariaveisEvento.aplicar("{legenda}", f), "video do dia");
+        checa("legenda da primeira preenchida", VariaveisEvento.apply("{caption}", f), "video do dia");
+        checa("legenda em pt", VariaveisEvento.apply("{legenda}", f), "video do dia");
 
         // 6. Datas pedidas (data, data+hora, dia do mes).
-        checa("data", VariaveisEvento.aplicar("{date}", f), hora("dd/MM/yyyy"));
-        checa("data e hora", VariaveisEvento.aplicar("{datetime}", f), hora("dd/MM/yyyy HH:mm:ss"));
-        checa("carimbo", VariaveisEvento.aplicar("{timestamp}", f), String.valueOf(MS));
+        checa("data", VariaveisEvento.apply("{date}", f), hora("dd/MM/yyyy"));
+        checa("data e hora", VariaveisEvento.apply("{datetime}", f), hora("dd/MM/yyyy HH:mm:ss"));
+        checa("carimbo", VariaveisEvento.apply("{timestamp}", f), String.valueOf(MS));
         // 6b. sem carimbo no evento, as chaves de tempo existem mas ficam vazias (nunca {time} solto).
-        checa("sem carimbo", VariaveisEvento.aplicar("{time}", fonte(Map.of("sender_name", "X"))), "");
+        checa("sem carimbo", VariaveisEvento.apply("{time}", fonte(Map.of("sender_name", "X"))), "");
 
-        // 7. tarefa inteira: conteudo, opcoes, legenda e cabecalho; o resto preservado.
-        // O construtor de Acao exige tarefaTexto.mensagem == conteudo (MotorFluxo.java:324):
+        // 7. tarefa inteira: content, opcoes, legenda e cabecalho; o resto preservado.
+        // O construtor de Acao exige taskText.mensagem == content (MotorFluxo.java:324):
         // substituir so' um dos dois jogaria "Tarefa de texto inválida" no envio real.
         TarefaTexto destino = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, List.of(),
             "Bem-vindo {name}", false, 0, 5, "", false);
@@ -97,35 +97,35 @@ public final class TesteVariaveisEvento {
             destino, "", null, 0, null, null, List.of(), "", "Titulo {numero}", "Rodape {grupo}",
             "", "", List.of(), "", "", List.of(), 0, "");
         MotorFluxo.Acao trocado = VariaveisEvento.preencher(texto, f);
-        checa("conteudo da tarefa", trocado.conteudo, "Bem-vindo Andre");
+        checa("content da tarefa", trocado.content, "Bem-vindo Andre");
 
-        checa("mensagem do destino", trocado.tarefaTexto.mensagem, "Bem-vindo Andre");
-        checa("invariante mensagem==conteudo", trocado.tarefaTexto.mensagem, trocado.conteudo);
-        checa("destino continua o evento", String.valueOf(trocado.tarefaTexto.destino), "CONVERSA_DO_EVENTO");
-        checa("digitar preservado", String.valueOf(trocado.tarefaTexto.digitandoSegundos), "5");
+        checa("mensagem do destino", trocado.taskText.mensagem, "Bem-vindo Andre");
+        checa("invariante mensagem==content", trocado.taskText.mensagem, trocado.content);
+        checa("destino continua o evento", String.valueOf(trocado.taskText.target), "CONVERSA_DO_EVENTO");
+        checa("digitar preservado", String.valueOf(trocado.taskText.digitandoSegundos), "5");
 
-        // 7b. Cabecalho da mensagem com botoes: so' o tipo BOTOES guarda titulo e rodape
-        //     (o construtor zera nos demais) -- por isso o caso e' montado com o tipo certo.
+        // 7b. Cabecalho da mensagem com botoes: so' o type BOTOES guarda titulo e rodape
+        //     (o construtor zera nos demais) -- por isso o caso e' montado com o type certo.
         TarefaTexto doMenu = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, List.of(),
             "Escolha {name}", false, 0, 0, "", false);
         MotorFluxo.Acao botoes = new MotorFluxo.Acao(MotorFluxo.TipoAcao.BOTOES_INTERATIVOS, "Escolha {name}",
             List.of("reply|Ver {name}|ver"), doMenu, "", null, 0, null, null, List.of(), "",
             "Conta {numero}", "Grupo {grupo}", "", "", List.of(), "", "", List.of(), 0, "");
         MotorFluxo.Acao b2 = VariaveisEvento.preencher(botoes, f);
-        checa("titulo dos botoes", b2.tituloBotoes, "Conta 558197573129");
-        checa("rodape dos botoes", b2.rodapeBotoes, "Grupo Familia");
-        checa("linha do botao", b2.opcoes.get(0), "reply|Ver Andre|ver");
+        checa("titulo dos botoes", b2.buttonsTitle, "Conta 558197573129");
+        checa("rodape dos botoes", b2.footerButtons, "Grupo Familia");
+        checa("linha do botao", b2.options.get(0), "reply|Ver Andre|ver");
 
         // 8. opcoes (perguntas de enquete, linhas de lista) entram uma por uma.
         MotorFluxo.Acao enquete = new MotorFluxo.Acao(MotorFluxo.TipoAcao.ENQUETE, "Vote {name}",
             List.of("Sim {numero}", "Não"), null);
         MotorFluxo.Acao e = VariaveisEvento.preencher(enquete, f);
-        checa("pergunta", e.conteudo, "Vote Andre");
-        checa("opcao 1", e.opcoes.get(0), "Sim 558197573129");
-        checa("opcao 2 intacta", e.opcoes.get(1), "Não");
+        checa("pergunta", e.content, "Vote Andre");
+        checa("opcao 1", e.options.get(0), "Sim 558197573129");
+        checa("opcao 2 intacta", e.options.get(1), "Não");
 
         // 9. nada a substituir => MESMA instancia (o envio nao pode reconstruir a tarefa
-        //    de midia a toa: o token do arquivo e a imagem precisam continuar os mesmos).
+        //    de midia a toa: o token do arquivo e a image precisam continuar os mesmos).
         MotorFluxo.Acao fixa = new MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO, "texto sem chave", List.of(), null);
         if (VariaveisEvento.preencher(fixa, f) != fixa) {
             falhas++;
@@ -137,24 +137,24 @@ public final class TesteVariaveisEvento {
             falhas++;
             System.out.println("FALHOU sem fonte a tarefa mudou");
         }
-        checa("sem fonte", VariaveisEvento.aplicar("{name}", null), "{name}");
+        checa("sem fonte", VariaveisEvento.apply("{name}", null), "{name}");
 
         // 11. o texto virou valor: aplicar de novo nao re-substitui o que ja' saiu.
-        String uma = VariaveisEvento.aplicar("{name}", f);
-        checa("idempotente", VariaveisEvento.aplicar(uma, f), "Andre");
+        String uma = VariaveisEvento.apply("{name}", f);
+        checa("idempotente", VariaveisEvento.apply(uma, f), "Andre");
 
         // 12. legenda de midia substituida sem perder os flags do cartao.
         String token = "0123456789abcdef0123456789abcdef";
         TarefaTexto daMidia = new TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, List.of(),
             token, false, 0, 0, "", false);
-        MotorFluxo.Acao imagem = new MotorFluxo.Acao(MotorFluxo.TipoAcao.IMAGEM, token,
+        MotorFluxo.Acao image = new MotorFluxo.Acao(MotorFluxo.TipoAcao.IMAGEM, token,
             List.of(), daMidia, "", new MotorFluxo.Imagem("Foto de {name}", false, true));
-        MotorFluxo.Acao i = VariaveisEvento.preencher(imagem, f);
-        checa("legenda", i.imagem.legenda, "Foto de Andre");
-        checa("token da midia preservado", i.conteudo, "0123456789abcdef0123456789abcdef");
-        if (!i.imagem.comprimir || i.imagem.visualizacaoUnica) {
+        MotorFluxo.Acao i = VariaveisEvento.preencher(image, f);
+        checa("legenda", i.image.legenda, "Foto de Andre");
+        checa("token da midia preservado", i.content, "0123456789abcdef0123456789abcdef");
+        if (!i.image.comprimir || i.image.visualizacaoUnica) {
             falhas++;
-            System.out.println("FALHOU flags da imagem se perderam");
+            System.out.println("FALHOU flags da image se perderam");
         }
 
         // 13. 10/12, 14:04: o aviso de CHAMADA traz o numero mas nao o nome. Sem a
@@ -169,20 +169,20 @@ public final class TesteVariaveisEvento {
             consultado[0] = numero;
             return "Andre";
         });
-        checa("nome vindo da agenda", VariaveisEvento.aplicar("Teste{name}", comAgenda), "TesteAndre");
+        checa("nome vindo da agenda", VariaveisEvento.apply("Teste{name}", comAgenda), "TesteAndre");
         checa("a agenda foi perguntada pelo numero", consultado[0], "558184752564");
-        checa("numero nao muda", VariaveisEvento.aplicar("{number}", comAgenda), "558184752564");
+        checa("numero nao muda", VariaveisEvento.apply("{number}", comAgenda), "558184752564");
         // agenda sem nada para aquele numero: o nome continua vazio (apaga a lacuna),
         // nao vira "{name}" solto na mensagem do cliente.
-        checa("agenda muda", VariaveisEvento.aplicar("Teste{name}",
+        checa("agenda muda", VariaveisEvento.apply("Teste{name}",
             VariaveisEvento.comNomeDaAgenda(fonte(ligacao), numero -> "")), "Teste");
         // chave que o evento nao tem (null) nao e' enviada para a agenda: fica intacta.
-        checa("chave ausente intacta", VariaveisEvento.aplicar("Promocao {20%}", comAgenda), "Promocao {20%}");
+        checa("chave ausente intacta", VariaveisEvento.apply("Promocao {20%}", comAgenda), "Promocao {20%}");
         Map<String, String> grupo = new java.util.HashMap<>();
         grupo.put("chat_id", "1203630@g.us");
         grupo.put("sender_name", "");
         final String[] perguntouGrupo = new String[1];
-        checa("chamada de grupo nao pergunta contato", VariaveisEvento.aplicar("{name}",
+        checa("chamada de grupo nao pergunta contato", VariaveisEvento.apply("{name}",
             VariaveisEvento.comNomeDaAgenda(fonte(grupo), numero -> { perguntouGrupo[0] = numero; return "X"; })), "");
         if (perguntouGrupo[0] != null) { falhas++; System.out.println("FALHOU consultou a agenda num grupo"); }
         // sem agenda nao ha reserva nenhuma -- nem erro.
@@ -191,7 +191,7 @@ public final class TesteVariaveisEvento {
             falhas++;
             System.out.println("FALHOU sem agenda a fonte deveria ser a mesma");
         }
-        checa("sem agenda nada e trocado por nome", VariaveisEvento.aplicar("Teste{name}",
+        checa("sem agenda nada e trocado por nome", VariaveisEvento.apply("Teste{name}",
             VariaveisEvento.comNomeDaAgenda(crua, null)), "Teste");
 
         System.out.println(falhas == 0 ? "TODOS OS CASOS PASSARAM" : falhas + " FALHA(S)");

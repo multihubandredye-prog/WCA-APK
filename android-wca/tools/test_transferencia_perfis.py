@@ -4,7 +4,7 @@
 - TransferenciaFluxos.kt: export em Download/perfis-wca (pasta fixa, SEM zip:
   um .json por exportacao + midias/<token>, mesmo nome substitui), mesclagem que
   pula id igual, renomeia nome repetido e copia as midias ANTES da validacao;
-- TelaTarefas.kt: pontes exportarPerfis/importarPerfis + compartilhamento;
+- TelaTarefas.kt: pontes exportProfiles/importProfiles + compartilhamento;
 - MainActivity.kt: seletores (criar arquivo / abrir arquivo);
 - tarefas-editor.html: botoes na lista (a aba ENVIOS nao mostra).
 """
@@ -32,7 +32,7 @@ class PacoteTest(unittest.TestCase):
         # Reexportar o perfil editado (mesmo nome + id) substitui; nao cria outro.
         self.assertIn('abrirDestino(', self.fonte)
         self.assertIn('DISPLAY_NAME', self.fonte)
-        self.assertIn('fun nomePadrao(tudo: Boolean, nome: String = "", id: String = "")', self.fonte)
+        self.assertIn('fun nomePadrao(tudo: Boolean, nameText: String = "", id: String = "")', self.fonte)
 
     def test_mesclagem_nunca_toca_no_existente(self):
         # Reimportar o mesmo arquivo nao duplica nada (id igual e' pulado).
@@ -40,12 +40,12 @@ class PacoteTest(unittest.TestCase):
         # Nome repetido vira "Nome (importado)".
         self.assertIn('(importado)', self.fonte)
         # Midias novas sao copiadas; a existente nunca e' substituida.
-        self.assertIn('if (!alvo.exists())', self.fonte)
+        self.assertIn('if (!target.exists())', self.fonte)
 
     def test_midia_antes_da_validacao(self):
-        # O salvar() recusa documento com midia ausente: copiar antes e' obrigatorio.
-        self.assertLess(self.fonte.index('alvo.writeBytes(bytes)'),
-                        self.fonte.index('ArmazenamentoFluxos.salvar('))
+        # O save() recusa documento com midia ausente: copiar antes e' obrigatorio.
+        self.assertLess(self.fonte.index('target.writeBytes(bytes)'),
+                        self.fonte.index('ArmazenamentoFluxos.save('))
 
     def test_aceita_json_puro(self):
         self.assertIn("ehZip", self.fonte)
@@ -57,11 +57,11 @@ class PonteTest(unittest.TestCase):
         self.main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
 
     def test_pontes_exportar_importar(self):
-        self.assertIn('fun exportarPerfis()', self.tela)
-        self.assertIn('fun importarPerfis()', self.tela)
+        self.assertIn('fun exportProfiles()', self.tela)
+        self.assertIn('fun importProfiles()', self.tela)
         self.assertIn('TransferenciaFluxos.exportarParaDownloads(', self.tela)
         self.assertIn('TransferenciaFluxos.importarDe(', self.tela)
-        self.assertIn('fun exportarPerfil(id: String)', self.tela)
+        self.assertIn('fun exportProfile(id: String)', self.tela)
         self.assertIn('exportarUm(', self.tela)
         self.assertIn('Você quer renomear o arquivo ou continuar com a exportação?', self.tela)
 
@@ -85,11 +85,11 @@ class TelaPerfisTest(unittest.TestCase):
         self.assertIn("'IMPORTAR PERFIS'", self.html)
         self.assertIn('function transferenciaResultado', self.html)
         # 1.1.149: exportar UM perfil pelo icone da propria linha.
-        self.assertIn('FluxosBridge.exportarPerfil(f.id)', self.html)
+        self.assertIn('FluxosBridge.exportProfile(f.id)', self.html)
         self.assertIn("tr('Exportar perfil')", self.html)
 
     def test_aba_envios_nao_mostra_os_botoes(self):
-        self.assertIn('if(!window.abaAvulsa)', self.html)
+        self.assertIn('if(!window.standaloneTab)', self.html)
         self.assertIn("'EXPORTAR PERFIS'", (ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8'))
 
 

@@ -20,12 +20,12 @@ import java.util.concurrent.ExecutorService
 
 /** Formulário restrito: conserva campos e comentários não apresentados no arquivo. */
 class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
-    private data class Campo(val key: String, val titulo: String, val grupo: String, val tipo: String, val ajuda: String, val opcoes: String = "")
+    private data class Campo(val key: String, val title: String, val group: String, val type: String, val help: String, val options: String = "")
     private val fields = listOf(
-        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "porta", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um aviso breve na tela."),
-        Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "texto", "Nome exibido pelo WhatsApp para o aparelho conectado."),
+        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "port", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige save e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um warning breve na tela."),
+        Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "text", "Nome exibido pelo WhatsApp para o aparelho conectado."),
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
-        Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "texto", "Texto vazio desativa a resposta automática."),
+        Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "text", "Texto vazio desativa a resposta automática."),
         Campo("WHATSAPP_AUTO_MARK_READ", "Marcar mensagens como lidas", "Mensagens", "booleano", "Marca mensagens recebidas como lidas."),
         // Grupo próprio: em 10/12 o usuário percorreu as quatro telas e não achou a
         // recusa de chamadas, que ali parecia tratar só de notificação de chamada.
@@ -39,22 +39,22 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         // 10/12, 14:07: "quero ter a opcao de ativar ou desativar, manter esse padrao".
         // ligado e' o que ja acontecia; pelo_aplicativo manda o mesmo JSON que a tela
         // RECEBIMENTOS mostra (com dados e variaveis), desligado nao manda nada.
-        Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", "Redirecionamento do webhook", "opcoes",
+        Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", "Redirecionamento do webhook", "options",
             "Desligado não envia nada. Como a API é o comportamento de sempre: o núcleo da API manda o aviso cru. Pelo aplicativo manda exatamente o registro que aparece em RECEBIMENTOS, com variáveis e tudo.",
             "ligado:Como a API|pelo_aplicativo:Pelo aplicativo (igual a RECEBIMENTOS)|desligado:Desligado (padrao)"),
-        Campo("WCA_REDIRECIONAMENTO_PORTA", "Porta do redirecionamento", "Redirecionamento do webhook", "porta", "Porta do aparelho que recebe o redirecionamento (o Tasker escuta em 3129). O endereço é sempre 127.0.0.1."),
-        Campo("WCA_REDIRECIONAMENTO_CAMINHO", "Caminho do redirecionamento", "Redirecionamento do webhook", "caminho", "Caminho usado no redirecionamento, como /Tasker. Vazio remove o redirecionamento."),
-        Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do envio; pode ficar vazio."),
+        Campo("WCA_REDIRECIONAMENTO_PORTA", "Porta do redirecionamento", "Redirecionamento do webhook", "port", "Porta do aparelho que recebe o redirecionamento (o Tasker escuta em 3129). O endereço é sempre 127.0.0.1."),
+        Campo("WCA_REDIRECIONAMENTO_CAMINHO", "Caminho do redirecionamento", "Redirecionamento do webhook", "path", "Caminho usado no redirecionamento, como /Tasker. Vazio remove o redirecionamento."),
+        Campo("WHATSAPP_WEBHOOK_DELAY_MS", "Atraso do webhook (milissegundos)", "Webhook", "delay", "Intervalo antes do send; pode ficar empty."),
         Campo("WHATSAPP_WEBHOOK_MAX_ATTEMPTS", "Tentativas de envio do webhook", "Webhook", "inteiro", "Quantidade de tentativas, no mínimo 1."),
         Campo("WHATSAPP_WEBHOOK_INCLUDE_OUTGOING", "Incluir mensagens enviadas", "Webhook", "booleano", "Inclui mensagens enviadas por você."),
-        Campo("WHATSAPP_WEBHOOK_EVENTS", "Eventos enviados ao webhook", "Webhook", "eventos", "Escolha os tipos de evento. As opções desconhecidas que já existem serão preservadas.", "message:Mensagens|message.edited:Mensagens editadas|message.poll_vote:Votos em enquetes|message.reaction:Reações às mensagens|message.revoked:Mensagens apagadas para todos|message.deleted:Mensagens excluídas|message.ack:Confirmações de entrega e leitura|status.response:Respostas de status|chat_presence:Digitando ou gravando áudio|call.offer:Chamadas recebidas|call.terminate:Chamadas encerradas|group.joined:Entrada em grupos|group.participants:Alterações de participantes|label.association:Aplicação de etiquetas|label.edit:Alterações de etiquetas|newsletter.joined:Entrada em canais|newsletter.left:Saída de canais|newsletter.message:Publicações de canais|newsletter.mute:Silenciamento de canais"),
+        Campo("WHATSAPP_WEBHOOK_EVENTS", "Eventos enviados ao webhook", "Webhook", "eventos", "Escolha os tipos de evento. As opções desconhecidas que já existem serão preservadas.", "message:Mensagens|message.edited:Mensagens editadas|message.poll_vote:Votos em enquetes|message.reaction:Reações às mensagens|message.revoked:Mensagens apagadas para all|message.deleted:Mensagens excluídas|message.ack:Confirmações de entrega e leitura|status.response:Respostas de status|chat_presence:Digitando ou gravando áudio|call.offer:Chamadas recebidas|call.terminate:Chamadas encerradas|group.joined:Entrada em groups|group.participants:Alterações de participantes|label.association:Aplicação de etiquetas|label.edit:Alterações de etiquetas|newsletter.joined:Entrada em canais|newsletter.left:Saída de canais|newsletter.message:Publicações de canais|newsletter.mute:Silenciamento de canais"),
         Campo("WHATSAPP_WEBHOOK_ACK_READ", "Leitura pelo destinatário", "Confirmações de entrega e leitura", "booleano", "Envia confirmações de leitura pelo destinatário."),
         Campo("WHATSAPP_WEBHOOK_ACK_READ_SELF", "Leitura por mim", "Confirmações de entrega e leitura", "booleano", "Envia confirmações de leitura feitas por você."),
         Campo("WHATSAPP_ACCOUNT_VALIDATION", "Validar conta do WhatsApp", "Conta e presença", "booleano", "Valida a conta antes das operações."),
-        Campo("WHATSAPP_PRESENCE_ON_CONNECT", "Presença ao conectar", "Conta e presença", "opcoes", "Presença enviada ao conectar.", "available:ONLINE|unavailable:OFFLINE|none:NÃO ENVIAR"),
+        Campo("WHATSAPP_PRESENCE_ON_CONNECT", "Presença ao conectar", "Conta e presença", "options", "Presença enviada ao conectar.", "available:ONLINE|unavailable:OFFLINE|none:NÃO ENVIAR"),
         Campo("WHATSAPP_PRESENCE_PULSE_ENABLED", "Manter presença atualizada", "Conta e presença", "booleano", "Atualiza a presença periodicamente."),
-        Campo("WHATSAPP_PRESENCE_PULSE_INTERVAL", "Intervalo de atualização", "Conta e presença", "opcoes", "Intervalo entre atualizações de presença.", "30m:30m|1h:1h|6h:6h|12h:12h|24h:24h|48h:48h"),
-        Campo("WHATSAPP_PRESENCE_PULSE_DURATION", "Duração da presença", "Conta e presença", "opcoes", "Tempo de duração da presença.", "1m:1m|5m:5m|15m:15m|30m:30m|1h:1h")
+        Campo("WHATSAPP_PRESENCE_PULSE_INTERVAL", "Intervalo de atualização", "Conta e presença", "options", "Intervalo entre atualizações de presença.", "30m:30m|1h:1h|6h:6h|12h:12h|24h:24h|48h:48h"),
+        Campo("WHATSAPP_PRESENCE_PULSE_DURATION", "Duração da presença", "Conta e presença", "options", "Tempo de duração da presença.", "1m:1m|5m:5m|15m:15m|30m:30m|1h:1h")
     )
     private val handler = Handler(Looper.getMainLooper())
     private fun ui(block: () -> Unit) = handler.post { if (!activity.isFinishing && !activity.isDestroyed) block() }
@@ -68,7 +68,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
     }
     fun abrir() {
         worker.execute {
-            val file = File(Preparacao.raiz(activity.applicationContext), "wca-runtime/.env")
+            val file = File(Preparacao.root(activity.applicationContext), "wca-runtime/.env")
             // 16/12: o .env criado pelo padrao antigo traz WCA_REDIRECIONAMENTO_MODO
             // repetida e todo salvamento morria em "Chave duplicada". Repara ANTES de
             // mostrar: a pessoa ve o valor real e o salvar volta a funcionar.
@@ -79,11 +79,11 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                     DialogoWca.Builder(activity).setTitle("Configurações da API").setMessage("Não foi possível ler a configuração. Instale e inicie a API primeiro.").setPositiveButton("FECHAR", null).show()
                     return@ui
                 }
-                mostrar(file, original)
+                show(file, original)
             }
         }
     }
-    private fun mostrar(file: File, original: String) {
+    private fun show(file: File, original: String) {
         val state = values(original).toMutableMap()
         // Chaves novas (porta/redirecionamento) podem nao existir num .env antigo:
         // aparecem com o padrao em vez de vazio, e salvar grava a linha.
@@ -94,18 +94,18 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         val definition = JSONArray()
         fields.forEach { f ->
             val raw = state[f.key].orEmpty()
-            val display = if (f.tipo == "mb" && raw.toLongOrNull() != null) java.math.BigDecimal(raw).divide(java.math.BigDecimal(1000000)).stripTrailingZeros().toPlainString() else raw
+            val display = if (f.type == "mb" && raw.toLongOrNull() != null) java.math.BigDecimal(raw).divide(java.math.BigDecimal(1000000)).stripTrailingZeros().toPlainString() else raw
             // A janela e' HTML: os rotulos precisam chegar ja' no idioma escolhido
             // (titulo do campo, grupo, ajuda e as opcoes escritas em portugues).
-            val opcoes = f.opcoes.split('|').joinToString("|") { opcao ->
-                val valor = opcao.substringBefore(':')
-                val rotulo = opcao.substringAfter(':', valor)
-                if (opcao.contains(':')) valor + ":" + IdiomaWca.t(activity, rotulo) else IdiomaWca.t(activity, valor)
+            val options = f.options.split('|').joinToString("|") { option ->
+                val valor = option.substringBefore(':')
+                val label = option.substringAfter(':', valor)
+                if (opcao.contains(':')) valor + ":" + IdiomaWca.t(activity, label) else IdiomaWca.t(activity, valor)
             }
-            val campo = JSONObject().put("key", f.key).put("title", IdiomaWca.t(activity, f.titulo))
-                .put("group", IdiomaWca.t(activity, f.grupo)).put("type", f.tipo)
-                .put("help", IdiomaWca.t(activity, f.ajuda)).put("options", opcoes).put("value", display)
-            definition.put(campo)
+            val field = JSONObject().put("key", f.key).put("title", IdiomaWca.t(activity, f.title))
+                .put("group", IdiomaWca.t(activity, f.group)).put("type", f.type)
+                .put("help", IdiomaWca.t(activity, f.help)).put("options", options).put("value", display)
+            definition.put(field)
         }
         val config = JSONObject().put("fields", definition)
         // 16/12: o usuario viu 3000 no campo com a API rodando na 3001 e perguntou
@@ -121,11 +121,11 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         val salvando = java.util.concurrent.atomic.AtomicBoolean(false)
         val dialog = object : DialogoAnimado(activity) { override fun aoFechar() { web.removeJavascriptInterface("ConfigBridge"); web.destroy() } }
         web.setBackgroundColor(Color.TRANSPARENT)
-        web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; WebViewEscala.dialogo(web); web.settings.blockNetworkLoads = true
+        web.settings.javaScriptEnabled = true; web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; WebViewEscala.dialog(web); web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() { override fun shouldOverrideUrlLoading(v: WebView?, r: WebResourceRequest?) = true }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { if (!salvando.get()) ui { if (!salvando.get()) dialog.dismiss() } }
-            @JavascriptInterface fun salvar(json: String, restartNow: Boolean) {
+            @JavascriptInterface fun save(json: String, restartNow: Boolean) {
                 if (json.length > 32768 || !salvando.compareAndSet(false, true)) return
                 worker.execute {
                     val result = runCatching {
@@ -133,39 +133,39 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                         val keys = changes.keys()
                         while (keys.hasNext()) {
                             val key = keys.next(); val f = allowed[key] ?: error("Campo não permitido."); val value = changes.getString(key).trim()
-                            require(!value.contains('\n') && !value.contains('\r') && value.length <= 4096) { "Valor inválido: ${f.titulo}." }
-                            val normalized = when (f.tipo) {
+                            require(!value.contains('\n') && !value.contains('\r') && value.length <= 4096) { "Valor inválido: ${f.title}." }
+                            val normalized = when (f.type) {
                                 "booleano" -> { require(value in listOf("true", "false")); value }
-                                "opcoes" -> { require(f.opcoes.split('|').any { it.substringBefore(':') == value }); value }
+                                "options" -> { require(f.options.split('|').any { it.substringBefore(':') == value }); value }
                                 "eventos" -> {
                                     val old = values(original)[key].orEmpty().split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet()
-                                    val known = f.opcoes.split('|').map { it.substringBefore(':') }.toSet()
+                                    val known = f.options.split('|').map { it.substringBefore(':') }.toSet()
                                     val selected = value.split(',').map { it.trim() }.filter { it.isNotBlank() }
                                     require(selected.distinct().size == selected.size && selected.all { it in known || it in old }) { "Lista de eventos inválida." }
                                     selected.joinToString(",")
                                 }
                                 "mb" -> {
-                                    val num = value.toBigDecimalOrNull() ?: error("Informe um valor válido para ${f.titulo}.")
-                                    require(num > java.math.BigDecimal.ZERO && num <= java.math.BigDecimal("2147483")) { "Valor fora do limite: ${f.titulo}." }
+                                    val num = value.toBigDecimalOrNull() ?: error("Informe um valor válido para ${f.title}.")
+                                    require(num > java.math.BigDecimal.ZERO && num <= java.math.BigDecimal("2147483")) { "Valor fora do limite: ${f.title}." }
                                     num.multiply(java.math.BigDecimal(1000000)).toBigIntegerExact().toString()
                                 }
-                                "inteiro", "segundos" -> { val n = value.toLongOrNull() ?: error("Informe um número válido para ${f.titulo}."); require(n in 1..2147483647); n.toString() }
+                                "inteiro", "segundos" -> { val n = value.toLongOrNull() ?: error("Informe um número válido para ${f.title}."); require(n in 1..2147483647); n.toString() }
                                 "delay" -> { require(value.isEmpty() || (value.toLongOrNull() ?: -1) in 0..2147483647); value }
-                                "porta" -> {
+                                "port" -> {
                                     // A porta fica neste aparelho; abaixo de 1024 o Android
                                     // nao deixa um aplicativo comum escutar.
-                                    val n = value.toIntOrNull() ?: error(IdiomaWca.t(activity, "Informe uma porta válida para") + " ${f.titulo}.")
-                                    require(n in 1024..65535) { IdiomaWca.t(activity, "Porta fora da faixa de 1024 a 65535:") + " ${f.titulo}." }
+                                    val n = value.toIntOrNull() ?: error(IdiomaWca.t(activity, "Informe uma porta válida para") + " ${f.title}.")
+                                    require(n in 1024..65535) { IdiomaWca.t(activity, "Porta fora da faixa de 1024 a 65535:") + " ${f.title}." }
                                     n.toString()
                                 }
-                                "caminho" -> {
+                                "path" -> {
                                     // Vazio desliga o redirecionamento; com valor, e' um caminho
                                     // simples (sem esquema, sem host, sem espacos).
                                     if (value.isEmpty()) "" else {
                                         require(value.startsWith("/") && value.length <= 200 &&
                                             !value.startsWith("//") && !value.contains('?') &&
                                             !value.contains('#') && !value.contains(' ') &&
-                                            !value.contains('\t')) { IdiomaWca.t(activity, "Use um caminho como /Tasker:") + " ${f.titulo}." }
+                                            !value.contains('\t')) { IdiomaWca.t(activity, "Use um caminho como /Tasker:") + " ${f.title}." }
                                         value
                                     }
                                 }
@@ -194,10 +194,10 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
                             require(matches <= 1) {
                                 // 16/12: "Chave duplicada: WCA_REDIRECIONAMENTO_MODO" nao dizia
                                 // nada a quem usa. A mensagem nomeia o campo da tela E a chave.
-                                val titulo = fields.firstOrNull { it.key == key }?.titulo ?: key
+                                val title = fields.firstOrNull { it.key == key }?.title ?: key
                                 IdiomaWca.t(activity, "Nada foi salvo: a configuração") + " “" +
-                                    IdiomaWca.t(activity, titulo) + "” ($key) " +
-                                    IdiomaWca.t(activity, "está com a linha repetida no arquivo .env. O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.")
+                                    IdiomaWca.t(activity, title) + "” ($key) " +
+                                    IdiomaWca.t(activity, "está com a row repetida no file .env. O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.")
                             }
                             text = if (matches == 1) pattern.replace(text) { "$key=$value" } else text.trimEnd() + "\n$key=$value\n"
                         }
@@ -233,7 +233,7 @@ class ConfiguracoesApi(private val activity: Activity, private val worker: Execu
         }, "ConfigBridge")
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        dialog.setOnShowListener { TamanhoPainel.aplicar(activity, dialog.window) }
-        web.loadDataWithBaseURL("https://configuracao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); dialog.show()
+        dialog.setOnShowListener { TamanhoPainel.apply(activity, dialog.window) }
+        web.loadDataWithBaseURL("https://configuracao.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null); dialog.show()
     }
 }

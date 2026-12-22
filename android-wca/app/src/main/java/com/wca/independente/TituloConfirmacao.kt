@@ -13,16 +13,16 @@ import android.widget.TextView
  * (raiz = clamp(5.2, 1.5% da largura da janela, 6.6) × textZoom do app).
  */
 object TituloConfirmacao {
-    fun aplicar(dialogo: Dialog) {
-        val contexto = dialogo.context
+    fun apply(dialog: Dialog) {
+        val contexto = dialog.context
         val id = contexto.resources.getIdentifier("alertTitle", "id", "android")
-        val titulo = (if (id != 0) dialogo.findViewById<TextView>(id) else null) ?: return
-        titulo.setTextColor(Color.parseColor("#b5fb2a"))
-        titulo.gravity = Gravity.CENTER
+        val title = (if (id != 0) dialog.findViewById<TextView>(id) else null) ?: return
+        title.setTextColor(Color.parseColor("#b5fb2a"))
+        title.gravity = Gravity.CENTER
         val m = contexto.resources.displayMetrics
         val telaDp = m.widthPixels / m.density
         val janelaDp = minOf(480f, telaDp - 32f)
-        val raiz = minOf(6.6f, maxOf(5.2f, janelaDp * 0.015f))
-        Responsivo.tamanho(titulo, 2.638889f * raiz * EscalaTela.escalaUsuario(contexto))
+        val root = minOf(6.6f, maxOf(5.2f, janelaDp * 0.015f))
+        Responsivo.tamanho(title, 2.638889f * root * EscalaTela.escalaUsuario(contexto))
     }
 }

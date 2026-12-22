@@ -99,7 +99,7 @@ class MotorEntendeAcao(unittest.TestCase):
 
     def test_tipo_existe_e_valida_o_id(self):
         self.assertIn('ENCERRAR_CHAMADA }', self.motor)
-        i = self.motor.index('tipo == TipoAcao.ENCERRAR_CHAMADA')
+        i = self.motor.index('type == TipoAcao.ENCERRAR_CHAMADA')
         bloco = self.motor[i:i + 900]
         self.assertIn('Identificador da chamada inválido', bloco)
         self.assertIn('Encerrar chamada não usa linhas', bloco)
@@ -108,31 +108,31 @@ class MotorEntendeAcao(unittest.TestCase):
         i = self.ger.index('TipoAcao.ENCERRAR_CHAMADA -> {')
         bloco = self.ger[i:i + 1300]
         # só faz sentido na chamada que está tocando (oferta), não no fim nem na recusa
-        self.assertIn('require(e.tipo==MotorFluxo.TipoEvento.CHAMADA)', bloco)
+        self.assertIn('require(e.type==MotorFluxo.TipoEvento.CHAMADA)', bloco)
         self.assertIn('require(e.id.matches(Regex("[0-9A-Za-z._-]{1,200}")))', bloco)
         # O id vai em `conteudo`, como em MARCAR_LIDA: o construtor com respostaId e'
         # reservado a citacao e recusaria a tarefa (e recusava o APAGAR, defeito 1.1.56).
-        self.assertIn('MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",', bloco)
+        self.assertIn('MotorFluxo.Acao(action.type,e.id,action.options,action.taskText,"",', bloco)
 
     def test_destino_e_quem_ligou(self):
         # em chamada de grupo o chat é o @g.us; o número de quem ligou fica em
         # remetente, e é ele que a API precisa para endereçar a recusa.
-        self.assertIn('acao.tipo==MotorFluxo.TipoAcao.CHAMADA||acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) alvosChamada',
+        self.assertIn('action.type==MotorFluxo.TipoAcao.CHAMADA||action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) callTargets',
                      self.ger)
 
     def test_rota_e_campos_mandados_pelo_app(self):
         i = self.desp.index('TipoAcao.ENCERRAR_CHAMADA -> {')
         bloco = self.desp[i:i + 1000]
         self.assertIn('body.put("caller_jid", chat)', bloco)
-        self.assertIn('body.put("call_id", acao.conteudo)', bloco)
+        self.assertIn('body.put("call_id", action.content)', bloco)
         self.assertIn('"/call/reject"', bloco)
 
     def test_sem_message_id_para_nao_gravar_vazio(self):
         # a rota devolve results: nil; o histórico não pode gravar "" como último envio
-        self.assertIn('efetiva.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.desp)
+        self.assertIn('efetiva.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) return ""', self.desp)
 
     def test_acao_pode_ser_salva_no_perfil(self):
-        self.assertIn('it.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA', self.leitor)
+        self.assertIn('it.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA', self.leitor)
 
 
 class TelaMostraAAcao(unittest.TestCase):
@@ -141,28 +141,28 @@ class TelaMostraAAcao(unittest.TestCase):
     def setUp(self):
         self.editor = (ASSETS / 'tarefas-editor.html').read_text(encoding='utf-8')
         self.avulso = (ASSETS / 'tarefas-avulsas.html').read_text(encoding='utf-8')
-        self.guia = (ASSETS / 'ajuda-wca.html').read_text(encoding='utf-8')
+        self.guia = (ASSETS / 'help-wca.html').read_text(encoding='utf-8')
 
     def test_lista_de_tipos(self):
-        for lista in ('TIPOS_CONHECIDOS', 'TIPOS_DE_TAREFA', 'TIPOS_SEM_TAREFA'):
+        for lista in ('KNOWN_TYPES', 'TASK_TYPES', 'TYPES_WITHOUT_TASK'):
             i = self.editor.index(f'const {lista}=')
             self.assertIn("'ENCERRAR_CHAMADA'", self.editor[i:i + 900], lista)
 
     def test_oferecida_no_editor_e_fora_da_aba_avulsa(self):
         # na aba avulsa nenhuma chamada chega: a opção não pode aparecer lá
-        self.assertIn("if(!window.abaAvulsa)opcao('Encerrar chamada','telefone','ENCERRAR_CHAMADA'", self.editor)
-        self.assertIn("if(!window.abaAvulsa)opcao('Encerrar chamada'", self.avulso)
+        self.assertIn("if(!window.standaloneTab)option('Encerrar chamada','telefone','ENCERRAR_CHAMADA'", self.editor)
+        self.assertIn("if(!window.standaloneTab)option('Encerrar chamada'", self.avulso)
 
     def test_exige_o_gatilho_de_chamada_recebida(self):
-        self.assertIn("a.tipo==='ENCERRAR_CHAMADA'", self.editor)
-        i = self.editor.index("erroCampo('Encerrar chamada precisa do gatilho Chamada recebida.'")
+        self.assertIn("a.type==='ENCERRAR_CHAMADA'", self.editor)
+        i = self.editor.index("errorField('Encerrar chamada precisa do gatilho Chamada recebida.'")
         trecho = self.editor[i - 260:i]
-        self.assertIn("x.tipo==='CHAMADA'", trecho)
+        self.assertIn("x.type==='CHAMADA'", trecho)
 
     def test_painel_nao_ped_campo(self):
-        i = self.editor.index("} else if(a.tipo==='ENCERRAR_CHAMADA'){")
+        i = self.editor.index("} else if(a.type==='ENCERRAR_CHAMADA'){")
         painel = self.editor[i:i + 1200]
-        self.assertIn("a.conteudo='';a.opcoes=[];", painel)
+        self.assertIn("a.content='';a.options=[];", painel)
         self.assertIn('enquanto a chamada está tocando', painel)
 
     def test_documentada_no_guia(self):
@@ -172,7 +172,7 @@ class TelaMostraAAcao(unittest.TestCase):
     def test_o_patch_do_editor_chegou_na_aba_avulsa(self):
         # o avulso é gerado; se a cadeia do editor mudou e o gerador não acompanhou,
         # a aba volta a barrar a tarefa nova com "Preencha todas as tarefas".
-        self.assertIn("a.tipo!=='CHAMADA'&&a.tipo!=='ENCERRAR_CHAMADA')", self.avulso)
+        self.assertIn("a.type!=='CHAMADA'&&a.type!=='ENCERRAR_CHAMADA')", self.avulso)
 
 
 class ApagarVoltouAFuncionar(unittest.TestCase):
@@ -187,7 +187,7 @@ class ApagarVoltouAFuncionar(unittest.TestCase):
 
     def test_construtor_tem_a_excecao_do_apagar(self):
         motor = (TAREFAS / 'MotorFluxo.java').read_text(encoding='utf-8')
-        i = motor.index('} else if (!respostaId.isEmpty() && tipo == TipoAcao.APAGAR) {')
+        i = motor.index('} else if (!respostaId.isEmpty() && type == TipoAcao.APAGAR) {')
         bloco = motor[i:i + 900]
         self.assertIn('Identificador da mensagem inválido', bloco)
         self.assertIn('Citação inválida', bloco)   # a trava segue valendo para os demais

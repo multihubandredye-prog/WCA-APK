@@ -34,12 +34,12 @@ object TransferenciaFluxos {
     private const val PASTA_DOWNLOADS = "perfis-wca"
 
     private fun pasta(c: Context) = File(c.filesDir, "tarefas")
-    private fun midias(c: Context) = File(pasta(c), "midias")
+    private fun medias(c: Context) = File(pasta(c), "midias")
     private val token = Regex("[a-f0-9]{32}")
 
     /** Nomes comparados como o [ArmazenamentoFluxos.salvar] compara (NFKC, minusculas, espacos unicos). */
-    private fun normalizarNome(texto: String): String {
-        val origem = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFKC)
+    private fun normalizarNome(text: String): String {
+        val origem = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC)
         val out = StringBuilder(); var espaco = false; var i = 0
         while (i < origem.length) {
             val cp = Character.codePointAt(origem, i); i += Character.charCount(cp)
@@ -54,13 +54,13 @@ object TransferenciaFluxos {
      * ingles + nome do perfil + id. Reexportar o MESMO perfil gera o mesmo nome,
      * e o mesmo nome substitui o arquivo existente.
      */
-    fun nomePadrao(tudo: Boolean, nome: String = "", id: String = ""): String {
+    fun nomePadrao(tudo: Boolean, nameText: String = "", id: String = ""): String {
         if (tudo) {
             val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             return "wca-profiles-$hoje"
         }
         val semAcento = StringBuilder()
-        for (ch in java.text.Normalizer.normalize(nome, java.text.Normalizer.Form.NFD)) {
+        for (ch in java.text.Normalizer.normalize(nameText, java.text.Normalizer.Form.NFD)) {
             if (Character.getType(ch) != Character.NON_SPACING_MARK.toInt()) semAcento.append(ch)
         }
         val slug = semAcento.toString().lowercase(java.util.Locale.ROOT)
@@ -70,14 +70,14 @@ object TransferenciaFluxos {
     }
 
     /** O documento exportado: tudo, ou so' o perfil de [apenasId]. */
-    private fun conteudo(c: Context, apenasId: String?): String {
+    private fun content(c: Context, apenasId: String?): String {
         val bruto = ArmazenamentoFluxos.listar(c)
         if (apenasId == null) return bruto
         val doc = JSONObject(bruto)
-        val todos = doc.optJSONArray("fluxos") ?: JSONArray()
+        val all = doc.optJSONArray("fluxos") ?: JSONArray()
         val um = JSONArray()
-        for (i in 0 until todos.length()) {
-            val f = todos.getJSONObject(i)
+        for (i in 0 until all.length()) {
+            val f = all.getJSONObject(i)
             if (f.optString("id") == apenasId) um.put(f)
         }
         require(um.length() > 0) { "Nenhum perfil encontrado no arquivo." }
@@ -85,33 +85,33 @@ object TransferenciaFluxos {
     }
 
     /** O que a exportacao gravou: o .json e as midias dele na pasta publica. */
-    data class Exportado(val arquivo: Uri, val midias: List<Uri>)
+    data class Exportado(val file: Uri, val medias: List<Uri>)
 
     /**
      * Grava em `Download/perfis-wca/<nome>.json` (+ `midias/<token>`) e devolve os
      * Uris para compartilhar. Em Android 8/9 o MediaStore de Downloads nao existe:
      * devolve nulo e quem chama recorre ao seletor de arquivos.
      */
-    fun exportarParaDownloads(c: Context, nome: String, apenasId: String? = null): Exportado? {
+    fun exportarParaDownloads(c: Context, nameText: String, apenasId: String? = null): Exportado? {
         if (android.os.Build.VERSION.SDK_INT < 29) return null
-        return runCatching { exportarMediaStore(c, nome, apenasId) }.getOrNull()
+        return runCatching { exportarMediaStore(c, nameText, apenasId) }.getOrNull()
     }
 
-    private fun exportarMediaStore(c: Context, nome: String, apenasId: String?): Exportado {
-        val json = conteudo(c, apenasId)
-        val caminho = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS
-        val arquivo = abrirDestino(c, "$nome.json", caminho, "application/json")
+    private fun exportarMediaStore(c: Context, nameText: String, apenasId: String?): Exportado {
+        val json = content(c, apenasId)
+        val path = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS
+        val file = abrirDestino(c, "$nome.json", path, "application/json")
         val bem = runCatching {
-            c.contentResolver.openOutputStream(arquivo, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            c.contentResolver.openOutputStream(file, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
         }.isSuccess
         if (!bem) error("Não foi possível exportar os perfis.")
-        return Exportado(arquivo, exportarMidias(c, json))
+        return Exportado(file, exportarMidias(c, json))
     }
 
     /** Escreve o .json no Uri aberto pelo seletor (caminho de Android 8/9 e fallback). */
-    fun exportarPara(c: Context, destino: Uri, apenasId: String? = null): String {
-        val json = conteudo(c, apenasId)
-        c.contentResolver.openOutputStream(destino, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+    fun exportarPara(c: Context, target: Uri, apenasId: String? = null): String {
+        val json = content(c, apenasId)
+        c.contentResolver.openOutputStream(target, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
             ?: error("Não foi possível exportar os perfis.")
         return "Perfil exportado para Downloads."
     }
@@ -120,40 +120,40 @@ object TransferenciaFluxos {
      * Mesmo caminho + mesmo nome = SUBSTITUI o arquivo existente (reexportar o
      * perfil editado nao cria um arquivo novo).
      */
-    private fun abrirDestino(c: Context, nome: String, caminho: String, mime: String): Uri {
+    private fun abrirDestino(c: Context, nameText: String, path: String, mime: String): Uri {
         val cr = c.contentResolver
         val sel = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?"
         runCatching {
-            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$caminho%", nome), null)?.use { cur ->
+            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$caminho%", nameText), null)?.use { cur ->
                 if (cur.moveToFirst()) {
                     val id = cur.getLong(0)
                     return Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id.toString())
                 }
             }
         }
-        val valores = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, nome)
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, nameText)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, caminho)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, path)
         }
-        return cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores)
+        return cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             ?: error("Não foi possível exportar os perfis.")
     }
 
     /** Copia as midias referenciadas para `Download/perfis-wca/midias/` e devolve os Uris. */
     private fun exportarMidias(c: Context, json: String): List<Uri> {
         val out = ArrayList<Uri>()
-        val caminho = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS + "/midias"
+        val path = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS + "/midias"
         for (t in token.findAll(json).map { it.value }.toSortedSet()) {
-            val f = File(midias(c), t)
+            val f = File(medias(c), t)
             if (!f.isFile) continue
             runCatching {
-                val alvo = abrirDestino(c, t, caminho, "application/octet-stream")
-                val existente = runCatching { c.contentResolver.openInputStream(alvo)?.use { it.readBytes() } }.getOrNull()
+                val target = abrirDestino(c, t, path, "application/octet-stream")
+                val existente = runCatching { c.contentResolver.openInputStream(target)?.use { it.readBytes() } }.getOrNull()
                 if (existente == null || existente.isEmpty()) {
-                    c.contentResolver.openOutputStream(alvo, "wt")?.use { it.write(f.readBytes()) }
+                    c.contentResolver.openOutputStream(target, "wt")?.use { it.write(f.readBytes()) }
                 }
-                out.add(alvo)
+                out.add(target)
             }
         }
         return out
@@ -163,7 +163,7 @@ object TransferenciaFluxos {
     private fun midiaPublica(c: Context, t: String): ByteArray? = runCatching {
         val cr = c.contentResolver
         val sel = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?"
-        cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("%$PASTA_DOWNLOADS/midias%", t), null)?.use { cur ->
+        cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("%$PASTA_DOWNLOADS/medias%", t), null)?.use { cur ->
             if (!cur.moveToFirst()) return@use null
             val uri = Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cur.getLong(0).toString())
             cr.openInputStream(uri)?.use { it.readBytes() }
@@ -178,53 +178,53 @@ object TransferenciaFluxos {
     data class Resultado(val novos: Int, val pulados: Int)
 
     fun importarDe(c: Context, origem: Uri): Resultado {
-        val dados = c.contentResolver.openInputStream(origem)?.use { lerPacote(c, it) }
+        val datas = c.contentResolver.openInputStream(origem)?.use { lerPacote(c, it) }
             ?: error("Arquivo de perfis inválido.")
-        val importado = JSONObject(dados.json)
-        val lista = importado.optJSONArray("fluxos") ?: error("Nenhum perfil encontrado no arquivo.")
+        val importado = JSONObject(datas.json)
+        val list = importado.optJSONArray("fluxos") ?: error("Nenhum perfil encontrado no arquivo.")
         val base = JSONObject(ArmazenamentoFluxos.listar(c))
         val fluxos = base.getJSONArray("fluxos")
         val ids = HashSet<String>()
-        val nomes = HashSet<String>()
+        val names = HashSet<String>()
         for (i in 0 until fluxos.length()) {
             val f = fluxos.getJSONObject(i)
-            ids += f.optString("id"); nomes += normalizarNome(f.optString("nome"))
+            ids += f.optString("id"); names += normalizarNome(f.optString("nameText"))
         }
         var novos = 0; var pulados = 0
-        for (i in 0 until lista.length()) {
-            val f = lista.getJSONObject(i)
+        for (i in 0 until list.length()) {
+            val f = list.getJSONObject(i)
             val id = f.optString("id")
             if (id.isBlank() || id in ids) { pulados++; continue }
             // Midias ANTES do salvar: a validacao exige o arquivo presente no aparelho.
             for (t in token.findAll(f.toString()).map { it.value }.toSet()) {
-                val bytes = dados.midias[t] ?: midiaPublica(c, t) ?: continue
-                val alvo = File(midias(c), t)
-                if (!alvo.exists()) runCatching {
-                    alvo.parentFile?.mkdirs(); alvo.writeBytes(bytes)
+                val bytes = datas.medias[t] ?: midiaPublica(c, t) ?: continue
+                val target = File(medias(c), t)
+                if (!target.exists()) runCatching {
+                    target.parentFile?.mkdirs(); target.writeBytes(bytes)
                 }
             }
-            var nome = f.optString("nome").ifBlank { "Perfil" }
-            if (normalizarNome(nome) in nomes) {
-                val raiz = nome; var n = 1
+            var nameText = f.optString("nameText").ifBlank { "Perfil" }
+            if (normalizarNome(nameText) in names) {
+                val root = nameText; var n = 1
                 while (true) {
-                    nome = if (n == 1) "$raiz (importado)" else "$raiz (importado $n)"
-                    if (normalizarNome(nome) !in nomes) break
+                    nameText = if (n == 1) "$raiz (importado)" else "$raiz (importado $n)"
+                    if (normalizarNome(nameText) !in names) break
                     n++
                 }
-                f.put("nome", nome)
+                f.put("nameText", nameText)
             }
-            nomes += normalizarNome(nome); ids += id
+            names += normalizarNome(nameText); ids += id
             fluxos.put(f); novos++
         }
         if (novos > 0) {
             // O salvar revalida tudo (inclusive nomes repetidos) e anuncia a mudanca
             // para as telas abertas se refazerem sozinhas.
-            ArmazenamentoFluxos.salvar(c, base.toString())
+            ArmazenamentoFluxos.save(c, base.toString())
         }
         return Resultado(novos, pulados)
     }
 
-    private class Pacote(val json: String, val midias: Map<String, ByteArray>)
+    private class Pacote(val json: String, val medias: Map<String, ByteArray>)
 
     private fun lerPacote(c: Context, entrada: InputStream): Pacote {
         val bruto = entrada.readBytes()
@@ -232,7 +232,7 @@ object TransferenciaFluxos {
         val ehZip = bruto.size > 4 && bruto[0] == 'P'.code.toByte() && bruto[1] == 'K'.code.toByte()
         if (!ehZip) return Pacote(String(bruto, Charsets.UTF_8), emptyMap())
         var json: String? = null
-        val midias = HashMap<String, ByteArray>()
+        val medias = HashMap<String, ByteArray>()
         java.util.zip.ZipInputStream(bruto.inputStream()).use { zip ->
             while (true) {
                 val e = zip.nextEntry ?: break
@@ -246,6 +246,6 @@ object TransferenciaFluxos {
                 zip.closeEntry()
             }
         }
-        return Pacote(json ?: error("Nenhum perfil encontrado no arquivo."), midias)
+        return Pacote(json ?: error("Nenhum perfil encontrado no arquivo."), medias)
     }
 }

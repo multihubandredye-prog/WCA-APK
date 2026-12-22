@@ -43,12 +43,12 @@ object LembreteLicenca {
      * Texto do aviso. Curto, explicativo e no mesmo tom do restante do aplicativo.
      * `premium` muda apenas o "o que acontece" quando o prazo termina.
      */
-    fun mensagem(context: Context, dias: Long, expiracao: LocalDate, premium: Boolean): String {
+    fun mensagem(context: Context, days: Long, expiracao: LocalDate, premium: Boolean): String {
         // Notificacao e' montada fora da tela: a traducao precisa ser explicita.
         val quando = when {
-            dias < 0L -> IdiomaWca.t(context, "A licença venceu em") + " ${dataCurta(expiracao)}."
-            dias == 0L -> IdiomaWca.t(context, "A licença vence hoje") + " (${dataCurta(expiracao)})."
-            dias == 1L -> IdiomaWca.t(context, "Falta 1 dia para a licença vencer, em") + " ${dataCurta(expiracao)}."
+            days < 0L -> IdiomaWca.t(context, "A licença venceu em") + " ${dataCurta(expiracao)}."
+            days == 0L -> IdiomaWca.t(context, "A licença vence hoje") + " (${dataCurta(expiracao)})."
+            days == 1L -> IdiomaWca.t(context, "Falta 1 dia para a licença vencer, em") + " ${dataCurta(expiracao)}."
             else -> IdiomaWca.t(context, "Faltam") + " $dias " + IdiomaWca.t(context, "dias para a licença vencer, em") + " ${dataCurta(expiracao)}."
         }
         val consequencia = if (premium)
@@ -90,7 +90,7 @@ object LembreteLicenca {
     }
 
     /** Cancela tudo: usado quando a licença é renovada ou quando falta mais de 5 dias. */
-    fun cancelar(context: Context) {
+    fun cancel(context: Context) {
         runCatching { manager(context).cancel(AVISO) }
         val alarme = context.getSystemService(AlarmManager::class.java) ?: return
         runCatching {
@@ -100,11 +100,11 @@ object LembreteLicenca {
     }
 
     /** Mostra a notificação agora, com os dias que faltam. */
-    fun avisar(context: Context, dias: Long, expiracao: LocalDate, premium: Boolean) {
+    fun avisar(context: Context, days: Long, expiracao: LocalDate, premium: Boolean) {
         if (!notificacoesPermitidas(context)) return
         canalCriado(context)
-        val titulo = IdiomaWca.t(context, if (premium) "WCA · assinatura a vencer" else "WCA · teste a vencer")
-        val texto = mensagem(context, dias, expiracao, premium)
+        val title = IdiomaWca.t(context, if (premium) "WCA · assinatura a vencer" else "WCA · teste a vencer")
+        val text = mensagem(context, days, expiracao, premium)
         // API nativa do Android: o projeto não usa AndroidX em nenhum módulo.
         val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(context, CANAL)
@@ -112,9 +112,9 @@ object LembreteLicenca {
             @Suppress("DEPRECATION") Notification.Builder(context)
         val notificacao = construtor
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(titulo)
-            .setContentText(texto)
-            .setStyle(@Suppress("DEPRECATION") Notification.BigTextStyle().bigText(texto))
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(@Suppress("DEPRECATION") Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
             .setContentIntent(pendenteAbrirRenovacao(context))
             .build()
@@ -127,31 +127,31 @@ object LembreteLicenca {
      */
     @Synchronized
     fun reagendar(context: Context) {
-        val licenca = runCatching { LicencaLocal.atual(context) }.getOrNull() ?: return cancelar(context)
-        val dias = diasRestantes(licenca.expiracao)
-        if (dias > DIAS_DE_AVISO) return cancelar(context)
-        val premium = licenca.tipo == "premium"
+        val licenca = runCatching { LicencaLocal.current(context) }.getOrNull() ?: return cancel(context)
+        val days = diasRestantes(licenca.expiracao)
+        if (days > DIAS_DE_AVISO) return cancel(context)
+        val premium = licenca.type == "premium"
         // Já avisa na hora em que entra na faixa, sem esperar as duas horas.
-        avisar(context, dias, licenca.expiracao, premium)
+        avisar(context, days, licenca.expiracao, premium)
         agendar(context)
     }
 
     private fun agendar(context: Context) {
         val alarme = context.getSystemService(AlarmManager::class.java) ?: return
         val quando = System.currentTimeMillis() + INTERVALO_MS
-        val destino = PendingIntent.getBroadcast(context, ALARME,
+        val target = PendingIntent.getBroadcast(context, ALARME,
             Intent(context, LembreteLicencaReceiver::class.java), sinalizador())
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                alarme.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, destino)
+                alarme.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, target)
             else
-                alarme.set(AlarmManager.RTC_WAKEUP, quando, destino)
+                alarme.set(AlarmManager.RTC_WAKEUP, quando, target)
         }
     }
 
     /** Reagenda a partir de uma nova validade (renovação confirmada). */
     fun aoRenovar(context: Context) {
-        cancelar(context)
+        cancel(context)
         reagendar(context)
     }
 }
@@ -163,10 +163,10 @@ class LembreteLicencaReceiver : BroadcastReceiver() {
             LembreteLicenca.reagendar(context)
             return
         }
-        val licenca = runCatching { LicencaLocal.atual(context) }.getOrNull() ?: return
-        val dias = LembreteLicenca.diasRestantes(licenca.expiracao)
-        if (dias > LembreteLicenca.DIAS_DE_AVISO) { LembreteLicenca.cancelar(context); return }
-        LembreteLicenca.avisar(context, dias, licenca.expiracao, licenca.tipo == "premium")
+        val licenca = runCatching { LicencaLocal.current(context) }.getOrNull() ?: return
+        val days = LembreteLicenca.diasRestantes(licenca.expiracao)
+        if (days > LembreteLicenca.DIAS_DE_AVISO) { LembreteLicenca.cancel(context); return }
+        LembreteLicenca.avisar(context, days, licenca.expiracao, licenca.type == "premium")
         // A cada disparo do alarme, o próximo é reagendado.
         LembreteLicenca.reagendar(context)
     }

@@ -11,8 +11,8 @@ public class TesteExecucaoTarefas {
   try { r.run(); throw new AssertionError("aceitou caso inválido"); }
   catch (IllegalArgumentException esperado) {}
  }
- static Acao acao(Tipo t, String conteudo, List<String> opcoes) {
-  return new Acao(t, conteudo, opcoes, "", false, false, false, 0, 0, 0, false, "", "", "");
+ static Acao acao(Tipo t, String content, List<String> opcoes) {
+  return new Acao(t, content, opcoes, "", false, false, false, 0, 0, 0, false, "", "", "");
  }
  public static void main(String[] args) {
   // 1. Destinatário: número, LID e grupo convivem na mesma lista.
@@ -38,7 +38,7 @@ public class TesteExecucaoTarefas {
   ok(juntar(cem,List.of()).size()==100);
   rejeita(() -> juntar(new ArrayList<>(cem){{add(new Destinatario("55819999999",""));}}, List.of()));
 
-  // 3. Ações válidas por tipo.
+  // 3. Ações válidas por type.
   ok(acao(Tipo.TEXTO,"Olá",List.of()).usaDestinatarios());
   ok(new Acao(Tipo.IMAGEM,"a".repeat(32),List.of(),"legenda",false,true,false,0,0,0,false,"","","").usaDestinatarios());
   ok(acao(Tipo.ENQUETE,"Pergunta?",List.of("A","B")).usaDestinatarios());
@@ -53,7 +53,7 @@ public class TesteExecucaoTarefas {
   rejeita(() -> new Acao(Tipo.TEXTO,"oi",List.of(),"",false,false,false,0,31,0,false,"","",""));
   rejeita(() -> new Acao(Tipo.TEXTO,"oi",List.of(),"",false,false,false,91,0,0,false,"","",""));
 
-  // 4. Localização: atual sem coordenadas; fixa dentro da faixa.
+  // 4. Localização: currentFlow sem coordenadas; fixa dentro da faixa.
   ok(new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,true,"","","").localizacaoAtual);
   ok(new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,false,"-23,5505","-46,6333","").latitude.equals("-23,5505"));
   rejeita(() -> new Acao(Tipo.LOCALIZACAO,"",List.of(),"",false,false,false,0,0,0,false,"91","0",""));
@@ -72,7 +72,7 @@ public class TesteExecucaoTarefas {
   rejeita(() -> new Acao(Tipo.APAGAR_STATUS_ID,"",List.of(),"",false,false,false,0,0,0,false,"","",""));
 
   // 6. Encerramento de enquete só existe na enquete.
-  ok(new Acao(Tipo.ENQUETE,"P?",List.of("A","B"),"",false,false,false,0,0,30,false,"","","").encerramentoMinutos==30);
+  ok(new Acao(Tipo.ENQUETE,"P?",List.of("A","B"),"",false,false,false,0,0,30,false,"","","").closingMinutes==30);
   rejeita(() -> new Acao(Tipo.TEXTO,"oi",List.of(),"",false,false,false,0,0,30,false,"","",""));
 
   System.out.println("Execução avulsa: destinatários, tipos, localização, apagar e enquete OK");

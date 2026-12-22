@@ -12,7 +12,7 @@ import java.security.MessageDigest
 import java.util.Locale
 
 /** Progresso da preparação: texto, etapa (0..3) e percentual do arquivo atual. */
-data class ProgressoBaixado(val etapa: Int, val texto: String, val percentual: Int = -1)
+data class ProgressoBaixado(val step: Int, val text: String, val percentual: Int = -1)
 
 /** Prepara cópias verificadas sem tocar nos arquivos do Tasker. */
 object Preparacao {
@@ -102,14 +102,14 @@ object Preparacao {
     private fun latestRelease(): Release {
         var falha: Throwable? = null
         for (pagina in 1..MAX_PAGINAS) {
-            val itens = try {
+            val items = try {
                 listar(if (pagina == 1) REPO else "$REPO&page=$pagina")
             } catch (erro: Throwable) {
                 falha = erro
                 break
             }
-            if (itens.length() == 0) break // acabaram as páginas
-            procurar(itens)?.let { return it }
+            if (items.length() == 0) break // acabaram as páginas
+            procurar(items)?.let { return it }
         }
         // A listagem é o endereço mais visado por cota. api.github.com libera poucas
         // consultas por hora por IP e conta TODOS os aparelhos que saem pelo mesmo
@@ -137,15 +137,15 @@ object Preparacao {
      * verificação posterior compararia o arquivo com zero).
      */
     private fun releasePelosEnderecosDiretos(): Release? {
-        val xml = texto(FEED)
+        val xml = text(FEED)
         val tags = Regex("releases/tag/([0-9]+\\.[0-9]+\\.[0-9]+)").findAll(xml)
             .map { it.groupValues[1] }.distinct().toList()
         if (tags.isEmpty()) return null
         for (tag in tags.take(10)) {
-            val sufixos = runCatching { lerSomas(texto("$BAIXAR/$tag/" + SOMAS)) }.getOrNull() ?: continue
-            val achados = filenames.mapNotNull { nome ->
-                val sha = sufixos[nome] ?: return@mapNotNull null
-                Asset(nome, "$BAIXAR/$tag/$nome", 0L, sha)
+            val sufixos = runCatching { lerSomas(text("$BAIXAR/$tag/" + SOMAS)) }.getOrNull() ?: continue
+            val achados = filenames.mapNotNull { nameText ->
+                val sha = sufixos[nameText] ?: return@mapNotNull null
+                Asset(nameText, "$BAIXAR/$tag/$nome", 0L, sha)
             }
             // Vale a release com os DOIS binários; a do aplicativo traz só o APK no
             // mesmo arquivo e continua descartada, como em [procurar].
@@ -161,17 +161,17 @@ object Preparacao {
     }
 
     /** Lê as linhas `<sha-256>  <arquivo>` do SHA256SUMS.txt publicado na release. */
-    private fun lerSomas(conteudo: String): Map<String, String> =
-        conteudo.lineSequence().mapNotNull { linha ->
-            val partes = linha.trim().split(Regex("\\s+"), limit = 2)
-            if (partes.size != 2) return@mapNotNull null
-            val (sha, nome) = partes
+    private fun lerSomas(content: String): Map<String, String> =
+        content.lineSequence().mapNotNull { row ->
+            val parts = row.trim().split(Regex("\\s+"), limit = 2)
+            if (parts.size != 2) return@mapNotNull null
+            val (sha, nameText) = parts
             if (!sha.matches(Regex("^[0-9a-f]{64}$"))) return@mapNotNull null
-            nome.trim() to sha.lowercase(Locale.ROOT)
+            nameText.trim() to sha.lowercase(Locale.ROOT)
         }.toMap()
 
     /** Baixa um endereço de github.com como texto, com o mesmo teto de [listar]. */
-    private fun texto(endereco: String): String {
+    private fun text(endereco: String): String {
         val c = connect(endereco)
         return try {
             c.inputStream.use { input ->
@@ -238,7 +238,7 @@ object Preparacao {
     }
 
     private fun hex(md: MessageDigest): String = md.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    private fun download(a: Asset, dir: File, etapa: Int, progress: (ProgressoBaixado) -> Unit): Long {
+    private fun download(a: Asset, dir: File, step: Int, progress: (ProgressoBaixado) -> Unit): Long {
         val out = File(dir, a.name)
         val md = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -257,7 +257,7 @@ object Preparacao {
                     output.write(buffer, 0, n); md.update(buffer, 0, n)
                     val pct = (total * 100 / esperado).toInt()
                     // atualiza a cada 2% para a barra andar suave, sem inundar a interface
-                    if (pct / 2 != last) { last = pct / 2; progress(ProgressoBaixado(etapa, "Baixando ${a.name}", pct)) }
+                    if (pct / 2 != last) { last = pct / 2; progress(ProgressoBaixado(step, "Baixando ${a.name}", pct)) }
                 }
                 output.fd.sync()
             } }
@@ -296,22 +296,22 @@ object Preparacao {
      * ficava em "Verificando arquivos locais..." por vários segundos.
      */
     private fun gravarMarcadorIntegridade(dir: File) {
-        val assinatura = assinaturaDe(dir) ?: return
-        runCatching { File(dir, ".integridade").writeText(assinatura) }
+        val signature = assinaturaDe(dir) ?: return
+        runCatching { File(dir, ".integridade").writeText(signature) }
     }
 
     private fun isValidRapido(dir: File): Boolean = runCatching {
-        val assinatura = assinaturaDe(dir) ?: return@runCatching false
+        val signature = assinaturaDe(dir) ?: return@runCatching false
         val marcador = File(dir, ".integridade")
-        if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true
+        if (marcador.isFile && marcador.readText() == signature) return@runCatching true
         // 17/12: diretório RECUSADO rehasheava a cada 5 s para sempre -- o marcador
         // de sucesso nunca nasce nele. Guardada a assinatura da recusa, a recusa se
         // repete sem custo; se qualquer arquivo mudar, a assinatura muda e a
         // verificação completa volta a rodar.
         val recusado = File(dir, ".invalido")
-        if (recusado.isFile && recusado.readText() == assinatura) return@runCatching false
+        if (recusado.isFile && recusado.readText() == signature) return@runCatching false
         if (!isValid(dir)) {
-            runCatching { recusado.writeText(assinatura) }
+            runCatching { recusado.writeText(signature) }
             return@runCatching false
         }
         gravarMarcadorIntegridade(dir)
@@ -338,41 +338,41 @@ object Preparacao {
      * que precisava ser trocada a mao a cada versao do binario).
      */
     private fun binarioIndependenteValido(file: File, esperado: Asset? = null): Boolean = runCatching {
-        val alvo = esperado ?: run {
+        val target = esperado ?: run {
             val manifest = JSONObject(File(file.parentFile, "manifest.json").readText())
             val asset = manifest.getJSONObject("assets").getJSONObject(file.name)
             Asset(file.name, "", asset.getLong("size"), asset.getString("sha256"))
         }
-        if (!file.isFile || file.length() != alvo.size) false else {
+        if (!file.isFile || file.length() != target.size) false else {
             val md = MessageDigest.getInstance("SHA-256")
             file.inputStream().use { input -> val b = ByteArray(65536); while (true) { val n = input.read(b); if (n < 0) break; md.update(b, 0, n) } }
-            hex(md) == alvo.sha
+            hex(md) == target.sha
         }
     }.getOrDefault(false)
     /** Usa o núcleo adaptado preparado ou baixa uma cópia separada, sem substituir o pacote anterior. */
     fun nucleoIndependente(context: Context, prepared: File, progress: (String) -> Unit): File = synchronized(lock) {
-        val nome = "whatsapp-wca-aarch64.bin"
-        val preparedBin = File(prepared, nome)
+        val nameText = "whatsapp-wca-aarch64.bin"
+        val preparedBin = File(prepared, nameText)
         if (binarioIndependenteValido(preparedBin)) return@synchronized preparedBin
         // Fora da pasta preparada: usa o binario da MESMA release do pacote (com o
         // SHA-256 do manifest), para nao misturar versoes de API.
         val esperado = runCatching {
             val manifest = JSONObject(File(prepared, "manifest.json").readText())
-            val asset = manifest.getJSONObject("assets").getJSONObject(nome)
-            Asset(nome, asset.optString("url"), asset.getLong("size"), asset.getString("sha256"))
+            val asset = manifest.getJSONObject("assets").getJSONObject(nameText)
+            Asset(nameText, asset.optString("url"), asset.getLong("size"), asset.getString("sha256"))
         }.getOrNull()
         val parent = File(context.filesDir, "wca-core-independente")
         check(parent.isDirectory || parent.mkdirs()) { "Não foi possível preparar a pasta do núcleo." }
-        val installed = File(parent, nome)
+        val installed = File(parent, nameText)
         if (binarioIndependenteValido(installed, esperado)) return@synchronized installed
         progress("Baixando núcleo da API…")
         val dir = File(parent, ".download-${System.nanoTime()}")
         check(dir.mkdir()) { "Não foi possível criar pasta temporária." }
         try {
-            val fonte = esperado?.takeIf { it.url.startsWith("http") }
+            val source = esperado?.takeIf { it.url.startsWith("http") }
                 ?: error("O pacote preparado não trouxe o binário da API. Reinstale a API.")
-            download(fonte, dir, ETAPA_VERIFICACAO) { p -> progress(p.texto) }
-            val source = File(dir, fonte.name)
+            download(source, dir, ETAPA_VERIFICACAO) { p -> progress(p.text) }
+            val source = File(dir, source.name)
             check(binarioIndependenteValido(source, esperado)) { "Integridade do núcleo não confirmada." }
             val atomic = android.util.AtomicFile(installed); val stream = atomic.startWrite()
             try { source.inputStream().use { it.copyTo(stream) }; atomic.finishWrite(stream) }
@@ -381,12 +381,12 @@ object Preparacao {
             installed
         } finally { dir.deleteRecursively() }
     }
-    fun raiz(context: Context): File {
+    fun root(context: Context): File {
         val externa = context.getSharedPreferences("api_local", Context.MODE_PRIVATE).getBoolean("armazenamento_externo", false)
         return if (externa) context.getExternalFilesDir(null) ?: error("Armazenamento Android/data indisponível.") else context.filesDir
     }
     fun pastaPreparada(context: Context): File? = synchronized(lock) {
-        val parent = File(raiz(context), "wca-core")
+        val parent = File(root(context), "wca-core")
         val preferred = context.getSharedPreferences("api_local", Context.MODE_PRIVATE).getLong("prepared_release_id", 0L)
         // `!= 0` e nao `> 0`: o caminho direto (sem a listagem) inventa um id NEGATIVO
         // justamente para nao colidir com os ids do GitHub. Com `> 0` a preferência
@@ -404,7 +404,7 @@ object Preparacao {
         else "Arquivos preparados: ${JSONObject(File(valid, "manifest.json").readText()).optString("tag", "versão desconhecida")}."
     }
     fun preparar(context: Context, reinstalar: Boolean = false, progress: (String) -> Unit): String =
-        prepararLinha(context, reinstalar) { p -> progress(p.texto) }
+        prepararLinha(context, reinstalar) { p -> progress(p.text) }
 
     /** Igual a [preparar], mas entrega etapa e percentual para a interface desenhar a barra. */
     fun prepararLinha(context: Context, reinstalar: Boolean = false, progress: (ProgressoBaixado) -> Unit): String = synchronized(lock) {
@@ -425,7 +425,7 @@ object Preparacao {
                 try { Thread.sleep(100) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); break }
             }
         }
-        val parent = File(raiz(context), "wca-core"); check(parent.isDirectory || parent.mkdirs())
+        val parent = File(root(context), "wca-core"); check(parent.isDirectory || parent.mkdirs())
         val dest = File(parent, "release-${r.id}")
         if (dest.exists() && !reinstalar) {
             check(isValid(dest)) { "Pacote existente não passou na verificação; nenhum arquivo foi substituído." }

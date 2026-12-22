@@ -20,7 +20,7 @@ CSS = (RAIZ / "tools/assets/avulso.css").read_text(encoding="utf-8")
 class TextoDoProgresso(unittest.TestCase):
     def test_kotlin_indexa_a_lista_com_chaves(self):
         # "$p[1]" imprime a lista inteira; "${p[1]}" pega a posicao.
-        trecho = TELA[TELA.index("consultaProgresso(1,"):]
+        trecho = TELA[TELA.index("queryProgresso(1,"):]
         trecho = trecho[:200]
         self.assertIn("${p[1]}", trecho)
         self.assertNotIn('"$p[1]', trecho)
@@ -33,7 +33,7 @@ class TextoDoProgresso(unittest.TestCase):
 
 class ConsultaEntraNoHistorico(unittest.TestCase):
     def test_armazenamento_nao_monta_acao_vazia(self):
-        trecho = ARMAZEM[ARMAZEM.index("val semDestino ="):]
+        trecho = ARMAZEM[ARMAZEM.index("val noTarget ="):]
         trecho = trecho[:600]
         self.assertNotIn("ExecucaoTarefas.Acao(", trecho)
 
@@ -48,18 +48,18 @@ class ConsultaEntraNoHistorico(unittest.TestCase):
     def test_consulta_sem_numero_continua_valida(self):
         trecho = EXEC[EXEC.index("case OBTER_AVATAR:"):]
         trecho = trecho[:700]
-        self.assertIn("alvos.isEmpty()", trecho)
+        self.assertIn("target.isEmpty()", trecho)
 
 
 class ProgressoRetoma(unittest.TestCase):
     def test_android_guarda_o_que_a_tela_mostrou(self):
         self.assertIn("object AlmoxarifadoProgresso", ALMOX)
-        self.assertIn("fun guardar(", ALMOX)
+        self.assertIn("fun save(", ALMOX)
         self.assertIn("fun roteiro(", ALMOX)
 
     def test_toda_chamada_da_janela_passa_pelo_almoxarifado(self):
         self.assertIn("private fun jsProgresso(code: String)", TELA)
-        for chamada in ("consultaProgresso(1,", "envioProgresso(", "envioOperacao(", "envioOperacaoFim("):
+        for chamada in ("queryProgresso(1,", "sendProgresso(", "sendOperation(", "sendOperationFim("):
             self.assertIn("jsProgresso(\"" + chamada, TELA, chamada)
 
     def test_aba_pede_o_roteiro_ao_abrir(self):
@@ -68,21 +68,21 @@ class ProgressoRetoma(unittest.TestCase):
 
     def test_tela_reaplica_o_roteiro(self):
         trecho = EXTRA[EXTRA.index("function progressoRetomado("):]
-        trecho = trecho[:1400]
+        trecho = trecho[:2400]
         self.assertIn("chamadas.forEach", trecho)
-        self.assertIn("progressoAtualizar()", trecho)
+        self.assertIn("updateProgress()", trecho)
 
 
 class CaixaDoEnvioRecolhida(unittest.TestCase):
     def test_resumo_mostra_os_dois_tempos(self):
-        trecho = EXTRA[EXTRA.index("function desenharEnvio("):]
+        trecho = EXTRA[EXTRA.index("function renderSend("):]
         trecho = trecho[:1200]
         self.assertIn("Pausa de ", trecho)
-        self.assertIn("AV.envioAberto", trecho)
+        self.assertIn("Standalone.openSend", trecho)
 
     def test_sem_botao_ver_progresso(self):
         # A janela se reabre sozinha; o botao era um terceiro caminho e saiu da aba.
-        trecho = EXTRA[EXTRA.index("function desenharEnvio("):]
+        trecho = EXTRA[EXTRA.index("function renderSend("):]
         trecho = trecho[:3200]
         self.assertNotIn("VER PROGRESSO", trecho)
         self.assertNotIn("reabrirProgresso()", trecho)
@@ -95,13 +95,13 @@ class CaixaDoEnvioRecolhida(unittest.TestCase):
 
     def test_handler_nao_vai_como_texto_do_botao(self):
         # el(tag, texto, classe): o handler vai em onclick
-        trecho = EXTRA[EXTRA.index("function desenharEnvio("):]
+        trecho = EXTRA[EXTRA.index("function renderSend("):]
         trecho = trecho[:600]
         self.assertIn("cab.onclick=", trecho)
         self.assertNotIn("el('button',()=>", trecho)
 
     def test_rotulo_da_tarefa_nao_quebra_no_meio(self):
-        trecho = CSS[CSS.index(".progresso-titulo{"):]
+        trecho = CSS[CSS.index(".progress-title{"):]
         trecho = trecho[:500]
         self.assertNotIn("overflow-wrap:anywhere", trecho)
 

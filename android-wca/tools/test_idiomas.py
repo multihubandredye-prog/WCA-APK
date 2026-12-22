@@ -35,4 +35,4 @@ class IdiomasTest(unittest.TestCase):
   for lang in ('pt','en','it','fr','ru'):
    dic=json.loads((base/'idiomas'/f'{lang}.json').read_text(encoding='utf-8'))
    faltando=sorted(t for t in reais if t not in dic)
-   self.assertEqual(faltando,[],f'{lang}: {len(faltando)} texto(s) sem traducao, ex.: {faltando[:3]}')
+   self.assertEqual(faltando,[],f'{lang}: {len(faltando)} text(s) sem traducao, ex.: {faltando[:3]}')

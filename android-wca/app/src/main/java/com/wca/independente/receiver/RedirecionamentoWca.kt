@@ -41,43 +41,43 @@ object RedirecionamentoWca {
      * reclama.
      */
     fun enviarAsync(context: Context, registro: JSONObject) {
-        val destino = url(context)
-        if (destino.isEmpty()) return
-        val corpo = runCatching { registro.toString() }.getOrNull() ?: return
-        if (corpo.isEmpty() || corpo.length > 2_000_000) return
+        val target = url(context)
+        if (target.isEmpty()) return
+        val body = runCatching { registro.toString() }.getOrNull() ?: return
+        if (body.isEmpty() || body.length > 2_000_000) return
         val app = context.applicationContext
-        runCatching { fila.execute { postar(destino, corpo, segredo(app)) } }
+        runCatching { fila.execute { postar(target, body, segredo(app)) } }
     }
 
     private fun segredo(context: Context): String = runCatching {
-        val f = java.io.File(com.wca.independente.Preparacao.raiz(context), "wca-runtime/.env")
+        val f = java.io.File(com.wca.independente.Preparacao.root(context), "wca-runtime/.env")
         Regex("(?m)^[ \\t]*WHATSAPP_WEBHOOK_SECRET[ \\t]*=([^\\r\\n]*)")
             .find(f.takeIf { it.isFile }?.readText().orEmpty())
             ?.groupValues?.get(1)?.trim()?.removeSurrounding("\"") ?: ""
     }.getOrDefault("")
 
     /** Mesma assinatura que o nucleo usa, para quem já valida continuar validando. */
-    internal fun assinatura(corpo: String, chave: String): String? = runCatching {
-        if (chave.isEmpty()) return null
+    internal fun signature(body: String, key: String): String? = runCatching {
+        if (key.isEmpty()) return null
         val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(chave.toByteArray(Charsets.UTF_8), "HmacSHA256"))
-        "sha256=" + mac.doFinal(corpo.toByteArray(Charsets.UTF_8))
+        mac.init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        "sha256=" + mac.doFinal(body.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it.toInt() and 255) }
     }.getOrNull()
 
-    private fun postar(destino: String, corpo: String, chave: String) {
+    private fun postar(target: String, body: String, key: String) {
         var conexao: HttpURLConnection? = null
         try {
-            conexao = (URL(destino).openConnection() as HttpURLConnection).apply {
+            conexao = (URL(target).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = TIMEOUT_MS
                 readTimeout = TIMEOUT_MS
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("X-WCA-Origem", "wca-aplicativo")
-                assinatura(corpo, chave)?.let { setRequestProperty("X-Hub-Signature-256", it) }
+                signature(body, key)?.let { setRequestProperty("X-Hub-Signature-256", it) }
             }
-            conexao.outputStream.use { it.write(corpo.toByteArray(Charsets.UTF_8)) }
+            conexao.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             conexao.responseCode
         } catch (e: Exception) {
             // Silencioso por desenho: o aviso ja' esta' no historico e nos perfis.

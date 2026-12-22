@@ -21,17 +21,17 @@ object RegistroDispositivos {
         runCatching {
             val list = JSONArray(File(context.filesDir, "connections/devices.json").readText())
             val devices = (0 until list.length()).map { list.getJSONObject(it) }
-            val principal = devices.firstOrNull { it.optBoolean("is_principal", false) } ?: devices.firstOrNull()
-            principal?.optString("jid").orEmpty().substringBefore('@').substringBefore(':').filter { it.isDigit() }
+            val main = devices.firstOrNull { it.optBoolean("is_principal", false) } ?: devices.firstOrNull()
+            main?.optString("jid").orEmpty().substringBefore('@').substringBefore(':').filter { it.isDigit() }
         }.getOrDefault("")
     }
     /** Escolhe o principal salvo; sem registro, a primeira sessão efetivamente conectada. */
     fun principalNaApi(context: Context, devices: JSONArray): JSONObject? = synchronized(lock) {
-        val principal = telefonePrincipal(context)
+        val main = telefonePrincipal(context)
         val connected = (0 until devices.length()).mapNotNull { devices.optJSONObject(it) }.filter {
             it.optString("state").equals("logged_in", true) && it.optString("jid").let { jid -> jid.isNotBlank() && jid != "null" }
         }
-        if (principal.isNotBlank()) connected.firstOrNull { it.optString("jid").substringBefore('@').substringBefore(':').filter(Char::isDigit) == principal }
+        if (main.isNotBlank()) connected.firstOrNull { it.optString("jid").substringBefore('@').substringBefore(':').filter(Char::isDigit) == main }
         else if (!temRegistros(context)) connected.firstOrNull() else null
     }
     /** Só remove do índice local itens explicitamente removidos e comprovadamente ausentes na API. */
@@ -43,10 +43,10 @@ object RegistroDispositivos {
         fun num(jid: String) = jid.substringBefore('@').substringBefore(':').filter(Char::isDigit)
         val vivos = atuais.map { num(it.optString("jid")) }.filter { it.isNotBlank() }.toSet()
         val idsVivos = atuais.map { it.optString("id") }.toSet()
-        val apagar = removidos.filter { it.optString("id") !in idsVivos }.map { num(it.optString("jid")) }.filter { it.isNotBlank() && it !in vivos }.toSet()
-        if (apagar.isEmpty()) return@synchronized
-        val keep = (0 until prior.length()).map { prior.getJSONObject(it) }.filterNot { num(it.optString("jid")) in apagar }
-        val perdeuPrincipal = (0 until prior.length()).map { prior.getJSONObject(it) }.any { it.optBoolean("is_principal") && num(it.optString("jid")) in apagar }
+        val purge = removidos.filter { it.optString("id") !in idsVivos }.map { num(it.optString("jid")) }.filter { it.isNotBlank() && it !in vivos }.toSet()
+        if (purge.isEmpty()) return@synchronized
+        val keep = (0 until prior.length()).map { prior.getJSONObject(it) }.filterNot { num(it.optString("jid")) in purge }
+        val perdeuPrincipal = (0 until prior.length()).map { prior.getJSONObject(it) }.any { it.optBoolean("is_principal") && num(it.optString("jid")) in purge }
         if (perdeuPrincipal && keep.none { it.optBoolean("is_principal") }) keep.firstOrNull { num(it.optString("jid")).isNotBlank() }?.put("is_principal", true)
         val output = JSONArray(); keep.forEach { output.put(it) }
         val atomic = AtomicFile(file); val stream = atomic.startWrite()

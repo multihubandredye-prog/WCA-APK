@@ -66,14 +66,14 @@ class AnimacaoAbasTest(unittest.TestCase):
         self.assertIn("val realce: View", ANIMACAO)
         self.assertIn("override fun onTouchEvent(event: android.view.MotionEvent) = false", ANIMACAO)
         # O tipo explícito resolve a sobrecarga add(View)/add(Drawable) do overlay.
-        self.assertIn("val realce: View = abas.realce", PRINCIPAL)
+        self.assertIn("val realce: View = tabs.realce", PRINCIPAL)
         self.assertIn("tabs.overlay.add(realce)", PRINCIPAL)
         # Filho do LinearLayout viraria uma sexta coluna: nada de addView na fileira.
         self.assertNotIn("tabs.addView(abas.realce", PRINCIPAL)
         # A barra tem 3 dp e mora na base da peça (não cobre o rótulo).
         self.assertIn("private val alturaDaBarra", ANIMACAO)
-        self.assertIn("alvo.top + alvo.height - alturaDaBarra", ANIMACAO)
-        self.assertIn("destino.top + destino.height - alturaDaBarra", ANIMACAO)
+        self.assertIn("target.top + target.height - alturaDaBarra", ANIMACAO)
+        self.assertIn("target.top + target.height - alturaDaBarra", ANIMACAO)
 
     def test_um_unico_animador_do_pulso(self):
         """Regressão: o pulso já foi iniciado duas vezes e pulava no meio da troca."""
@@ -83,12 +83,12 @@ class AnimacaoAbasTest(unittest.TestCase):
     def test_troca_de_aba_marca_a_nova(self):
         """Toque numa aba diferente dispara a mola e troca a cor na hora."""
         self.assertIn("fun definirAtiva(indice: Int, repetir: Boolean = true)", ANIMACAO)
-        self.assertIn("if (anterior != ativo) moverRealce(anterior, ativo)", ANIMACAO)
+        self.assertIn("if (anterior != active) moverRealce(anterior, active)", ANIMACAO)
         # Chamado pelo toque e pelo showTab (que roda logo depois do toque).
-        self.assertIn("abas.toque(index)", PRINCIPAL)
-        self.assertIn("abas.definirAtiva(abaPrincipal, repetir = false)", PRINCIPAL)
+        self.assertIn("tabs.toque(index)", PRINCIPAL)
+        self.assertIn("tabs.definirAtiva(abaPrincipal, repetir = false)", PRINCIPAL)
         # Durante a mola nada reposiciona a barra: o showTab vem no mesmo instante.
-        self.assertIn("else if (repetir && animador == null) posicionarRealce(ativo)", ANIMACAO)
+        self.assertIn("else if (repetir && animador == null) posicionarRealce(active)", ANIMACAO)
 
     # ---------------------------------------------------------------- desligável
     def test_desligada_nas_configuracoes(self):
@@ -102,15 +102,15 @@ class AnimacaoAbasTest(unittest.TestCase):
     def test_cores_das_abas_sao_as_do_tema(self):
         # O fundo vem de `aplicarFundo`, que passa o desenho do projeto pelo
         # TemaWca antes de mostrar (print de 08/12: a aba voltava ao petroleo).
-        self.assertIn("aplicarFundo(b, i == ativo)", ANIMACAO)
+        self.assertIn("aplicarFundo(b, i == active)", ANIMACAO)
         self.assertIn("TemaWca.pintarDesenho(context, doProjeto)", ANIMACAO)
 
     def test_texto_da_aba_segue_o_tema(self):
         """Print de 08/12 22:50: a aba ativa saia verde-limao por ~1 s."""
         self.assertIn("private fun corDoTema(cor: Int) = TemaWca.adaptar(activity, cor, true)", ANIMACAO)
-        self.assertIn("val textoAba = corDoTema(if (i == ativo) corAtiva else corInativa)", ANIMACAO)
+        self.assertIn("val textoAba = corDoTema(if (i == active) corAtiva else corInativa)", ANIMACAO)
         # Reaplica o estado final (volta do app e relogio da tela).
-        self.assertIn("fun sincronizar(indice: Int = ativo)", ANIMACAO)
+        self.assertIn("fun sincronizar(indice: Int = active)", ANIMACAO)
         self.assertIn("animacaoAbas?.sincronizar(abaPrincipal)", PRINCIPAL)
         self.assertIn("corAtiva", ANIMACAO)
         for hexa in ("0xff0e2a33", "0xff0a1a22"):

@@ -77,23 +77,23 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             val cssL = p.getOrNull(2)?.toFloatOrNull()
             if (cssX == null || cssY == null) { apos(null); return@evaluateJavascript }
             val loc = IntArray(2); web.getLocationOnScreen(loc)
-            // Fator UNICO css->px: a largura real da vista pela largura da pagina
+            // Fator UNICO css->px: a width real da vista pela width da pagina
             // em css. A escala e' uniforme, entao o mesmo fator vale para x e y
             // e acompanha qualquer zoom ("Tamanho da interface" 20/12: acima de
-            // 100% o robo saia fora da linha com a conta pronta da densidade).
+            // 100% o robo saia fora da row com a account ready da densidade).
             val f = if (cssL != null && cssL > 0f) web.width.toFloat() / cssL else density
             apos(intArrayOf(loc[0] + (cssX * f).toInt(), loc[1] + (cssY * f).toInt()))
         }
     }
-    /** As midias mudaram: hora de relel o robo. */
+    /** As medias mudaram: hour de relel o robo. */
     var aoRecarregarMidias: (() -> Unit)? = null
-    /** A pagina terminou de medir: o robo se recompo na linha (MainActivity). */
+    /** A pagina terminou de medir: o robo se recompo na row (MainActivity). */
     var aoPaginaPronta: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
         setPadding(dp(16), dp(14), dp(16), dp(14))
-        // O fundo em gradiente tambem passa pelo tema: no tema claro ele precisa
+        // O background em gradiente tambem passa pelo tema: no tema claro ele precisa
         // virar o cartao claro, e nao continuar petroleo.
         background = TemaWca.pintarDesenho(context, GradientDrawable(GradientDrawable.Orientation.TL_BR,
             intArrayOf(0xff102831.toInt(), 0xff08141d.toInt())).apply {
@@ -108,7 +108,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         // O diagrama e' 100% local: nada de rede dentro do WebView.
         web.settings.blockNetworkLoads = true
         // "Tamanho da interface" vale para o aplicativo todo (DPI).
-        WebViewEscala.dialogo(web)
+        WebViewEscala.dialog(web)
         addView(web, LayoutParams(LayoutParams.MATCH_PARENT, alturaPadrao()))
         // 17/12 18:20: a altura crua (152 PX, nao dp -- LayoutParams mede em px)
         // cortava titulo, subtitulo e barra do diagrama ("comendo as informacoes
@@ -136,22 +136,22 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
             val cssL = p.getOrNull(1)?.toFloatOrNull()
             // Mesmo fator css->px do [centroDaLinhaNaTela]: escala uniforme.
             val f = if (cssL != null && cssL > 0f && web.width > 0) web.width.toFloat() / cssL else density
-            val alvo = (css * f).toInt()
+            val target = (css * f).toInt()
             val lp = web.layoutParams ?: return@evaluateJavascript
-            if (lp.height != alvo) { lp.height = alvo; web.layoutParams = lp }
+            if (lp.height != target) { lp.height = target; web.layoutParams = lp }
         }
     }
 
-    /** As midias mudaram (download/arranque): rele o robo e reavalia o veredito. */
+    /** As medias mudaram (download/arranque): rele o robo e reavalia o veredito. */
     fun recarregarMidias() {
         aoRecarregarMidias?.invoke()
         renderizar()
     }
 
-    fun atualizar(api: String, state: String, phone: String, online: Boolean, arquivos: String, lista: String) {
+    fun update(api: String, state: String, phone: String, online: Boolean, arquivos: String, list: String) {
         licencaBloqueada = ControleLicenca.motivo(context) != null
         arquivosEstado = arquivos
-        listaEstado = lista
+        listaEstado = list
         apiEstado = when {
             api.equals("Reiniciando", true) -> "chk"
             online -> "on"
@@ -182,32 +182,32 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     }
 
     private fun renderizar() {
-        // 1.1.150/151: o texto de status e o numero da conta sairam de cena --
-        // a animacao (nos + trilha) ja mostra o estado de tudo; o numero vive
+        // 1.1.150/151: o text de status e o numero da account sairam de cena --
+        // a animacao (nos + trilha) ja mostra o state de tudo; o numero vive
         // na aba Conexoes, que e' o lugar de identidade. [telefone] continua
-        // chegando por causa da assinatura fixa do atualizar.
-        val linha = when {
+        // chegando por causa da signature fixa do update.
+        val row = when {
             apiEstado == "chk" || waEstado == "chk" -> "chk"
             apiEstado == "on" && waEstado == "on" -> "on"
             else -> "off"
         }
-        // 1.1.152: a barra de progresso nao recebe mais um valor proprio --
-        // ela obedece a trilha de pontos no proprio HTML (para no primeiro
-        // ponto em checagem), e cada ponto entra 200 ms depois do anterior.
+        // 1.1.152: a bar de progresso nao recebe mais um valor proprio --
+        // ela obedece a trilha de pontos no proprio HTML (para no first
+        // ponto em checagem), e cada ponto entra 200 ms after do anterior.
         val o = JSONObject()
-            .put("api", apiEstado).put("wa", waEstado).put("linha", linha)
+            .put("api", apiEstado).put("wa", waEstado).put("row", row)
             .put("checando", checando)
             .put("atencao", licencaBloqueada)
-            // Trilha de cinco pontos: onde cada verificacao esta'.
-            .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, linha)))
+            // Trilha de cinco pontos: where cada verificacao esta'.
+            .put("pontos", JSONArray(listOf(arquivosEstado, apiEstado, listaEstado, waEstado, row)))
             .put("rotulos", JSONArray(listOf(
                 IdiomaWca.t(context, "ARQUIVOS"), IdiomaWca.t(context, "API"),
                 IdiomaWca.t(context, "CONEXÕES"), IdiomaWca.t(context, "WHATSAPP"),
                 IdiomaWca.t(context, "OK"))))
         pausado = false
         avaliar("window.WCA&&WCA.pausar(false)")
-        avaliar("window.WCA&&WCA.definir($o)")
-        // O robo da linha segue o MESMO veredito do diagrama (18/12).
+        avaliar("window.WCA&&WCA.define($o)")
+        // O robo da row segue o MESMO veredito do diagrama (18/12).
         aoAlternarRobo?.invoke(tudoOk())
         ajustarAltura()
     }

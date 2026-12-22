@@ -36,34 +36,34 @@ object ServidorReceiver {
         }
     }
     /** O que o receptor viu, para a tela de recebimentos explicar em vez de calar. */
-    fun resumo(): JSONObject = synchronized(lock) {
+    fun summary(): JSONObject = synchronized(lock) {
         val motivos = JSONObject()
         recusos.entries.sortedByDescending { it.value }.take(4).forEach { motivos.put(it.key, it.value) }
         JSONObject()
             .put("aceitos", aceitos).put("descartados", descartados)
             .put("recusados", recusos.values.sum()).put("motivos", motivos)
             .put("escutando", server?.isClosed == false)
-            .put("porta", server?.localPort ?: 0)
+            .put("port", server?.localPort ?: 0)
             .put("ultimo_post", ultimoPost)
             .put("ajuste", HistoricoReceiver.ajusteDetalhado())
     }
-    fun iniciar(context: Context, chave: String): String = synchronized(lock) {
-        require(chave.isNotEmpty()) { "Segredo do webhook ausente." }
-        if (server?.isClosed == false && chave == secret) return@synchronized endpoint!!
+    fun start(context: Context, key: String): String = synchronized(lock) {
+        require(key.isNotEmpty()) { "Segredo do webhook ausente." }
+        if (server?.isClosed == false && key == secret) return@synchronized endpoint!!
         server?.close(); server = null
         val token = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it.toInt() and 255) }
         val listener = ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"))
-        val route = "/wca/$token"; secret = chave; server = listener
+        val route = "/wca/$token"; secret = key; server = listener
         endpoint = "http://127.0.0.1:${listener.localPort}$route"
         Thread({
             while (!listener.isClosed) {
-                try { val s = listener.accept(); try { pool.execute { receber(context.applicationContext, s, route, chave) } } catch (_: Exception) { s.close() } }
+                try { val s = listener.accept(); try { pool.execute { receber(context.applicationContext, s, route, key) } } catch (_: Exception) { s.close() } }
                 catch (_: Exception) { if (!listener.isClosed) break }
             }
         }, "WCA-receiver").apply { isDaemon = true; start() }
         endpoint!!
     }
-    private fun receber(context: Context, socket: Socket, route: String, chave: String) {
+    private fun receber(context: Context, socket: Socket, route: String, key: String) {
         socket.use { s ->
             s.soTimeout = 10_000
             fun resposta(code: String) { runCatching { s.getOutputStream().write("HTTP/1.1 $code\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)); s.getOutputStream().flush() } }
@@ -89,7 +89,7 @@ object ServidorReceiver {
                 while (off < length) { val n = input.read(data,off,length-off); require(n > 0); off += n }
                 val raw = headers["x-hub-signature-256"] ?: error("Assinatura ausente")
                 require(raw.matches(Regex("sha256=[0-9a-fA-F]{64}")))
-                val expected = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(chave.toByteArray(Charsets.UTF_8), "HmacSHA256")) }.doFinal(data)
+                val expected = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256")) }.doFinal(data)
                 val received = raw.substring(7).chunked(2).map { it.toInt(16).toByte() }.toByteArray()
                 require(MessageDigest.isEqual(expected, received))
                 // 16/12, 00:31, print do RECEBIMENTOS com a licenca vencida: "continuo recebendo as
@@ -118,7 +118,7 @@ object ServidorReceiver {
                 // automatico nunca some do registro (que deduplica por conta propria).
                 runCatching { RegistroChamadas.receber(context, event) }
                 if (HistoricoReceiver.jaExiste(context, event)) { resposta("200 OK"); descartou(); return }
-                event.put("variaveis", ParserTasker.parse(event.getJSONObject("dados").toString()))
+                event.put("variaveis", ParserTasker.parse(event.getJSONObject("payload").toString()))
                 val diagnosticoId=java.util.UUID.randomUUID().toString().replace("-", "")
                 event.put("diagnostico_id",diagnosticoId).put("diagnostico","PENDENTE")
                 HistoricoReceiver.adicionar(context,event,data)

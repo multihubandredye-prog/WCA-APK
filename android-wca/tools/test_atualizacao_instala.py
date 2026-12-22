@@ -19,7 +19,7 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('PackageInstaller.SessionParams.MODE_FULL_INSTALL', self.inst)
         self.assertIn('setAppPackageName(app.packageName)', self.inst)
         self.assertIn('progresso(pct)', self.inst)
-        self.assertIn('sessao.commit(pendente.intentSender)', self.inst)
+        self.assertIn('sessao.commit(pending.intentSender)', self.inst)
 
     def test_pending_intent_mutavel_com_intent_explicito(self):
         """Android 14+ só aceita mutável com destino explícito (nossa classe)."""
@@ -54,7 +54,7 @@ class AtualizacaoInstalaTest(unittest.TestCase):
     def test_botao_do_menu_baixa_em_vez_de_abrir_o_repositorio(self):
         janela = (BASE / 'java/com/wca/independente/NovidadesAtualizacao.kt').read_text()
         self.assertIn('BAIXAR E INSTALAR', janela)
-        self.assertIn('baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, nova)', self.main)
+        self.assertIn('baixarAtualizacao = BaixarAtualizacao(this, worker, versaoApp, new)', self.main)
         self.assertIn('baixarAtualizacao?.abrir()', self.main)
         # o aviso nao pode mais mandar o usuario para a pagina da release
         trecho = self.main[self.main.index('private fun verificarAtualizacoes'):]
@@ -133,7 +133,7 @@ class AtualizacaoInstalaTest(unittest.TestCase):
         self.assertIn('MAX_PAGINAS', preparo)
         self.assertIn('"$REPO&page=$pagina"', preparo)
         # 2. Para quando a página vem vazia (não fica pedindo à toa).
-        self.assertIn('if (itens.length() == 0) break', preparo)
+        self.assertIn('if (items.length() == 0) break', preparo)
         # 3. Falha de rede não vira "não encontrada": o erro de verdade é mostrado.
         self.assertIn('falha = erro', preparo)
         self.assertIn('falha?.let { throw it }', preparo)
@@ -180,7 +180,7 @@ class VerificacaoLocalRapidaTest(unittest.TestCase):
     def test_verificacao_completa_valida_e_o_marcador_pula_a_repeticao(self):
         self.assertIn('fun isValidRapido(dir: File): Boolean', self.prep)
         self.assertIn('File(dir, ".integridade")', self.prep)
-        self.assertIn('if (marcador.isFile && marcador.readText() == assinatura) return@runCatching true',
+        self.assertIn('if (marcador.isFile && marcador.readText() == signature) return@runCatching true',
                       self.prep, 'sem mudanca: confia na verificacao anterior')
         self.assertIn('if (!isValid(dir)) {',
                       self.prep, 'com mudanca: SHA-256 completo')

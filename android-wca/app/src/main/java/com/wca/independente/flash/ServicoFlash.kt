@@ -37,30 +37,30 @@ class ServicoFlash : Service() {
             if (Build.VERSION.SDK_INT >= 26) {
                 getSystemService(android.app.NotificationManager::class.java)?.createNotificationChannel(canal)
             }
-            val aviso = android.app.Notification.Builder(this, CANAL_SERVICO)
+            val warning = android.app.Notification.Builder(this, CANAL_SERVICO)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Flash de teste")
                 .setContentText("Mostrando o último evento recebido.")
                 .setOngoing(true)
                 .build()
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(ID_SERVICO, aviso, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                startForeground(ID_SERVICO, warning, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
-                startForeground(ID_SERVICO, aviso)
+                startForeground(ID_SERVICO, warning)
             }
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val chave = intent?.getStringExtra(FlashEventos.EXTRA_CHAVE).orEmpty()
+        val key = intent?.getStringExtra(FlashEventos.EXTRA_CHAVE).orEmpty()
         val dispensado = intent?.getBooleanExtra(FlashEventos.EXTRA_DISPENSADO, false) == true
         if (dispensado) {
             // O usuário dispensou o aviso antes do tempo: a fila segue.
-            FlashEventos.avisoDispensado(this, chave)
+            FlashEventos.avisoDispensado(this, key)
             encerrar()
             return START_NOT_STICKY
         }
-        val cartao = FlashEventos.cartaoGuardado(this, chave)
+        val cartao = FlashEventos.cartaoGuardado(this, key)
         if (cartao == null || !JanelaFlash.disponivel(this)) {
             // Sem permissão de sobreposição: abre a tela do WCA, que ainda mostra o
             // cartão (é um toque do usuário, então a abertura é permitida).
@@ -107,7 +107,7 @@ class ServicoFlash : Service() {
         private const val CANAL_SERVICO = "wca_flash_janela"
         private const val ID_SERVICO = 1991
 
-        fun iniciar(c: Context) {
+        fun start(c: Context) {
             val intent = Intent(c, ServicoFlash::class.java)
             runCatching {
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(intent) else c.startService(intent)

@@ -91,9 +91,9 @@ class ExecucaoDaTarefa(unittest.TestCase):
         # Sem alvos, o MotorFluxo recusa a acao com "Escolha ao menos um contato ou grupo"
         # mesmo com o grupo escolhido na tela.
         self.assertIn('private fun lerAlvos(a: JSONObject)', leitor)
-        self.assertEqual(leitor.count("lerAlvos(copia)"), 2, "as duas construcoes de Acao precisam passar os alvos")
+        self.assertEqual(leitor.count("lerAlvos(copy)"), 2, "as duas construcoes de Acao precisam passar os alvos")
 
     def test_motor_tem_ramo_proprio(self):
         motor = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/MotorFluxo.java").read_text(encoding="utf-8")
-        trecho = motor[motor.index("tipo == TipoAcao.MARCAR_LIDA"):]
+        trecho = motor[motor.index("type == TipoAcao.MARCAR_LIDA"):]
         self.assertIn("Escolha ao menos um contato ou grupo", trecho)

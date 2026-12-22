@@ -29,12 +29,12 @@ public final class VariaveisEvento {
 
     /** Onde procurar o valor de uma chave. Null = a chave nao existe no evento. */
     public interface Fonte {
-        String valor(String chave);
+        String valor(String key);
     }
 
     /** Nome salvo no telefone para um numero; vazio quando a agenda nao conhece. */
     public interface Agenda {
-        String nome(String numero);
+        String nameText(String numero);
     }
 
     private static final String[] CHAVES_DE_NOME = {"sender_name", "contact_display_name", "push_name"};
@@ -54,24 +54,24 @@ public final class VariaveisEvento {
      */
     public static Fonte comNomeDaAgenda(final Fonte base, final Agenda agenda) {
         if (base == null || agenda == null) return base;
-        return chave -> {
-            String valor = base.valor(chave);
+        return key -> {
+            String valor = base.valor(key);
             if (valor == null || valor.length() > 0) return valor;
             boolean eNome = false;
-            for (int i = 0; i < CHAVES_DE_NOME.length; i++) if (CHAVES_DE_NOME[i].equals(chave)) eNome = true;
+            for (int i = 0; i < CHAVES_DE_NOME.length; i++) if (CHAVES_DE_NOME[i].equals(key)) eNome = true;
             if (!eNome) return valor;
             String numero = numeroDeQuemEnviou(base);
             if (numero == null || numero.length() == 0) return valor;
-            String salvo = agenda.nome(numero);
-            return salvo == null ? valor : salvo;
+            String saved = agenda.nameText(numero);
+            return saved == null ? valor : saved;
         };
     }
 
     /** O numero de quem acionou, nas formas que o webhook usa. */
     public static String numeroDeQuemEnviou(Fonte base) {
-        String[] chaves = {"sender_number", "call_sender_number", "from_number"};
-        for (int i = 0; i < chaves.length; i++) {
-            String v = base.valor(chaves[i]);
+        String[] keys = {"sender_number", "call_sender_number", "from_number"};
+        for (int i = 0; i < keys.length; i++) {
+            String v = base.valor(keys[i]);
             if (v != null && v.length() > 0) return v;
         }
         String chat = base.valor("chat_id");
@@ -84,8 +84,8 @@ public final class VariaveisEvento {
     }
 
     /** Apelidos amigaveis -> nome da variavel do webhook (minusculo). */
-    private static String apelido(String chave) {
-        switch (chave) {
+    private static String apelido(String key) {
+        switch (key) {
             case "name": case "nome": case "sender": case "autor": case "contato": return "sender_name";
             case "number": case "numero": case "telefone": case "phone": return "sender_number";
             case "message": case "texto": case "mensagem": return "message_text";
@@ -105,7 +105,7 @@ public final class VariaveisEvento {
             case "lid": return "from_lid";
             case "device": case "dispositivo": return "device_id";
             case "chat": case "conversa": return "chat_id";
-            default: return chave;
+            default: return key;
         }
         }
 
@@ -117,8 +117,8 @@ public final class VariaveisEvento {
                                               "event_timestamp", "timestamp"};
 
     /** O texto so' mexe com chaves entre {} -- sem elas, nada e' reescrito. */
-    public static boolean temVariavel(String texto) {
-        return texto != null && texto.indexOf('{') >= 0 && texto.indexOf('}') > texto.indexOf('{');
+    public static boolean temVariavel(String text) {
+        return text != null && text.indexOf('{') >= 0 && text.indexOf('}') > text.indexOf('{');
     }
 
     /**
@@ -127,20 +127,20 @@ public final class VariaveisEvento {
      * Uma chave que o aplicativo nao conhece fica como foi escrita: e' melhor um
      * "{20%}" intacto do que um texto destruido. Chave conhecida e vazia vazio.
      */
-    public static String aplicar(String texto, Fonte fonte) {
-        if (fonte == null || !temVariavel(texto)) return texto;
-        StringBuilder out = new StringBuilder(texto.length() + 16);
+    public static String apply(String text, Fonte source) {
+        if (source == null || !temVariavel(text)) return text;
+        StringBuilder out = new StringBuilder(text.length() + 16);
         int i = 0;
-        while (i < texto.length()) {
-            char c = texto.charAt(i);
+        while (i < text.length()) {
+            char c = text.charAt(i);
             if (c != '{') { out.append(c); i++; continue; }
-            int fim = texto.indexOf('}', i + 1);
+            int fim = text.indexOf('}', i + 1);
             // Sem fechamento, ou nome com espaco/caractere estranho: deixa o texto estar.
             if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
-            String nome = texto.substring(i + 1, fim);
-            if (nome.isEmpty() || !nome.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
-            String achada = procurar(nome.toLowerCase(java.util.Locale.ROOT), fonte);
-            if (achada == null) { out.append(texto, i, fim + 1); i = fim + 1; continue; }
+            String nameText = text.substring(i + 1, fim);
+            if (nameText.isEmpty() || !nameText.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
+            String achada = procurar(nameText.toLowerCase(java.util.Locale.ROOT), source);
+            if (achada == null) { out.append(text, i, fim + 1); i = fim + 1; continue; }
             out.append(achada);
             i = fim + 1;
         }
@@ -158,19 +158,19 @@ public final class VariaveisEvento {
      *  - o molde do nome e' o mesmo de aplicar(): minusculo, [a-z0-9_], ate 40. Sem isso
      *    "{20%}" ou "{Oi Fulano}" nao seriam reescritos aqui nem la.
      */
-    public static String aplicarFixas(String texto, Fonte fonte) {
-        if (fonte == null || !temVariavel(texto)) return texto;
-        StringBuilder out = new StringBuilder(texto.length() + 16);
+    public static String aplicarFixas(String text, Fonte source) {
+        if (source == null || !temVariavel(text)) return text;
+        StringBuilder out = new StringBuilder(text.length() + 16);
         int i = 0;
-        while (i < texto.length()) {
-            char c = texto.charAt(i);
+        while (i < text.length()) {
+            char c = text.charAt(i);
             if (c != '{') { out.append(c); i++; continue; }
-            int fim = texto.indexOf('}', i + 1);
+            int fim = text.indexOf('}', i + 1);
             if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
-            String nome = texto.substring(i + 1, fim);
-            if (nome.isEmpty() || !nome.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
-            String achada = fonte.valor(nome.toLowerCase(java.util.Locale.ROOT));
-            if (achada == null) { out.append(texto, i, fim + 1); i = fim + 1; continue; }
+            String nameText = text.substring(i + 1, fim);
+            if (nameText.isEmpty() || !nameText.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
+            String achada = source.valor(nameText.toLowerCase(java.util.Locale.ROOT));
+            if (achada == null) { out.append(text, i, fim + 1); i = fim + 1; continue; }
             out.append(achada);
             i = fim + 1;
         }
@@ -186,50 +186,50 @@ public final class VariaveisEvento {
      * mesmo nome. Sem evento (tarefa avulsa, tarefa de horario) nada e' conhecido, entao a
      * variavel propria responde tudo o que a pessoa criou.
      */
-    public static boolean conhecida(String nome, Fonte fonte) {
-        if (fonte == null || nome == null) return false;
-        String molde = "{" + nome + "}";
+    public static boolean conhecida(String nameText, Fonte source) {
+        if (source == null || nameText == null) return false;
+        String molde = "{" + nameText + "}";
         if (!temVariavel(molde)) return false;
-        return !molde.equals(aplicar(molde, fonte));
+        return !molde.equals(apply(molde, source));
     }
 
     /** As duas passadas de uma vez: primeiro a variavel propria, depois a do evento. */
-    private static String trocar(String campo, Fonte evento, Fonte proprias) {
-        if (campo == null) return null;
-        String texto = proprias == null ? campo : aplicarFixas(campo, proprias);
-        return evento == null ? texto : aplicar(texto, evento);
+    private static String trocar(String field, Fonte evento, Fonte proprias) {
+        if (field == null) return null;
+        String text = proprias == null ? field : aplicarFixas(field, proprias);
+        return evento == null ? text : apply(text, evento);
     }
 
     /** Null = chave desconhecida (o texto fica intacto); "" = existe mas veio vazia. */
-    private static String procurar(String nome, Fonte fonte) {
-        if (nome.equals("caption") || nome.equals("legenda")) {
-            for (String chave : LEGENDAS) {
-                String v = fonte.valor(chave);
+    private static String procurar(String nameText, Fonte source) {
+        if (nameText.equals("caption") || nameText.equals("legenda")) {
+            for (String key : LEGENDAS) {
+                String v = source.valor(key);
                 if (v != null && !v.isEmpty()) return v;
             }
             return "";
         }
-        if (nome.equals("time") || nome.equals("hora")) return formatado(fonte, "HH:mm:ss");
-        if (nome.equals("date") || nome.equals("data")) return formatado(fonte, "dd/MM/yyyy");
-        if (nome.equals("datetime") || nome.equals("data_hora") || nome.equals("data_e_hora")) return formatado(fonte, "dd/MM/yyyy HH:mm:ss");
+        if (nameText.equals("time") || nameText.equals("hora")) return formatado(source, "HH:mm:ss");
+        if (nameText.equals("date") || nameText.equals("data")) return formatado(source, "dd/MM/yyyy");
+        if (nameText.equals("datetime") || nameText.equals("data_hora") || nameText.equals("data_e_hora")) return formatado(source, "dd/MM/yyyy HH:mm:ss");
         // "semana" e "week_day" virao aqui (10/12, 18:2x): a pessoa escreve o dia da semana
         // como ve na tela ("Dia da semana"), nao como o codigo do webhook.
-        if (nome.equals("weekday") || nome.equals("week_day") || nome.equals("dia_semana") || nome.equals("dia_da_semana") || nome.equals("semana")) return formatado(fonte, "EEEE");
-        if (nome.equals("year") || nome.equals("ano")) return formatado(fonte, "yyyy");
-        if (nome.equals("month") || nome.equals("mes")) return formatado(fonte, "MM");
-        if (nome.equals("day") || nome.equals("dia")) return formatado(fonte, "dd");
-        if (nome.equals("timestamp") || nome.equals("carimbo")) {
-            long ms = carimbo(fonte);
+        if (nameText.equals("weekday") || nameText.equals("week_day") || nameText.equals("dia_semana") || nameText.equals("dia_da_semana") || nameText.equals("semana")) return formatado(source, "EEEE");
+        if (nameText.equals("year") || nameText.equals("ano")) return formatado(source, "yyyy");
+        if (nameText.equals("month") || nameText.equals("mes")) return formatado(source, "MM");
+        if (nameText.equals("day") || nameText.equals("dia")) return formatado(source, "dd");
+        if (nameText.equals("timestamp") || nameText.equals("carimbo")) {
+            long ms = carimbo(source);
             return ms > 0 ? String.valueOf(ms) : "";
         }
-        String direta = fonte.valor(nome);
+        String direta = source.valor(nameText);
         if (direta != null) return direta;
-        String alias = apelido(nome);
-        return alias.equals(nome) ? null : fonte.valor(alias);
+        String alias = apelido(nameText);
+        return alias.equals(nameText) ? null : source.valor(alias);
     }
 
-    private static String formatado(Fonte fonte, String padrao) {
-        long ms = carimbo(fonte);
+    private static String formatado(Fonte source, String padrao) {
+        long ms = carimbo(source);
         if (ms <= 0) return "";
         return new java.text.SimpleDateFormat(padrao, java.util.Locale.getDefault()).format(new Date(ms));
     }
@@ -242,9 +242,9 @@ public final class VariaveisEvento {
      * A conversao para o fuso do telefone e' obrigatoria: um offset escrito no aviso nao
      * e a hora da pessoa -- 15:00+05:30 sao 12:00 aqui (pedido de 10/12, 18:2x).
      */
-    public static long carimbo(Fonte fonte) {
-        for (String chave : CARIMBOS) {
-            long ms = daData(fonte.valor(chave));
+    public static long carimbo(Fonte source) {
+        for (String key : CARIMBOS) {
+            long ms = daData(source.valor(key));
             if (ms > 0L) return ms;
         }
         return 0L;
@@ -324,8 +324,8 @@ public final class VariaveisEvento {
     };
 
     /** Reescreve a tarefa inteira com os valores do evento (o que tem texto digitado). */
-    public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte) {
-        return preencher(a, fonte, null);
+    public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte source) {
+        return preencher(a, source, null);
     }
 
     /**
@@ -340,50 +340,50 @@ public final class VariaveisEvento {
      * ninguem acionar nada. As duas null devolvem a tarefa como veio, entao quem nao criou
      * variavel nenhuma continua com o texto palavra por palavra.
      */
-    public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte fonte, Fonte proprias) {
-        if (a == null || (fonte == null && proprias == null)) return a;
-        String conteudo = trocar(a.conteudo, fonte, proprias);
+    public static MotorFluxo.Acao preencher(MotorFluxo.Acao a, Fonte source, Fonte proprias) {
+        if (a == null || (source == null && proprias == null)) return a;
+        String content = trocar(a.content, source, proprias);
         // O flash do perfil nao tem mensagem de envio: o que a pessoa escreve fica
         // nestes dois campos, e eles passam pelo MESMO trocacao do resto da tarefa.
-        String flashTitulo = trocar(a.flashTitulo, fonte, proprias);
-        String flashTexto = trocar(a.flashTexto, fonte, proprias);
-        List<String> opcoes = new ArrayList<>(a.opcoes.size());
-        for (String o : a.opcoes) opcoes.add(trocar(o, fonte, proprias));
-        String titulo = trocar(a.tituloBotoes, fonte, proprias);
-        String rodape = trocar(a.rodapeBotoes, fonte, proprias);
-        String botao = trocar(a.carrosselBotao, fonte, proprias);
-        String titular = trocar(a.pixTitular, fonte, proprias);
-        String tipoChave = trocar(a.pixTipoChave, fonte, proprias);
+        String flashTitle = trocar(a.flashTitle, source, proprias);
+        String flashText = trocar(a.flashText, source, proprias);
+        List<String> options = new ArrayList<>(a.options.size());
+        for (String o : a.options) options.add(trocar(o, source, proprias));
+        String title = trocar(a.buttonsTitle, source, proprias);
+        String footer = trocar(a.footerButtons, source, proprias);
+        String button = trocar(a.carouselButton, source, proprias);
+        String titular = trocar(a.pixTitular, source, proprias);
+        String tipoChave = trocar(a.pixKeyType, source, proprias);
         List<String> titulos = new ArrayList<>(a.carrosselTitulos.size());
-        for (String t : a.carrosselTitulos) titulos.add(trocar(t, fonte, proprias));
-        String legendaOriginal = a.imagem == null ? null : a.imagem.legenda;
-        String legenda = legendaOriginal == null ? null : trocar(legendaOriginal, fonte, proprias);
-        MotorFluxo.Imagem imagem = legendaOriginal == null ? null
-            : new MotorFluxo.Imagem(legenda, a.imagem.visualizacaoUnica, a.imagem.comprimir);
-        TarefaTexto texto = a.tarefaTexto;
-        String mensagemDeTexto = texto == null ? null : trocar(texto.mensagem, fonte, proprias);
+        for (String t : a.carrosselTitulos) titulos.add(trocar(t, source, proprias));
+        String legendaOriginal = a.image == null ? null : a.image.legenda;
+        String legenda = legendaOriginal == null ? null : trocar(legendaOriginal, source, proprias);
+        MotorFluxo.Imagem image = legendaOriginal == null ? null
+            : new MotorFluxo.Imagem(legenda, a.image.visualizacaoUnica, a.image.comprimir);
+        TarefaTexto text = a.taskText;
+        String mensagemDeTexto = text == null ? null : trocar(text.mensagem, source, proprias);
         // Objects.equals em tudo: com uma passada so' de variavel propria a tarefa pode chegar
         // aqui com conteudo null (era o caminho que nem entrava neste metodo antes).
-        if (texto != null && !java.util.Objects.equals(mensagemDeTexto, texto.mensagem)) {
-            texto = new TarefaTexto(texto.destino, texto.destinatarios, mensagemDeTexto,
-                texto.encaminhada, texto.duracaoSegundos, texto.digitandoSegundos, texto.categoria,
-                texto.citarMensagem, texto.idCitar);
+        if (text != null && !java.util.Objects.equals(mensagemDeTexto, text.mensagem)) {
+            text = new TarefaTexto(text.target, text.recipient, mensagemDeTexto,
+                text.encaminhada, text.duracaoSegundos, text.digitandoSegundos, text.categoria,
+                text.citarMensagem, text.idCitar);
         }
-        boolean mexeu = !java.util.Objects.equals(conteudo, a.conteudo) || !opcoes.equals(a.opcoes)
-            || !java.util.Objects.equals(titulo, a.tituloBotoes)
-            || !java.util.Objects.equals(rodape, a.rodapeBotoes)
-            || !java.util.Objects.equals(botao, a.carrosselBotao)
+        boolean mexeu = !java.util.Objects.equals(content, a.content) || !options.equals(a.options)
+            || !java.util.Objects.equals(title, a.buttonsTitle)
+            || !java.util.Objects.equals(footer, a.footerButtons)
+            || !java.util.Objects.equals(button, a.carouselButton)
             || !java.util.Objects.equals(titular, a.pixTitular)
-            || !java.util.Objects.equals(tipoChave, a.pixTipoChave)
+            || !java.util.Objects.equals(tipoChave, a.pixKeyType)
             || !titulos.equals(a.carrosselTitulos) || !java.util.Objects.equals(legenda, legendaOriginal)
-            || texto != a.tarefaTexto
-            || !java.util.Objects.equals(flashTitulo, a.flashTitulo)
-            || !java.util.Objects.equals(flashTexto, a.flashTexto);
+            || text != a.taskText
+            || !java.util.Objects.equals(flashTitle, a.flashTitle)
+            || !java.util.Objects.equals(flashText, a.flashText);
         if (!mexeu) return a;
-        MotorFluxo.Acao saida = new MotorFluxo.Acao(a.tipo, conteudo, opcoes, texto, a.respostaId, imagem,
-            a.encerramentoMinutos, a.tarefaLocalizacao, a.idStatus, a.alvos, a.imagemBotoes, titulo, rodape,
-            titular, tipoChave, a.mencoes, a.carrosselImagens, botao, titulos, a.chamadaDuracao, a.chamadaAudioUrl);
-        saida.flashTitulo = flashTitulo; saida.flashTexto = flashTexto;
+        MotorFluxo.Acao saida = new MotorFluxo.Acao(a.type, content, options, text, a.respostaId, image,
+            a.closingMinutes, a.tarefaLocalizacao, a.idStatus, a.target, a.buttonsImage, title, footer,
+            titular, tipoChave, a.mencoes, a.carrosselImagens, button, titulos, a.callDuration, a.callAudioUrl);
+        saida.flashTitle = flashTitle; saida.flashText = flashText;
         return saida;
     }
 

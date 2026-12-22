@@ -52,7 +52,7 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         self.assertIn('runCatching { ApiLocal.repararDuplicidades(file) }', self.tela,
                       'abrir a janela tem que reparar antes de mostrar')
         # fica a ULTIMA repeticao: e' a que a tela mostra e a que a pessoa escolheu
-        self.assertIn('chave == null || ultima[chave] == i', self.api)
+        self.assertIn('key == null || ultima[key] == i', self.api)
         self.assertIn('.antes-deduplicar', self.api, 'a correcao guarda backup')
 
     def test_a_mensagem_de_erro_nomeia_o_campo_e_a_chave(self):
@@ -60,9 +60,9 @@ class ModoRedirecionamentoTest(unittest.TestCase):
         self.assertNotIn('Chave duplicada: $key. Nenhuma alteração foi gravada.', self.tela,
                          'a frase crua nao explica nada')
         self.assertIn('IdiomaWca.t(activity, "Nada foi salvo: a configuração")', self.tela)
-        self.assertIn('fields.firstOrNull { it.key == key }?.titulo', self.tela,
+        self.assertIn('fields.firstOrNull { it.key == key }?.title', self.tela,
                       'a mensagem tem que nomear o campo da tela')
-        self.assertIn('IdiomaWca.t(activity, "está com a linha repetida no arquivo .env. '
+        self.assertIn('IdiomaWca.t(activity, "está com a row repetida no file .env. '
                       'O aplicativo corrige a repetição sozinho; reabra esta janela e salve de novo.")', self.tela)
         catalogos = {i: json.loads((ASSETS / 'idiomas' / ('%s.json' % i)).read_text(encoding='utf-8'))
                      for i in ('pt', 'en', 'fr', 'it', 'ru')}
@@ -102,7 +102,7 @@ class ModoRedirecionamentoTest(unittest.TestCase):
 
     def test_a_tela_da_api_oferece_os_tres_modos(self):
         self.assertIn('Campo("WCA_REDIRECIONAMENTO_MODO", "Redirecionar para outra porta", '
-                      '"Redirecionamento do webhook", "opcoes"', self.tela)
+                      '"Redirecionamento do webhook", "options"', self.tela)
         self.assertIn('ligado:Como a API|pelo_aplicativo:Pelo aplicativo '
                       '(igual a RECEBIMENTOS)|desligado:Desligado (padrao)', self.tela,
                       '(padrao) tem que estar no Desligado desde 16/12')
@@ -140,10 +140,10 @@ class ParidadeDoAvisoTest(unittest.TestCase):
                       'uma porta fechada derrubaria o aceite do evento')
         self.assertIn('Executors.newSingleThreadExecutor', self.w)
         self.assertIn('isDaemon = true', self.w)
-        self.assertIn('fila.execute { postar(destino, corpo, segredo(app)) }', self.w)
+        self.assertIn('fila.execute { postar(target, body, segredo(app)) }', self.w)
         self.assertIn('connectTimeout = TIMEOUT_MS', self.w)
         self.assertIn('readTimeout = TIMEOUT_MS', self.w)
-        self.assertIn('corpo.length > 2_000_000', self.w, 'sem teto de tamanho a fila incharia')
+        self.assertIn('body.length > 2_000_000', self.w, 'sem teto de tamanho a fila incharia')
         self.assertIn('} catch (e: Exception) {', self.w)
         # o registro postado e' o mesmo objeto que foi para o historico
         self.assertIn('fun enviarAsync(context: Context, registro: JSONObject)', self.w)
@@ -153,7 +153,7 @@ class ParidadeDoAvisoTest(unittest.TestCase):
         self.assertIn('"HmacSHA256"', self.w)
         self.assertIn('X-Hub-Signature-256', self.w)
         self.assertIn('WHATSAPP_WEBHOOK_SECRET', self.w)
-        self.assertIn('if (chave.isEmpty()) return null', self.w,
+        self.assertIn('if (key.isEmpty()) return null', self.w,
                       'sem segredo configurado nao se pode assinar com chave vazia')
 
 
@@ -180,13 +180,13 @@ class IntervaloPorConversaTest(unittest.TestCase):
                        'sem teto o mapa cresce com cada conversa vista')
 
     def test_cada_espera_fala_com_a_sua_conversa(self):
-        for chamada in ('esperaDe(e.conversa,intervaloMs)', 'esperaDe(destino,intervaloMs)'):
+        for chamada in ('esperaDe(e.conversa,intervaloMs)', 'esperaDe(target,intervaloMs)'):
             self.assertIn(chamada, self.g, chamada)
-        for marca in ('marcado(e.conversa)', 'marcado(destino)'):
+        for marca in ('marked(e.conversa)', 'marked(target)'):
             self.assertIn(marca, self.g, marca)
         # toda espera passa por esperaDe/marcado: nenhum calculo solto do intervalo
         self.assertGreaterEqual(sites := self.g.count('esperaDe('), 4, 'esperas por conversa: %d' % sites)
-        self.assertGreaterEqual(self.g.count('marcado('), 6, 'marcaes por conversa insuficientes')
+        self.assertGreaterEqual(self.g.count('marked('), 6, 'marcaes por conversa insuficientes')
         # o calculo do intervalo existe uma unica vez no arquivo: dentro de esperaDe
         self.assertEqual(1, self.g.count('intervaloMs-(SystemClock.elapsedRealtime()-ultima)'),
                          'o calculo voltou a existir fora da funcao por conversa')
@@ -210,7 +210,7 @@ class IntervaloPorConversaTest(unittest.TestCase):
                         'o atalho precisa vir antes de tocar na fila serial')
         j = self.g.index('private fun aceitaPropria')
         aceita = self.g[j:self.g.index('\n\n', j)]
-        self.assertIn('it.fluxo.ativo', aceita, 'perfil desligado contaria como aceita-propria')
+        self.assertIn('it.fluxo.active', aceita, 'perfil desligado contaria como aceita-propria')
         self.assertIn('it.fluxo.incluirProprias', aceita)
         self.assertIn('it.textoSomente()', aceita, 'perfil com tarefa que o caminho nao roda nao vale de escape')
         self.assertIn('catch (_: Exception) { true }', aceita,
@@ -222,7 +222,7 @@ class IntervaloPorConversaTest(unittest.TestCase):
         self.assertIn('motivoEco(db,e)', self.g)
         banco = (JAVA / 'tarefas/BancoTarefas.kt').read_text(encoding='utf-8')
         self.assertIn('ECO_CONHECIDO', banco)
-        self.assertIn('SELECT 1 FROM enviadas WHERE conta=? AND mensagem=?', banco)
+        self.assertIn('SELECT 1 FROM enviadas WHERE account=? AND mensagem=?', banco)
 
     def test_um_carimho_ilegivel_nao_desliga_os_perfis(self):
         """Sem ler o Timestamp o caminho todo caia em HORARIO_INVALIDO (10/12, 16:35).

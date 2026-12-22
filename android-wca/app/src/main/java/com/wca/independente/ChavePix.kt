@@ -10,7 +10,7 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 /**
- * Chave Pix de pagamento do pedido premium (16/12).
+ * "Chave Pix" de pagamento do pedido premium (16/12).
  *
  * A fonte única é o servidor (GET /api/premium/pix): trocou de banco, o
  * administrador grava a chave nova em /api/admin/pix e todos os aplicativos
@@ -26,9 +26,9 @@ import java.util.concurrent.Executors
  */
 object ChavePix {
     data class Dados(
-        val chave: String,
+        val key: String,
         val titular: String,
-        val tipo: String,
+        val type: String,
         val atualizadaEm: String,
         val fabrica: Boolean = false
     )
@@ -50,9 +50,9 @@ object ChavePix {
     /** Cache local da última chave recebida do servidor (null = nunca recebeu). */
     fun cacheAtual(contexto: Context): Dados? = runCatching {
         val p = prefs(contexto)
-        val chave = p.getString("chave", "").orEmpty()
-        if (chave.isBlank()) return@runCatching null
-        Dados(chave, p.getString("titular", "").orEmpty(), p.getString("tipo", "").orEmpty(), p.getString("atualizadaEm", "").orEmpty())
+        val key = p.getString("key", "").orEmpty()
+        if (key.isBlank()) return@runCatching null
+        Dados(key, p.getString("titular", "").orEmpty(), p.getString("type", "").orEmpty(), p.getString("atualizadaEm", "").orEmpty())
     }.getOrNull()
 
     /**
@@ -73,11 +73,11 @@ object ChavePix {
     fun buscar(contexto: Context, pronto: (Dados?) -> Unit) {
         val app = contexto.applicationContext
         worker.execute {
-            val recebida = runCatching { baixar() }.getOrNull()
+            val recebida = runCatching { download() }.getOrNull()
             if (recebida != null) {
                 prefs(app).edit()
-                    .putString("chave", recebida.chave).putString("titular", recebida.titular)
-                    .putString("tipo", recebida.tipo).putString("atualizadaEm", recebida.atualizadaEm)
+                    .putString("key", recebida.key).putString("titular", recebida.titular)
+                    .putString("type", recebida.type).putString("atualizadaEm", recebida.atualizadaEm)
                     .putLong("recebidaEm", System.currentTimeMillis()).apply()
                 pronto(recebida)
                 return@execute
@@ -88,10 +88,10 @@ object ChavePix {
     }
 
     /** Cópia para a área de transferência + confirmação curta (o texto da tela). */
-    fun copiar(activity: Activity, dados: Dados) {
+    fun copiar(activity: Activity, datas: Dados) {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(dados)))
-        AvisoCurto.mostrar(activity, IdiomaWca.t(activity, "Chave Pix copiada"))
+        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", formatar(datas)))
+        AvisoCurto.show(activity, IdiomaWca.t(activity, "Chave Pix copiada"))
     }
 
     /**
@@ -99,39 +99,39 @@ object ChavePix {
      * ao cartão de referência que o usuário trouxe. O que se COPIA é o MESMO
      * texto que a tela mostra -- nada de surpresa na hora de colar.
      */
-    fun formatar(dados: Dados): String {
-        val c = dados.chave
+    fun formatar(datas: Dados): String {
+        val c = datas.key
         if (c.startsWith("+55") && c.length in 13..14 && c.substring(2).all { it.isDigit() }) return c.substring(3)
         return c
     }
 
     /** JSON pronto para o HTML do diálogo de renovação. */
-    fun json(dados: Dados?): JSONObject =
-        if (dados == null) JSONObject().put("ok", false)
-        else JSONObject().put("ok", true).put("chave", dados.chave).put("titular", dados.titular)
-            .put("tipo", dados.tipo).put("linha", formatar(dados))
+    fun json(datas: Dados?): JSONObject =
+        if (datas == null) JSONObject().put("ok", false)
+        else JSONObject().put("ok", true).put("key", datas.key).put("titular", datas.titular)
+            .put("type", datas.type).put("row", formatar(datas))
 
     /** Cópia de um texto já resolvido (usado pelo diálogo, que sabe o que mostra). */
-    fun copiarTexto(activity: Activity, texto: String, aviso: String = "Chave Pix copiada") {
+    fun copiarTexto(activity: Activity, text: String, warning: String = "Chave Pix copiada") {
         val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", texto))
-        AvisoCurto.mostrar(activity, IdiomaWca.t(activity, aviso))
+        cm.setPrimaryClip(ClipData.newPlainText("Chave Pix", text))
+        AvisoCurto.show(activity, IdiomaWca.t(activity, warning))
     }
 
-    private fun baixar(): Dados? {
+    private fun download(): Dados? {
         val conexao = URL("https://wca-apk-api.vercel.app/api/premium/pix").openConnection() as HttpURLConnection
         try {
             conexao.requestMethod = "GET"
             conexao.connectTimeout = 5000
             conexao.readTimeout = 5000
             check(conexao.responseCode == 200) { "Servidor respondeu ${conexao.responseCode}" }
-            val corpo = conexao.inputStream.bufferedReader().use { it.readText() }
-            val json = JSONObject(corpo)
+            val body = conexao.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(body)
             if (!json.optBoolean("success")) return null
             if (!json.optBoolean("configured")) return null // sem chave no servidor: reserva de fábrica
-            val chave = json.optString("key").trim()
-            if (chave.isBlank()) return null
-            return Dados(chave, json.optString("holder").trim(), json.optString("type").trim(), json.optString("updatedAt").trim())
+            val key = json.optString("key").trim()
+            if (key.isBlank()) return null
+            return Dados(key, json.optString("holder").trim(), json.optString("type").trim(), json.optString("updatedAt").trim())
         } finally {
             conexao.disconnect()
         }

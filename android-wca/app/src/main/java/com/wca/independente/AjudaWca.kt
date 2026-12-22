@@ -20,7 +20,7 @@ import android.webkit.WebViewClient
  * textos com o catalogo do IdiomaWca, entao o guia fala o idioma escolhido.
  */
 object AjudaWca {
-    private const val PAGINA = "ajuda-wca.html"
+    private const val PAGINA = "help-wca.html"
 
     fun abrir(activity: Activity) {
         val web = WebView(activity)
@@ -59,19 +59,19 @@ object AjudaWca {
             // (600) era o que deixava a janela estreita no aparelho; agora sobram
             // apenas 8dp de cada lado, o suficiente para a borda animada.
             val d = activity.resources.displayMetrics
-            val margem = (8 * d.density).toInt()
+            val margin = (8 * d.density).toInt()
             // Altura: 94% da tela, centralizada. A janela nao encosta nas barras
             // do sistema (o app desenha em tela cheia, entao os 3% de cada lado
             // fazem o papel da area segura) e o conteudo nao fica espremido.
             dialog.window?.setLayout(
-                d.widthPixels - margem * 2,
+                d.widthPixels - margin * 2,
                 (d.heightPixels * .94f).toInt()
             )
         }
         // Mesma base das outras janelas: sem origem externa e com a moldura aplicada.
         web.loadDataWithBaseURL(
-            "https://ajuda.wca.invalid/",
-            MolduraDialogo.aplicar(html, activity),
+            "https://help.wca.invalid/",
+            MolduraDialogo.apply(html, activity),
             "text/html", "UTF-8", null
         )
         dialog.show()

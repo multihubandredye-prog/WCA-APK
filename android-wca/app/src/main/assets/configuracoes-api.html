@@ -7,7 +7,7 @@ body{font-size:2.222222rem}
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 </style></head><body><div class="border"><div class="card"><header><h1>CONFIGURAÇÕES DA API</h1></header><div class="scroll"><p class="notice">Altere somente as opções desejadas. As demais configurações existentes serão preservadas.</p><div id="fields"></div></div><div class="status" id="status"></div><footer><button onclick="confirmar(false)">SALVAR</button><button onclick="confirmar(true)">SALVAR E REINICIAR</button></footer></div></div><div class="overlay" id="overlay"><div class="confirm"><h3 id="ctitle"></h3><p id="ctext"></p><button onclick="fecharConfirm()">NÃO</button><button onclick="enviar()">SIM</button></div></div><div id="helpBubble" class="help-bubble" role="tooltip"><strong></strong><span></span></div><div class="overlay" id="eventOverlay"><div class="confirm"><h3 id="eventTitle"></h3><p id="eventText"></p><button id="eventNo">NÃO</button><button id="eventYes">SIM</button></div></div>
 <script>
-const tr=s=>typeof window.wcaTexto==='function'?window.wcaTexto(s):s;
+const tr=s=>typeof window.wcaText==='function'?window.wcaText(s):s;
 const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__DADOS_INICIAIS__'),x=>x.charCodeAt(0))));const changes={},controls={};let restart=false;const host=document.getElementById('fields');let last='';
 const helpText={
 'message':'Nova mensagem enviada ou recebida. A opção Incluir mensagens enviadas controla o ECO.',

@@ -42,14 +42,14 @@ class Tipos(unittest.TestCase):
             self.assertIn("Tipo." + tipo, trecho[:900], tipo)
 
     def test_nao_vai_para_status(self):
-        # noStatus() exclui grupo() -- que ja inclui os quatro tipos novos.
+        # noStatus() exclui group() -- que ja inclui os quatro tipos novos.
         trecho = MOTOR[MOTOR.index("public boolean noStatus()"):]
-        self.assertIn("consulta() && !grupo()", trecho[:500])
-        trecho = MOTOR[MOTOR.index("public boolean grupo()"):]
+        self.assertIn("query() && !group()", trecho[:500])
+        trecho = MOTOR[MOTOR.index("public boolean group()"):]
         self.assertIn("mexeEmGrupo()", trecho[:300])
 
     def test_aba_despacha_os_quatro(self):
-        trecho = AVULSO[AVULSO.index("val tipo = when (acao.tipo)"):]
+        trecho = AVULSO[AVULSO.index("val type = when (action.type)"):]
         for tipo in TIPOS:
             self.assertIn("Tipo." + tipo, trecho[:2600], tipo)
 
@@ -69,18 +69,18 @@ class Regras(unittest.TestCase):
         trecho = ARMAZEM[ARMAZEM.index("MotorFluxo.TipoAcao.GRUPO_IMAGEM"):]
         trecho = trecho[:3200]
         # foto, nome, anuncio, restricao e topico: todos exigem um grupo so
-        self.assertEqual(trecho.count('alvos.size == 1'), 5)
+        self.assertEqual(trecho.count('target.size == 1'), 5)
         self.assertIn('"Escolha um grupo."', trecho)
 
     def test_eliminar_aceita_varios(self):
         trecho = ARMAZEM[ARMAZEM.index("MotorFluxo.TipoAcao.GRUPO_IMAGEM"):]
         trecho = trecho[:2600]
-        self.assertIn('alvos.isNotEmpty()', trecho)
+        self.assertIn('target.isNotEmpty()', trecho)
         # Sem opcoes: o corpo do /group/leave so tem group_id.
         self.assertIn("bruto", trecho) if False else None
 
     def test_anuncio_e_um_ou_zero(self):
-        trecho = MOTOR[MOTOR.index("tipo == TipoAcao.GRUPO_ANUNCIO) {"):]
+        trecho = MOTOR[MOTOR.index("type == TipoAcao.GRUPO_ANUNCIO) {"):]
         # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
         # comentario e as duas tarefas de conversa novas.
         trecho = trecho[:1400]
@@ -92,7 +92,7 @@ class Regras(unittest.TestCase):
         self.assertIn("@g\\\\.us", trecho[:900])
 
     def test_nome_no_limite_da_api(self):
-        trecho = MOTOR[MOTOR.index("tipo == TipoAcao.GRUPO_NOME) {"):]
+        trecho = MOTOR[MOTOR.index("type == TipoAcao.GRUPO_NOME) {"):]
         # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
         # comentario e as duas tarefas de conversa novas.
         trecho = trecho[:1400]
@@ -111,7 +111,7 @@ class API(unittest.TestCase):
         self.assertIn("requisicaoMultipart", API_LOCAL)
         self.assertIn("multipart/form-data", API_LOCAL)
         # Sem arquivo o campo photo nao vai: e assim que a API remove a foto.
-        self.assertIn("if (arquivo != null)", API_LOCAL)
+        self.assertIn("if (file != null)", API_LOCAL)
 
     def test_nome_pelo_endpoint_certo(self):
         trecho = DESPACHANTE[DESPACHANTE.index("private fun alterarNome"):]
@@ -150,7 +150,7 @@ class API(unittest.TestCase):
 #/ 12/12, 11:36: os titulos das tarefas entraram tambem no mapa NOMES_TIPO_TARETA (a janela do que
 #/ falta cita a tarefa pelo nome do seletor). A busca entao comeca no seletor, nao no inicio do arquivo.
 def titulo_do_seletor(texto, titulo):
-    i = texto.index('function opcao(titulo,chaveIcone')
+    i = texto.index('function option(title,keyIcon')
     return texto.index("'" + titulo + "'", i)
 
 
@@ -160,10 +160,10 @@ class Tela(unittest.TestCase):
                        "Modo anúncio do grupo", "Eliminar grupos"):
             i = titulo_do_seletor(EDITOR, titulo)
             antes = EDITOR[max(0, i - 160):i]
-            self.assertIn("if(window.abaAvulsa)", antes, titulo)
+            self.assertIn("if(window.standaloneTab)", antes, titulo)
 
     def test_seletor_aceita_limite(self):
-        self.assertIn("function abrirSeletorDestinos(iniciais,aoEscolher,tiposPedidos,limitePedido)",
+        self.assertIn("function openSelectorTarget(iniciais,onChoose,tiposPedidos,limitePedido)",
                       EXTRA)
         # A aba reescreve o seletor em avulso-seletor.js: o limite unico precisa
         # valer nos DOIS arquivos, senao o grupo unico volta a aceitar varios.
@@ -184,14 +184,14 @@ class Tela(unittest.TestCase):
     def test_escolha_do_grupo_nao_vira_destinatario(self):
         # Com `devolver`, a escolha alimenta a tarefa; AV.destinos ficaria com um
         # JID de grupo, que nao recebe envio nenhum.
-        trecho = EXTRA[EXTRA.index("s.aplicar=(jids)=>{"):]
+        trecho = EXTRA[EXTRA.index("s.apply=(jids)=>{"):]
         trecho = trecho[:520]
         self.assertIn("if(devolver){devolver([...jids]);return}", trecho)
 
     def test_aba_desenha_os_paineis(self):
         # O painel vive na camada da aba (avulso-extra.js); o editor de perfis
         # nao tem os quatro tipos.
-        trecho = EXTRA[EXTRA.index("function grupoExistenteDaTarefa(box,a){"):]
+        trecho = EXTRA[EXTRA.index("function groupExistingTask(box,a){"):]
         trecho = trecho[:9000]
         self.assertIn("GRUPO_IMAGEM", trecho)
         self.assertIn("GRUPO_NOME", trecho)
@@ -199,53 +199,53 @@ class Tela(unittest.TestCase):
         self.assertIn("GRUPO_SAIR", trecho)
 
     def test_foto_abre_a_galeria_e_tem_remover(self):
-        trecho = EXTRA[EXTRA.index("function grupoExistenteDaTarefa(box,a){"):]
+        trecho = EXTRA[EXTRA.index("function groupExistingTask(box,a){"):]
         trecho = trecho[:9000]
-        self.assertIn("escolherMidia('IMAGEM')", trecho)
+        self.assertIn("chooseMedia('IMAGEM')", trecho)
         # A foto do grupo tem pendencia propria (fotoPendente): `pendente` gravaria
-        # o token em tarefaImagem e a troca ficaria presa na primeira imagem.
-        self.assertIn("fotoPendente=a", trecho)
-        self.assertIn("fotoRemovida", trecho)
+        # o token em taskImage e a troca ficaria presa na primeira imagem.
+        self.assertIn("pendingPhoto=a", trecho)
+        self.assertIn("removedPhoto", trecho)
 
     def test_foto_atual_do_grupo_na_tela(self):
         # O usuario pediu: ao alterar a foto, ver a foto que esta no grupo hoje.
-        self.assertIn("function pedirFotoDoGrupo(", EXTRA)
-        self.assertIn("avatarDoGrupoRecebido", EXTRA)
+        self.assertIn("function pedirPhotoGroup(", EXTRA)
+        self.assertIn("avatarGroupReceived", EXTRA)
         self.assertIn("Foto atual do grupo", EXTRA)
-        painel = EXTRA[EXTRA.index("function grupoExistenteDaTarefa(box,a){"):]
-        self.assertIn("quadroFotoDoGrupo(a.alvos[0])", painel[:4000])
+        painel = EXTRA[EXTRA.index("function groupExistingTask(box,a){"):]
+        self.assertIn("quadroPhotoGroup(a.target[0])", painel[:4000])
 
     def test_trocar_a_foto_usa_um_pendente_proprio(self):
         """Trocar a foto duas vezes na mesma tela precisa substituir a imagem.
 
-        O retorno da galeria (midiasRecebidas) grava em tarefaImagem quando `pendente`
+        O retorno da galeria (midiasRecebidas) grava em taskImage quando `pendente`
         esta marcado: a foto do grupo le `conteudo`, entao a segunda escolha se perdia
         e a tela seguia enviando a primeira imagem ate reabrir o app.
         """
-        self.assertIn("let fotoPendente=null", EXTRA)
+        self.assertIn("let pendingPhoto=null", EXTRA)
         # O botao da galeria marca a pendencia da foto do grupo, nao a generica.
-        inicio = EXTRA.index("const escolher=button(tr(a.conteudo?'TROCAR IMAGEM':'ESCOLHER IMAGEM')")
+        inicio = EXTRA.index("const choose=button(tr(a.content?'TROCAR IMAGEM':'ESCOLHER IMAGEM')")
         trecho = EXTRA[inicio:inicio + 1200]
-        self.assertIn("fotoPendente=a", trecho)
+        self.assertIn("pendingPhoto=a", trecho)
         self.assertNotIn("pendente=a", trecho)
         # midiasRecebidas trata a foto do grupo antes do ramo generico.
-        midias = EXTRA[EXTRA.index("function midiasRecebidas("):EXTRA.index("function voltarEditor(")]
-        self.assertIn("if(fotoPendente){", midias)
-        self.assertLess(midias.index("if(fotoPendente){"), midias.index("if(pendente){"))
-        self.assertIn("a.conteudo=token", midias)
-        self.assertIn("delete a.tarefaImagem", midias)
-        # GRUPO_IMAGEM nunca entra no ramo que grava tarefaImagem, nem no envio.
-        self.assertIn("if(a&&a.tipo==='GRUPO_IMAGEM')", midias)
-        self.assertIn("a.tipo==='GRUPO_IMAGEM'?null:(a.tarefaImagem", EXTRA)
+        midias = EXTRA[EXTRA.index("function mediaRecebidas("):EXTRA.index("function backEditor(")]
+        self.assertIn("if(pendingPhoto){", midias)
+        self.assertLess(midias.index("if(pendingPhoto){"), midias.index("if(pending){"))
+        self.assertIn("a.content=token", midias)
+        self.assertIn("delete a.taskImage", midias)
+        # GRUPO_IMAGEM nunca entra no ramo que grava taskImage, nem no envio.
+        self.assertIn("if(a&&a.type==='GRUPO_IMAGEM')", midias)
+        self.assertIn("a.type==='GRUPO_IMAGEM'?null:(a.taskImage", EXTRA)
 
     def test_imagem_escolhida_aparece_na_tarefa(self):
         """A tela precisa mostrar a imagem que vai ser enviada, nao so "1 / 1"."""
-        self.assertIn("data-foto-escolhida", EXTRA)
-        self.assertIn("miniaturasDeGrupo", EXTRA)
-        self.assertIn("function pedirMiniaturaDoGrupo(", EXTRA)
-        self.assertIn("fun miniaturaDoGrupo(grupo: String, token: String)", TELA)
-        self.assertIn("avatarDoGrupoRecebido(${JSONObject.quote(grupo)},'',${JSONObject.quote(base64)})", TELA)
-        self.assertIn("grupo-foto-escolha", (RAIZ / "tools/assets/avulso.css").read_text(encoding="utf-8"))
+        self.assertIn("data-photo-chosen", EXTRA)
+        self.assertIn("miniaturasGroup", EXTRA)
+        self.assertIn("function pedirMiniaturaGroup(", EXTRA)
+        self.assertIn("fun miniaturaGroup(group: String, token: String)", TELA)
+        self.assertIn("avatarGroupReceived(${JSONObject.quote(group)},'',${JSONObject.quote(base64)})", TELA)
+        self.assertIn("group-photo-choice", (RAIZ / "tools/assets/avulso.css").read_text(encoding="utf-8"))
 
     def test_foto_do_grupo_e_reduzida_antes_do_limite(self):
         """Foto grande de celular nao pode ser recusada: reduz antes de checar 10 MB.
@@ -262,10 +262,10 @@ class Tela(unittest.TestCase):
         self.assertIn("10L*1024*1024", trecho)
         # A checagem que recusava o original saiu de alterarFoto.
         foto = DESPACHANTE[DESPACHANTE.index("private fun alterarFoto("):DESPACHANTE.index("private fun prepararFotoDoGrupo(")]
-        self.assertIn("val arquivo=prepararFotoDoGrupo(c,original)", foto)
+        self.assertIn("val file=prepararFotoDoGrupo(c,original)", foto)
         self.assertNotIn('require(arquivo.length() in 1..(10L*1024*1024))', foto)
         # O temporario da compressao e apagado depois do envio.
-        self.assertIn("if (arquivo!==original) runCatching { arquivo.delete() }", foto)
+        self.assertIn("if (file!==original) runCatching { file.delete() }", foto)
 
     def test_resultado_do_grupo_sem_json_cru(self):
         """Depois de enviar, o cartao diz o que mudou em vez de "Fotos removidas"."""
@@ -273,7 +273,7 @@ class Tela(unittest.TestCase):
         # cartao mostra o titulo da propria tarefa. Antes, todo tipo sem frase
         # propria caia em "Fotos removidas" -- foi o que apareceu na tarefa de
         # mensagens temporarias.
-        self.assertIn("if(tipo==='GRUPO_IMAGEM')return {titulo:titulo", EXTRA)
+        self.assertIn("if(type==='GRUPO_IMAGEM')return {title:title", EXTRA)
         for rotulo in ("Foto do grupo alterada", "Foto do grupo removida", "Nome do grupo alterado",
                        "Modo anúncio ativado", "Modo anúncio desativado", "Saída dos grupos"):
             self.assertIn(rotulo, EXTRA)
@@ -281,35 +281,35 @@ class Tela(unittest.TestCase):
                 self.assertIn(rotulo, json.loads((IDIOMAS / f"{lang}.json").read_text(encoding="utf-8")), rotulo)
 
     def test_ponte_busca_o_avatar_do_grupo(self):
-        trecho = TELA[TELA.index("avatarDoGrupo("):]
+        trecho = TELA[TELA.index("groupAvatar("):]
         trecho = trecho[:3200]
         self.assertIn('"/user/avatar?phone=$grupo', trecho)
-        self.assertIn("avatarDoGrupoRecebido", trecho)
+        self.assertIn("avatarGroupReceived", trecho)
         # devolve base64 (data URL montada no JS)
         self.assertIn("Base64.encodeToString", trecho)
 
     def test_eliminar_nao_usa_destinatarios(self):
         # A lista agora e uma so, no editor; a aba a reaproveita e ela alimenta TIPOS_CONSULTA.
-        trecho = EXTRA[EXTRA.index("const TIPOS_SEM_DESTINO"):]
+        trecho = EXTRA[EXTRA.index("const TYPES_WITHOUT_TARGET"):]
         # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
         # comentario e as duas tarefas de conversa novas.
         trecho = trecho[:1400]
         lista = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
-        lista = lista[lista.index("const TIPOS_GRUPO=["):][:220]
+        lista = lista[lista.index("const GROUP_TYPES=["):][:220]
         for tipo in TIPOS:
             self.assertIn("'" + tipo + "'", lista, tipo)
         # a aba espalha a lista do editor nos dois grupos em vez de repetir os nomes
-        self.assertIn("...TIPOS_GRUPO", trecho)
-        self.assertGreaterEqual(trecho.count("...TIPOS_GRUPO"), 2)
+        self.assertIn("...GROUP_TYPES", trecho)
+        self.assertGreaterEqual(trecho.count("...GROUP_TYPES"), 2)
 
     def test_alvos_da_aba_mandam_o_jid_do_grupo(self):
-        trecho = EXTRA[EXTRA.index("if(TIPOS_GRUPO.indexOf(a.tipo)>=0)"):]
+        trecho = EXTRA[EXTRA.index("if(GROUP_TYPES.indexOf(a.type)>=0)"):]
         # A janela cobre as duas listas (SEM_DESTINO e CONSULTA), que ganharam
         # comentario e as duas tarefas de conversa novas.
         trecho = trecho[:1400]
         self.assertIn("@g", trecho)
         self.assertIn(".us", trecho)
-        self.assertIn("a.alvos", trecho)
+        self.assertIn("a.target", trecho)
 
 
 class Idiomas(unittest.TestCase):
@@ -334,25 +334,25 @@ class TiposDoSeletor(unittest.TestCase):
     """Todo tipo oferecido no seletor de tarefas tem de virar a tarefa certa.
 
     A 1.0.29 publicou "Restrição do grupo" e "Tópico do grupo" no seletor, mas a
-    lista de tipos aceitos em adicionarTarefa() era escrita a mao: o clique caia
+    lista de tipos aceitos em addTask() era escrita a mao: o clique caia
     em 'TEXTO' e o painel mostrava "Tarefa antiga indisponível".
     """
 
     def test_lista_de_tipos_cobre_o_seletor(self):
         editor = (RAIZ / "app/src/main/assets/tarefas-editor.html").read_text(encoding="utf-8")
-        lista = editor[editor.index("const TIPOS_DE_TAREFA=["):][:600]
+        lista = editor[editor.index("const TASK_TYPES=["):][:600]
         for tipo in ("GRUPO_RESTRICAO", "GRUPO_TOPICO"):
-            self.assertIn("'" + tipo + "'", editor[editor.index("const TIPOS_GRUPO=["):][:220], tipo)
+            self.assertIn("'" + tipo + "'", editor[editor.index("const GROUP_TYPES=["):][:220], tipo)
         # os tipos de grupo entram pela lista unica, nao repetidos a mao
-        self.assertIn("...TIPOS_GRUPO]", lista)
+        self.assertIn("...GROUP_TYPES]", lista)
 
     def test_aba_recebe_a_lista(self):
         extra = (pathlib.Path(__file__).resolve().parents[1] / "app/src/main/assets/tarefas-avulsas.html").read_text(encoding="utf-8")
-        self.assertIn("TIPOS_DE_TAREFA.includes(tipo)", extra)
+        self.assertIn("TASK_TYPES.includes(type)", extra)
 
     def test_cadeia_da_aba_aceita_tipos_novos(self):
         # 1.0.30: a aba mostrava "Tarefa antiga indisponível" em restrição/tópico
         # porque a cadeia de painéis listava os quatro tipos antigos a mão.
         avulsas = (RAIZ / "app/src/main/assets/tarefas-avulsas.html").read_text(encoding="utf-8")
-        self.assertIn("TIPOS_GRUPO.indexOf(a.tipo)>=0){grupoDaTarefa(box,a)}", avulsas)
+        self.assertIn("GROUP_TYPES.indexOf(a.type)>=0){taskGroup(box,a)}", avulsas)
         self.assertNotIn("a.tipo==='GRUPO_ANUNCIO'||a.tipo==='GRUPO_SAIR'){grupoDaTarefa", avulsas)

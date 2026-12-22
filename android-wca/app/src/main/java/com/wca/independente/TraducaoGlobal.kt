@@ -28,7 +28,7 @@ object TraducaoGlobal {
     private const val TAG_VIGIADO = 0x7f0f0002
 
     /** Liga o gancho na árvore inteira (chamar logo depois do setContentView). */
-    fun ligar(raiz: View) { proteger { vigiar(raiz) } }
+    fun turnOn(root: View) { proteger { vigiar(root) } }
 
     /**
      * Traduz o que já existe e passa a vigiar o que for criado depois.
@@ -37,45 +37,45 @@ object TraducaoGlobal {
      * não tem getter para ler o listener atual e nenhuma tela deste projeto usa
      * um, então nada é perdido ao instalar o gancho.
      */
-    fun vigiar(raiz: View) { proteger { visitar(raiz) } }
+    fun vigiar(root: View) { proteger { visitar(root) } }
 
-    private fun visitar(raiz: View) {
-        traduzir(raiz, raiz.context)
-        if (raiz !is ViewGroup) return
-        if (raiz.getTag(TAG_VIGIADO) == null) {
-            raiz.setTag(TAG_VIGIADO, true)
-            raiz.setOnHierarchyChangeListener(observador)
+    private fun visitar(root: View) {
+        traduzir(root, root.context)
+        if (root !is ViewGroup) return
+        if (root.getTag(TAG_VIGIADO) == null) {
+            root.setTag(TAG_VIGIADO, true)
+            root.setOnHierarchyChangeListener(observador)
         }
-        for (i in 0 until raiz.childCount) visitar(raiz.getChildAt(i))
+        for (i in 0 until root.childCount) visitar(root.getChildAt(i))
     }
 
     // A assinatura do Android usa View nos DOIS lados (nao ViewGroup).
     private val observador = object : ViewGroup.OnHierarchyChangeListener {
         override fun onChildViewAdded(pai: View?, filho: View?) {
-            val novo = filho ?: return
-            proteger { visitar(novo) }
+            val new = filho ?: return
+            proteger { visitar(new) }
         }
         override fun onChildViewRemoved(pai: View?, filho: View?) {}
     }
 
     private fun traduzir(v: View, contexto: Context) {
         if (v !is TextView) return
-        val atual = v.text?.toString().orEmpty()
-        if (atual.isNotEmpty() && atual != v.getTag(TAG_ORIGINAL)) {
-            v.setTag(TAG_ORIGINAL, atual)
-            val novo = IdiomaWca.t(contexto, atual)
-            if (novo != atual) v.text = novo
+        val current = v.text?.toString().orEmpty()
+        if (current.isNotEmpty() && current != v.getTag(TAG_ORIGINAL)) {
+            v.setTag(TAG_ORIGINAL, current)
+            val new = IdiomaWca.t(contexto, current)
+            if (new != current) v.text = new
         }
         if (v is EditText) {
-            val dica = v.hint?.toString().orEmpty()
-            if (dica.isNotEmpty()) {
-                val nova = IdiomaWca.t(contexto, dica)
-                if (nova != dica) v.hint = nova
+            val hint = v.hint?.toString().orEmpty()
+            if (hint.isNotEmpty()) {
+                val new = IdiomaWca.t(contexto, hint)
+                if (new != hint) v.hint = new
             }
         }
     }
 
-    private fun proteger(bloco: () -> Unit) {
-        try { bloco() } catch (_: Throwable) { /* a tela continua como estava */ }
+    private fun proteger(block: () -> Unit) {
+        try { block() } catch (_: Throwable) { /* a tela continua como estava */ }
     }
 }

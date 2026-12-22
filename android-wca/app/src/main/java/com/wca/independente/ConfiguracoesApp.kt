@@ -25,43 +25,43 @@ object ConfiguracoesApp {
      * `<input type=color>` não abre dentro do WebView (o Chromium do Android não
      * mostra o seletor). Quem chama recebe o "#RRGGBB" ou null (cancelou).
      */
-    fun paleta(activity: Activity, rotulo: String, atual: String, aoEscolher: (String?) -> Unit) {
+    fun paleta(activity: Activity, label: String, current: String, onChoose: (String?) -> Unit) {
         val p=TemaWca.paleta(activity)
         val ctx: android.content.Context = EscalaTela.contextoComEscala(activity)
         val d=activity.resources.displayMetrics.density
         fun dp(n:Int)=(n*d).toInt()
-        val cor=runCatching { android.graphics.Color.parseColor(atual) }.getOrNull() ?: p.acento
-        var escolhida:String?=null
+        val cor=runCatching { android.graphics.Color.parseColor(current) }.getOrNull() ?: p.acento
+        var chosen:String?=null
         // A roda devolve cada toque; ao fechar com USAR, vale a última cor tocada
         // (sem toque nenhum, a que já estava salva).
-        val caixa=LinearLayout(ctx).apply {
+        val box=LinearLayout(ctx).apply {
             orientation=LinearLayout.VERTICAL
             setPadding(dp(12),dp(8),dp(12),dp(8))
         }
         val roda=CirculoDeCores(ctx) { argb ->
-            escolhida=String.format("#%06X",argb and 0xFFFFFF)
+            chosen=String.format("#%06X",argb and 0xFFFFFF)
         }
-        roda.definir(cor)
-        caixa.addView(roda,LinearLayout.LayoutParams(
+        roda.define(cor)
+        box.addView(roda,LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val dialogo=android.app.AlertDialog.Builder(activity)
-            .setTitle(IdiomaWca.t(activity,rotulo))
-            .setView(caixa)
-            .setPositiveButton(IdiomaWca.t(activity,"USAR")) { _, _ -> aoEscolher(escolhida ?: String.format("#%06X",cor and 0xFFFFFF)) }
-            .setNeutralButton(IdiomaWca.t(activity,"VOLTAR AO TEMA")) { _, _ -> aoEscolher("") }
-            .setNegativeButton(IdiomaWca.t(activity,"CANCELAR")) { _, _ -> aoEscolher(null) }
+        val dialog=android.app.AlertDialog.Builder(activity)
+            .setTitle(IdiomaWca.t(activity,label))
+            .setView(box)
+            .setPositiveButton(IdiomaWca.t(activity,"USAR")) { _, _ -> onChoose(chosen ?: String.format("#%06X",cor and 0xFFFFFF)) }
+            .setNeutralButton(IdiomaWca.t(activity,"VOLTAR AO TEMA")) { _, _ -> onChoose("") }
+            .setNegativeButton(IdiomaWca.t(activity,"CANCELAR")) { _, _ -> onChoose(null) }
             .create()
-        dialogo.show()
-        dialogo.window?.setBackgroundDrawable(GradientDrawable().apply {
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(GradientDrawable().apply {
             cornerRadius=dp(12).toFloat();setColor(p.bg);setStroke(dp(1).coerceAtLeast(1),p.borda)
         })
-        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.acento) }
-        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(p.secundario) }
-        runCatching { dialogo.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(p.secundario) }
+        runCatching { dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(p.acento) }
+        runCatching { dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(p.secundario) }
+        runCatching { dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(p.secundario) }
     }
 
     /** Uma opção de um campo de seleção: identificador, nome e as cores do desenho. */
-    private data class Opcao(val id: String, val nome: String, val cores: List<Int> = emptyList())
+    private data class Opcao(val id: String, val nameText: String, val cores: List<Int> = emptyList())
 
     /**
      * Folha de opções de um campo de seleção, no desenho do aplicativo.
@@ -71,7 +71,7 @@ object ConfiguracoesApp {
      * selecionado. [colunas] = 2 para os temas (com as amostras de cor) e 1 para
      * o idioma, que é só texto.
      */
-    private fun seletor(activity: Activity, titulo: String, opcoes: List<Opcao>, atual: String, colunas: Int, aoEscolher: (String) -> Unit) {
+    private fun seletor(activity: Activity, title: String, options: List<Opcao>, current: String, colunas: Int, onChoose: (String) -> Unit) {
         val ctx: android.content.Context = EscalaTela.contextoComEscala(activity)
         if (activity.isFinishing || activity.isDestroyed) return
         val t: (String) -> String = { IdiomaWca.t(activity, it) }
@@ -85,48 +85,48 @@ object ConfiguracoesApp {
         val dialog = DialogoAnimado(activity); dialog.setCanceledOnTouchOutside(true)
         val box = CartaoAnimado(ctx)
         box.addView(TextView(ctx).apply {
-            text = titulo; Responsivo.tamanho(this, 17f); setTypeface(null, Typeface.BOLD)
+            text = title; Responsivo.tamanho(this, 17f); setTypeface(null, Typeface.BOLD)
             setTextColor(p.acento); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(12))
         })
-        val lista = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        opcoes.chunked(colunas).forEach { grupo ->
-            val linha = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            grupo.forEach { opcao ->
-                val marcado = opcao.id == atual
+        val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        options.chunked(colunas).forEach { group ->
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            group.forEach { option ->
+                val marked = option.id == current
                 val item = LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(11), dp(9), dp(11), dp(9))
-                    background = shape(p.interno, if (marcado) p.acento else p.borda)
+                    background = shape(p.interno, if (marked) p.acento else p.borda)
                     isClickable = true; isFocusable = true
-                    contentDescription = opcao.nome + (if (marcado) ", " + t("Selecionado") else "")
-                    setOnClickListener { dialog.dismiss(); aoEscolher(opcao.id) }
+                    contentDescription = option.nameText + (if (marked) ", " + t("Selecionado") else "")
+                    setOnClickListener { dialog.dismiss(); onChoose(option.id) }
                 }
-                if (opcao.cores.isNotEmpty()) {
+                if (option.cores.isNotEmpty()) {
                     val swatches = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-                    opcao.cores.forEach { cor ->
+                    option.cores.forEach { cor ->
                         swatches.addView(View(ctx).apply { background = shape(cor, p.borda) },
                             LinearLayout.LayoutParams(0, dp(16), 1f).apply { marginEnd = dp(3) })
                     }
                     item.addView(swatches, LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) })
                 }
-                val nome = TextView(ctx).apply {
-                    text = (if (marcado) "✓  " else "") + opcao.nome
+                val nameText = TextView(ctx).apply {
+                    text = (if (marked) "✓  " else "") + option.nameText
                     Responsivo.tamanho(this, 13f); maxLines = 1
-                    setTypeface(null, if (marcado) Typeface.BOLD else Typeface.NORMAL)
-                    setTextColor(if (marcado) p.acento else p.texto)
+                    setTypeface(null, if (marked) Typeface.BOLD else Typeface.NORMAL)
+                    setTextColor(if (marked) p.acento else p.text)
                 }
-                item.addView(nome, LinearLayout.LayoutParams(
+                item.addView(nameText, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                linha.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                row.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { setMargins(0, 0, dp(6), dp(6)) })
             }
-            if (grupo.size < colunas) linha.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
-            lista.addView(linha)
+            if (group.size < colunas) row.addView(View(ctx), LinearLayout.LayoutParams(0, 1, 1f))
+            list.addView(row)
         }
-        box.addView(lista)
+        box.addView(list)
         box.addView(Button(ctx).apply {
-            text = t("FECHAR"); Responsivo.tamanho(this, 13f); setTextColor(p.texto)
+            text = t("FECHAR"); Responsivo.tamanho(this, 13f); setTextColor(p.text)
             background = shape(p.interno, p.borda)
             setOnClickListener { dialog.dismiss() }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -191,18 +191,18 @@ object ConfiguracoesApp {
         // LayerDrawable de 22dp, sempre com o ponto no centro; o que muda e' so' a
         // cor: desmarcado = fundo interno + borda secundaria (ponto da cor do
         // fundo, isto e', invisivel), marcado = anel de acento com o ponto do bg.
-        fun redondo(marcado:Boolean):android.graphics.drawable.Drawable {
+        fun redondo(marked:Boolean):android.graphics.drawable.Drawable {
             val lado=dp(22)
             val circulo=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(if(marcado) p.acento else p.interno)
-                setStroke(dp(2).coerceAtLeast(2), if(marcado) p.acento else p.secundario)
+                setColor(if(marked) p.acento else p.interno)
+                setStroke(dp(2).coerceAtLeast(2), if(marked) p.acento else p.secundario)
                 // O tamanho vai no LayerDrawable; aqui so' a forma.
                 setSize(lado,lado)
             }
             val ponto=GradientDrawable().apply {
                 shape=GradientDrawable.OVAL
-                setColor(if(marcado) p.bg else p.interno)
+                setColor(if(marked) p.bg else p.interno)
                 setSize(lado,lado)
             }
             // Recuo proporcional: anel de 22dp, folga de 5dp, ponto de 12dp.
@@ -230,15 +230,15 @@ object ConfiguracoesApp {
          * alta e o círculo longe do texto — o "padrão esquisito" apontado no
          * print. O painel da API usa círculo de 22dp, fonte 13 e 6dp de recuo.
          */
-        fun caixa(texto:String, marcado:Boolean, aoMudar:(Boolean)->Unit):CheckBox =
+        fun box(text:String, marked:Boolean, aoMudar:(Boolean)->Unit):CheckBox =
             CheckBox(ctx).apply {
-                setText(texto)
-                Responsivo.tamanho(this, 13f);setTextColor(p.texto)
+                setText(text)
+                Responsivo.tamanho(this, 13f);setTextColor(p.text)
                 buttonDrawable=caixaRedonda()
                 minWidth=dp(22)
                 setPadding(dp(2),dp(6),dp(6),dp(6))
                 buttonDrawable?.setBounds(0,0,dp(22),dp(22))
-                isChecked=marcado
+                isChecked=marked
                 setOnCheckedChangeListener { _,on -> aoMudar(on) }
             }
         /**
@@ -246,60 +246,60 @@ object ConfiguracoesApp {
          * do que está escolhido à direita (as cores do tema, por exemplo), com
          * um "›" no fim. É o "select" desta tela, sem a caixa nativa do Android.
          */
-        fun campoSelecao(rotulo:String, valor:String, previa:List<Int>?, aoTocar:()->Unit):LinearLayout {
-            val linha=LinearLayout(ctx).apply {
+        fun campoSelecao(label:String, valor:String, preview:List<Int>?, aoTocar:()->Unit):LinearLayout {
+            val row=LinearLayout(ctx).apply {
                 orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL
                 setPadding(dp(14),dp(10),dp(10),dp(10))
                 background=shape(p.interno,p.borda)
                 isClickable=true;isFocusable=true
-                contentDescription=t(rotulo)+": "+valor
+                contentDescription=t(label)+": "+valor
                 setOnClickListener { aoTocar() }
             }
             val coluna=LinearLayout(ctx).apply { orientation=LinearLayout.VERTICAL }
             coluna.addView(TextView(ctx).apply {
-                text=t(rotulo).uppercase();Responsivo.tamanho(this, 10.5f);letterSpacing=.1f
+                text=t(label).uppercase();Responsivo.tamanho(this, 10.5f);letterSpacing=.1f
                 setTextColor(p.secundario);setPadding(0,0,0,dp(3))
             })
             coluna.addView(TextView(ctx).apply {
-                text=valor;Responsivo.tamanho(this, 14.5f);setTypeface(null,Typeface.BOLD);setTextColor(p.texto)
+                text=valor;Responsivo.tamanho(this, 14.5f);setTypeface(null,Typeface.BOLD);setTextColor(p.text)
             })
-            linha.addView(coluna,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-            if (previa!=null && previa.isNotEmpty()) {
+            row.addView(coluna,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+            if (preview!=null && preview.isNotEmpty()) {
                 val amostras=LinearLayout(ctx).apply { orientation=LinearLayout.HORIZONTAL }
-                previa.forEach { cor ->
+                preview.forEach { cor ->
                     amostras.addView(View(ctx).apply { background=shape(cor,p.borda) },
                         LinearLayout.LayoutParams(dp(20),dp(14)).apply { marginEnd=dp(4) })
                 }
-                linha.addView(amostras)
+                row.addView(amostras)
             }
-            linha.addView(TextView(ctx).apply {
+            row.addView(TextView(ctx).apply {
                 text="›";Responsivo.tamanho(this, 22f);gravity=Gravity.CENTER;setTextColor(p.acento)
                 setPadding(dp(10),0,dp(2),0);importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO
             })
-            return linha
+            return row
         }
         val dialog=DialogoAnimado(activity);dialog.setCanceledOnTouchOutside(true)
         var visualAlterado=false
         dialog.setOnDismissListener { if (visualAlterado && !activity.isFinishing && !activity.isDestroyed) activity.recreate() }
         // (20/12) O conteudo vira FUNCAO: o "Tamanho da interface" reescala a
         // janela ABERTA refazendo o conteudo no lugar -- nada de fechar/reabrir.
-        fun conteudo(): ScrollView {
+        fun content(): ScrollView {
         val box=CartaoAnimado(ctx).apply { tag="wca_theme_manual" }
         box.addView(TextView(ctx).apply { text=t("Configurações do aplicativo");Responsivo.tamanho(this, 19f);setTypeface(null,Typeface.BOLD);setTextColor(p.acento);gravity=Gravity.CENTER })
         // 20/12: a porta vira um selo logo abaixo do titulo -- so o numero, um
         // pouco maior e sem rotulo; a linha "Porta conectada 3000" ficava esquisita.
         box.addView(TextView(ctx).apply {
-            val porta = com.wca.independente.ApiLocal.portaAtual()
-            text = porta.toString()
+            val port = com.wca.independente.ApiLocal.portaAtual()
+            text = port.toString()
             Responsivo.tamanho(this, 17f); setTypeface(null, Typeface.BOLD); setTextColor(p.acento)
             gravity = Gravity.CENTER
             background = shape(p.interno, p.borda)
             setPadding(dp(14), dp(1), dp(14), dp(1))
-            contentDescription = t("Porta conectada") + ": " + porta
+            contentDescription = t("Porta conectada") + ": " + port
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10); bottomMargin = dp(12)
         })
-        fun heading(label:String)=TextView(ctx).apply { text=t(label);Responsivo.tamanho(this, 14f);setTypeface(null,Typeface.BOLD);setTextColor(p.texto);setPadding(0,dp(10),0,dp(8)) }
+        fun heading(label:String)=TextView(ctx).apply { text=t(label);Responsivo.tamanho(this, 14f);setTypeface(null,Typeface.BOLD);setTextColor(p.text);setPadding(0,dp(10),0,dp(8)) }
         // ---- Tema e idioma em CAMPOS DE SELEÇÃO.
         // Antes eram 15 cartões (14 temas + o padrão) numa grade de duas colunas
         // e mais seis opções de idioma em radios: a tela de Configurações virava
@@ -309,14 +309,14 @@ object ConfiguracoesApp {
         box.addView(View(ctx), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
         val temaAtual = TemaWca.paletas.firstOrNull { it.id == TemaWca.selecionado(activity) } ?: TemaWca.paletas.first()
         box.addView(campoSelecao(
-            "Tema", t(temaAtual.nome),
+            "Tema", t(temaAtual.nameText),
             listOf(temaAtual.bg, temaAtual.superficie, temaAtual.acento)
         ) {
             seletor(activity, t("Tema"), TemaWca.paletas.map { tema ->
-                Opcao(tema.id, t(tema.nome), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
+                Opcao(tema.id, t(tema.nameText), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
             }, TemaWca.selecionado(activity), 2) { id ->
                 if (TemaWca.selecionado(activity) != id) {
-                    TemaWca.definir(activity, id); visualAlterado = true; dialog.dismiss()
+                    TemaWca.define(activity, id); visualAlterado = true; dialog.dismiss()
                 }
             }
         })
@@ -329,9 +329,9 @@ object ConfiguracoesApp {
         box.addView(campoSelecao(
             "Idioma", idiomas.firstOrNull { it.first == idiomaAtual }?.second ?: t("Idioma do aparelho"), null
         ) {
-            seletor(activity, t("Idioma"), idiomas.map { (id, nome) -> Opcao(id, nome) }, idiomaAtual, 1) { id ->
+            seletor(activity, t("Idioma"), idiomas.map { (id, nameText) -> Opcao(id, nameText) }, idiomaAtual, 1) { id ->
                 if (IdiomaWca.selecionado(activity) != id) {
-                    IdiomaWca.definir(activity, id); visualAlterado = true; dialog.dismiss()
+                    IdiomaWca.define(activity, id); visualAlterado = true; dialog.dismiss()
                 }
             }
         })
@@ -342,14 +342,14 @@ object ConfiguracoesApp {
         // densidade (EscalaTela) e o zoom das telas HTML (WebViewEscala): ao
         // aumentar, TUDO aumenta; ao diminuir, tudo diminui. Cada toque grava e
         // recria a tela já no novo tamanho — por isso toque único, sem segurar.
-        fun aplicarEscala(novo: Float) {
-            EscalaTela.definirEscalaUsuario(activity, novo)
+        fun aplicarEscala(new: Float) {
+            EscalaTela.definirEscalaUsuario(activity, new)
             EscalaTela.aplicarAoVivo(activity)
             ctx = EscalaTela.contextoComEscala(activity)
             visualAlterado = true
             // A janela ABERTA se reescala no lugar: o conteudo refeito mede com
             // a densidade nova. O recreate acontece so' quando o usuario FECHA.
-            dialog.setContentView(conteudo())
+            dialog.setContentView(content())
             dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(460)), ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         // O número do tamanho é também o REDEFINIR: um toque volta tudo a 100%
@@ -372,11 +372,11 @@ object ConfiguracoesApp {
             setTextColor(p.acento); isClickable = true; isFocusable = true
             background = shape(p.bg, p.borda)
             setOnClickListener {
-                val atual = EscalaTela.escalaUsuario(activity)
-                val novo = ((Math.round(atual * 20) + passo) / 20f)
+                val current = EscalaTela.escalaUsuario(activity)
+                val new = ((Math.round(current * 20) + passo) / 20f)
                     .coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)
-                if (novo == atual) return@setOnClickListener
-                aplicarEscala(novo)
+                if (new == current) return@setOnClickListener
+                aplicarEscala(new)
             }
         }
         val passoEscala = LinearLayout(ctx).apply {
@@ -391,13 +391,13 @@ object ConfiguracoesApp {
             setPadding(0, dp(8), 0, dp(2))
         }
         linhaEscala.addView(TextView(ctx).apply {
-            text = t("Tamanho da interface"); Responsivo.tamanho(this, 13f); setTextColor(p.texto)
+            text = t("Tamanho da interface"); Responsivo.tamanho(this, 13f); setTextColor(p.text)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         linhaEscala.addView(passoEscala)
         box.addView(linhaEscala)
         // 18/12: o pedido foi NAO exibir a dica da escala ("Aumenta ou diminui tudo...").
-        box.addView(caixa(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
-        box.addView(caixa(t("Toque ao clicar em botões"), SomCliques.ligado(activity)) { on -> SomCliques.definirLigado(activity,on) })
+        box.addView(box(t("Animação ao abrir e fechar janelas"), IdiomaWca.animacoes(activity)) { on -> IdiomaWca.definirAnimacoes(activity,on) })
+        box.addView(box(t("Toque ao clicar em botões"), SomCliques.ligado(activity)) { on -> SomCliques.definirLigado(activity,on) })
         val sonsDisponiveis = MidiasWca.sons(activity)
         box.addView(campoSelecao(
             "Som do clique",
@@ -405,7 +405,7 @@ object ConfiguracoesApp {
             null
         ) {
             if (sonsDisponiveis.isEmpty()) {
-                AvisoCurto.mostrar(activity, t("Baixe as mídia pelo menu primeiro"))
+                AvisoCurto.show(activity, t("Baixe as mídia pelo menu primeiro"))
             } else {
                 seletor(activity, t("Som do clique"),
                     sonsDisponiveis.map { f -> Opcao(f.name, f.name.removeSuffix(".mp3")) },
@@ -427,17 +427,17 @@ object ConfiguracoesApp {
         fun rotuloEstado():String =
             if (com.wca.independente.flash.FlashEventos.ligado(activity)) t("Ligado para todo evento recebido")
             else t("Desligado: só o Flash dos perfis aparece")
-        val estado=TextView(ctx).apply {
+        val state=TextView(ctx).apply {
             text=rotuloEstado();Responsivo.tamanho(this, 12f);setTextColor(p.secundario);setPadding(0,dp(2),0,dp(6))
         }
-        box.addView(estado)
-        box.addView(caixa(t("Mostrar todo evento recebido"), com.wca.independente.flash.FlashEventos.ligado(activity)) { marcado ->
-            if (marcado) com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
+        box.addView(state)
+        box.addView(box(t("Mostrar todo evento recebido"), com.wca.independente.flash.FlashEventos.ligado(activity)) { marked ->
+            if (marked) com.wca.independente.flash.FlashEventos.definirLigado(activity,true)
             // Desmarcar tinha um problema: os eventos que JÁ estavam na fila
             // continuavam aparecendo um depois do outro. Agora desligar limpa
             // a fila do modo global e fecha o cartão que estiver na tela.
-            else com.wca.independente.flash.FlashEventos.desligar(activity)
-            estado.text=rotuloEstado()
+            else com.wca.independente.flash.FlashEventos.turnOff(activity)
+            state.text=rotuloEstado()
         })
         // ---- Cores do Flash: uma linha por cor (Título e borda, Texto, Fundo).
         box.addView(heading("Cores do Flash"))
@@ -447,11 +447,11 @@ object ConfiguracoesApp {
         // O "USAR" ANTES nao fazia nada: o valor ja era gravado a cada toque e o
         // botao existe so para fechar. Agora tocar na roda ja pinta a amostra e
         // grava; USAR so fecha (e mantem o que esta na tela).
-        fun campoCor(rotulo:String, atual:String, guardar:(String)->Unit) {
-            var marcada = if(atual.isBlank()) "" else atual.uppercase()
-            val campo=LinearLayout(ctx).apply { orientation=LinearLayout.VERTICAL }
-            val linha=LinearLayout(ctx).apply { orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(6),0,dp(6)) }
-            linha.addView(TextView(ctx).apply { text=rotulo;Responsivo.tamanho(this, 14f);setTextColor(p.texto) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        fun campoCor(label:String, current:String, save:(String)->Unit) {
+            var marcada = if(current.isBlank()) "" else current.uppercase()
+            val field=LinearLayout(ctx).apply { orientation=LinearLayout.VERTICAL }
+            val row=LinearLayout(ctx).apply { orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(0,dp(6),0,dp(6)) }
+            row.addView(TextView(ctx).apply { text=label;Responsivo.tamanho(this, 14f);setTextColor(p.text) },LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
             // Amostra da cor atual (ou tracejado neutro quando usa o tema).
             val mostra=TextView(ctx).apply {
                 text=""
@@ -471,21 +471,21 @@ object ConfiguracoesApp {
             pintar()
             mostra.setOnClickListener {
                 // Mesma roda usada pelas tarefas FLASH do editor (paleta global).
-                paleta(activity, rotulo, marcada) { hex ->
+                paleta(activity, label, marcada) { hex ->
                     if (hex == null) return@paleta            // CANCELAR: nada muda
-                    marcada=hex;guardar(hex);pintar()          // "" = voltar ao tema
+                    marcada=hex;save(hex);pintar()          // "" = voltar ao tema
                 }
             }
-            mostra.contentDescription=t("Cor atual")+" "+rotulo
-            linha.addView(mostra,LinearLayout.LayoutParams(dp(22),dp(22)))
-            campo.addView(linha)
-            box.addView(campo)
+            mostra.contentDescription=t("Cor atual")+" "+label
+            row.addView(mostra,LinearLayout.LayoutParams(dp(22),dp(22)))
+            field.addView(row)
+            box.addView(field)
         }
         campoCor(t("Título e borda"), com.wca.independente.flash.FlashEventos.corGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirCorGlobal(activity,it) }
         campoCor(t("Texto"), com.wca.independente.flash.FlashEventos.textoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirTextoGlobal(activity,it) }
         campoCor(t("Fundo"), com.wca.independente.flash.FlashEventos.fundoGlobal(activity)) { com.wca.independente.flash.FlashEventos.definirFundoGlobal(activity,it) }
-        box.addView(caixa(t("Avisar pela notificação"), com.wca.independente.flash.FlashEventos.avisos(activity)) { marcado ->
-            com.wca.independente.flash.FlashEventos.definirAvisos(activity,marcado)
+        box.addView(box(t("Avisar pela notificação"), com.wca.independente.flash.FlashEventos.warnings(activity)) { marked ->
+            com.wca.independente.flash.FlashEventos.definirAvisos(activity,marked)
         })
         // Segundos do modo global, num passo compacto: antes era um EditText que
         // ocupava a largura inteira da tela para mostrar um numero de um digito
@@ -500,11 +500,11 @@ object ConfiguracoesApp {
         }
         /** Soma [passo] e devolve false quando ja' esta' no limite (1..300). */
         fun mudarSegundos(passo: Int): Boolean {
-            val atual = com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
-            val novo = (atual + passo).coerceIn(1, 300)
-            if (novo == atual) return false
-            com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity, novo)
-            segundos.text = novo.toString() + "s"
+            val current = com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
+            val new = (current + passo).coerceIn(1, 300)
+            if (new == current) return false
+            com.wca.independente.flash.FlashEventos.definirSegundosGlobais(activity, new)
+            segundos.text = new.toString() + "s"
             segundos.contentDescription = t("Tempo na tela") + ": " + novo + "s"
             return true
         }
@@ -539,7 +539,7 @@ object ConfiguracoesApp {
             setPadding(0, dp(8), 0, dp(2))
         }
         linhaSegundos.addView(TextView(ctx).apply {
-            text = t("Tempo na tela"); Responsivo.tamanho(this, 13f); setTextColor(p.texto)
+            text = t("Tempo na tela"); Responsivo.tamanho(this, 13f); setTextColor(p.text)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         linhaSegundos.addView(passo)
         box.addView(linhaSegundos)
@@ -552,11 +552,11 @@ object ConfiguracoesApp {
         box.addView(Button(ctx).apply {
             text=t("TESTAR FLASH");Responsivo.tamanho(this, 13f);setTextColor(p.acento);background=shape(p.interno,p.acento)
             setOnClickListener {
-                val agora=System.currentTimeMillis()
+                val now=System.currentTimeMillis()
                 val cartao=com.wca.independente.flash.FlashEventos.Cartao(
-                    tipo="TESTE",
-                    titulo=t("Flash de teste"),
-                    linhas=listOf(
+                    type="TESTE",
+                    title=t("Flash de teste"),
+                    rows=listOf(
                         "Evento" to "flash_teste",
                         t("Conta") to t("Teste pelas Configurações"),
                         t("Conversa") to "5511999999999@s.whatsapp.net",
@@ -564,11 +564,11 @@ object ConfiguracoesApp {
                     ),
                     segundos=com.wca.independente.flash.FlashEventos.segundosGlobais(activity),
                     cor=com.wca.independente.flash.FlashEventos.corGlobal(activity),
-                    texto=com.wca.independente.flash.FlashEventos.textoGlobal(activity),
-                    fundo=com.wca.independente.flash.FlashEventos.fundoGlobal(activity),
-                    chave="teste:"+agora,
-                    json=org.json.JSONObject().put("tipo","TESTE").put("quando",agora)
-                        .put("conta",t("Teste pelas Configurações")).toString(2)
+                    text=com.wca.independente.flash.FlashEventos.textoGlobal(activity),
+                    background=com.wca.independente.flash.FlashEventos.fundoGlobal(activity),
+                    key="teste:"+now,
+                    json=org.json.JSONObject().put("type","TESTE").put("quando",now)
+                        .put("account",t("Teste pelas Configurações")).toString(2)
                 )
                 // O TESTAR FLASH fechava a tela inteira de Configuracoes. Agora a
                 // janela do Flash aparece por cima, o dialogo some enquanto isso e
@@ -579,20 +579,20 @@ object ConfiguracoesApp {
                 val espera=com.wca.independente.flash.FlashEventos.segundosGlobais(activity)
                 dialog.hide()
                 com.wca.independente.flash.FlashEventos.enfileirar(activity.applicationContext,cartao)
-                val principal=android.os.Handler(android.os.Looper.getMainLooper())
+                val main=android.os.Handler(android.os.Looper.getMainLooper())
                 var voltou=false
-                fun voltar() {
+                fun back() {
                     if (voltou) return
                     voltou=true
                     if (!activity.isFinishing && !activity.isDestroyed) runCatching { dialog.show() }
                 }
-                com.wca.independente.flash.FlashEventos.registrarSaidaDaTela { principal.post { voltar() } }
+                com.wca.independente.flash.FlashEventos.registrarSaidaDaTela { main.post { back() } }
                 // Rede de seguranca: se o cartao nao chegar a abrir (sem permissao
                 // de sobreposicao, por exemplo), a tela volta no fim do tempo.
-                principal.postDelayed({ voltar(); com.wca.independente.flash.FlashEventos.registrarSaidaDaTela(null) }, (espera.toLong() + 1) * 1000L)
+                main.postDelayed({ back(); com.wca.independente.flash.FlashEventos.registrarSaidaDaTela(null) }, (espera.toLong() + 1) * 1000L)
             }
         })
-        box.addView(Button(ctx).apply { text=t("FECHAR");setTextColor(p.texto);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
+        box.addView(Button(ctx).apply { text=t("FECHAR");setTextColor(p.text);background=shape(p.interno,p.borda);setOnClickListener { dialog.dismiss() } })
         return object:ScrollView(ctx) {
             override fun onMeasure(widthMeasureSpec:Int,heightMeasureSpec:Int) {
                 val max=(activity.resources.displayMetrics.heightPixels*.78f).toInt()
@@ -600,7 +600,7 @@ object ConfiguracoesApp {
             }
         }.apply { isFillViewport=false;addView(box) }
         }
-        dialog.setContentView(conteudo());dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.window?.setGravity(Gravity.CENTER)
+        dialog.setContentView(content());dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT));dialog.window?.setGravity(Gravity.CENTER)
         dialog.setOnShowListener { dialog.window?.setLayout((activity.resources.displayMetrics.widthPixels-dp(32)).coerceAtMost(dp(480)),ViewGroup.LayoutParams.WRAP_CONTENT) }
         dialog.show()
     }

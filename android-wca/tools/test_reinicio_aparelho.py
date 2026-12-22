@@ -18,7 +18,7 @@ class ReinicioTest(unittest.TestCase):
 
     def test_receiver_retoma_api_somente_se_estava_ligada(self):
         s = (BASE / 'java/com/wca/independente/tarefas/AgendaAndroid.kt').read_text()
-        self.assertIn('ServicoApi.iniciar(context)', s)
+        self.assertIn('ServicoApi.start(context)', s)
         self.assertIn('getBoolean("wca_ligado",false)', s)
         # Nao pode religar sozinho o que o usuario desligou na tela.
         self.assertIn('putBoolean("wca_pausado", true).putBoolean("wca_ligado", false)', (BASE / 'java/com/wca/independente/MainActivity.kt').read_text())

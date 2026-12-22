@@ -1,7 +1,7 @@
 """Regressão dev140: link e localização falhavam no envio ("Tarefa de texto
 incompleta" / "Tarefa de texto inválida").
 
-O MotorFluxo só aceita tarefaTexto em TEXTO e em mídia. Localização não tem
+O MotorFluxo só aceita taskText em TEXTO e em mídia. Localização não tem
 mensagem (o texto chegava vazio e reprovava) e link tem campo próprio.
 """
 import pathlib, unittest
@@ -16,7 +16,7 @@ class TiposDeTarefa(unittest.TestCase):
     def test_link_e_localizacao_sem_tarefaTexto(self):
         self.assertRegex(
             self.trecho,
-            r"LINK \|\| acao\.tipo==ExecucaoTarefas\.Tipo\.LOCALIZACAO\) \{\s*return MotorFluxo\.Acao\([^)]*null",
+            r"LINK \|\| action\.type==ExecucaoTarefas\.Tipo\.LOCALIZACAO\) \{\s*return MotorFluxo\.Acao\([^)]*null",
         )
 
     def test_localizacao_nao_cai_no_ramo_de_texto(self):
@@ -33,9 +33,9 @@ class TiposDeTarefa(unittest.TestCase):
 
     def test_painel_recebe_o_tipo(self):
         tela = (RAIZ / "TelaEnvioAvulso.kt").read_text(encoding="utf-8")
-        self.assertIn("envioProgresso($i,$porDestino", tela)
-        self.assertIn("acao.tipo.name", tela)
-        self.assertIn("envioOperacao(${JSONObject.quote(chave)}", tela)
+        self.assertIn("sendProgresso($i,$porDestino", tela)
+        self.assertIn("action.type.name", tela)
+        self.assertIn("sendOperation(${JSONObject.quote(key)}", tela)
 
 if __name__ == "__main__":
     unittest.main()

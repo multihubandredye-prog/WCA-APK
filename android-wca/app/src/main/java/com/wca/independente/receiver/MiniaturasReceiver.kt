@@ -22,15 +22,15 @@ object MiniaturasReceiver {
     private fun dirFlash(context: Context) = File(context.filesDir, "receiver/miniaturas-flash")
     private const val FLASH_MAX = 40
 
-    fun criar(context: Context, event: JSONObject): String? = runCatching {
-        val payload = event.optJSONObject("dados")?.optJSONObject("body")?.optJSONObject("Payload") ?: return null
+    fun create(context: Context, event: JSONObject): String? = runCatching {
+        val payload = event.optJSONObject("payload")?.optJSONObject("body")?.optJSONObject("Payload") ?: return null
         val keys = listOf("Image", "Video", "VideoNote", "Sticker")
         val key = keys.firstOrNull { payload.has(it) } ?: return null
         val raw = payload.opt(key)
         val path = if (raw is JSONObject) raw.optString("Path") else raw as? String ?: return null
         if (path.isBlank() || path.length > 4096) return null
-        val root = File(Preparacao.raiz(context), "wca-runtime/statics/media").canonicalFile
-        val source = (if (File(path).isAbsolute) File(path) else File(Preparacao.raiz(context), "wca-runtime/$path")).canonicalFile
+        val root = File(Preparacao.root(context), "wca-runtime/statics/media").canonicalFile
+        val source = (if (File(path).isAbsolute) File(path) else File(Preparacao.root(context), "wca-runtime/$path")).canonicalFile
         if (!source.path.startsWith(root.path + File.separator) || !source.isFile || source.length() !in 1..100_000_000L) return null
         gerar(context, source, key == "Video" || key == "VideoNote", flash = false)
     }.getOrNull()
@@ -79,7 +79,7 @@ object MiniaturasReceiver {
     }
 
     /** Caminho da miniatura, procurando também na pasta do Flash. */
-    fun arquivo(context: Context, id: String): File? {
+    fun file(context: Context, id: String): File? {
         if (!id.matches(Regex("[0-9a-f-]{36}\\.jpg"))) return null
         for (f in listOf(File(dir(context), id), File(dirFlash(context), id))) {
             if (f.isFile && f.length() in 1..200_000) return f
@@ -95,7 +95,7 @@ object MiniaturasReceiver {
      * eventos com foto davam centenas de MB de texto para dentro do WebView.
      */
     fun ler(context: Context, id: String): String? = runCatching {
-        val f = arquivo(context, id) ?: return null
+        val f = file(context, id) ?: return null
         "data:image/jpeg;base64,"+android.util.Base64.encodeToString(f.readBytes(),android.util.Base64.NO_WRAP)
     }.getOrNull()
     fun limpar(context: Context, ids: Set<String>) { dir(context).listFiles()?.filter { it.isFile && it.name.matches(Regex("[0-9a-f-]{36}\\.jpg")) && it.name !in ids }?.forEach { it.delete() } }

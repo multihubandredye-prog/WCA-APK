@@ -97,8 +97,8 @@ object Atualizacoes {
         //    porque só o caso 1 era consultado — e numa raiz só.
         val raizes = listOfNotNull(runCatching { context.filesDir }.getOrNull(),
                                    runCatching { context.getExternalFilesDir(null) }.getOrNull()).distinct()
-        for (raiz in raizes) {
-            val manifesto = File(raiz, "wca-core").listFiles()
+        for (root in raizes) {
+            val manifesto = File(root, "wca-core").listFiles()
                 ?.filter { it.isDirectory && it.name.startsWith("release-") }
                 ?.mapNotNull { pasta -> File(pasta, "manifest.json").takeIf { it.isFile } }
                 ?.maxByOrNull { it.lastModified() } ?: continue
@@ -111,8 +111,8 @@ object Atualizacoes {
 
     /** Compara "1.0.9" com "1.0.13" numericamente, não como texto. */
     fun maisNova(remota: String, local: String): Boolean {
-        fun partes(v: String) = v.trim().split(".").mapNotNull { it.toIntOrNull() }
-        val a = partes(remota); val b = partes(local)
+        fun parts(v: String) = v.trim().split(".").mapNotNull { it.toIntOrNull() }
+        val a = parts(remota); val b = parts(local)
         if (a.isEmpty() || b.isEmpty()) return false
         for (i in 0 until maxOf(a.size, b.size)) {
             val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
@@ -130,7 +130,7 @@ object Atualizacoes {
         for (pagina in 1..MAX_PAGINAS) {
             val endereco = if (pagina == 1) REPO else "$REPO&page=$pagina"
             // try/catch direto: `break` dentro de lambda inline nao compila no Kotlin.
-            val lista = try { listarPagina(endereco) } catch (erro: Exception) {
+            val list = try { listarPagina(endereco) } catch (erro: Exception) {
                 // Erro de rede na primeira pagina nao e "nao ha atualizacao": manter
                 // o estado anterior, guardar o motivo e tentar de novo na proxima hora.
                 if (pagina == 1) {
@@ -139,8 +139,8 @@ object Atualizacoes {
                 }
                 break
             }
-            if (lista.length() == 0) break // acabaram as paginas
-            lerLista(lista, saida)
+            if (list.length() == 0) break // acabaram as paginas
+            lerLista(list, saida)
             if (saida.any { it.api }) break // ja achou a release da API
         }
         return saida
@@ -154,14 +154,14 @@ object Atualizacoes {
      * fechado). Rede sem saida para a api.github.com vira "sem conexao".
      */
     private fun descrever(erro: Exception): String {
-        val texto = (erro.message ?: "").lowercase(Locale.ROOT)
-        val codigo = Regex("\\b(4[0-9]{2}|5[0-9]{2})\\b").find(texto)?.groupValues?.get(1)
+        val text = (erro.message ?: "").lowercase(Locale.ROOT)
+        val codigo = Regex("\\b(4[0-9]{2}|5[0-9]{2})\\b").find(text)?.groupValues?.get(1)
         return when {
-            codigo == "403" || codigo == "429" || texto.contains("rate limit") || texto.contains("limite") ->
+            codigo == "403" || codigo == "429" || text.contains("rate limit") || text.contains("limite") ->
                 "o GitHub recusou por limite de consultas deste wi-fi (erro ${codigo ?: "403"})."
-            texto.contains("timed out") || texto.contains("timeout") ->
+            text.contains("timed out") || text.contains("timeout") ->
                 "a consulta demorou demais (tempo esgotado)."
-            texto.contains("unable to resolve") || texto.contains("unknownhost") || texto.contains("failed to connect") ->
+            text.contains("unable to resolve") || text.contains("unknownhost") || text.contains("failed to connect") ->
                 "o aparelho está sem acesso à internet por esta rede."
             erro is java.io.IOException -> "a rede recusou ou interrompeu a conexão."
             else -> (erro.message ?: "erro desconhecido").take(160)
@@ -214,28 +214,28 @@ object Atualizacoes {
                 conexao.setRequestProperty("Accept", "application/atom+xml")
                 conexao.setRequestProperty("User-Agent", "WCA-APK")
                 check(conexao.responseCode in 200..299) { "HTTP ${conexao.responseCode}" }
-                val texto = conexao.inputStream.bufferedReader().use { it.readText() }
-                check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
-                texto
+                val text = conexao.inputStream.bufferedReader().use { it.readText() }
+                check(text.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
+                text
             } finally { conexao.disconnect() }
         } catch (erro: Exception) { anotarFalha("feed", erro); return null }
         val saida = mutableListOf<Release>()
         // Sem parser de XML no projeto: cada <entry> e' lido por expressao regular,
         // com o mesmo cuidado dos outros leitores de resposta.
         for (entrada in Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL).findAll(xml)) {
-            val corpo = entrada.groupValues[1]
+            val body = entrada.groupValues[1]
             val tag = Regex("<link[^>]*rel=\"alternate\"[^>]*href=\"[^\"]*?/releases/tag/([^\"/]+)\"")
-                .find(corpo)?.groupValues?.get(1)?.removePrefix("api-")?.trim() ?: continue
+                .find(body)?.groupValues?.get(1)?.removePrefix("api-")?.trim() ?: continue
             if (!tagValida.matches(tag)) continue
-            val titulo = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
-                .find(corpo)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
-            if (!titulo.contains(tag, true)) continue   // tag de teste/draft no titulo
-            val nota = Regex("<content[^>]*>(.*?)</content>", RegexOption.DOT_MATCHES_ALL)
-                .find(corpo)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
+            val title = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
+                .find(body)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
+            if (!title.contains(tag, true)) continue   // tag de teste/draft no titulo
+            val note = Regex("<content[^>]*>(.*?)</content>", RegexOption.DOT_MATCHES_ALL)
+                .find(body)?.groupValues?.get(1)?.let { desescaparXml(it) }.orEmpty()
             // A nota lista o nome de cada arquivo (<code>WCA-1.0.62.apk</code>):
             // e' o mesmo criterio da API (asset .apk = app, .bin = API).
-            val apk = Regex("([A-Za-z0-9._-]+\\.apk)", RegexOption.IGNORE_CASE).find(nota)?.groupValues?.get(1).orEmpty()
-            val api = Regex("([A-Za-z0-9._-]+\\.bin)", RegexOption.IGNORE_CASE).findAll(nota).count() >= 2
+            val apk = Regex("([A-Za-z0-9._-]+\\.apk)", RegexOption.IGNORE_CASE).find(note)?.groupValues?.get(1).orEmpty()
+            val api = Regex("([A-Za-z0-9._-]+\\.bin)", RegexOption.IGNORE_CASE).findAll(note).count() >= 2
             if (apk.isBlank() && !api) continue
             saida.add(Release(tag, app = apk.isNotBlank(), api = api,
                 apkUrl = if (apk.isBlank()) "" else "https://github.com/multihubandredye-prog/WCA-APK/releases/download/$tag/$apk"))
@@ -244,13 +244,13 @@ object Atualizacoes {
     }
 
     /** Anota a falha de um caminho alternativo sem apagar o motivo do principal. */
-    private fun anotarFalha(caminho: String, erro: Exception) {
+    private fun anotarFalha(path: String, erro: Exception) {
         if (motivoFalha.isBlank()) motivoFalha = descrever(erro)
-        falhas.add(caminho + ": " + descrever(erro))
+        falhas.add(path + ": " + descrever(erro))
     }
 
     /** Volta &amp;, &lt;, &gt;, &quot; e &#39; ao texto normal. */
-    private fun desescaparXml(texto: String): String = texto
+    private fun desescaparXml(text: String): String = text
         .replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
         .replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&")
 
@@ -265,30 +265,30 @@ object Atualizacoes {
             // 403/429 vem antes do corpo: sem esta checagem o erro sairia como
             // "JSON invalido" e a tela nao teria como dizer que foi limite do GitHub.
             check(conexao.responseCode in 200..299) { "HTTP ${conexao.responseCode}" }
-            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
-            check(texto.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
-            return JSONArray(texto)
+            val text = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(text.length <= 4 * 1024 * 1024) { "Resposta grande demais." }
+            return JSONArray(text)
         } finally { conexao.disconnect() }
     }
 
     /** Classifica os itens de uma pagina pelo conteudo, como Preparacao faz. */
-    private fun lerLista(lista: JSONArray, saida: MutableList<Release>) {
-            for (i in 0 until lista.length()) {
-                val r = lista.getJSONObject(i)
+    private fun lerLista("lista: "JSONArray, saida: MutableList<Release>) {
+            for (i in 0 until list.length()) {
+                val r = list.getJSONObject(i)
                 if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
                 val tag = r.optString("tag_name").removePrefix("api-").trim()
                 if (!tagValida.matches(tag)) continue
-                val nomes = runCatching { r.getJSONArray("assets") }.getOrNull()?.let { assets ->
+                val names = runCatching { r.getJSONArray("assets") }.getOrNull()?.let { assets ->
                     (0 until assets.length()).map { assets.getJSONObject(it).optString("name").lowercase(Locale.ROOT) }
                 }.orEmpty()
-                if (nomes.isEmpty()) continue
+                if (names.isEmpty()) continue
                 val apk = runCatching { r.getJSONArray("assets") }.getOrNull()?.let { assets ->
                     (0 until assets.length()).map { assets.getJSONObject(it) }
                         .firstOrNull { it.optString("name").endsWith(".apk", true) }
                 }
                 val app = apk != null
                 // API: os dois binários, cada um com digest sha256, igual a Preparacao.
-                val api = nomes.count { it.endsWith(".bin") } >= 2
+                val api = names.count { it.endsWith(".bin") } >= 2
                 if (app || api) saida.add(Release(tag, app, api,
                     apkUrl = apk?.optString("browser_download_url").orEmpty(),
                     apkTamanho = apk?.optLong("size") ?: 0L))
@@ -339,19 +339,19 @@ object Atualizacoes {
     @Synchronized
     fun verificar(context: Context, forcar: Boolean = false): Novidades? {
         val p = prefs(context)
-        val agora = System.currentTimeMillis()
+        val now = System.currentTimeMillis()
         val ultima = p.getLong("ultima_ms", 0L)
-        if (!forcar && ultima > 0 && agora - ultima in 0 until INTERVALO_MS) return null
+        if (!forcar && ultima > 0 && now - ultima in 0 until INTERVALO_MS) return null
 
         motivoFalha = ""
         falhas.clear()
-        val consulta = runCatching { consultar() }
-        val releases = consulta.getOrNull()
+        val query = runCatching { consultar() }
+        val releases = query.getOrNull()
         // Sem nem uma release legivel, gravar "app=" e "api=" vazios apagaria o aviso
         // de uma atualizacao conhecida so porque o GitHub truncou a resposta. Mantem.
         if (releases.isNullOrEmpty()) {
             if (motivoFalha.isBlank()) {
-                falhas.add("lista: " + descrever(consulta.exceptionOrNull() as? Exception ?: Exception("resposta vazia")))
+                falhas.add("lista: " + descrever(query.exceptionOrNull() as? Exception ?: Exception("resposta vazia")))
             } else falhas.add("lista: " + motivoFalha)
             // A listagem e' o alvo preferido do limite por IP. Antes de desistir:
             //  1) /releases/latest, servido a parte pela API;
@@ -381,8 +381,8 @@ object Atualizacoes {
      * que é o que prova ao usuário que a consulta realmente aconteceu.
      */
     private fun registrar(context: Context, p: android.content.SharedPreferences, releases: List<Release>): Novidades {
-        fun remota(tipo: (Release) -> Boolean): String? = releases
-            .filter(tipo).map { it.versao }
+        fun remota(type: (Release) -> Boolean): String? = releases
+            .filter(type).map { it.versao }
             .maxWithOrNull { a, b -> when { maisNova(a, b) -> 1; maisNova(b, a) -> -1; else -> 0 } }
 
         val appLocal = versaoDoApp(context)
@@ -421,16 +421,16 @@ object Atualizacoes {
         val guardadas = p.getString("notas", "").orEmpty()
         if (!forcar && guardadas.isNotBlank()) return guardadas.split("\n").filter { it.isNotBlank() }
         val daRelease = runCatching { notasDaRelease() }.getOrDefault(emptyList())
-        val lista = if (daRelease.isNotEmpty()) daRelease else runCatching { notasDoArquivo() }.getOrDefault(emptyList())
-        if (lista.isNotEmpty()) p.edit().putString("notas", lista.joinToString("\n")).apply()
-        return lista
+        val list = if (daRelease.isNotEmpty()) daRelease else runCatching { notasDoArquivo() }.getOrDefault(emptyList())
+        if (list.isNotEmpty()) p.edit().putString("notas", list.joinToString("\n")).apply()
+        return list
     }
 
     /** Marcador usado no changelog do projeto; cada item de mudança começa com ele. */
     private const val MARCADOR = "➪"
     private var _contextoParaNotas: Context? = null
 
-    private fun linhasDeMudanca(texto: String): List<String> = texto
+    private fun linhasDeMudanca(text: String): List<String> = text
         .replace("\r\n", "\n")
         .split("\n")
         .map { it.trim() }
@@ -457,9 +457,9 @@ object Atualizacoes {
             conexao.setRequestProperty("Accept", "application/vnd.github+json")
             conexao.setRequestProperty("User-Agent", "WCA-APK")
             if (conexao.responseCode !in 200..299) return emptyList()
-            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
-            check(texto.length <= 1024 * 1024) { "Resposta grande demais." }
-            return linhasDeMudanca(org.json.JSONObject(texto).optString("body"))
+            val text = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(text.length <= 1024 * 1024) { "Resposta grande demais." }
+            return linhasDeMudanca(org.json.JSONObject(text).optString("body"))
         } finally { conexao.disconnect() }
     }
 
@@ -471,21 +471,21 @@ object Atualizacoes {
             conexao.readTimeout = 15000
             conexao.setRequestProperty("User-Agent", "WCA-APK")
             if (conexao.responseCode !in 200..299) return emptyList()
-            val texto = conexao.inputStream.bufferedReader().use { it.readText() }
-            check(texto.length <= 512 * 1024) { "Arquivo grande demais." }
+            val text = conexao.inputStream.bufferedReader().use { it.readText() }
+            check(text.length <= 512 * 1024) { "Arquivo grande demais." }
             // Usa o bloco mais recente que estiver no topo do arquivo.
-            return linhasDeMudanca(texto)
+            return linhasDeMudanca(text)
         } finally { conexao.disconnect() }
     }
 
     /** Texto curto usado no menu e na notificação. */
-    fun resumo(context: Context, n: Novidades): String {
+    fun summary(context: Context, n: Novidades): String {
         if (!n.temAlgo) return IdiomaWca.t(context, "Tudo atualizado.")
         // Rotulos montados daqui vao para a notificacao: traduzir na origem.
-        val partes = mutableListOf<String>()
-        n.app?.let { partes.add(IdiomaWca.t(context, "aplicativo") + " $it") }
-        n.api?.let { partes.add("API $it") }
-        return IdiomaWca.t(context, "Disponível:") + " " + partes.joinToString(" " + IdiomaWca.t(context, "e") + " ") + "."
+        val parts = mutableListOf<String>()
+        n.app?.let { parts.add(IdiomaWca.t(context, "aplicativo") + " $it") }
+        n.api?.let { parts.add("API $it") }
+        return IdiomaWca.t(context, "Disponível:") + " " + parts.joinToString(" " + IdiomaWca.t(context, "e") + " ") + "."
     }
 
     /** Avisa uma única vez por versão nova; repetir a cada hora seria ruído. */
@@ -495,12 +495,12 @@ object Atualizacoes {
         if (n.falhou) return
         // Atualizou (ou a versao sumiu do servidor): o aviso pendente nao vale mais.
         // Antes ele ficava na gaveta dizendo "Atualizacao disponivel" depois de instalar.
-        if (!n.temAlgo) { runCatching { NotificacaoAtualizacao.cancelar(context) }; return }
+        if (!n.temAlgo) { runCatching { NotificacaoAtualizacao.cancel(context) }; return }
         val p = prefs(context)
-        val chave = "${n.app.orEmpty()}|${n.api.orEmpty()}"
-        if (p.getString("avisado", "") == chave) return
-        val texto = resumo(context, n)
-        NotificacaoAtualizacao.mostrar(context, IdiomaWca.t(context, "Atualização do WCA"), texto + " " + IdiomaWca.t(context, "Toque para ver."))
-        p.edit().putString("avisado", chave).apply()
+        val key = "${n.app.orEmpty()}|${n.api.orEmpty()}"
+        if (p.getString("avisado", "") == key) return
+        val text = summary(context, n)
+        NotificacaoAtualizacao.show(context, IdiomaWca.t(context, "Atualização do WCA"), text + " " + IdiomaWca.t(context, "Toque para ver."))
+        p.edit().putString("avisado", key).apply()
     }
 }

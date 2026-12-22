@@ -91,7 +91,7 @@ public final class MotorFluxo {
 
     /** Coordenadas de uma tarefa de localizacao: fixas ou obtidas do aparelho no momento do envio. */
     public static final class TarefaLocalizacao {
-        public final boolean atual;
+        public final boolean currentFlow;
         public final double latitude, longitude;
         public static TarefaLocalizacao fixa(String latitude, String longitude) {
             double lat, lon;
@@ -99,44 +99,44 @@ public final class MotorFluxo {
             catch (RuntimeException e) { throw new IllegalArgumentException("Coordenadas inválidas"); }
             return new TarefaLocalizacao(false, lat, lon);
         }
-        public static TarefaLocalizacao atual() { return new TarefaLocalizacao(true, 0, 0); }
-        private TarefaLocalizacao(boolean atual, double latitude, double longitude) {
-            if (!atual) {
+        public static TarefaLocalizacao currentFlow() { return new TarefaLocalizacao(true, 0, 0); }
+        private TarefaLocalizacao(boolean currentFlow, double latitude, double longitude) {
+            if (!currentFlow) {
                 if (!(latitude >= -90 && latitude <= 90) || !(longitude >= -180 && longitude <= 180))
                     throw new IllegalArgumentException("Coordenadas fora do intervalo");
             }
-            this.atual = atual; this.latitude = latitude; this.longitude = longitude;
+            this.currentFlow = currentFlow; this.latitude = latitude; this.longitude = longitude;
         }
         /** Texto aceito pela API; sempre com ponto decimal e sem notacao cientifica. */
         public static String formatar(double valor) { return new java.math.BigDecimal(Double.toString(valor)).stripTrailingZeros().toPlainString(); }
     }
     public static final class Acao {
-        public final TipoAcao tipo;
-        public final String conteudo;
-        public final List<String> opcoes;
-        public final TarefaTexto tarefaTexto;
+        public final TipoAcao type;
+        public final String content;
+        public final List<String> options;
+        public final TarefaTexto taskText;
         public final String respostaId;
-        public final Imagem imagem;
+        public final Imagem image;
         public final TarefaLocalizacao tarefaLocalizacao;
         /** Alvo da exclusao: EVENTO (mensagem recebida), PROPRIA (ultimo envio do perfil) ou ID. */
-        public String alvoExclusao() { return conteudo.isEmpty() ? "EVENTO" : conteudo; }
+        public String alvoExclusao() { return content.isEmpty() ? "EVENTO" : content; }
         /** Identificador informado quando o alvo e ID (vazio nos demais alvos). */
-        public String idExclusao() { return tarefaTexto==null ? "" : tarefaTexto.mensagem; }
+        public String idExclusao() { return taskText==null ? "" : taskText.mensagem; }
         /**
          * Cabecalho da mensagem com botoes: titulo, rodape e imagem.
          *
-         * Vao em campos proprios (e nao em `tarefaTexto.destinatarios`) para que a
+         * Vao em campos proprios (e nao em `taskText.destinatarios`) para que a
          * lista de destinatarios continue servindo ao envio escolhido na tela.
          * A imagem aceita token de 32 hex da galeria ou uma URL http(s).
          */
-        public final String imagemBotoes, tituloBotoes, rodapeBotoes;
+        public final String buttonsImage, buttonsTitle, footerButtons;
         /**
          * Cartao Pix: nome do titular e tipo da chave (CPF, CNPJ, e-mail...).
          *
          * Sao textos de apresentacao: a API recebe a chave no botao de copiar e o
          * corpo da mensagem, que aqui e' montado como "Nome - CPF".
          */
-        public final String pixTitular, pixTipoChave;
+        public final String pixTitular, pixKeyType;
         /**
          * Mencao fantasma: telefones/JIDs que recebem a notificacao sem aparecer no
          * texto. "@everyone" marca todos os participantes do grupo.
@@ -146,7 +146,7 @@ public final class MotorFluxo {
          * Carrossel: caminhos das imagens separados por virgula (mesmo formato da
          * API), o rotulo do botao de cada cartao e os titulos opcionais.
          */
-        public final String carrosselImagens, carrosselBotao;
+        public final String carrosselImagens, carouselButton;
         public final java.util.List<String> carrosselTitulos;
         /**
          * Flash do PERFIL (16/12, cobrado com o print da 'Caixa de Diálogo' do Tasker):
@@ -160,7 +160,7 @@ public final class MotorFluxo {
          * classe tem 35 chamadas ao construtor no projeto e nenhuma outra tarefa tem
          * a ver com o flash.
          */
-        public String flashTitulo = "", flashTexto = "";
+        public String flashTitle = "", flashText = "";
         /**
          * Chamada (POST /send/call): duracao maxima em segundos e a URL publica do
          * audio que deve tocar quando a pessoa atender.
@@ -169,28 +169,28 @@ public final class MotorFluxo {
          * hex, como nas tarefas de midia): o aplicativo le o arquivo e manda em
          * base64, porque a API nao enxerga o armazenamento do telefone.
          */
-        public final int chamadaDuracao;
-        public final String chamadaAudioUrl;
+        public final int callDuration;
+        public final String callAudioUrl;
 
         /** Botao de resposta: id que volta no clique (vazio usa o titulo). */
         public String idDoBotao(int indice) {
-            if (indice<0 || indice>=opcoes.size()) return "";
-            String[] partes=opcoes.get(indice).split("\\|",-1);
-            if (partes.length<3) return "";
-            String tipo=partes[0].trim().toLowerCase(java.util.Locale.ROOT);
-            return tipo.equals("reply") ? partes[2].trim() : "";
+            if (indice<0 || indice>=options.size()) return "";
+            String[] parts=options.get(indice).split("\\|",-1);
+            if (parts.length<3) return "";
+            String type=parts[0].trim().toLowerCase(java.util.Locale.ROOT);
+            return type.equals("reply") ? parts[2].trim() : "";
         }
         /** Publicar status: sobe para o status do proprio numero, sem destinatarios. */
-        public boolean publicaStatus() { return tipo==TipoAcao.STATUS_TEXTO || tipo==TipoAcao.STATUS_IMAGEM || tipo==TipoAcao.STATUS_VIDEO; }
+        public boolean publicaStatus() { return type==TipoAcao.STATUS_TEXTO || type==TipoAcao.STATUS_IMAGEM || type==TipoAcao.STATUS_VIDEO; }
         /** Leitura: age em contatos/grupos escolhidos, sem enviar mensagem. */
-        public boolean marcaLida() { return tipo==TipoAcao.MARCAR_LIDA; }
+        public boolean marcaLida() { return type==TipoAcao.MARCAR_LIDA; }
         /** Nome do perfil: mexe na conta, sem chat e sem destinatario. */
-        public boolean nomeDoPerfil() { return tipo==TipoAcao.PERFIL_NOME; }
+        public boolean nomeDoPerfil() { return type==TipoAcao.PERFIL_NOME; }
         /** Gerenciar perfil: muda o estado ATIVO dos perfis gravados, sem chat e sem enviar. */
-        public boolean gerenciaPerfil() { return tipo==TipoAcao.GERENCIAR_PERFIL; }
+        public boolean gerenciaPerfil() { return type==TipoAcao.GERENCIAR_PERFIL; }
         /** Consulta, acao na agenda ou grupo: sem destinatario, sem chat e sem mensagem. */
-        public boolean consulta() { return tipo==TipoAcao.OBTER_AVATAR || tipo==TipoAcao.ADICIONAR_AVATAR_AGENDA
-            || tipo==TipoAcao.REMOVER_AVATAR_AGENDA || tipo==TipoAcao.CRIAR_GRUPO || tipo==TipoAcao.GERENCIAR_ADMIN
+        public boolean query() { return type==TipoAcao.OBTER_AVATAR || type==TipoAcao.ADICIONAR_AVATAR_AGENDA
+            || type==TipoAcao.REMOVER_AVATAR_AGENDA || type==TipoAcao.CRIAR_GRUPO || type==TipoAcao.GERENCIAR_ADMIN
             || mexeEmGrupo() || marcaLida() || nomeDoPerfil() || mexeEmConversa(); }
         /**
          * Tarefas que agem numa conversa (contato ou grupo) sem enviar mensagem.
@@ -198,109 +198,109 @@ public final class MotorFluxo {
          * Fixar conversa e mensagem temporaria usam os contatos/grupos escolhidos em
          * `alvos` e o valor em `conteudo` -- o mesmo desenho de marcar como lida.
          */
-        public boolean mexeEmConversa() { return tipo==TipoAcao.FIXAR_CONVERSA || tipo==TipoAcao.MENSAGEM_TEMPORARIA; }
+        public boolean mexeEmConversa() { return type==TipoAcao.FIXAR_CONVERSA || type==TipoAcao.MENSAGEM_TEMPORARIA; }
         /** Tarefas que agem num grupo que ja existe: foto, nome, modo anuncio e sair. */
-        public boolean mexeEmGrupo() { return tipo==TipoAcao.GRUPO_IMAGEM || tipo==TipoAcao.GRUPO_NOME
-            || tipo==TipoAcao.GRUPO_ANUNCIO || tipo==TipoAcao.GRUPO_SAIR
+        public boolean mexeEmGrupo() { return type==TipoAcao.GRUPO_IMAGEM || type==TipoAcao.GRUPO_NOME
+            || type==TipoAcao.GRUPO_ANUNCIO || type==TipoAcao.GRUPO_SAIR
             // Restricao e topico tambem mexem num grupo existente. Faltavam aqui: a
             // acao caia no ramo de ENVIO, o perfil pedia destinatario e a tarefa
             // nunca rodava (o "noStatus" chegava a mandar para status@broadcast).
-            || tipo==TipoAcao.GRUPO_RESTRICAO || tipo==TipoAcao.GRUPO_TOPICO; }
+            || type==TipoAcao.GRUPO_RESTRICAO || type==TipoAcao.GRUPO_TOPICO; }
         /** Grupo alvo: o primeiro alvo que e um JID de grupo (vazio antes do app juntar). */
-        public String grupoAlvo() { for (String a : alvos) if (a!=null && a.endsWith("@g.us")) return a; return ""; }
+        public String grupoAlvo() { for (String a : target) if (a!=null && a.endsWith("@g.us")) return a; return ""; }
         /** Criar grupo / promover administrador: mexem na conta, nao no status. */
-        public boolean grupo() { return tipo==TipoAcao.CRIAR_GRUPO || tipo==TipoAcao.GERENCIAR_ADMIN || mexeEmGrupo(); }
+        public boolean group() { return type==TipoAcao.CRIAR_GRUPO || type==TipoAcao.GERENCIAR_ADMIN || mexeEmGrupo(); }
         /** "Tornar administrador" age sempre num grupo que ja existe: o JID vem em alvos. */
-        public boolean promover() { return tipo==TipoAcao.GERENCIAR_ADMIN; }
+        public boolean promover() { return type==TipoAcao.GERENCIAR_ADMIN; }
         /** Tambem mexe no status (publica ou apaga): o chat tem que ser status@broadcast. */
-        public boolean noStatus() { return publicaStatus() || tipo==TipoAcao.APAGAR_STATUS || tipo==TipoAcao.APAGAR_STATUS_ID
-            || (consulta() && !grupo()); }
+        public boolean noStatus() { return publicaStatus() || type==TipoAcao.APAGAR_STATUS || type==TipoAcao.APAGAR_STATUS_ID
+            || (query() && !group()); }
         /** Identificador do status; existe apenas nos dois tipos de apagar status. */
         public final TarefaTexto idStatus;
         /** Identificador informado em "apagar status por ID" (vazio no modo completo). */
         public String idStatusInformado() { return idStatus==null ? "" : idStatus.mensagem; }
         /** Encerramento automatico da enquete em minutos; 0 dispensa o prazo. */
-        public final int encerramentoMinutos;
+        public final int closingMinutes;
         /** 031: contatos/grupos escolhidos na tela; cada um e consultado e devolve uma foto. */
-        public final List<String> alvos;
+        public final List<String> target;
         /** Mesma regra de ArmazenamentoFluxos.array(a,"opcoes",20): acima disso o
          *  arquivo inteiro e recusado, entao o editor e o motor usam este teto. */
         public static final int MAX_PERFIS = 20;
         /** Os tres modos da funcao de perfis; o editor e o arquivo usam exatamente estes. */
         public static boolean ehModoPerfil(String v) { return "ATIVAR".equals(v) || "DESATIVAR".equals(v) || "INVERTER".equals(v); }
         /** O perfil-alvo de um item de opcoes: "INVERTER:vip" -> "vip"; "vip" -> "vip". */
-        public String perfilDoAlvo(String alvo) { int i = alvo.indexOf(':'); return i < 0 ? alvo : alvo.substring(i + 1); }
+        public String perfilDoAlvo(String target) { int i = target.indexOf(':'); return i < 0 ? target : target.substring(i + 1); }
         /** O modo de um item de opcoes; sem prefixo vale o modo da tarefa (rascunho antigo). */
-        public String modoDoAlvo(String alvo) { int i = alvo.indexOf(':'); return i < 0 ? conteudo : alvo.substring(0, i); }
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes) {
-            this(tipo,conteudo,opcoes,null);
+        public String modoDoAlvo(String target) { int i = target.indexOf(':'); return i < 0 ? content : target.substring(0, i); }
+        public Acao(TipoAcao type, String content, List<String> options) {
+            this(type,content,options,null);
         }
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto) {
-            this(tipo,conteudo,opcoes,tarefaTexto,"");
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText) {
+            this(type,content,options,taskText,"");
         }
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,null);
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId) {
+            this(type,content,options,taskText,respostaId,null);
         }
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,0);
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image) {
+            this(type,content,options,taskText,respostaId,image,0);
         }
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,null,null);
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,null,null);
         }
-        /** Apagar status: o identificador opcional chega em tarefaTexto, como no "apagar mensagem". */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaTexto idStatus) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,null,idStatus);
+        /** Apagar status: o identificador opcional chega em taskText, como no "apagar mensagem". */
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaTexto idStatus) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,null,idStatus);
         }
         /** Localizacao fixa ou atual; nunca aceita destinatarios por citacao. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,tarefaLocalizacao,null);
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,tarefaLocalizacao,null);
         }
         /** Construtor completo: localizacao e identificador de status sao mutuamente exclusivos. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,tarefaLocalizacao,idStatus,List.of());
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,tarefaLocalizacao,idStatus,List.of());
         }
         /** Igual ao completo, com os alvos do avatar (031) quando a tarefa traz contatos/grupos. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,tarefaLocalizacao,idStatus,alvos,"");
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,tarefaLocalizacao,idStatus,target,"");
         }
         /** Completo + imagem de cabecalho dos botoes interativos. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes) {
-            this(tipo,conteudo,opcoes,tarefaTexto,respostaId,imagem,encerramentoMinutos,tarefaLocalizacao,idStatus,alvos,midiaBotoes,"","");
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target, String mediaButtons) {
+            this(type,content,options,taskText,respostaId,image,closingMinutes,tarefaLocalizacao,idStatus,target,mediaButtons,"","");
         }
         /**
          * Atalho para carrossel e mencao fantasma, que tem campos proprios:
          * [mencoes] para a mencao e [imagens/botao/titulos] para o carrossel.
          */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, List<String> mencoes, String imagens, String botao, List<String> titulos) {
-            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, "", "", "", "", "", mencoes, imagens, botao, titulos);
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target, List<String> mencoes, String imagens, String button, List<String> titulos) {
+            this(type, content, options, taskText, respostaId, image, closingMinutes, tarefaLocalizacao, idStatus, target, "", "", "", "", "", mencoes, imagens, button, titulos);
         }
 
         /** Completo + cabecalho dos botoes interativos (imagem, titulo e rodape). */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes) {
-            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, midiaBotoes, tituloBotoes, rodapeBotoes, "", "", java.util.List.of(), "", "", java.util.List.of());
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target, String mediaButtons, String buttonsTitle, String footerButtons) {
+            this(type, content, options, taskText, respostaId, image, closingMinutes, tarefaLocalizacao, idStatus, target, mediaButtons, buttonsTitle, footerButtons, "", "", java.util.List.of(), "", "", java.util.List.of());
         }
 
         /**
          * Atalho da tarefa de chamada: `conteudo` e o token do arquivo (vazio = so'
          * tocar ou audio por URL), mais a duracao em segundos e a URL publica.
          */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, int chamadaDuracao, String chamadaAudioUrl) {
-            this(tipo, conteudo, opcoes, null, "", null, 0, null, null, List.of(), "", "", "", "", "",
-                 List.of(), "", "", List.of(), chamadaDuracao, chamadaAudioUrl);
+        public Acao(TipoAcao type, String content, List<String> options, int callDuration, String callAudioUrl) {
+            this(type, content, options, null, "", null, 0, null, null, List.of(), "", "", "", "", "",
+                 List.of(), "", "", List.of(), callDuration, callAudioUrl);
         }
 
         /** Completo sem os campos da chamada: quem nao disca continua usando os mesmos 19 argumentos. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes, String pixTitular, String pixTipoChave, List<String> mencoes, String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos) {
-            this(tipo, conteudo, opcoes, tarefaTexto, respostaId, imagem, encerramentoMinutos, tarefaLocalizacao, idStatus, alvos, midiaBotoes, tituloBotoes, rodapeBotoes, pixTitular, pixTipoChave, mencoes, carrosselImagens, carrosselBotao, carrosselTitulos, 0, "");
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target, String mediaButtons, String buttonsTitle, String footerButtons, String pixTitular, String pixKeyType, List<String> mencoes, String carrosselImagens, String carouselButton, List<String> carrosselTitulos) {
+            this(type, content, options, taskText, respostaId, image, closingMinutes, tarefaLocalizacao, idStatus, target, mediaButtons, buttonsTitle, footerButtons, pixTitular, pixKeyType, mencoes, carrosselImagens, carouselButton, carrosselTitulos, 0, "");
         }
 
         /** Completo + cartao Pix (titular/tipo da chave), mencao fantasma, carrossel e chamada. */
-        public Acao(TipoAcao tipo, String conteudo, List<String> opcoes, TarefaTexto tarefaTexto, String respostaId, Imagem imagem, int encerramentoMinutos, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> alvos, String midiaBotoes, String tituloBotoes, String rodapeBotoes, String pixTitular, String pixTipoChave, List<String> mencoes, String carrosselImagens, String carrosselBotao, List<String> carrosselTitulos, int chamadaDuracao, String chamadaAudioUrl) {
+        public Acao(TipoAcao type, String content, List<String> options, TarefaTexto taskText, String respostaId, Imagem image, int closingMinutes, TarefaLocalizacao tarefaLocalizacao, TarefaTexto idStatus, List<String> target, String mediaButtons, String buttonsTitle, String footerButtons, String pixTitular, String pixKeyType, List<String> mencoes, String carrosselImagens, String carouselButton, List<String> carrosselTitulos, int callDuration, String callAudioUrl) {
             // tipo/conteudo primeiro: os campos novos abaixo usam `tipo` para decidir
             // se aceitam o valor (Pix guarda titular; carrossel guarda os caminhos).
-            this.tipo = Objects.requireNonNull(tipo);
-            this.conteudo = Objects.requireNonNull(conteudo);
-            this.alvos=alvos==null?List.of():List.copyOf(alvos);
+            this.type = Objects.requireNonNull(type);
+            this.content = Objects.requireNonNull(content);
+            this.target=target==null?List.of():List.copyOf(target);
             // Mencao fantasma: telefones/JIDs no formato internacional ou "@everyone".
             this.mencoes=mencoes==null?List.of():List.copyOf(mencoes);
             for (String m : this.mencoes) {
@@ -309,173 +309,173 @@ public final class MotorFluxo {
                     throw new IllegalArgumentException("Menção precisa do número completo (DDI + DDD + número)");
             }
             // Cartao Pix: titular e tipo da chave so' aparecem no cartao.
-            this.pixTitular = tipo==TipoAcao.PIX_CARD && pixTitular!=null ? pixTitular.trim() : "";
-            this.pixTipoChave = tipo==TipoAcao.PIX_CARD && pixTipoChave!=null ? pixTipoChave.trim() : "";
-            if (this.pixTitular.length()>60 || this.pixTipoChave.length()>40) throw new IllegalArgumentException("Titular ou tipo da chave longo demais");
+            this.pixTitular = type==TipoAcao.PIX_CARD && pixTitular!=null ? pixTitular.trim() : "";
+            this.pixKeyType = type==TipoAcao.PIX_CARD && pixKeyType!=null ? pixKeyType.trim() : "";
+            if (this.pixTitular.length()>60 || this.pixKeyType.length()>40) throw new IllegalArgumentException("Titular ou tipo da chave longo demais");
             // Carrossel: caminhos separados por virgula (o mesmo formato de /send/carousel).
-            this.carrosselImagens = tipo==TipoAcao.CARROSSEL && carrosselImagens!=null ? carrosselImagens.trim() : "";
-            this.carrosselBotao = tipo==TipoAcao.CARROSSEL && carrosselBotao!=null ? carrosselBotao.trim() : "";
-            this.carrosselTitulos = tipo==TipoAcao.CARROSSEL && carrosselTitulos!=null ? List.copyOf(carrosselTitulos) : List.of();
-            if (this.carrosselBotao.length()>20) throw new IllegalArgumentException("O botão do carrossel vai até 20 caracteres");
+            this.carrosselImagens = type==TipoAcao.CARROSSEL && carrosselImagens!=null ? carrosselImagens.trim() : "";
+            this.carouselButton = type==TipoAcao.CARROSSEL && carouselButton!=null ? carouselButton.trim() : "";
+            this.carrosselTitulos = type==TipoAcao.CARROSSEL && carrosselTitulos!=null ? List.copyOf(carrosselTitulos) : List.of();
+            if (this.carouselButton.length()>20) throw new IllegalArgumentException("O botão do carrossel vai até 20 caracteres");
             // Chamada (POST /send/call): duracao maxima e URL publica do audio. Vazio
             // nos dois casos a API so toca o telefone (dura o padrao dela, 15s).
-            boolean deChamada = tipo==TipoAcao.CHAMADA;
-            this.chamadaDuracao = deChamada ? chamadaDuracao : 0;
-            this.chamadaAudioUrl = deChamada && chamadaAudioUrl!=null ? chamadaAudioUrl.trim() : "";
-            if (deChamada && (this.chamadaDuracao < 0 || this.chamadaDuracao > 600)) throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
-            if (!this.chamadaAudioUrl.isEmpty() && !this.chamadaAudioUrl.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("URL do áudio da chamada inválida");
+            boolean deChamada = type==TipoAcao.CHAMADA;
+            this.callDuration = deChamada ? callDuration : 0;
+            this.callAudioUrl = deChamada && callAudioUrl!=null ? callAudioUrl.trim() : "";
+            if (deChamada && (this.callDuration < 0 || this.callDuration > 600)) throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
+            if (!this.callAudioUrl.isEmpty() && !this.callAudioUrl.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("URL do áudio da chamada inválida");
             this.tarefaLocalizacao=tarefaLocalizacao;
-            if (tipo==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
-            if (tipo!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
-            this.imagem=imagem;
+            if (type==TipoAcao.LOCALIZACAO && tarefaLocalizacao==null) throw new IllegalArgumentException("Localização ausente");
+            if (type!=TipoAcao.LOCALIZACAO && tarefaLocalizacao!=null) throw new IllegalArgumentException("Localização inesperada");
+            this.image=image;
             // Cabecalho da mensagem interativa (botoes, lista ou cartao Pix): token
             // da galeria ou URL http(s). Vazio e' valido.
-            boolean botoes = tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD;
-            this.imagemBotoes = botoes && midiaBotoes!=null ? midiaBotoes.trim() : "";
-            if (!this.imagemBotoes.isEmpty() && !(this.imagemBotoes.matches("[a-f0-9]{32}")
-                || this.imagemBotoes.matches("(?i)^https?://\\S{3,}$"))) throw new IllegalArgumentException("Imagem do cabeçalho inválida");
-            this.tituloBotoes = botoes && tituloBotoes!=null ? tituloBotoes.trim() : "";
-            this.rodapeBotoes = botoes && rodapeBotoes!=null ? rodapeBotoes.trim() : "";
-            if (this.tituloBotoes.length()>60 || this.rodapeBotoes.length()>60) throw new IllegalArgumentException("Título ou rodapé longo demais");
-            if (imagem!=null && (tipo!=TipoAcao.IMAGEM && tipo!=TipoAcao.VIDEO && tipo!=TipoAcao.AUDIO && tipo!=TipoAcao.DOCUMENTO && tipo!=TipoAcao.STATUS_IMAGEM && tipo!=TipoAcao.STATUS_VIDEO || tarefaTexto==null || tarefaTexto.citarMensagem)) throw new IllegalArgumentException("Imagem inválida");
-            if (imagem!=null && tipo!=TipoAcao.AUDIO && tarefaTexto.digitandoSegundos>0 && imagem.legenda.trim().isEmpty()) throw new IllegalArgumentException("Digitação exige legenda");
+            boolean buttons = type==TipoAcao.BOTOES_INTERATIVOS || type==TipoAcao.LISTA_INTERATIVA || type==TipoAcao.PIX_CARD;
+            this.buttonsImage = buttons && mediaButtons!=null ? mediaButtons.trim() : "";
+            if (!this.buttonsImage.isEmpty() && !(this.buttonsImage.matches("[a-f0-9]{32}")
+                || this.buttonsImage.matches("(?i)^https?://\\S{3,}$"))) throw new IllegalArgumentException("Imagem do cabeçalho inválida");
+            this.buttonsTitle = buttons && buttonsTitle!=null ? buttonsTitle.trim() : "";
+            this.footerButtons = buttons && footerButtons!=null ? footerButtons.trim() : "";
+            if (this.buttonsTitle.length()>60 || this.footerButtons.length()>60) throw new IllegalArgumentException("Título ou rodapé longo demais");
+            if (image!=null && (type!=TipoAcao.IMAGEM && type!=TipoAcao.VIDEO && type!=TipoAcao.AUDIO && type!=TipoAcao.DOCUMENTO && type!=TipoAcao.STATUS_IMAGEM && type!=TipoAcao.STATUS_VIDEO || taskText==null || taskText.citarMensagem)) throw new IllegalArgumentException("Imagem inválida");
+            if (image!=null && type!=TipoAcao.AUDIO && taskText.digitandoSegundos>0 && image.legenda.trim().isEmpty()) throw new IllegalArgumentException("Digitação exige legenda");
             this.respostaId=Objects.requireNonNull(respostaId);
             // Responder ao status manda o identificador do status (vem de idStatus, sem citar mensagem).
-            boolean respostaStatus = tipo==TipoAcao.RESPONDER_STATUS;
+            boolean respostaStatus = type==TipoAcao.RESPONDER_STATUS;
             if (respostaStatus) {
-                if (tarefaTexto==null || tarefaTexto.citarMensagem || tarefaTexto.destino!=TarefaTexto.Destino.CONVERSA_DO_EVENTO
-                    || tarefaTexto.duracaoSegundos!=0 || tarefaTexto.digitandoSegundos!=0) throw new IllegalArgumentException("Resposta ao status inválida");
-            } else if (!respostaId.isEmpty() && tipo == TipoAcao.APAGAR) {
+                if (taskText==null || taskText.citarMensagem || taskText.target!=TarefaTexto.Destino.CONVERSA_DO_EVENTO
+                    || taskText.duracaoSegundos!=0 || taskText.digitandoSegundos!=0) throw new IllegalArgumentException("Resposta ao status inválida");
+            } else if (!respostaId.isEmpty() && type == TipoAcao.APAGAR) {
                 // APAGAR recebe em respostaId o identificador que chegou no evento (ou o digitado
                 // na tarefa): nao e' citacao, a tarefa nao manda texto nenhum. Sem esta excecao a
                 // tarefa "Apagar mensagem" morria aqui com "Citação inválida" e o perfil parava
                 // em ERRO_PROCESSAMENTO -- defeito achado ao ligar "Encerrar chamada" no mesmo
                 // caminho, em 12/12/2026, e travado por teste em TesteChamadaMotor.java.
                 if (!respostaId.matches("[0-9A-Za-z._-]{1,200}")) throw new IllegalArgumentException("Identificador da mensagem inválido");
-            } else if (!respostaId.isEmpty() && (tarefaTexto==null || !tarefaTexto.citarMensagem || respostaId.length()>200)) {
+            } else if (!respostaId.isEmpty() && (taskText==null || !taskText.citarMensagem || respostaId.length()>200)) {
                 throw new IllegalArgumentException("Citação inválida");
             }
-            this.tarefaTexto=tarefaTexto;
-            if (tarefaTexto!=null && (!((tipo==TipoAcao.TEXTO) || (tipo==TipoAcao.IMAGEM && imagem!=null) || (tipo==TipoAcao.VIDEO && imagem!=null) || (tipo==TipoAcao.AUDIO && imagem!=null) || (tipo==TipoAcao.DOCUMENTO && imagem!=null) || tipo==TipoAcao.APAGAR || tipo==TipoAcao.STATUS_TEXTO || (tipo==TipoAcao.STATUS_IMAGEM && imagem!=null) || (tipo==TipoAcao.STATUS_VIDEO && imagem!=null) || tipo==TipoAcao.RESPONDER_STATUS || tipo==TipoAcao.BOTOES_INTERATIVOS || tipo==TipoAcao.LISTA_INTERATIVA || tipo==TipoAcao.PIX_CARD || tipo==TipoAcao.MENCAO_FANTASMA || tipo==TipoAcao.CARROSSEL) || !tarefaTexto.mensagem.equals(tipo==TipoAcao.APAGAR || tipo==TipoAcao.PIX_CARD ? tarefaTexto.mensagem : conteudo))) throw new IllegalArgumentException("Tarefa de texto inválida");
-            if (tarefaTexto!=null && tipo==TipoAcao.APAGAR && tarefaTexto.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
-            // "Apagar mensagem" usa tarefaTexto; "apagar status" usa idStatus, que nunca cita nem
+            this.taskText=taskText;
+            if (taskText!=null && (!((type==TipoAcao.TEXTO) || (type==TipoAcao.IMAGEM && image!=null) || (type==TipoAcao.VIDEO && image!=null) || (type==TipoAcao.AUDIO && image!=null) || (type==TipoAcao.DOCUMENTO && image!=null) || type==TipoAcao.APAGAR || type==TipoAcao.STATUS_TEXTO || (type==TipoAcao.STATUS_IMAGEM && image!=null) || (type==TipoAcao.STATUS_VIDEO && image!=null) || type==TipoAcao.RESPONDER_STATUS || type==TipoAcao.BOTOES_INTERATIVOS || type==TipoAcao.LISTA_INTERATIVA || type==TipoAcao.PIX_CARD || type==TipoAcao.MENCAO_FANTASMA || type==TipoAcao.CARROSSEL) || !taskText.mensagem.equals(type==TipoAcao.APAGAR || type==TipoAcao.PIX_CARD ? taskText.mensagem : content))) throw new IllegalArgumentException("Tarefa de texto inválida");
+            if (taskText!=null && type==TipoAcao.APAGAR && taskText.citarMensagem) throw new IllegalArgumentException("Exclusão não cita mensagem");
+            // "Apagar mensagem" usa taskText; "apagar status" usa idStatus, que nunca cita nem
             // tem destinatarios. Cada tipo so aceita o seu proprio campo.
-            boolean status=tipo==TipoAcao.APAGAR_STATUS || tipo==TipoAcao.APAGAR_STATUS_ID;
-            boolean respondeStatus=tipo==TipoAcao.RESPONDER_STATUS;
+            boolean status=type==TipoAcao.APAGAR_STATUS || type==TipoAcao.APAGAR_STATUS_ID;
+            boolean respondeStatus=type==TipoAcao.RESPONDER_STATUS;
             if (idStatus!=null && !(status || respondeStatus)) throw new IllegalArgumentException("Identificador de status inesperado");
             if (status && idStatus==null) throw new IllegalArgumentException("Identificador de status ausente");
-            if (status && tarefaTexto!=null) throw new IllegalArgumentException("Status não usa tarefa de envio");
+            if (status && taskText!=null) throw new IllegalArgumentException("Status não usa tarefa de envio");
             // Responder ao status cita o status que ACIONOU o perfil: o identificador chega no
             // evento. O campo do rascunho e opcional e serve so para o teste/conferencia.
             if (respondeStatus && idStatus!=null && !idStatus.mensagem.isEmpty()
                 && !idStatus.mensagem.matches("[0-9A-Za-z._-]{1,200}")) throw new IllegalArgumentException("Status respondido inválido");
             this.idStatus = idStatus;
-            if (tipo == TipoAcao.LOCALIZACAO) {
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Localização sem texto");
-            } else if (tipo == TipoAcao.APAGAR) {
-                if (!conteudo.isEmpty() && !conteudo.matches("EVENTO|PROPRIA|ID")) throw new IllegalArgumentException("Alvo de exclusão inválido");
-            } else if (tipo == TipoAcao.APAGAR_STATUS) {
+            if (type == TipoAcao.LOCALIZACAO) {
+                if (!content.isEmpty()) throw new IllegalArgumentException("Localização sem texto");
+            } else if (type == TipoAcao.APAGAR) {
+                if (!content.isEmpty() && !content.matches("EVENTO|PROPRIA|ID")) throw new IllegalArgumentException("Alvo de exclusão inválido");
+            } else if (type == TipoAcao.APAGAR_STATUS) {
                 // Revoga todos os status ativos: o ramo da 003 nao pede identificador.
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Status completo sem identificador");
-            } else if (tipo == TipoAcao.OBTER_AVATAR) {
+                if (!content.isEmpty()) throw new IllegalArgumentException("Status completo sem identificador");
+            } else if (type == TipoAcao.OBTER_AVATAR) {
                 // 031: o conteudo e o numero consultado e os alvos sao contatos/grupos
                 // escolhidos. Um dos dois basta; nada e enviado.
-                if (!conteudo.isEmpty() && !conteudo.matches("[0-9]{5,20}")) throw new IllegalArgumentException("Número do avatar inválido");
-                if (conteudo.isEmpty() && this.alvos.isEmpty()) throw new IllegalArgumentException("Informe o número ou escolha contatos e grupos do avatar");
-            } else if (tipo == TipoAcao.ADICIONAR_AVATAR_AGENDA) {
+                if (!content.isEmpty() && !content.matches("[0-9]{5,20}")) throw new IllegalArgumentException("Número do avatar inválido");
+                if (content.isEmpty() && this.target.isEmpty()) throw new IllegalArgumentException("Informe o número ou escolha contatos e grupos do avatar");
+            } else if (type == TipoAcao.ADICIONAR_AVATAR_AGENDA) {
                 // 029: conteudo vazio (todas) ou "SO_SEM_FOTO".
-                if (!conteudo.isEmpty() && !conteudo.equals("SO_SEM_FOTO")) throw new IllegalArgumentException("Modo da agenda inválido");
-            } else if (tipo == TipoAcao.REMOVER_AVATAR_AGENDA) {
+                if (!content.isEmpty() && !content.equals("SO_SEM_FOTO")) throw new IllegalArgumentException("Modo da agenda inválido");
+            } else if (type == TipoAcao.REMOVER_AVATAR_AGENDA) {
                 // 030: nao tem campo nenhum.
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Remover fotos sem texto");
-            } else if (tipo == TipoAcao.CRIAR_GRUPO) {
+                if (!content.isEmpty()) throw new IllegalArgumentException("Remover fotos sem texto");
+            } else if (type == TipoAcao.CRIAR_GRUPO) {
                 // Nome do grupo em conteudo; participantes em alvos. O primeiro participante
                 // entra como administrador quando a tela o marcou (opcao "ADMIN").
-                if (conteudo.trim().isEmpty() || conteudo.length() > 100) throw new IllegalArgumentException("Informe o nome do grupo");
-                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um participante");
-                if (alvos.size() > MAX_PARTICIPANTES_GRUPO) throw new IllegalArgumentException("Participantes demais para o grupo");
-                for (String alvo : alvos) requireParticipante(alvo);
+                if (content.trim().isEmpty() || content.length() > 100) throw new IllegalArgumentException("Informe o nome do grupo");
+                if (target.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um participante");
+                if (target.size() > MAX_PARTICIPANTES_GRUPO) throw new IllegalArgumentException("Participantes demais para o grupo");
+                for (String entry : target) requireParticipante(entry);
                 // ADMIN:<jid> marca QUEM entra promovido; o padrao da tela e o primeiro
                 // participante. As entradas precisam apontar para alguem da lista.
-                for (String o : opcoes) {
+                for (String o : options) {
                     if (!o.startsWith("ADMIN:")) throw new IllegalArgumentException("Opção do grupo inválida");
                     String quem = o.substring(6);
                     requireParticipante(quem);
-                    if (!alvos.contains(quem)) throw new IllegalArgumentException("Administrador fora da lista de participantes");
+                    if (!target.contains(quem)) throw new IllegalArgumentException("Administrador fora da lista de participantes");
                 }
-            } else if (tipo == TipoAcao.GERENCIAR_ADMIN) {
+            } else if (type == TipoAcao.GERENCIAR_ADMIN) {
                 // Tornar administrador: o grupo vem em alvos.get(0) e os demais alvos sao
                 // os participantes promovidos. Contem tambem o grupo ja existente da conta.
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Promover administradores nao usa texto");
-                if (alvos.size() < 2) throw new IllegalArgumentException("Escolha o grupo e ao menos um participante");
-                if (alvos.size() > MAX_ADMINS_GRUPO + 1) throw new IllegalArgumentException("Administradores demais");
-                requireGrupo(alvos.get(0));
-                for (int i = 1; i < alvos.size(); i++) requireParticipante(alvos.get(i));
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("Opção de administrador inválida");
-            } else if (tipo == TipoAcao.APAGAR_STATUS_ID) {
+                if (!content.isEmpty()) throw new IllegalArgumentException("Promover administradores nao usa texto");
+                if (target.size() < 2) throw new IllegalArgumentException("Escolha o grupo e ao menos um participante");
+                if (target.size() > MAX_ADMINS_GRUPO + 1) throw new IllegalArgumentException("Administradores demais");
+                requireGrupo(target.get(0));
+                for (int i = 1; i < target.size(); i++) requireParticipante(target.get(i));
+                if (!options.isEmpty()) throw new IllegalArgumentException("Opção de administrador inválida");
+            } else if (type == TipoAcao.APAGAR_STATUS_ID) {
                 // Revogar status usa /message/{id}/revoke, que exige um id valido.
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Status por ID sem campos extras");
+                if (!content.isEmpty()) throw new IllegalArgumentException("Status por ID sem campos extras");
                 // Mesma regra do armazenamento: identificador entre 3 e 200 caracteres seguros.
                 // Vazio e barrado aqui porque o status por ID nunca funciona sem mensagem alvo.
                 if (!idStatus.mensagem.matches("[0-9A-Za-z._-]{3,200}")) throw new IllegalArgumentException("Informe o identificador do status");
-            } else if (tipo == TipoAcao.GRUPO_NOME) {
+            } else if (type == TipoAcao.GRUPO_NOME) {
                 // Nome novo em conteudo; aceita grupo vazio aqui e recusa na hora da chamada.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 100) throw new IllegalArgumentException("Informe o novo nome do grupo");
-            } else if (tipo == TipoAcao.GRUPO_IMAGEM) {
+                if (content.trim().isEmpty() || content.length() > 100) throw new IllegalArgumentException("Informe o novo nome do grupo");
+            } else if (type == TipoAcao.GRUPO_IMAGEM) {
                 // Vazio remove a foto; com valor, e o token da imagem importada.
-                if (!conteudo.isEmpty() && !conteudo.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Imagem do grupo inválida");
-            } else if (tipo == TipoAcao.GRUPO_ANUNCIO) {
+                if (!content.isEmpty() && !content.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Imagem do grupo inválida");
+            } else if (type == TipoAcao.GRUPO_ANUNCIO) {
                 // "1" liga (so administradores falam), "0" desliga.
-                if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
-            } else if (tipo == TipoAcao.GRUPO_RESTRICAO) {
+                if (!content.equals("1") && !content.equals("0")) throw new IllegalArgumentException("Escolha ativar ou desativar o modo anúncio");
+            } else if (type == TipoAcao.GRUPO_RESTRICAO) {
                 // 038: "1" bloqueia a edicao, "0" libera.
-                if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha bloquear ou liberar a edição do grupo");
-            } else if (tipo == TipoAcao.FIXAR_CONVERSA) {
+                if (!content.equals("1") && !content.equals("0")) throw new IllegalArgumentException("Escolha bloquear ou liberar a edição do grupo");
+            } else if (type == TipoAcao.FIXAR_CONVERSA) {
                 // 047 (pin_conversation): conteudo "1" fixa, "0" desafixa; alvos sao os
                 // contatos/grupos escolhidos na tela.
-                if (!conteudo.equals("1") && !conteudo.equals("0")) throw new IllegalArgumentException("Escolha fixar ou desafixar a conversa");
-                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
-            } else if (tipo == TipoAcao.MENSAGEM_TEMPORARIA) {
+                if (!content.equals("1") && !content.equals("0")) throw new IllegalArgumentException("Escolha fixar ou desafixar a conversa");
+                if (target.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
+            } else if (type == TipoAcao.MENSAGEM_TEMPORARIA) {
                 // 048 (disappearing_message): 0 desliga, 86400 = 24 h, 604800 = 7 dias,
                 // 7776000 = 90 dias -- os mesmos valores que a API aceita.
-                if (!conteudo.equals("0") && !conteudo.equals("86400") && !conteudo.equals("604800") && !conteudo.equals("7776000"))
+                if (!content.equals("0") && !content.equals("86400") && !content.equals("604800") && !content.equals("7776000"))
                     throw new IllegalArgumentException("Duração das mensagens temporárias inválida");
-                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
-            } else if (tipo == TipoAcao.MARCAR_LIDA) {
+                if (target.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
+            } else if (type == TipoAcao.MARCAR_LIDA) {
                 // Marcar como lida nao ENVIA nada: `conteudo` carrega o identificador da
                 // mensagem (opcional; vazio = a que acionou o perfil) e os contatos/grupos
                 // ficam em alvos. Sem este ramo a tarefa caia no "Conteúdo vazio" e o
                 // perfil nao salvava (relato 15:57).
-                if (conteudo.length() > 200) throw new IllegalArgumentException("Identificador da mensagem muito longo");
-                if (alvos.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
-            } else if (tipo == TipoAcao.PERFIL_NOME) {
+                if (content.length() > 200) throw new IllegalArgumentException("Identificador da mensagem muito longo");
+                if (target.isEmpty()) throw new IllegalArgumentException("Escolha ao menos um contato ou grupo");
+            } else if (type == TipoAcao.PERFIL_NOME) {
                 // Nome do perfil: vem em conteudo; o armazenamento ja' barrou vazio e
                 // longo demais, aqui so' falta o ramo para nao cair no texto comum.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 139) throw new IllegalArgumentException("Informe o novo nome do perfil");
-            } else if (tipo == TipoAcao.GRUPO_TOPICO) {
+                if (content.trim().isEmpty() || content.length() > 139) throw new IllegalArgumentException("Informe o novo nome do perfil");
+            } else if (type == TipoAcao.GRUPO_TOPICO) {
                 // Topico vazio LIMPA a descricao do grupo: e' um uso valido.
-                if (conteudo.length() > 512) throw new IllegalArgumentException("Tópico muito longo");
-            } else if (tipo == TipoAcao.BOTOES_INTERATIVOS) {
+                if (content.length() > 512) throw new IllegalArgumentException("Tópico muito longo");
+            } else if (type == TipoAcao.BOTOES_INTERATIVOS) {
                 // Botoes interativos: `conteudo` e' o corpo da mensagem e cada opcao
                 // tem o formato "tipo|titulo|id|valor" (ver montarBotoes). A imagem
                 // opcional vai como cabecalho da mensagem.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 1024)
+                if (content.trim().isEmpty() || content.length() > 1024)
                     throw new IllegalArgumentException("Escreva o texto da mensagem com botões");
-                if (opcoes.size() < 1 || opcoes.size() > MAX_BOTOES) throw new IllegalArgumentException("A mensagem aceita de 1 a 3 botões");
+                if (options.size() < 1 || options.size() > MAX_BOTOES) throw new IllegalArgumentException("A mensagem aceita de 1 a 3 botões");
                 java.util.Set<String> ids = new java.util.HashSet<>();
-                for (String o : opcoes) {
-                    String[] partes = o == null ? new String[0] : o.split("\\|", -1);
-                    if (partes.length < 2) throw new IllegalArgumentException("Use o formato tipo|título|identificador|valor em cada botão");
-                    String titulo = partes[1].trim();
-                    if (titulo.isEmpty() || titulo.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("O título do botão deve ter de 1 a 20 caracteres");
-                    String tipoBotao = partes[0].trim().toLowerCase(java.util.Locale.ROOT);
-                    String sexta = partes.length > 2 ? partes[2].trim() : "";
-                    String valor = partes.length > 3 ? partes[3].trim() : "";
+                for (String o : options) {
+                    String[] parts = o == null ? new String[0] : o.split("\\|", -1);
+                    if (parts.length < 2) throw new IllegalArgumentException("Use o formato tipo|título|identificador|valor em cada botão");
+                    String title = parts[1].trim();
+                    if (title.isEmpty() || title.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("O título do botão deve ter de 1 a 20 caracteres");
+                    String tipoBotao = parts[0].trim().toLowerCase(java.util.Locale.ROOT);
+                    String sexta = parts.length > 2 ? parts[2].trim() : "";
+                    String valor = parts.length > 3 ? parts[3].trim() : "";
                     switch (tipoBotao) {
                         case "reply":
                             // O id devolvido no clique e' o que o gatilho compara: sem id
                             // a API usa o proprio titulo, e assim o casamento continua.
-                            String id = sexta.isEmpty() ? titulo : sexta;
+                            String id = sexta.isEmpty() ? title : sexta;
                             if (!ids.add(id)) throw new IllegalArgumentException("Dois botões de resposta com o mesmo identificador");
                             break;
                         case "cta_url":
@@ -491,137 +491,137 @@ public final class MotorFluxo {
                             throw new IllegalArgumentException("Tipo de botão inválido: " + tipoBotao);
                     }
                 }
-            } else if (tipo == TipoAcao.LISTA_INTERATIVA) {
+            } else if (type == TipoAcao.LISTA_INTERATIVA) {
                 // Lista interativa: `conteudo` e' a mensagem, a primeira opcao e' o
                 // rotulo do botao que abre a lista e as demais sao as linhas no
                 // formato "titulo|descricao|row_id" (descricao e id opcionais).
                 // Os limites abaixo sao os mesmos que a API aplica em /send/list.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 1024)
+                if (content.trim().isEmpty() || content.length() > 1024)
                     throw new IllegalArgumentException("Escreva o texto da mensagem da lista");
                 int linhasReais = 0;
-                java.util.Set<String> idsLinha = new java.util.HashSet<>();
-                for (int i = 0; i < opcoes.size(); i++) {
-                    String o = opcoes.get(i);
-                    String[] partes = o == null ? new String[0] : o.split("\\|", -1);
+                java.util.Set<String> idsRow = new java.util.HashSet<>();
+                for (int i = 0; i < options.size(); i++) {
+                    String o = options.get(i);
+                    String[] parts = o == null ? new String[0] : o.split("\\|", -1);
                     if (i == 0) {
                         // Opcao 0: [rotulo do botao, "1" quando pagina, rotulo da paginacao].
-                        String rotulo = partes.length > 0 ? partes[0].trim() : "";
-                        if (rotulo.isEmpty() || rotulo.length() > MAX_TITULO_BOTAO)
+                        String label = parts.length > 0 ? parts[0].trim() : "";
+                        if (label.isEmpty() || label.length() > MAX_TITULO_BOTAO)
                             throw new IllegalArgumentException("O botão da lista deve ter de 1 a 20 caracteres");
                         continue;
                     }
-                    String titulo = partes.length > 0 ? partes[0].trim() : "";
-                    String descricao = partes.length > 1 ? partes[1].trim() : "";
-                    String id = partes.length > 2 ? partes[2].trim() : "";
-                    if (titulo.isEmpty() || titulo.length() > MAX_TITULO_LINHA)
+                    String title = parts.length > 0 ? parts[0].trim() : "";
+                    String descricao = parts.length > 1 ? parts[1].trim() : "";
+                    String id = parts.length > 2 ? parts[2].trim() : "";
+                    if (title.isEmpty() || title.length() > MAX_TITULO_LINHA)
                         throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");
                     if (descricao.length() > MAX_DESCRICAO_LINHA)
                         throw new IllegalArgumentException("A descrição da linha vai até 72 caracteres");
-                    if (id.isEmpty()) id = titulo;
-                    if (id.length() > 200 || !idsLinha.add(id))
+                    if (id.isEmpty()) id = title;
+                    if (id.length() > 200 || !idsRow.add(id))
                         throw new IllegalArgumentException("Duas linhas da lista com o mesmo identificador");
                     linhasReais++;
                 }
                 if (linhasReais < 1) throw new IllegalArgumentException("A lista precisa de ao menos uma linha");
-                if (linhasReais > MAX_LINHAS_LISTA && !paginaLista(opcoes))
+                if (linhasReais > MAX_LINHAS_LISTA && !paginaLista(options))
                     throw new IllegalArgumentException("Acima de 30 linhas ative a paginação");
                 // ListMessage so' tem titulo, mensagem, rodape, botao e secoes.
-                if (!imagemBotoes.isEmpty())
+                if (!buttonsImage.isEmpty())
                     throw new IllegalArgumentException("A lista não tem imagem de cabeçalho");
-            } else if (tipo == TipoAcao.PIX_CARD) {
+            } else if (type == TipoAcao.PIX_CARD) {
                 // Cartao Pix: `conteudo` e' a chave Pix (o codigo do botao copiar) e
                 // a imagem do cabecalho e' obrigatoria.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 200)
+                if (content.trim().isEmpty() || content.length() > 200)
                     throw new IllegalArgumentException("Informe a chave Pix (até 200 caracteres)");
-                if (imagemBotoes.isEmpty())
+                if (buttonsImage.isEmpty())
                     throw new IllegalArgumentException("O cartão Pix precisa de uma imagem");
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
-            } else if (tipo == TipoAcao.ENCERRAR_CHAMADA) {
+                if (!options.isEmpty()) throw new IllegalArgumentException("O cartão Pix não usa linhas");
+            } else if (type == TipoAcao.ENCERRAR_CHAMADA) {
                 // "Encerrar chamada" nao ENVIA mensagem: `conteudo` carrega o identificador da
                 // chamada que chegou no evento. E' o mesmo caminho de MARCAR_LIDA -- o construtor
                 // com [respostaId] e' reservado a citacao e recusaria esta tarefa.
-                if (!conteudo.isEmpty() && !conteudo.matches("[0-9A-Za-z._-]{1,200}"))
+                if (!content.isEmpty() && !content.matches("[0-9A-Za-z._-]{1,200}"))
                     throw new IllegalArgumentException("Identificador da chamada inválido");
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("Encerrar chamada não usa linhas");
-            } else if (tipo == TipoAcao.CHAMADA) {
+                if (!options.isEmpty()) throw new IllegalArgumentException("Encerrar chamada não usa linhas");
+            } else if (type == TipoAcao.CHAMADA) {
                 // "Realizar chamada": `conteudo` e o token do arquivo escolhido (a
                 // legenda nao existe, a API nao aceita texto na chamada) e o resto vai
                 // nos campos proprios. Sem arquivo e sem URL, a chamada so toca.
-                if (!conteudo.isEmpty() && !conteudo.matches("[a-f0-9]{32}"))
+                if (!content.isEmpty() && !content.matches("[a-f0-9]{32}"))
                     throw new IllegalArgumentException("Escolha um arquivo de áudio ou deixe a chamada sem áudio");
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("A chamada não usa linhas");
-                if (!alvos.isEmpty()) throw new IllegalArgumentException("A chamada usa os destinatários da tela");
-            } else if (tipo == TipoAcao.MENCAO_FANTASMA) {
+                if (!options.isEmpty()) throw new IllegalArgumentException("A chamada não usa linhas");
+                if (!target.isEmpty()) throw new IllegalArgumentException("A chamada usa os destinatários da tela");
+            } else if (type == TipoAcao.MENCAO_FANTASMA) {
                 // Mencao fantasma: a mensagem e' o `conteudo` e os alvos vao em
                 // `mentions`. Sem lista, "@everyone" marca todos do grupo.
-                if (conteudo.trim().isEmpty() || conteudo.length() > 4096)
+                if (content.trim().isEmpty() || content.length() > 4096)
                     throw new IllegalArgumentException("Escreva a mensagem da menção");
                 if (mencoes.isEmpty()) throw new IllegalArgumentException("Escolha quem será mencionado (ou @everyone)");
                 // Os alvos vao em `mentions`; nenhuma linha de menu.
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("A menção não usa linhas");
-            } else if (tipo == TipoAcao.CARROSSEL) {
+                if (!options.isEmpty()) throw new IllegalArgumentException("A menção não usa linhas");
+            } else if (type == TipoAcao.CARROSSEL) {
                 // Carrossel: `conteudo` e' o corpo do cartao e carrosselImagens tem os
                 // caminhos separados por virgula (2 a 10, como a API exige).
-                if (conteudo.trim().isEmpty() || conteudo.length() > 1024)
+                if (content.trim().isEmpty() || content.length() > 1024)
                     throw new IllegalArgumentException("Escreva o texto do carrossel");
-                java.util.List<String> caminhos = new java.util.ArrayList<>();
-                for (String c : carrosselImagens.split(",")) if (!c.trim().isEmpty()) caminhos.add(c.trim());
-                if (caminhos.size() < 2 || caminhos.size() > MAX_IMAGENS_CARROSSEL)
+                java.util.List<String> paths = new java.util.ArrayList<>();
+                for (String c : carrosselImagens.split(",")) if (!c.trim().isEmpty()) paths.add(c.trim());
+                if (paths.size() < 2 || paths.size() > MAX_IMAGENS_CARROSSEL)
                     throw new IllegalArgumentException("O carrossel precisa de 2 a 10 imagens");
                 // Tres origens: token da galeria do app (32 hex), caminho absoluto do
                 // celular que a API consegue abrir, ou URL. Nao misturar os tipos: o
                 // envio da galeria sobe TODAS em multipart.
                 int daGaleria = 0;
-                for (String c : caminhos) {
+                for (String c : paths) {
                     if (c.matches("[a-f0-9]{32}")) { daGaleria++; continue; }
                     // A API do carrossel NAO baixa link: `image_paths` tem de ser um
                     // caminho absoluto do celular (PNG ou JPEG). Quem escolhe da galeria
                     // do app sobe os arquivos em multipart.
-                    String baixo = c.toLowerCase(java.util.Locale.ROOT);
-                    boolean caminho = c.startsWith("/") && (baixo.endsWith(".png") || baixo.endsWith(".jpg") || baixo.endsWith(".jpeg"));
-                    if (!caminho)
+                    String bottom = c.toLowerCase(java.util.Locale.ROOT);
+                    boolean path = c.startsWith("/") && (bottom.endsWith(".png") || bottom.endsWith(".jpg") || bottom.endsWith(".jpeg"));
+                    if (!path)
                         throw new IllegalArgumentException("As imagens do carrossel precisam ser PNG ou JPEG da galeria ou um caminho do celular");
                 }
-                if (daGaleria > 0 && daGaleria != caminhos.size())
+                if (daGaleria > 0 && daGaleria != paths.size())
                     throw new IllegalArgumentException("Escolha todas as imagens da galeria ou todas por caminho do celular");
-                if (!carrosselTitulos.isEmpty() && carrosselTitulos.size() != caminhos.size())
+                if (!carrosselTitulos.isEmpty() && carrosselTitulos.size() != paths.size())
                     throw new IllegalArgumentException("Um título para cada imagem do carrossel");
                 // Sem título, a API usa o nome do arquivo; o token da galeria nao tem nome.
-                if (daGaleria == caminhos.size() && carrosselTitulos.isEmpty())
+                if (daGaleria == paths.size() && carrosselTitulos.isEmpty())
                     throw new IllegalArgumentException("Informe o título de cada imagem do carrossel");
                 for (String t : carrosselTitulos) if (t!=null && t.length()>60) throw new IllegalArgumentException("Título do cartão longo demais");
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa linhas");
-                if (!imagemBotoes.isEmpty()) throw new IllegalArgumentException("O carrossel não usa imagem de cabeçalho");
-            } else if (tipo == TipoAcao.FLASH) {
+                if (!options.isEmpty()) throw new IllegalArgumentException("O carrossel não usa linhas");
+                if (!buttonsImage.isEmpty()) throw new IllegalArgumentException("O carrossel não usa imagem de cabeçalho");
+            } else if (type == TipoAcao.FLASH) {
                 // Flash de teste: nao envia nada. `conteudo` guarda os segundos que o
                 // cartao fica na tela (vazio usa o padrao) e os campos de tela ficam
                 // em `alvos` como "chave=valor" -- a mesma lista que a leitura de
                 // contatos/grupos ja' transporta.
-                if (!conteudo.isEmpty()) {
-                    String segundos = conteudo.trim();
+                if (!content.isEmpty()) {
+                    String segundos = content.trim();
                     if (!segundos.matches("[0-9]{1,3}") || Integer.parseInt(segundos) < 1 || Integer.parseInt(segundos) > 300)
                         throw new IllegalArgumentException("O Flash fica de 1 a 300 segundos");
                 }
-                if (tarefaTexto != null) throw new IllegalArgumentException("O Flash não envia mensagem");
-                if (!opcoes.isEmpty()) throw new IllegalArgumentException("O Flash não usa linhas");
-                for (String a : alvos)
-                    if (a == null || !a.matches("(cor|texto|fundo)=#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException("Aparência do Flash inválida");
-            } else if (tipo == TipoAcao.GRUPO_SAIR) {
+                if (taskText != null) throw new IllegalArgumentException("O Flash não envia mensagem");
+                if (!options.isEmpty()) throw new IllegalArgumentException("O Flash não usa linhas");
+                for (String a : target)
+                    if (a == null || !a.matches("(cor|text|background)=#[0-9A-Fa-f]{6}")) throw new IllegalArgumentException("Aparência do Flash inválida");
+            } else if (type == TipoAcao.GRUPO_SAIR) {
                 // Pode haver varios grupos numa tarefa; o conteudo nao guarda nada.
-                if (!conteudo.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");
-                for (String alvo : alvos) requireGrupo(alvo);
-                if (opcoes.size() > 1) throw new IllegalArgumentException("Opções demais para eliminar grupos");
-            } else if (conteudo.trim().isEmpty()) throw new IllegalArgumentException("Conteúdo vazio");
-            this.opcoes = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(opcoes)));
+                if (!content.isEmpty()) throw new IllegalArgumentException("Eliminar grupos sem texto");
+                for (String entry : target) requireGrupo(entry);
+                if (options.size() > 1) throw new IllegalArgumentException("Opções demais para eliminar grupos");
+            } else if (content.trim().isEmpty()) throw new IllegalArgumentException("Conteúdo vazio");
+            this.options = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(options)));
             // BOTOES_INTERATIVOS ja validou cada opcao no ramo acima.
-            if (tipo == TipoAcao.ENQUETE && (this.opcoes.size() < 2 || this.opcoes.stream().anyMatch(x -> x == null || x.trim().isEmpty())))
+            if (type == TipoAcao.ENQUETE && (this.options.size() < 2 || this.options.stream().anyMatch(x -> x == null || x.trim().isEmpty())))
                 throw new IllegalArgumentException("Enquete precisa de pelo menos duas opções");
-            if (tipo == TipoAcao.LINK && !this.conteudo.matches("(?i)^(https?://|www\\.)\\S{3,}$"))
+            if (type == TipoAcao.LINK && !this.content.matches("(?i)^(https?://|www\\.)\\S{3,}$"))
                 throw new IllegalArgumentException("Link inválido");
             // 031: save_to_download e a unica opcao; as demais consultas nao tem opcao nenhuma.
-            if (tipo == TipoAcao.OBTER_AVATAR && !this.opcoes.stream().allMatch(o -> o.equals("SALVAR") || o.equals("LID")))
+            if (type == TipoAcao.OBTER_AVATAR && !this.options.stream().allMatch(o -> o.equals("SALVAR") || o.equals("LID")))
                 throw new IllegalArgumentException("Opção do avatar inválida");
-            if ((tipo == TipoAcao.ADICIONAR_AVATAR_AGENDA || tipo == TipoAcao.REMOVER_AVATAR_AGENDA) && !this.opcoes.isEmpty())
+            if ((type == TipoAcao.ADICIONAR_AVATAR_AGENDA || type == TipoAcao.REMOVER_AVATAR_AGENDA) && !this.options.isEmpty())
                 throw new IllegalArgumentException("Opções inesperadas");
             // GERENCIAR_PERFIL guarda um item por perfil-alvo em `opcoes`, cada um com o modo
             // do proprio na frente ("DESATIVAR:vip") -- e' o desenho do Tasker, que o pedido de
@@ -629,37 +629,37 @@ public final class MotorFluxo {
             // `conteudo`, o modo unico que a versao 1.1.107 gravava, entao rascunho velho
             // continua executando igual. Acrescentar um campo Tarefa* novo exigiria tocar
             // dezenas de chamadas do construtor de Acao, que tem vinte parametros posicionais.
-            if (tipo == TipoAcao.GERENCIAR_PERFIL) {
-                if (!ehModoPerfil(this.conteudo))
+            if (type == TipoAcao.GERENCIAR_PERFIL) {
+                if (!ehModoPerfil(this.content))
                     throw new IllegalArgumentException("Modo do perfil inválido.");
-                if (this.opcoes.isEmpty() || this.opcoes.size() > MAX_PERFIS)
+                if (this.options.isEmpty() || this.options.size() > MAX_PERFIS)
                     throw new IllegalArgumentException("Escolha de um a vinte perfis.");
                 java.util.Set<String> vistos = new java.util.HashSet<>();
-                for (String alvo : this.opcoes) {
-                    int sep = alvo.indexOf(':');
-                    if (sep >= 0 && !ehModoPerfil(alvo.substring(0, sep)))
+                for (String entry : this.options) {
+                    int sep = entry.indexOf(':');
+                    if (sep >= 0 && !ehModoPerfil(entry.substring(0, sep)))
                         throw new IllegalArgumentException("Modo do perfil inválido.");
-                    String perfil = perfilDoAlvo(alvo);
+                    String perfil = perfilDoAlvo(entry);
                     if (!perfil.matches("[0-9A-Za-z_.-]{1,80}") || !vistos.add(perfil))
                         throw new IllegalArgumentException("Identificador de perfil inválido.");
                 }
-                if (this.imagem != null || this.tarefaTexto != null || this.tarefaLocalizacao != null)
+                if (this.image != null || this.taskText != null || this.tarefaLocalizacao != null)
                     throw new IllegalArgumentException("Gerenciar perfil não usa mídia nem mensagem.");
             }
             // Sair do grupo: a unica opcao e apagar o historico local (vai no corpo da API).
-            if ((tipo == TipoAcao.GRUPO_IMAGEM || tipo == TipoAcao.GRUPO_NOME || tipo == TipoAcao.GRUPO_ANUNCIO) && !this.opcoes.isEmpty())
+            if ((type == TipoAcao.GRUPO_IMAGEM || type == TipoAcao.GRUPO_NOME || type == TipoAcao.GRUPO_ANUNCIO) && !this.options.isEmpty())
                 throw new IllegalArgumentException("Opções inesperadas");
-            if (tipo == TipoAcao.GRUPO_SAIR && !this.opcoes.stream().allMatch(o -> o.equals("APAGAR_HISTORICO")))
+            if (type == TipoAcao.GRUPO_SAIR && !this.options.stream().allMatch(o -> o.equals("APAGAR_HISTORICO")))
                 throw new IllegalArgumentException("Opção de eliminar grupo inválida");
             // CRIAR_GRUPO usa a opcao ADMIN; GERENCIAR_ADMIN nao tem opcao nenhuma.
-            if (tipo == TipoAcao.CRIAR_GRUPO && !this.opcoes.stream().allMatch(o -> o.startsWith("ADMIN:")))
+            if (type == TipoAcao.CRIAR_GRUPO && !this.options.stream().allMatch(o -> o.startsWith("ADMIN:")))
                 throw new IllegalArgumentException("Opção do grupo inválida");
-            if (tipo == TipoAcao.GERENCIAR_ADMIN && !this.opcoes.isEmpty())
+            if (type == TipoAcao.GERENCIAR_ADMIN && !this.options.isEmpty())
                 throw new IllegalArgumentException("Opção de administrador inválida");
-            this.encerramentoMinutos = encerramentoMinutos;
+            this.closingMinutes = closingMinutes;
             // O prazo de votacao existe somente na enquete: no minimo 1 minuto e no maximo 1 ano.
-            if (encerramentoMinutos < 0 || encerramentoMinutos > MAX_ENCERRAMENTO_MINUTOS) throw new IllegalArgumentException("Prazo da enquete inválido");
-            if (encerramentoMinutos > 0 && tipo != TipoAcao.ENQUETE) throw new IllegalArgumentException("Prazo só existe em enquete");
+            if (closingMinutes < 0 || closingMinutes > MAX_ENCERRAMENTO_MINUTOS) throw new IllegalArgumentException("Prazo da enquete inválido");
+            if (closingMinutes > 0 && type != TipoAcao.ENQUETE) throw new IllegalArgumentException("Prazo só existe em enquete");
         }
     }
     public static final class Imagem {
@@ -672,7 +672,7 @@ public final class MotorFluxo {
         }
     }
     public static final class Opcao {
-        public final String resposta, destino, descricao;
+        public final String resposta, target, descricao;
         /**
          * Grupo de respostas (a "regra" do card) a que esta opcao pertence. Vazio = opcao sem
          * grupo, o caso de todo perfil salvo antes de 10/12 e de quem usa uma lista so'.
@@ -680,20 +680,20 @@ public final class MotorFluxo {
          * uma regra virava uma lista unica misturada (pedido 10/12, 20:30).
          */
         public final String regra;
-        public Opcao(String resposta, String destino) { this(resposta, destino, "", ""); }
-        public Opcao(String resposta, String destino, String descricao) { this(resposta, destino, descricao, ""); }
-        public Opcao(String resposta, String destino, String descricao, String regra) {
+        public Opcao(String resposta, String target) { this(resposta, target, "", ""); }
+        public Opcao(String resposta, String target, String descricao) { this(resposta, target, descricao, ""); }
+        public Opcao(String resposta, String target, String descricao, String regra) {
             this.resposta = Objects.requireNonNull(resposta).trim();
-            this.destino = Objects.requireNonNull(destino); this.descricao = Objects.requireNonNull(descricao).trim();
+            this.target = Objects.requireNonNull(target); this.descricao = Objects.requireNonNull(descricao).trim();
             this.regra = Objects.requireNonNull(regra).trim();
-            if (this.resposta.isEmpty() || destino.isEmpty()) throw new IllegalArgumentException("Opção inválida");
+            if (this.resposta.isEmpty() || target.isEmpty()) throw new IllegalArgumentException("Opção inválida");
         }
     }
     /** Uma condição de disparo escolhida no catálogo. Formatos vazios aceitam qualquer formato do tipo. */
     public static final class Gatilho {
-        public final TipoEvento tipo;
-        public final Comparacao comparacao;
-        public final String texto;
+        public final TipoEvento type;
+        public final Comparacao comparison;
+        public final String text;
         public final List<String> formatos;
         /**
          * Cartao do carrossel (1 a 10) que aciona o gatilho; 0 vale para qualquer
@@ -707,8 +707,8 @@ public final class MotorFluxo {
          * RESPONDIDA_ENQUETE). A API entrega no voto a pergunta, o titulo e as
          * opcoes da enquete; vazio quer dizer "qualquer".
          */
-        public final String enquetePergunta, enqueteTitulo;
-        public final List<String> enqueteOpcoes;
+        public final String enquetePergunta, pollTitle;
+        public final List<String> pollOptions;
         /**
          * Filtros do gatilho de chamada: o tipo ("audio", "video" ou vazio = qualquer)
          * e os numeros que acionam (lista vazia = qualquer pessoa).
@@ -716,7 +716,7 @@ public final class MotorFluxo {
          * "Quem pode ligar" nao e' filtro do gatilho: e' a lista de conversas do topo do
          * perfil (FiltroOrigens.permiteChamada), a mesma que vale para os outros gatilhos.
          */
-        public final String chamadaTipo;
+        public final String callType;
         /**
          * Filtros do gatilho de notificacao (so' NOTIFICACAO): o pacote do aplicativo
          * ("com.whatsapp"), o campo onde a pessoa quer procurar ("TITULO", "TEXTO" ou
@@ -725,7 +725,7 @@ public final class MotorFluxo {
          * Fora deste gatilho os tres sao zerados, como o filtro de audio da chamada: a
          * tela pode guardar o que estava marcado antes de trocar de tipo.
          */
-        public final String notificacaoApp, notificacaoCampo;
+        public final String notificacaoApp, notificationField;
         public final boolean notificacaoNovos;
         /**
          * Ignora o resumo de grupo: a linha que o proprio Android monta juntando os avisos
@@ -733,31 +733,31 @@ public final class MotorFluxo {
          * e' a soma delas -- e muda de texto a cada mensagem nova, entao passa no filtro de
          * "so' notificacoes novas" e acionava o perfil uma segunda vez por conversa.
          */
-        public final boolean notificacaoSemGrupo;
-        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
-            this(tipo, comparacao, texto, formatos, 0);
+        public final boolean notificationNoGroup;
+        public Gatilho(TipoEvento type, Comparacao comparison, String text, List<String> formatos) {
+            this(type, comparison, text, formatos, 0);
         }
-        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao) {
-            this(tipo, comparacao, texto, formatos, cartao, "", "", List.of());
+        public Gatilho(TipoEvento type, Comparacao comparison, String text, List<String> formatos, int cartao) {
+            this(type, comparison, text, formatos, cartao, "", "", List.of());
         }
-        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
-                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
-            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes, "");
+        public Gatilho(TipoEvento type, Comparacao comparison, String text, List<String> formatos, int cartao,
+                       String enquetePergunta, String pollTitle, List<String> pollOptions) {
+            this(type, comparison, text, formatos, cartao, enquetePergunta, pollTitle, pollOptions, "");
         }
-        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
-                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
-                       String chamadaTipo) {
-            this(tipo, comparacao, texto, formatos, cartao, enquetePergunta, enqueteTitulo, enqueteOpcoes,
-                 chamadaTipo, "", "AMBOS", true, false);
+        public Gatilho(TipoEvento type, Comparacao comparison, String text, List<String> formatos, int cartao,
+                       String enquetePergunta, String pollTitle, List<String> pollOptions,
+                       String callType) {
+            this(type, comparison, text, formatos, cartao, enquetePergunta, pollTitle, pollOptions,
+                 callType, "", "AMBOS", true, false);
         }
         /** Construtor completo: alem do audio/video da chamada, os filtros da notificacao. */
-        public Gatilho(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos, int cartao,
-                       String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes,
-                       String chamadaTipo, String notificacaoApp, String notificacaoCampo,
-                       boolean notificacaoNovos, boolean notificacaoSemGrupo) {
-            this.tipo = Objects.requireNonNull(tipo);
-            this.comparacao = Objects.requireNonNull(comparacao);
-            this.texto = Objects.requireNonNull(texto).trim();
+        public Gatilho(TipoEvento type, Comparacao comparison, String text, List<String> formatos, int cartao,
+                       String enquetePergunta, String pollTitle, List<String> pollOptions,
+                       String callType, String notificacaoApp, String notificationField,
+                       boolean notificacaoNovos, boolean notificationNoGroup) {
+            this.type = Objects.requireNonNull(type);
+            this.comparison = Objects.requireNonNull(comparison);
+            this.text = Objects.requireNonNull(text).trim();
             List<String> fs = new ArrayList<>();
             for (String f : Objects.requireNonNull(formatos)) {
                 String c = canonico(Objects.requireNonNull(f));
@@ -768,114 +768,114 @@ public final class MotorFluxo {
             this.formatos = Collections.unmodifiableList(fs);
             this.cartao = cartao;
             this.enquetePergunta = enquetePergunta == null ? "" : enquetePergunta.trim();
-            this.enqueteTitulo = enqueteTitulo == null ? "" : enqueteTitulo.trim();
+            this.pollTitle = pollTitle == null ? "" : pollTitle.trim();
             List<String> opcoesEnq = new ArrayList<>();
-            if (enqueteOpcoes != null) for (String o : enqueteOpcoes) {
+            if (pollOptions != null) for (String o : pollOptions) {
                 if (o == null) continue;
                 String t = o.trim();
                 if (!t.isEmpty() && !opcoesEnq.contains(t)) opcoesEnq.add(t);
             }
             if (opcoesEnq.size() > 12) throw new IllegalArgumentException("Respostas demais");
-            this.enqueteOpcoes = Collections.unmodifiableList(opcoesEnq);
+            this.pollOptions = Collections.unmodifiableList(opcoesEnq);
             // Filtros da chamada: tipo e numeros. Fora dos tres gatilhos de chamada os
             // campos sao zerados (mesma regra dos filtros de enquete), assim o editor
             // pode guardar o que a tela tinha marcado antes de trocar de gatilho.
-            boolean deChamada = tipo == TipoEvento.CHAMADA || tipo == TipoEvento.CHAMADA_RECUSADA
-                || tipo == TipoEvento.CHAMADA_ENCERRADA;
-            String tipoChamada = chamadaTipo == null ? "" : chamadaTipo.trim().toLowerCase(Locale.ROOT);
+            boolean deChamada = type == TipoEvento.CHAMADA || type == TipoEvento.CHAMADA_RECUSADA
+                || type == TipoEvento.CHAMADA_ENCERRADA;
+            String tipoChamada = callType == null ? "" : callType.trim().toLowerCase(Locale.ROOT);
             if (tipoChamada.equals("vídeo")) tipoChamada = "video";
             if (!tipoChamada.isEmpty() && !tipoChamada.equals("audio") && !tipoChamada.equals("video"))
                 throw new IllegalArgumentException("Tipo de chamada inválido");
-            this.chamadaTipo = deChamada ? tipoChamada : "";
+            this.callType = deChamada ? tipoChamada : "";
             // Notificacao: pacote, campo e "novos somente". Zerados fora do gatilho.
-            boolean deNotificacao = tipo == TipoEvento.NOTIFICACAO;
+            boolean deNotificacao = type == TipoEvento.NOTIFICACAO;
             String appNot = notificacaoApp == null ? "" : notificacaoApp.trim();
             if (!appNot.isEmpty() && !appNot.matches("[A-Za-z0-9._+-]{1,200}"))
                 throw new IllegalArgumentException("Aplicativo da notificação inválido");
-            String campoNot = notificacaoCampo == null || notificacaoCampo.trim().isEmpty()
-                ? "AMBOS" : notificacaoCampo.trim().toUpperCase(Locale.ROOT);
+            String campoNot = notificationField == null || notificationField.trim().isEmpty()
+                ? "AMBOS" : notificationField.trim().toUpperCase(Locale.ROOT);
             if (!campoNot.equals("TITULO") && !campoNot.equals("TEXTO") && !campoNot.equals("AMBOS"))
                 throw new IllegalArgumentException("Campo da notificação inválido");
             this.notificacaoApp = deNotificacao ? appNot : "";
-            this.notificacaoCampo = deNotificacao ? campoNot : "AMBOS";
+            this.notificationField = deNotificacao ? campoNot : "AMBOS";
             this.notificacaoNovos = !deNotificacao || notificacaoNovos;
             // Fora do gatilho de notificacao o valor neutro e' o da casa: nao ignorar
             // nada. (notificacaoNovos fica true por contrato antigo, testado em
             // TesteNotificacaoMotor -- aqui o campo nunca e' consultado de todo.)
-            this.notificacaoSemGrupo = deNotificacao && notificacaoSemGrupo;
-            if (tipo != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
-            switch (tipo) {
+            this.notificationNoGroup = deNotificacao && notificationNoGroup;
+            if (type != TipoEvento.CARROSSEL && cartao != 0) throw new IllegalArgumentException("Cartão fora do carrossel");
+            switch (type) {
                 case TEXTO:
-                    if (this.texto.isEmpty() || this.texto.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.text.isEmpty() || this.text.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Texto não usa formatos");
                     break;
                 case IMAGEM:
-                    if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     if (!FORMATOS_IMAGEM.containsAll(fs)) throw new IllegalArgumentException("Formato de imagem desconhecido");
                     break;
                 case AUDIO:
-                    if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     if (!FORMATOS_AUDIO.containsAll(fs)) throw new IllegalArgumentException("Formato de áudio desconhecido");
                     break;
                 case VIDEO:
-                    if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     if (!FORMATOS_VIDEO.containsAll(fs)) throw new IllegalArgumentException("Formato de vídeo desconhecido");
                     break;
                 case DOCUMENTO:
-                    if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
                 case NOTIFICACAO:
                     // Filtro de texto opcional (vazio = qualquer notificacao do app), com o
                     // mesmo teto de 1000 do gatilho de texto. Formato de midia nao faz sentido aqui.
-                    if (this.texto.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.text.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Notificação não usa formatos");
                     break;
                 case MIDIA:
-                    if (!this.texto.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
                 case LINK:
-                    if (this.texto.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.text.length() > 1000) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Link não usa formatos");
-                    if (this.comparacao != Comparacao.IGUAL || !this.texto.isEmpty()) {
-                        if (this.texto.isEmpty()) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.comparison != Comparacao.IGUAL || !this.text.isEmpty()) {
+                        if (this.text.isEmpty()) throw new IllegalArgumentException("Texto do gatilho inválido");
                     }
                     break;
                 case BOTAO:
                     // Texto opcional (vazio = qualquer botão), no maximo 20 como o
                     // titulo que a API aceita.
-                    if (this.texto.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.text.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Botão não usa formatos");
                     break;
                 case CARROSSEL:
                     // Numero do cartao (0 = qualquer) e texto opcional do botao,
                     // com o mesmo limite de 20 do titulo que a API aceita.
-                    if (this.texto.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("Texto do gatilho inválido");
+                    if (this.text.length() > MAX_TITULO_BOTAO) throw new IllegalArgumentException("Texto do gatilho inválido");
                     if (!fs.isEmpty()) throw new IllegalArgumentException("Carrossel não usa formatos");
                     if (this.cartao < 0 || this.cartao > MAX_IMAGENS_CARROSSEL) throw new IllegalArgumentException("Cartão do carrossel inválido");
                     break;
                 case RESPONDIDA_ENQUETE:
                     // Pergunta/titulo/respostas sao opcionais e so' este gatilho os usa.
-                    if (!this.texto.isEmpty() || !fs.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
-                    if (this.enquetePergunta.length() > 300 || this.enqueteTitulo.length() > 100) throw new IllegalArgumentException("Enquete do gatilho inválida");
+                    if (!this.text.isEmpty() || !fs.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (this.enquetePergunta.length() > 300 || this.pollTitle.length() > 100) throw new IllegalArgumentException("Enquete do gatilho inválida");
                     break;
                 case CHAMADA: case CHAMADA_RECUSADA:
                     // Chamada recebida: tipo (audio/video) e lista de numeros, ambos
                     // opcionais -- vazio aceita qualquer chamada de qualquer pessoa.
-                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
-                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty() || !fs.isEmpty() || !this.pollOptions.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.pollTitle.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
                 case CHAMADA_ENCERRADA:
                     // O call.terminate nao entrega CallType: filtrar por audio ou video
                     // aqui nunca casaria. Melhor recusar o perfil agora do que guardar um
                     // gatilho mudo (o filtro de numeros continua valido).
-                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
-                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
-                    if (!this.chamadaTipo.isEmpty()) throw new IllegalArgumentException("Chamada encerrada não filtra por tipo");
+                    if (!this.text.isEmpty() || !fs.isEmpty() || !this.pollOptions.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.pollTitle.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.callType.isEmpty()) throw new IllegalArgumentException("Chamada encerrada não filtra por tipo");
                     break;
                 case QUALQUER: case BOAS_VINDAS: case FIGURINHA: case ENQUETE: case RESPONDIDA_STATUS:
                 case LOCALIZACAO: case APAGADA:
-                    if (!this.texto.isEmpty() || !fs.isEmpty() || !this.enqueteOpcoes.isEmpty()
-                        || !this.enquetePergunta.isEmpty() || !this.enqueteTitulo.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
+                    if (!this.text.isEmpty() || !fs.isEmpty() || !this.pollOptions.isEmpty()
+                        || !this.enquetePergunta.isEmpty() || !this.pollTitle.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
                     break;
                 default: throw new IllegalArgumentException("Gatilho não suportado");
             }
@@ -884,54 +884,54 @@ public final class MotorFluxo {
     public static final class Etapa {
         public final String id;
         /** Nome que a pessoa da' ao card ("MENU DE SERVICO"); e' o titulo do menu enviado. */
-        public final String nome;
-        public final List<Acao> acoes;
-        public final List<Opcao> opcoes;
-        public final boolean mostrarMenu;
+        public final String nameText;
+        public final List<Acao> actions;
+        public final List<Opcao> options;
+        public final boolean showMenu;
         public final int posicaoMenu;
-        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes) { this(id, acoes, opcoes, false); }
-        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu) { this(id,acoes,opcoes,mostrarMenu,acoes.size(),""); }
-        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu, int posicaoMenu) {
-            this(id, acoes, opcoes, mostrarMenu, posicaoMenu, "");
+        public Etapa(String id, List<Acao> actions, List<Opcao> options) { this(id, actions, options, false); }
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu) { this(id,actions,options,showMenu,actions.size(),""); }
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu) {
+            this(id, actions, options, showMenu, posicaoMenu, "");
         }
         /** Ordem do menu: 0 = antes das tarefas, acoes.size() = depois delas. */
-        public Etapa(String id, List<Acao> acoes, List<Opcao> opcoes, boolean mostrarMenu, int posicaoMenu, String nome) {
-            if (posicaoMenu<0 || posicaoMenu>acoes.size()) throw new IllegalArgumentException("Ordem de menu inválida");
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String nameText) {
+            if (posicaoMenu<0 || posicaoMenu>actions.size()) throw new IllegalArgumentException("Ordem de menu inválida");
             this.posicaoMenu=posicaoMenu;
-            this.id = Objects.requireNonNull(id); this.mostrarMenu=mostrarMenu;
+            this.id = Objects.requireNonNull(id); this.showMenu=showMenu;
             if (id.trim().isEmpty()) throw new IllegalArgumentException("Etapa sem ID");
-            this.acoes = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(acoes)));
-            this.opcoes = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(opcoes)));
-            this.nome = Objects.requireNonNull(nome).trim();
+            this.actions = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(actions)));
+            this.options = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(options)));
+            this.nameText = Objects.requireNonNull(nameText).trim();
             // A resposta unica e' DENTRO do grupo: cada grupo e' um menu, entao "1" no menu 1 e
             // "1" no menu 2 sao coisas diferentes. No card inteiro era isso que impedia duas
             // regras de terem a mesma opcao -- e empurrava tudo para uma lista so'.
             Set<String> vistos = new HashSet<>();
-            for (Opcao o : this.opcoes) if (!vistos.add(o.regra + "\u0000" + normalizar(o.resposta))) throw new IllegalArgumentException("Opções duplicadas em um mesmo menu");
+            for (Opcao o : this.options) if (!vistos.add(o.regra + "\u0000" + normalizar(o.resposta))) throw new IllegalArgumentException("Opções duplicadas em um mesmo menu");
         }
         /** Os grupos de resposta do card, na ordem em que aparecem pela primeira vez. */
-        public List<List<Opcao>> grupos() {
+        public List<List<Opcao>> groups() {
             Map<String, List<Opcao>> porRegra = new LinkedHashMap<>();
-            for (Opcao o : opcoes) porRegra.computeIfAbsent(o.regra, k -> new ArrayList<>()).add(o);
+            for (Opcao o : options) porRegra.computeIfAbsent(o.regra, k -> new ArrayList<>()).add(o);
             List<List<Opcao>> saida = new ArrayList<>();
             for (List<Opcao> g : porRegra.values()) saida.add(Collections.unmodifiableList(g));
             return Collections.unmodifiableList(saida);
         }
         /** As mensagens de menu que este card manda: uma por grupo, com o nome na frente. */
-        public List<String> textosMenu() { return textosMenu(nome, grupos()); }
+        public List<String> textosMenu() { return textosMenu(nameText, groups()); }
         /**
          * O texto de cada menu. Sem nome de card e com um grupo so' sai exatamente a lista de
          * sempre (cada linha "resposta — descricao"), para nenhum perfil antigo
          * mudar de resposta.
          */
-        public static List<String> textosMenu(String nome, List<List<Opcao>> grupos) {
+        public static List<String> textosMenu(String nameText, List<List<Opcao>> groups) {
             List<String> saida = new ArrayList<>();
-            boolean varios = grupos.size() > 1;
-            for (int i = 0; i < grupos.size(); i++) {
+            boolean varios = groups.size() > 1;
+            for (int i = 0; i < groups.size(); i++) {
                 StringBuilder b = new StringBuilder();
-                String titulo = nome.trim();
-                if (!titulo.isEmpty()) b.append('*').append(titulo).append(varios ? " · " + (i + 1) + "*" : "*").append('\n');
-                List<Opcao> g = grupos.get(i);
+                String title = nameText.trim();
+                if (!title.isEmpty()) b.append('*').append(title).append(varios ? " · " + (i + 1) + "*" : "*").append('\n');
+                List<Opcao> g = groups.get(i);
                 for (int k = 0; k < g.size(); k++) {
                     Opcao o = g.get(k);
                     if (k > 0) b.append('\n');
@@ -943,42 +943,42 @@ public final class MotorFluxo {
             return Collections.unmodifiableList(saida);
         }
         /** Localizacao ocupa o menu: nao ha resposta textual que escolha um ramo. */
-        public boolean temLocalizacao() { for (Acao a : acoes) if (a.tipo == TipoAcao.LOCALIZACAO) return true; return false; }
+        public boolean temLocalizacao() { for (Acao a : actions) if (a.type == TipoAcao.LOCALIZACAO) return true; return false; }
     }
     public static final class Fluxo {
-        public final String id, conta, gatilho, inicio;
-        public final boolean ativo, incluirProprias, repetirGatilho;
+        public final String id, account, gatilho, inicio;
+        public final boolean active, incluirProprias, repetirGatilho;
         public final Origem origem;
         public final TipoEvento tipoGatilho;
-        public final Comparacao comparacao;
+        public final Comparacao comparison;
         public final List<Gatilho> gatilhos;
         public final Operador operador;
         public final Map<String, Etapa> etapas;
-        public Fluxo(String id, String conta, boolean ativo, Origem origem, TipoEvento tipoGatilho,
-                     Comparacao comparacao, String gatilho, String inicio, List<Etapa> etapas) {
-            this(id,conta,ativo,origem,tipoGatilho,comparacao,gatilho,inicio,etapas,false,false);
+        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
+                     Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas) {
+            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,false,false);
         }
-        public Fluxo(String id, String conta, boolean ativo, Origem origem, TipoEvento tipoGatilho,
-                     Comparacao comparacao, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho) {
-            this(id,conta,ativo,origem,tipoGatilho,comparacao,gatilho,inicio,etapas,incluirProprias,repetirGatilho,List.of(),Operador.OU);
+        public Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
+                     Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho) {
+            this(id,account,active,origem,tipoGatilho,comparison,gatilho,inicio,etapas,incluirProprias,repetirGatilho,List.of(),Operador.OU);
         }
         /** Perfil com gatilhos do catálogo, combinados por E/OU. Agendamento continua no modo legado. */
-        public Fluxo(String id, String conta, boolean ativo, Origem origem, String inicio, List<Etapa> etapas,
+        public Fluxo(String id, String account, boolean active, Origem origem, String inicio, List<Etapa> etapas,
                      List<Gatilho> gatilhos, Operador operador, boolean incluirProprias, boolean repetirGatilho) {
-            this(id,conta,ativo,origem,TipoEvento.QUALQUER,Comparacao.IGUAL,"",inicio,etapas,incluirProprias,repetirGatilho,gatilhos,operador);
+            this(id,account,active,origem,TipoEvento.QUALQUER,Comparacao.IGUAL,"",inicio,etapas,incluirProprias,repetirGatilho,gatilhos,operador);
         }
-        private Fluxo(String id, String conta, boolean ativo, Origem origem, TipoEvento tipoGatilho,
-                      Comparacao comparacao, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho,
+        private Fluxo(String id, String account, boolean active, Origem origem, TipoEvento tipoGatilho,
+                      Comparacao comparison, String gatilho, String inicio, List<Etapa> etapas, boolean incluirProprias, boolean repetirGatilho,
                       List<Gatilho> gatilhos, Operador operador) {
             this.incluirProprias=incluirProprias; this.repetirGatilho=repetirGatilho;
             this.gatilhos = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(gatilhos)));
             this.operador = Objects.requireNonNull(operador);
             if (!this.gatilhos.isEmpty() && (this.gatilhos.size() > 8 || tipoGatilho != TipoEvento.QUALQUER)) throw new IllegalArgumentException("Gatilhos inválidos");
-            this.id = Objects.requireNonNull(id); this.conta = Objects.requireNonNull(conta);
-            this.ativo = ativo; this.origem = Objects.requireNonNull(origem); this.tipoGatilho = Objects.requireNonNull(tipoGatilho);
-            this.comparacao = Objects.requireNonNull(comparacao); this.gatilho = Objects.requireNonNull(gatilho).trim();
+            this.id = Objects.requireNonNull(id); this.account = Objects.requireNonNull(account);
+            this.active = active; this.origem = Objects.requireNonNull(origem); this.tipoGatilho = Objects.requireNonNull(tipoGatilho);
+            this.comparison = Objects.requireNonNull(comparison); this.gatilho = Objects.requireNonNull(gatilho).trim();
             this.inicio = Objects.requireNonNull(inicio);
-            if (id.trim().isEmpty() || conta.trim().isEmpty() || inicio.trim().isEmpty()) throw new IllegalArgumentException("Identificação incompleta");
+            if (id.trim().isEmpty() || account.trim().isEmpty() || inicio.trim().isEmpty()) throw new IllegalArgumentException("Identificação incompleta");
             if ((tipoGatilho == TipoEvento.QUALQUER || tipoGatilho == TipoEvento.BOAS_VINDAS) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             if (tipoGatilho == TipoEvento.TEXTO && this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho vazio");
             if ((tipoGatilho == TipoEvento.BOTAO || tipoGatilho == TipoEvento.CARROSSEL) && this.gatilho.length() > 20) throw new IllegalArgumentException("Texto do gatilho inválido");
@@ -992,21 +992,21 @@ public final class MotorFluxo {
             if ((tipoGatilho == TipoEvento.CHAMADA || tipoGatilho == TipoEvento.CHAMADA_RECUSADA
                  || tipoGatilho == TipoEvento.CHAMADA_ENCERRADA) && !this.gatilho.isEmpty()) throw new IllegalArgumentException("Gatilho inesperado");
             Map<String, Etapa> mapa = new LinkedHashMap<>();
-            for (Etapa etapa : etapas) if (mapa.put(etapa.id, etapa) != null) throw new IllegalArgumentException("Etapa repetida");
+            for (Etapa step : etapas) if (mapa.put(step.id, step) != null) throw new IllegalArgumentException("Etapa repetida");
             if (!mapa.containsKey(inicio)) throw new IllegalArgumentException("Etapa inicial ausente");
-            for (Etapa e : mapa.values()) for (Opcao o : e.opcoes) if (!mapa.containsKey(o.destino)) throw new IllegalArgumentException("Destino inexistente");
+            for (Etapa e : mapa.values()) for (Opcao o : e.options) if (!mapa.containsKey(o.target)) throw new IllegalArgumentException("Destino inexistente");
             this.etapas = Collections.unmodifiableMap(mapa);
         }
         public boolean ehMulti() { return !gatilhos.isEmpty(); }
         public boolean temBoasVindas() {
-            if (!gatilhos.isEmpty()) return gatilhos.stream().anyMatch(g -> g.tipo == TipoEvento.BOAS_VINDAS);
+            if (!gatilhos.isEmpty()) return gatilhos.stream().anyMatch(g -> g.type == TipoEvento.BOAS_VINDAS);
             return tipoGatilho == TipoEvento.BOAS_VINDAS;
         }
     }
     public static final class Evento {
-        public final String conta, conversa, remetente, id, texto, enqueteOriginal, extensao;
+        public final String account, conversa, remetente, id, text, enqueteOriginal, extensao;
         public final Origem origem;
-        public final TipoEvento tipo;
+        public final TipoEvento type;
         public final boolean enviadoPorMim, extensaoConfiavel;
         /** Coordenadas quando o evento e uma localizacao; NaN nos demais tipos. */
         public final double latitude, longitude;
@@ -1022,96 +1022,96 @@ public final class MotorFluxo {
          * Nao sao `final` porque o construtor do voto completa os tres depois de
          * chamar o construtor base (o Java nao deixa atribuir final duas vezes).
          */
-        public String enquetePergunta = "", enqueteTitulo = "";
-        public List<String> enqueteOpcoes = List.of();
+        public String enquetePergunta = "", pollTitle = "";
+        public List<String> pollOptions = List.of();
         /**
          * Dados da chamada (so' nos eventos CHAMADA e CHAMADA_ENCERRADA).
          *
-         * `chamadaTipo` vale "audio" ou "video" no call.offer e vazio no call.terminate
+         * `callType` vale "audio" ou "video" no call.offer e vazio no call.terminate
          * (a API nao informa o tipo quando a chamada acaba); `chamadaRecusada` e' o
          * AutoRejected do auto-atendimento; `chamadaMotivo` e' o ShutdownCauser que a API
          * manda no call.terminate ("MySelf", "SenderHungUp", "busy"...). O `id` do evento
          * e' o CallID e o `remetente`, quem ligou -- no call.terminate a API nao repete o
          * From: quem ligou vai em TerminatedBy, e' dai que o interpretador lê.
          */
-        public String chamadaTipo = "", chamadaMotivo = "";
+        public String callType = "", chamadaMotivo = "";
         public boolean chamadaRecusada = false;
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,System.currentTimeMillis());
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal) {
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,System.currentTimeMillis());
         }
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,"",false);
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante) {
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,instante,"",false);
         }
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante,
                       String extensao, boolean extensaoConfiavel) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,extensao,extensaoConfiavel,Double.NaN,Double.NaN,"");
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,instante,extensao,extensaoConfiavel,Double.NaN,Double.NaN,"");
         }
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante,
                       String extensao, boolean extensaoConfiavel, double latitude, double longitude, String mensagemApagada) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,extensao,extensaoConfiavel,latitude,longitude,mensagemApagada,"");
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,instante,extensao,extensaoConfiavel,latitude,longitude,mensagemApagada,"");
         }
         /** Construtor completo: soma a pergunta/titulo/opcoes da enquete votada. */
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante,
                       String extensao, boolean extensaoConfiavel, double latitude, double longitude, String mensagemApagada,
-                      String statusRespondido, String enquetePergunta, String enqueteTitulo, List<String> enqueteOpcoes) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,
+                      String statusRespondido, String enquetePergunta, String pollTitle, List<String> pollOptions) {
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,instante,
                  extensao,extensaoConfiavel,latitude,longitude,mensagemApagada,statusRespondido);
             // Campos finais: preenchidos aqui, uma unica vez, apenas para o voto.
             this.enquetePergunta=enquetePergunta==null ? "" : enquetePergunta;
-            this.enqueteTitulo=enqueteTitulo==null ? "" : enqueteTitulo;
-            this.enqueteOpcoes=Collections.unmodifiableList(new ArrayList<>(enqueteOpcoes==null ? List.of() : enqueteOpcoes));
+            this.pollTitle=pollTitle==null ? "" : pollTitle;
+            this.pollOptions=Collections.unmodifiableList(new ArrayList<>(pollOptions==null ? List.of() : pollOptions));
         }
         /** Construtor do evento de chamada: tipo, recusa automatica e motivo do fim. */
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
-                      String statusRespondido, String chamadaTipo, boolean chamadaRecusada, String chamadaMotivo) {
-            this(conta,conversa,remetente,id,origem,tipo,enviadoPorMim,texto,escolhasEnquete,enqueteOriginal,instante,
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+                      String statusRespondido, String callType, boolean chamadaRecusada, String chamadaMotivo) {
+            this(account,conversa,remetente,id,origem,type,enviadoPorMim,text,escolhasEnquete,enqueteOriginal,instante,
                  "",false,Double.NaN,Double.NaN,"",statusRespondido);
-            this.chamadaTipo=chamadaTipo==null ? "" : chamadaTipo;
+            this.callType=callType==null ? "" : callType;
             this.chamadaRecusada=chamadaRecusada;
             this.chamadaMotivo=chamadaMotivo==null ? "" : chamadaMotivo;
         }
         /** Resposta a status: o identificador do status respondido acompanha o evento. */
-        public Evento(String conta, String conversa, String remetente, String id, Origem origem, TipoEvento tipo,
-                      boolean enviadoPorMim, String texto, List<String> escolhasEnquete, String enqueteOriginal, long instante,
+        public Evento(String account, String conversa, String remetente, String id, Origem origem, TipoEvento type,
+                      boolean enviadoPorMim, String text, List<String> escolhasEnquete, String enqueteOriginal, long instante,
                       String extensao, boolean extensaoConfiavel, double latitude, double longitude, String mensagemApagada,
                       String statusRespondido) {
             this.latitude=latitude; this.longitude=longitude; this.mensagemApagada=Objects.requireNonNull(mensagemApagada);
             this.statusRespondido=Objects.requireNonNull(statusRespondido);
             this.instante=instante;
-            this.conta=Objects.requireNonNull(conta); this.conversa=Objects.requireNonNull(conversa);
+            this.account=Objects.requireNonNull(account); this.conversa=Objects.requireNonNull(conversa);
             this.remetente=Objects.requireNonNull(remetente); this.id=Objects.requireNonNull(id);
-            this.origem=Objects.requireNonNull(origem); this.tipo=Objects.requireNonNull(tipo);
-            this.enviadoPorMim=enviadoPorMim; this.texto=Objects.requireNonNull(texto);
+            this.origem=Objects.requireNonNull(origem); this.type=Objects.requireNonNull(type);
+            this.enviadoPorMim=enviadoPorMim; this.text=Objects.requireNonNull(text);
             this.enqueteOriginal=Objects.requireNonNull(enqueteOriginal);
             this.escolhasEnquete=Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(escolhasEnquete)));
-            this.enquetePergunta=""; this.enqueteTitulo=""; this.enqueteOpcoes=List.of();
+            this.enquetePergunta=""; this.pollTitle=""; this.pollOptions=List.of();
             // (o construtor do voto preenche estes campos logo depois)
             this.extensao=Objects.requireNonNull(extensao); this.extensaoConfiavel=extensaoConfiavel;
         }
     }
     public static final class Decisao {
-        public final String etapa;
-        public final List<Acao> acoes;
-        public final List<Opcao> opcoes;
-        public final boolean encerrado, mostrarMenu;
+        public final String step;
+        public final List<Acao> actions;
+        public final List<Opcao> options;
+        public final boolean encerrado, showMenu;
         public final int posicaoMenu;
-        public final String nome;
-        private final List<List<Opcao>> grupos;
-        private Decisao(Etapa e) { etapa=e.id; acoes=e.acoes; opcoes=e.opcoes; encerrado=e.opcoes.isEmpty(); mostrarMenu=e.mostrarMenu; posicaoMenu=e.posicaoMenu; nome=e.nome; grupos=e.grupos(); }
+        public final String nameText;
+        private final List<List<Opcao>> groups;
+        private Decisao(Etapa e) { step=e.id; actions=e.actions; options=e.options; encerrado=e.options.isEmpty(); showMenu=e.showMenu; posicaoMenu=e.posicaoMenu; nameText=e.nameText; groups=e.groups(); }
         /** Uma mensagem por grupo de resposta do card (10/12, 20:30). */
-        public List<String> textosMenu() { return Etapa.textosMenu(nome, grupos); }
+        public List<String> textosMenu() { return Etapa.textosMenu(nameText, groups); }
     }
     private static String normalizar(String s) { return s.trim().toLowerCase(Locale.ROOT); }
-    private static boolean compara(String entrada, String alvo, Comparacao modo) {
-        String a=normalizar(entrada), b=normalizar(alvo);
+    private static boolean compara(String entrada, String target, Comparacao mode) {
+        String a=normalizar(entrada), b=normalizar(target);
         if (b.isEmpty()) return false;
-        switch (modo) { case IGUAL: return a.equals(b); case CONTEM: return a.contains(b); case INICIA: return a.startsWith(b); default: return false; }
+        switch (mode) { case IGUAL: return a.equals(b); case CONTEM: return a.contains(b); case INICIA: return a.startsWith(b); default: return false; }
     }
     /** Teto do prazo da enquete: 1 ano, o mesmo limite que a API aceita em end_time. */
     public static final int MAX_ENCERRAMENTO_MINUTOS = 525599;
@@ -1136,10 +1136,10 @@ public final class MotorFluxo {
      * A opcao 0 da lista guarda o botao: "rotulo", "rotulo|1" (pagina) e
      * "rotulo|1|rotulo da paginacao". Devolve true quando a lista pagina.
      */
-    public static boolean paginaLista(java.util.List<String> opcoes) {
-        if (opcoes == null || opcoes.isEmpty() || opcoes.get(0) == null) return false;
-        String[] partes = opcoes.get(0).split("\\|", -1);
-        return partes.length > 1 && "1".equals(partes[1].trim());
+    public static boolean paginaLista(java.util.List<String> options) {
+        if (options == null || options.isEmpty() || options.get(0) == null) return false;
+        String[] parts = options.get(0).split("\\|", -1);
+        return parts.length > 1 && "1".equals(parts[1].trim());
     }
 
     /**
@@ -1180,24 +1180,24 @@ public final class MotorFluxo {
      * O editor grava os filtros da resposta de enquete separados; o fluxo de
      * gatilho unico (formato antigo, com um texto so') usa esta mesma regra.
      */
-    public static Gatilho gatilhoDeEnquete(TipoEvento tipo, Comparacao comparacao, String texto, List<String> formatos) {
-        String bruto = texto == null ? "" : texto.trim();
-        if (tipo != TipoEvento.RESPONDIDA_ENQUETE || bruto.isEmpty()) return new Gatilho(tipo, comparacao, "", formatos);
-        String[] partes = bruto.split("\\|", -1);
-        String pergunta = partes.length > 0 ? partes[0].trim() : "";
-        String titulo = partes.length > 1 ? partes[1].trim() : "";
-        List<String> opcoes = new ArrayList<>();
-        if (partes.length > 2) for (String o : partes[2].split(";")) { String t = o.trim(); if (!t.isEmpty()) opcoes.add(t); }
-        return new Gatilho(tipo, comparacao, "", formatos, 0, pergunta, titulo, opcoes);
+    public static Gatilho gatilhoDeEnquete(TipoEvento type, Comparacao comparison, String text, List<String> formatos) {
+        String bruto = text == null ? "" : text.trim();
+        if (type != TipoEvento.RESPONDIDA_ENQUETE || bruto.isEmpty()) return new Gatilho(type, comparison, "", formatos);
+        String[] parts = bruto.split("\\|", -1);
+        String question = parts.length > 0 ? parts[0].trim() : "";
+        String title = parts.length > 1 ? parts[1].trim() : "";
+        List<String> options = new ArrayList<>();
+        if (parts.length > 2) for (String o : parts[2].split(";")) { String t = o.trim(); if (!t.isEmpty()) options.add(t); }
+        return new Gatilho(type, comparison, "", formatos, 0, question, title, options);
     }
     public static boolean enqueteCasa(MotorFluxo.Evento evento, MotorFluxo.Gatilho g) {
-        if (g==null || g.tipo!=TipoEvento.RESPONDIDA_ENQUETE) return false;
+        if (g==null || g.type!=TipoEvento.RESPONDIDA_ENQUETE) return false;
         if (!g.enquetePergunta.isEmpty() && !compara(evento.enquetePergunta, g.enquetePergunta, Comparacao.CONTEM)) return false;
-        if (!g.enqueteTitulo.isEmpty() && !compara(evento.enqueteTitulo, g.enqueteTitulo, Comparacao.CONTEM)) return false;
-        if (!g.enqueteOpcoes.isEmpty()) {
-            for (String escolha : evento.escolhasEnquete) {
-                for (String aceita : g.enqueteOpcoes) {
-                    if (compara(escolha, aceita, Comparacao.IGUAL) || compara(escolha, aceita, Comparacao.CONTEM)) return true;
+        if (!g.pollTitle.isEmpty() && !compara(evento.pollTitle, g.pollTitle, Comparacao.CONTEM)) return false;
+        if (!g.pollOptions.isEmpty()) {
+            for (String choice : evento.escolhasEnquete) {
+                for (String aceita : g.pollOptions) {
+                    if (compara(choice, aceita, Comparacao.IGUAL) || compara(choice, aceita, Comparacao.CONTEM)) return true;
                 }
             }
             return false;
@@ -1218,11 +1218,11 @@ public final class MotorFluxo {
      */
     public static boolean chamadaCasa(MotorFluxo.Evento evento, MotorFluxo.Gatilho g) {
         if (g==null || evento==null) return false;
-        if (g.tipo==TipoEvento.CHAMADA) { if (evento.tipo!=TipoEvento.CHAMADA) return false; }
-        else if (g.tipo==TipoEvento.CHAMADA_ENCERRADA) { if (evento.tipo!=TipoEvento.CHAMADA_ENCERRADA) return false; }
-        else if (g.tipo==TipoEvento.CHAMADA_RECUSADA) { if (evento.tipo!=TipoEvento.CHAMADA || !evento.chamadaRecusada) return false; }
+        if (g.type==TipoEvento.CHAMADA) { if (evento.type!=TipoEvento.CHAMADA) return false; }
+        else if (g.type==TipoEvento.CHAMADA_ENCERRADA) { if (evento.type!=TipoEvento.CHAMADA_ENCERRADA) return false; }
+        else if (g.type==TipoEvento.CHAMADA_RECUSADA) { if (evento.type!=TipoEvento.CHAMADA || !evento.chamadaRecusada) return false; }
         else return false;
-        return g.chamadaTipo.isEmpty() || g.chamadaTipo.equals(evento.chamadaTipo);
+        return g.callType.isEmpty() || g.callType.equals(evento.callType);
     }
     /**
      * O aviso e' a linha de resumo que o sistema junta, nao uma mensagem de alguem.
@@ -1238,42 +1238,42 @@ public final class MotorFluxo {
      * Errar para o lado de nao reconhecer e' o barato: o resumo que escapa aciona o perfil
      * uma vez a mais, enquanto um aviso classificado por engano cala o perfil inteiro.
      */
-    public static boolean pareceResumo(boolean marcadoGrupo, String titulo, String texto) {
+    public static boolean pareceResumo(boolean marcadoGrupo, String title, String text) {
         if (!marcadoGrupo) return false;
-        String alvo = texto == null ? "" : texto.trim();
-        if (alvo.isEmpty()) alvo = titulo == null ? "" : titulo.trim();
-        return soContagem(alvo);
+        String target = text == null ? "" : text.trim();
+        if (target.isEmpty()) target = title == null ? "" : title.trim();
+        return soContagem(target);
     }
 
     /** As palavras que uma linha de contagem pode ter, em todo idioma que o WCA fala. */
     private static final Set<String> VOCAB_RESUMO = new HashSet<>(Arrays.asList(
-        "novo", "nova", "novos", "novas", "new", "neue", "neues", "nuovo", "nuova", "nuovi", "nuove",
+        "new", "new", "novos", "novas", "new", "neue", "neues", "nuovo", "nuova", "nuovi", "nuove",
         "nouveau", "nouvelle", "nouvelles", "nouveaux", "новых", "нового", "новые", "nowych", "nowe",
         "mensagem", "mensagens", "message", "messages", "nachricht", "nachrichten", "messaggio", "messaggi",
         "сообщений", "сообщения", "сообщение", "wiadomosci", "wiadomości",
         "notificação", "notificacao", "notificacoes", "notificações", "notification", "notifications",
-        "aviso", "avisos", "recado", "recados", "alerta", "alertas",
-        "conteúdo", "conteudo", "oculto", "oculta", "ocultos", "ocultas", "hidden", "escondido",
+        "warning", "warnings", "recado", "recados", "alerta", "alertas",
+        "conteúdo", "content", "oculto", "oculta", "ocultos", "ocultas", "hidden", "escondido",
         "mais", "more", "menos", "other", "others", "outros", "outras", "otros", "autres", "andere",
         "altre", "другие", "restantes", "pendentes", "lidas", "não", "nao", "unread", "sem",
         "e", "and", "y", "et", "und", "de", "da", "dos", "das", "le", "la"));
 
     /** So' estas palavras, sem numero nenhum, ainda assim sao o resumo com conteudo escondido. */
     private static final Set<String> VOCAB_OCULTO = new HashSet<>(Arrays.asList(
-        "conte\u00fado", "conteudo", "oculto", "oculta", "ocultos", "ocultas", "ocultar",
+        "conte\u00fado", "content", "oculto", "oculta", "ocultos", "ocultas", "ocultar",
         "hidden", "escondido", "escondida"));
 
     /** A linha inteira e' numero e vocabulario de contagem? */
-    private static boolean soContagem(String linha) {
-        if (linha.isEmpty()) return true;   // resumo com o conteudo escondido pelo aplicativo
+    private static boolean soContagem(String row) {
+        if (row.isEmpty()) return true;   // resumo com o conteudo escondido pelo aplicativo
         // StringTokenizer com os sinais escritos por extenso: sem expressao regular, sem
         // escape para o javac recusar. Cada parte ou e' numero, ou tem de estar no vocabulario.
-        java.util.StringTokenizer partes = new java.util.StringTokenizer(
-                linha.toLowerCase(Locale.ROOT), " \t\u2026.:,;-+()[]{}\"'");
+        java.util.StringTokenizer parts = new java.util.StringTokenizer(
+                row.toLowerCase(Locale.ROOT), " \t\u2026.:,;-+()[]{}\"'");
         int vistas = 0;
         boolean temNumero = false, soOculta = true;
-        while (partes.hasMoreTokens()) {
-            String parte = partes.nextToken();
+        while (parts.hasMoreTokens()) {
+            String parte = parts.nextToken();
             if (parte.isEmpty()) continue;
             vistas++;
             if (ehNumero(parte)) { temNumero = true; soOculta = false; continue; }
@@ -1307,8 +1307,8 @@ public final class MotorFluxo {
      *
      * @return [titulo sem o contador, contador] -- contador vazio quando nao havia nenhum
      */
-    public static String[] separarContagemDoTitulo(String titulo) {
-        String bruto = titulo == null ? "" : titulo;
+    public static String[] separarContagemDoTitulo(String title) {
+        String bruto = title == null ? "" : title;
         java.util.regex.Matcher m = CONTAGEM_DO_TITULO.matcher(bruto);
         if (!m.find()) return new String[]{bruto.trim(), ""};
         String limpo = (bruto.substring(0, m.start()) + bruto.substring(m.end())).trim();
@@ -1336,29 +1336,29 @@ public final class MotorFluxo {
      * Campo vazio no gatilho = qualquer notificacao daquele app.
      */
     public static boolean notificacaoCasa(Gatilho g, String pacote, java.util.Map<String, String> campos) {
-        if (g == null || g.tipo != TipoEvento.NOTIFICACAO) return false;
+        if (g == null || g.type != TipoEvento.NOTIFICACAO) return false;
         if (!g.notificacaoApp.isEmpty() && !g.notificacaoApp.equalsIgnoreCase(pacote == null ? "" : pacote.trim()))
             return false;
         // "So' notificacoes novas": quem posta de novo um aviso que ja estava na tela nao
         // aciona os perfis com a chave ligada. O ouvinte marca o aviso com nova=false; sem a
         // marca (teste, leitura antiga) o aviso vale como novo.
-        if (g.notificacaoNovos && "false".equals(campo(campos, "nova"))) return false;
+        if (g.notificacaoNovos && "false".equals(field(campos, "new"))) return false;
         // O resumo de grupo nao e' mensagem de ninguem: com a chave ligada ele fica de fora.
         // Sem a marca no mapa (leitura antiga, teste) o aviso vale como individual.
-        if (g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))) return false;
-        if (g.texto.isEmpty()) return true;
-        String titulo = campo(campos, "titulo"), texto = campo(campos, "texto");
-        String alvo;
-        if (g.notificacaoCampo.equals("TITULO")) alvo = titulo;
-        else if (g.notificacaoCampo.equals("TEXTO")) alvo = texto;
-        else alvo = (titulo + " " + texto + " " + campo(campos, "subtexto") + " " + campo(campos, "linhas")).trim();
-        if (alvo.trim().isEmpty()) return false;
-        return compara(alvo.trim(), g.texto, g.comparacao);
+        if (g.notificationNoGroup && "true".equals(field(campos, "grupo"))) return false;
+        if (g.text.isEmpty()) return true;
+        String title = field(campos, "titulo"), text = field(campos, "texto");
+        String target;
+        if (g.notificationField.equals("TITULO")) target = title;
+        else if (g.notificationField.equals("TEXTO")) target = text;
+        else target = (title + " " + text + " " + field(campos, "subtexto") + " " + field(campos, "linhas")).trim();
+        if (target.trim().isEmpty()) return false;
+        return compara(target.trim(), g.text, g.comparison);
     }
     /** Campo da notificacao; ausente e' texto vazio, nunca null. */
-    public static String campo(java.util.Map<String, String> campos, String chave) {
+    public static String field(java.util.Map<String, String> campos, String key) {
         if (campos == null) return "";
-        String v = campos.get(chave);
+        String v = campos.get(key);
         return v == null ? "" : v;
     }
     /** Somente os digitos de um JID ou de um numero escrito com pontuacao. */
@@ -1374,16 +1374,16 @@ public final class MotorFluxo {
      * Em gatilhos de botao comum o numero e' ignorado.
      */
     public static boolean botaoCasa(String selecionado, MotorFluxo.Gatilho g, int cartaoNoEvento) {
-        if (g==null || (g.tipo!=TipoEvento.BOTAO && g.tipo!=TipoEvento.CARROSSEL)) return false;
-        if (g.tipo==TipoEvento.CARROSSEL && g.cartao>0) {
+        if (g==null || (g.type!=TipoEvento.BOTAO && g.type!=TipoEvento.CARROSSEL)) return false;
+        if (g.type==TipoEvento.CARROSSEL && g.cartao>0) {
             int cartao = cartaoNoEvento>0 ? cartaoNoEvento : cartaoDoClique(selecionado);
             if (cartao != g.cartao) return false;
         }
-        if (g.texto.isEmpty()) return true; // qualquer botao
+        if (g.text.isEmpty()) return true; // qualquer botao
         if (selecionado==null || selecionado.trim().isEmpty()) return false;
         // "id\ntexto": o gatilho pode citar o identificador OU o rótulo.
         for (String parte : selecionado.split("\n")) {
-            if (compara(parte, g.texto, Comparacao.IGUAL) || compara(parte, g.texto, Comparacao.CONTEM)) return true;
+            if (compara(parte, g.text, Comparacao.IGUAL) || compara(parte, g.text, Comparacao.CONTEM)) return true;
         }
         return false;
     }
@@ -1403,43 +1403,43 @@ public final class MotorFluxo {
     }
     private static final EnumSet<TipoEvento> MIDIAS = EnumSet.of(TipoEvento.IMAGEM,TipoEvento.AUDIO,TipoEvento.VIDEO,TipoEvento.DOCUMENTO);
     private static boolean confere(Gatilho g, Evento evento, boolean boasVindasPermitidas) {
-        switch (g.tipo) {
-            case QUALQUER: return MENSAGENS.contains(evento.tipo);
-            case BOAS_VINDAS: return boasVindasPermitidas && MENSAGENS.contains(evento.tipo);
-            case TEXTO: return evento.tipo == TipoEvento.TEXTO && compara(evento.texto, g.texto, g.comparacao);
+        switch (g.type) {
+            case QUALQUER: return MENSAGENS.contains(evento.type);
+            case BOAS_VINDAS: return boasVindasPermitidas && MENSAGENS.contains(evento.type);
+            case TEXTO: return evento.type == TipoEvento.TEXTO && compara(evento.text, g.text, g.comparison);
             case IMAGEM: case AUDIO: case VIDEO: case DOCUMENTO:
-                if (evento.tipo != g.tipo) return false;
+                if (evento.type != g.type) return false;
                 if (g.formatos.isEmpty()) return true;
                 // Extensão desconhecida ou não confiável jamais aciona um filtro de formato.
                 return evento.extensaoConfiavel && g.formatos.contains(canonico(evento.extensao));
             case MIDIA:
-                if (!MIDIAS.contains(evento.tipo)) return false;
+                if (!MIDIAS.contains(evento.type)) return false;
                 if (g.formatos.isEmpty()) return true;
                 return evento.extensaoConfiavel && g.formatos.contains(canonico(evento.extensao));
-            case BOTAO: return evento.tipo == TipoEvento.BOTAO && botaoCasa(evento.texto, g);
-            case CARROSSEL: return evento.tipo == TipoEvento.CARROSSEL && botaoCasa(evento.texto, g);
-            case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.tipo == g.tipo;
+            case BOTAO: return evento.type == TipoEvento.BOTAO && botaoCasa(evento.text, g);
+            case CARROSSEL: return evento.type == TipoEvento.CARROSSEL && botaoCasa(evento.text, g);
+            case FIGURINHA: case ENQUETE: case LOCALIZACAO: case APAGADA: case RESPONDIDA_STATUS: return evento.type == g.type;
             case CHAMADA: case CHAMADA_RECUSADA: case CHAMADA_ENCERRADA: return chamadaCasa(evento, g);
-            case RESPONDIDA_ENQUETE: return evento.tipo == TipoEvento.RESPONDIDA_ENQUETE && enqueteCasa(evento, g);
+            case RESPONDIDA_ENQUETE: return evento.type == TipoEvento.RESPONDIDA_ENQUETE && enqueteCasa(evento, g);
             default: return false;
         }
     }
-    public static Optional<Decisao> avaliar(Fluxo fluxo, Evento evento, String etapaAtual, String enqueteAguardada) {
-        return avaliar(fluxo, evento, etapaAtual, enqueteAguardada, true);
+    public static Optional<Decisao> avaliar(Fluxo fluxo, Evento evento, String currentStep, String enqueteAguardada) {
+        return avaliar(fluxo, evento, currentStep, enqueteAguardada, true);
     }
     /** O chamador isola estado por conta + conversa + remetente e só confirma após tratar a entrega. */
-    public static Optional<Decisao> avaliar(Fluxo fluxo, Evento evento, String etapaAtual, String enqueteAguardada, boolean boasVindasPermitidas) {
-        if (!fluxo.ativo || (evento.enviadoPorMim && !fluxo.incluirProprias) || evento.id.trim().isEmpty() || evento.conta.trim().isEmpty()
+    public static Optional<Decisao> avaliar(Fluxo fluxo, Evento evento, String currentStep, String enqueteAguardada, boolean boasVindasPermitidas) {
+        if (!fluxo.active || (evento.enviadoPorMim && !fluxo.incluirProprias) || evento.id.trim().isEmpty() || evento.account.trim().isEmpty()
             || evento.conversa.trim().isEmpty() || evento.remetente.trim().isEmpty()
-            || !fluxo.conta.equals(evento.conta) || (fluxo.origem != Origem.AMBOS && fluxo.origem != evento.origem)) return Optional.empty();
-        if (etapaAtual == null) {
+            || !fluxo.account.equals(evento.account) || (fluxo.origem != Origem.AMBOS && fluxo.origem != evento.origem)) return Optional.empty();
+        if (currentStep == null) {
             // Clique em botao sozinho nao inicia um perfil que nao o espera: sem esta
             // guarda, QUALQUER perfil (texto, imagem...) seria acionado por um toque.
             // Perfis com o gatilho BOTAO seguem o caminho normal abaixo.
             boolean esperaBotao = fluxo.ehMulti()
-                ? fluxo.gatilhos.stream().anyMatch(g -> g.tipo == TipoEvento.BOTAO || g.tipo == TipoEvento.CARROSSEL)
+                ? fluxo.gatilhos.stream().anyMatch(g -> g.type == TipoEvento.BOTAO || g.type == TipoEvento.CARROSSEL)
                 : fluxo.tipoGatilho == TipoEvento.BOTAO || fluxo.tipoGatilho == TipoEvento.CARROSSEL;
-            if ((evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL) && !esperaBotao) return Optional.empty();
+            if ((evento.type == TipoEvento.BOTAO || evento.type == TipoEvento.CARROSSEL) && !esperaBotao) return Optional.empty();
             if (fluxo.ehMulti()) {
                 boolean resultado = fluxo.operador == Operador.E;
                 for (Gatilho g : fluxo.gatilhos) {
@@ -1451,72 +1451,72 @@ public final class MotorFluxo {
             }
             if (fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS && !boasVindasPermitidas) return Optional.empty();
             if (fluxo.tipoGatilho == TipoEvento.QUALQUER || fluxo.tipoGatilho == TipoEvento.BOAS_VINDAS) {
-                if (!MENSAGENS.contains(evento.tipo)) return Optional.empty();
+                if (!MENSAGENS.contains(evento.type)) return Optional.empty();
             } else if (fluxo.tipoGatilho == TipoEvento.CHAMADA_RECUSADA) {
                 // Perfil de gatilho unico: o evento chega como chamada recebida e a recusa
                 // automatica do auto-atendimento vai num campo proprio do evento.
-                if (evento.tipo != TipoEvento.CHAMADA || !evento.chamadaRecusada) return Optional.empty();
-            } else if (evento.tipo != fluxo.tipoGatilho) return Optional.empty();
+                if (evento.type != TipoEvento.CHAMADA || !evento.chamadaRecusada) return Optional.empty();
+            } else if (evento.type != fluxo.tipoGatilho) return Optional.empty();
             // Resposta a status: o texto do gatilho procura no proprio texto respondido; o
             // identificador do status fica em statusRespondido e nao serve de comparacao.
-            if (!fluxo.gatilho.isEmpty() && evento.tipo != TipoEvento.RESPONDIDA_STATUS) {
-                boolean corresponde = evento.tipo == TipoEvento.RESPONDIDA_ENQUETE
-                    ? enqueteCasa(evento, gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE, fluxo.comparacao, fluxo.gatilho, List.of()))
-                    : (evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL)
-                        ? botaoCasa(evento.texto, new Gatilho(evento.tipo, fluxo.comparacao, fluxo.gatilho, List.of()))
-                        : compara(evento.texto, fluxo.gatilho, fluxo.comparacao);
+            if (!fluxo.gatilho.isEmpty() && evento.type != TipoEvento.RESPONDIDA_STATUS) {
+                boolean corresponde = evento.type == TipoEvento.RESPONDIDA_ENQUETE
+                    ? enqueteCasa(evento, gatilhoDeEnquete(TipoEvento.RESPONDIDA_ENQUETE, fluxo.comparison, fluxo.gatilho, List.of()))
+                    : (evento.type == TipoEvento.BOTAO || evento.type == TipoEvento.CARROSSEL)
+                        ? botaoCasa(evento.text, new Gatilho(evento.type, fluxo.comparison, fluxo.gatilho, List.of()))
+                        : compara(evento.text, fluxo.gatilho, fluxo.comparison);
                 if (!corresponde) return Optional.empty();
             }
             return Optional.of(new Decisao(fluxo.etapas.get(fluxo.inicio)));
         }
-        Etapa atual = fluxo.etapas.get(etapaAtual);
-        if (atual == null) return Optional.empty(); // não reiniciar silenciosamente um fluxo alterado
+        Etapa currentFlow = fluxo.etapas.get(currentStep);
+        if (currentFlow == null) return Optional.empty(); // não reiniciar silenciosamente um fluxo alterado
         // Um voto só pode avançar o menu da enquete efetivamente enviada nesta sessão.
-        if (evento.tipo == TipoEvento.RESPONDIDA_ENQUETE && (enqueteAguardada == null || enqueteAguardada.trim().isEmpty()
+        if (evento.type == TipoEvento.RESPONDIDA_ENQUETE && (enqueteAguardada == null || enqueteAguardada.trim().isEmpty()
             || !enqueteAguardada.equals(evento.enqueteOriginal))) return Optional.empty();
         // O texto do menu pode chegar como mensagem ou como voto na enquete enviada nesta etapa.
-        List<String> respostas = evento.tipo == TipoEvento.TEXTO ? Collections.singletonList(evento.texto)
-            : evento.tipo == TipoEvento.RESPONDIDA_ENQUETE ? evento.escolhasEnquete
+        List<String> respostas = evento.type == TipoEvento.TEXTO ? Collections.singletonList(evento.text)
+            : evento.type == TipoEvento.RESPONDIDA_ENQUETE ? evento.escolhasEnquete
             // Clique em botao tambem escolhe ramo: o texto e o ID enviados pelo
             // cliente entram na comparacao com as respostas do bloco.
-            : evento.tipo == TipoEvento.BOTAO || evento.tipo == TipoEvento.CARROSSEL ? Collections.singletonList(evento.texto)
-            : evento.tipo == TipoEvento.LINK ? Collections.singletonList(evento.texto) : Collections.emptyList();
+            : evento.type == TipoEvento.BOTAO || evento.type == TipoEvento.CARROSSEL ? Collections.singletonList(evento.text)
+            : evento.type == TipoEvento.LINK ? Collections.singletonList(evento.text) : Collections.emptyList();
         // O menu de localizacao mostra as coordenadas em vez de opcoes e nao escolhe ramo.
-        Set<String> destinos = new HashSet<>();
-        if (atual.temLocalizacao()) return Optional.empty();
+        Set<String> target = new HashSet<>();
+        if (currentFlow.temLocalizacao()) return Optional.empty();
         // Clique de botao: "id\ntexto" -- cada parte pode ser a resposta do menu.
         List<String> candidatos = new ArrayList<>();
         for (String r : respostas) { candidatos.add(r); if (r.indexOf('\n')>=0) for (String parte : r.split("\n")) candidatos.add(parte); }
-        for (String r : candidatos) for (Opcao o : atual.opcoes) if (compara(r, o.resposta, Comparacao.IGUAL)) destinos.add(o.destino);
+        for (String r : candidatos) for (Opcao o : currentFlow.options) if (compara(r, o.resposta, Comparacao.IGUAL)) target.add(o.target);
         // Dentro de um caminho, uma resposta do bloco que o originou continua valendo: é o menu
         // principal que o cliente está respondendo. Sem isso o atendimento travava em "aguardando".
-        if (destinos.size() != 1) {
-            Set<String> origens = origensDoCaminho(fluxo, etapaAtual);
+        if (target.size() != 1) {
+            Set<String> origens = origensDoCaminho(fluxo, currentStep);
             Set<String> doMenu = new HashSet<>();
             for (String id : origens) {
                 Etapa menu = fluxo.etapas.get(id);
                 if (menu == null) continue;
-                for (String r : candidatos) for (Opcao o : menu.opcoes) if (compara(r, o.resposta, Comparacao.IGUAL)) doMenu.add(o.destino);
+                for (String r : candidatos) for (Opcao o : menu.options) if (compara(r, o.resposta, Comparacao.IGUAL)) doMenu.add(o.target);
             }
             // Ambiguidade (mais de um destino possível) nunca escolhe um ramo por conta própria.
-            if (destinos.isEmpty() && doMenu.size() == 1) destinos = doMenu;
+            if (target.isEmpty() && doMenu.size() == 1) target = doMenu;
         }
-        if (destinos.size() != 1) return Optional.empty(); // múltiplas escolhas incompatíveis não seguem um ramo arbitrário
-        return Optional.of(new Decisao(fluxo.etapas.get(destinos.iterator().next())));
+        if (target.size() != 1) return Optional.empty(); // múltiplas escolhas incompatíveis não seguem um ramo arbitrário
+        return Optional.of(new Decisao(fluxo.etapas.get(target.iterator().next())));
     }
     /** Blocos do fluxo que possuem uma resposta levando ao caminho informado, subindo até a raiz. */
-    private static Set<String> origensDoCaminho(Fluxo fluxo, String caminho) {
+    private static Set<String> origensDoCaminho(Fluxo fluxo, String path) {
         Set<String> origens = new LinkedHashSet<>();
         Set<String> visitados = new HashSet<>();
-        String atual = caminho;
-        while (atual != null && visitados.add(atual)) {
-            String alvo = atual;
+        String currentFlow = path;
+        while (currentFlow != null && visitados.add(currentFlow)) {
+            String target = currentFlow;
             String pai = null;
-            for (Etapa e : fluxo.etapas.values()) for (Opcao o : e.opcoes) if (o.destino.equals(alvo)) { pai = e.id; break; }
+            for (Etapa e : fluxo.etapas.values()) for (Opcao o : e.options) if (o.target.equals(target)) { pai = e.id; break; }
             if (pai == null) break;
             Etapa etapaPai = fluxo.etapas.get(pai);
-            if (etapaPai != null && !etapaPai.opcoes.isEmpty()) origens.add(pai);
-            atual = pai;
+            if (etapaPai != null && !etapaPai.options.isEmpty()) origens.add(pai);
+            currentFlow = pai;
         }
         return origens;
     }

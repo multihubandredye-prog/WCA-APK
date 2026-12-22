@@ -17,19 +17,19 @@ object ExecutorAvulso {
     data class Consulta(val json: String, val falhas: List<String>)
 
     /** Confere se a conta informada está conectada, como o fluxo faz antes de enviar. */
-    fun verificarConta(c: Context, conta: String, dispositivo: String) {
+    fun verificarConta(c: Context, account: String, dispositivo: String) {
         val arr=ApiLocal.listaDispositivos(ApiLocal.requisicao(c,"GET","/devices"))
         val ok=(0 until arr.length()).any { i ->
             val d=arr.optJSONObject(i) ?: return@any false
             d.optString("id")==dispositivo && d.optString("state").equals("logged_in",true) &&
-                d.optString("jid").substringBefore('@').substringBefore(':')==conta
+                d.optString("jid").substringBefore('@').substringBefore(':')==account
         }
         check(ok) { "Conta configurada não está conectada." }
     }
 
     /** Converte a ação avulsa para a ação do motor, sem destinatários nem citação. */
-    internal fun paraMotor(acao: ExecucaoTarefas.Acao, chat: String): MotorFluxo.Acao {
-        val tipo = when (acao.tipo) {
+    internal fun paraMotor(action: ExecucaoTarefas.Acao, chat: String): MotorFluxo.Acao {
+        val type = when (action.type) {
             ExecucaoTarefas.Tipo.TEXTO -> MotorFluxo.TipoAcao.TEXTO
             ExecucaoTarefas.Tipo.IMAGEM -> MotorFluxo.TipoAcao.IMAGEM
             ExecucaoTarefas.Tipo.AUDIO -> MotorFluxo.TipoAcao.AUDIO
@@ -68,77 +68,77 @@ object ExecutorAvulso {
             ExecucaoTarefas.Tipo.CARROSSEL -> MotorFluxo.TipoAcao.CARROSSEL
             ExecucaoTarefas.Tipo.CHAMADA -> MotorFluxo.TipoAcao.CHAMADA
         }
-        val imagem = if (acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
+        val image = if (action.type in setOf(ExecucaoTarefas.Tipo.IMAGEM, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.VIDEO,
                 ExecucaoTarefas.Tipo.DOCUMENTO, ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
-            MotorFluxo.Imagem(acao.legenda, acao.visualizacaoUnica, acao.comprimir) else null
+            MotorFluxo.Imagem(action.legenda, action.visualizacaoUnica, action.comprimir) else null
         // Chamada: nao tem mensagem nem legenda (a API nao aceita texto na chamada).
         // O token do arquivo fica em `conteudo', duracao e URL tem campo proprio.
-        if (acao.tipo==ExecucaoTarefas.Tipo.CHAMADA)
-            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, acao.chamadaDuracao, acao.chamadaAudioUrl)
-        val loc = if (acao.tipo==ExecucaoTarefas.Tipo.LOCALIZACAO)
-            (if (acao.localizacaoAtual) MotorFluxo.TarefaLocalizacao.atual()
-             else MotorFluxo.TarefaLocalizacao.fixa(acao.latitude, acao.longitude)) else null
+        if (action.type==ExecucaoTarefas.Tipo.CHAMADA)
+            return MotorFluxo.Acao(type, action.content, action.options, action.callDuration, action.callAudioUrl)
+        val loc = if (action.type==ExecucaoTarefas.Tipo.LOCALIZACAO)
+            (if (action.localizacaoAtual) MotorFluxo.TarefaLocalizacao.current()
+             else MotorFluxo.TarefaLocalizacao.fixa(action.latitude, action.longitude)) else null
         // Avatar e agenda nao enviam nada: vao direto para DespachanteFluxos.consultar.
-        if (acao.consulta()) {
+        if (action.query()) {
             // 031 pode trazer contatos/grupos escolhidos: a lista vai junto para o
             // Despachante consultar cada um (numero, LID ou grupo).
-            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, null, "", null, 0, null, null, acao.alvos)
+            return MotorFluxo.Acao(type, action.content, action.options, null, "", null, 0, null, null, action.target)
         }
         // Botoes interativos: o corpo e' o proprio conteudo; titulo, rodape e imagem
         // de cabecalho vao em campos proprios (a lista de destinatarios fica livre).
-        if (acao.tipo==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS || acao.tipo==ExecucaoTarefas.Tipo.LISTA_INTERATIVA
-            || acao.tipo==ExecucaoTarefas.Tipo.PIX_CARD || acao.tipo==ExecucaoTarefas.Tipo.MENCAO_FANTASMA
-            || acao.tipo==ExecucaoTarefas.Tipo.CARROSSEL) {
-            val tarefaTexto=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo,
-                acao.encaminhada, acao.duracaoSegundos, 0)
-            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, "", null, acao.encerramentoMinutos, loc,
-                null, emptyList(), acao.imagemBotoes, acao.tituloBotoes, acao.rodapeBotoes,
-                acao.pixTitular, acao.pixTipoChave, acao.mencoes, acao.carrosselImagens, acao.carrosselBotao, acao.carrosselTitulos)
+        if (action.type==ExecucaoTarefas.Tipo.BOTOES_INTERATIVOS || action.type==ExecucaoTarefas.Tipo.LISTA_INTERATIVA
+            || action.type==ExecucaoTarefas.Tipo.PIX_CARD || action.type==ExecucaoTarefas.Tipo.MENCAO_FANTASMA
+            || action.type==ExecucaoTarefas.Tipo.CARROSSEL) {
+            val taskText=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), action.content,
+                action.encaminhada, action.duracaoSegundos, 0)
+            return MotorFluxo.Acao(type, action.content, action.options, taskText, "", null, action.closingMinutes, loc,
+                null, emptyList(), action.buttonsImage, action.buttonsTitle, action.footerButtons,
+                action.pixTitular, action.pixKeyType, action.mencoes, action.carrosselImagens, action.carouselButton, action.carrosselTitulos)
         }
-        // O MotorFluxo so aceita tarefaTexto em TEXTO e em midia. LINK e LOCALIZACAO
+        // O MotorFluxo so aceita taskText em TEXTO e em midia. LINK e LOCALIZACAO
         // vao sem ela: localizacao nem tem mensagem (e o texto sairia como "tarefa de
         // texto incompleta"), e link tem o proprio campo.
-        if (acao.tipo==ExecucaoTarefas.Tipo.LINK || acao.tipo==ExecucaoTarefas.Tipo.LOCALIZACAO) {
-            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, null, "", null, acao.encerramentoMinutos, loc)
+        if (action.type==ExecucaoTarefas.Tipo.LINK || action.type==ExecucaoTarefas.Tipo.LOCALIZACAO) {
+            return MotorFluxo.Acao(type, action.content, action.options, null, "", null, action.closingMinutes, loc)
         }
-        if (acao.tipo==ExecucaoTarefas.Tipo.TEXTO) {
+        if (action.type==ExecucaoTarefas.Tipo.TEXTO) {
             // Tarefa avulsa nao cita nem escolhe destino: o destinatario vem da caixa,
             // e o DespachanteFluxos usa o chat informado no corpo.
-            val tarefaTexto=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo, acao.encaminhada, acao.duracaoSegundos, acao.digitandoSegundos)
-            return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, "", null, acao.encerramentoMinutos, loc)
+            val taskText=TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), action.content, action.encaminhada, action.duracaoSegundos, action.digitandoSegundos)
+            return MotorFluxo.Acao(type, action.content, action.options, taskText, "", null, action.closingMinutes, loc)
         }
-        // Imagem, video, audio e arquivo TAMBEM precisam de tarefaTexto: o MotorFluxo recusa
+        // Imagem, video, audio e arquivo TAMBEM precisam de taskText: o MotorFluxo recusa
         // midia sem ela ("Imagem inválida"). Era por isso que todo envio de imagem falhava.
-        // O MotorFluxo exige tarefaTexto em midia e amarra tarefaTexto.mensagem==acao.conteudo.
+        // O MotorFluxo exige taskText em midia e amarra taskText.mensagem==acao.conteudo.
         // Como conteudo e o TOKEN do arquivo, a mensagem recebe o token; a legenda que vai
         // para o WhatsApp esta em acao.legenda (lida pelo DespachanteFluxos).
-        val tarefaMidia = if (imagem!=null && acao.tipo in setOf(ExecucaoTarefas.Tipo.IMAGEM,
+        val tarefaMidia = if (image!=null && action.type in setOf(ExecucaoTarefas.Tipo.IMAGEM,
                 ExecucaoTarefas.Tipo.VIDEO, ExecucaoTarefas.Tipo.AUDIO, ExecucaoTarefas.Tipo.DOCUMENTO,
                 ExecucaoTarefas.Tipo.STATUS_IMAGEM, ExecucaoTarefas.Tipo.STATUS_VIDEO))
             TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(),
-                acao.conteudo, acao.encaminhada, acao.duracaoSegundos, acao.digitandoSegundos)
+                action.content, action.encaminhada, action.duracaoSegundos, action.digitandoSegundos)
         else null
-        // Status de texto e resposta a status levam o texto em tarefaTexto; a resposta
+        // Status de texto e resposta a status levam o texto em taskText; a resposta
         // ainda leva o identificador do status respondido em idStatus (sem citar mensagem).
-        val tarefaTexto = when (acao.tipo) {
+        val taskText = when (action.type) {
             ExecucaoTarefas.Tipo.STATUS_TEXTO, ExecucaoTarefas.Tipo.RESPONDER_STATUS ->
-                TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.conteudo, false, 0, 0)
+                TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), action.content, false, 0, 0)
             else -> tarefaMidia
         }
         // Responder a um status cita o status respondido: o identificador vai em respostaId,
         // que e o campo lido pelo DespachanteFluxos para o reply_message_id.
-        val citacao = if (acao.tipo==ExecucaoTarefas.Tipo.RESPONDER_STATUS) acao.statusId else ""
-        return MotorFluxo.Acao(tipo, acao.conteudo, acao.opcoes, tarefaTexto, citacao, imagem, acao.encerramentoMinutos, loc,
-            when (acao.tipo) {
+        val citacao = if (action.type==ExecucaoTarefas.Tipo.RESPONDER_STATUS) action.statusId else ""
+        return MotorFluxo.Acao(type, action.content, action.options, taskText, citacao, image, action.closingMinutes, loc,
+            when (action.type) {
                 ExecucaoTarefas.Tipo.APAGAR_STATUS, ExecucaoTarefas.Tipo.APAGAR_STATUS_ID, ExecucaoTarefas.Tipo.RESPONDER_STATUS ->
-                    TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), acao.statusId, false, 0, 0, true)
+                    TarefaTexto(TarefaTexto.Destino.CONVERSA_DO_EVENTO, emptyList(), action.statusId, false, 0, 0, true)
                 else -> null
             })
     }
 
     /** Lista de textos do rascunho, com teto de itens e de tamanho por item. */
-    private fun lerLista(json: JSONObject, chave: String, maxItem: Int, maxItens: Int): List<String> {
-        val arr = json.optJSONArray(chave) ?: return emptyList()
+    private fun lerLista(json: JSONObject, key: String, maxItem: Int, maxItens: Int): List<String> {
+        val arr = json.optJSONArray(key) ?: return emptyList()
         require(arr.length() <= maxItens) { "Itens demais: $chave" }
         return (0 until arr.length()).map { n ->
             val v = arr.optString(n, ""); require(v.length <= maxItem) { "Campo longo: $chave" }; v
@@ -147,46 +147,46 @@ object ExecutorAvulso {
 
     /** Lê o rascunho enviado pelo editor avulso. */
     fun lerAcao(json: JSONObject): ExecucaoTarefas.Acao {
-        fun inteiro(chave: String): Int { val v=json.opt(chave); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $chave" }; return v }
-        fun texto(chave: String, max: Int): String { val v=json.optString(chave,""); require(v.length<=max) { "Campo longo: $chave" }; return v }
-        val tipo = runCatching { ExecucaoTarefas.Tipo.valueOf(json.getString("tipo")) }.getOrElse { error("Tipo de tarefa inválido.") }
+        fun inteiro(key: String): Int { val v=json.opt(key); require(v is Int && (v as Int) in 0..100000) { "Valor inválido: $chave" }; return v }
+        fun text(key: String, max: Int): String { val v=json.optString(key,""); require(v.length<=max) { "Campo longo: $chave" }; return v }
+        val type = runCatching { ExecucaoTarefas.Tipo.valueOf(json.getString("type")) }.getOrElse { error("Tipo de tarefa inválido.") }
         // Chamada e' OPCIONAL: o editor so' manda o campo em acoes do tipo CHAMADA,
         // e rascunhos antigos nem tinham o campo. Ausente vale 0 (mesma regra do
         // ArmazenamentoFluxos). Antes, toda acao que nao fosse de chamada morria no
-        // envio com "Valor inválido: chamadaDuracao" -- o texto simples da aba
+        // envio com "Valor inválido: callDuration" -- o texto simples da aba
         // ENVIOS nunca enviava.
-        val chamadaDuracao = (json.opt("chamadaDuracao") as? Number)?.toInt() ?: 0
-        require(chamadaDuracao in 0..100000) { "Valor inválido: chamadaDuracao" }
-        val opcoes = json.optJSONArray("opcoes") ?: JSONArray()
+        val callDuration = (json.opt("callDuration") as? Number)?.toInt() ?: 0
+        require(callDuration in 0..100000) { "Valor inválido: callDuration" }
+        val options = json.optJSONArray("options") ?: JSONArray()
         // Enquete aceita 12 opcoes; a lista interativa usa uma opcao para o botao e
         // mais ate' 30 linhas, entao o teto aqui e' o da lista (31).
-        require(opcoes.length()<=31) { "Muitas opções." }
-        val lista = (0 until opcoes.length()).map { require(opcoes.opt(it) is String) { "Opção inválida na tarefa." }; opcoes.getString(it) }
+        require(options.length()<=31) { "Muitas opções." }
+        val list = (0 until options.length()).map { require(options.opt(it) is String) { "Opção inválida na tarefa." }; options.getString(it) }
         val localizacao = json.optJSONObject("localizacao") ?: JSONObject()
-        require(localizacao.opt("atual")==null || localizacao.opt("atual") is Boolean) { "A localização pode ser atual ou fixa." }
-        val midiasJson = json.optJSONArray("midias") ?: JSONArray()
+        require(localizacao.opt("current")==null || localizacao.opt("current") is Boolean) { "A localização pode ser atual ou fixa." }
+        val midiasJson = json.optJSONArray("medias") ?: JSONArray()
         require(midiasJson.length()<=30) { "Muitas mídias." }
-        val midias = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
+        val medias = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
         val legendasJson = json.optJSONArray("legendas") ?: JSONArray()
         require(legendasJson.length()<=30) { "Muitas legendas." }
         val legendas = (0 until legendasJson.length()).map { require(legendasJson.opt(it) is String) { "Legenda inválida na lista da tarefa." }; legendasJson.getString(it) }
         // 031: contatos/grupos escolhidos na tela. Cada JID e validado no ExecucaoTarefas.
-        val alvosJson = json.optJSONArray("alvos") ?: JSONArray()
+        val alvosJson = json.optJSONArray("target") ?: JSONArray()
         // Eliminar grupos usa a mesma lista: o limite de 100 vale para os dois.
         require(alvosJson.length()<=ExecucaoTarefas.MAX_ALVOS_AVATAR) { "Alvos demais para esta tarefa." }
-        val alvos = (0 until alvosJson.length()).map { require(alvosJson.opt(it) is String) { "Destinatário inválido na lista da tarefa." }; alvosJson.getString(it) }
-        return ExecucaoTarefas.Acao(tipo, texto("conteudo",5000), lista, texto("legenda",5000),
+        val target = (0 until alvosJson.length()).map { require(alvosJson.opt(it) is String) { "Destinatário inválido na lista da tarefa." }; alvosJson.getString(it) }
+        return ExecucaoTarefas.Acao(type, text("content",5000), list, text("legenda",5000),
             json.optBoolean("visualizacaoUnica",false), json.optBoolean("comprimir",false), json.optBoolean("encaminhada",false),
-            inteiro("duracao"), inteiro("digitando"), inteiro("encerramentoMinutos"),
-            localizacao.optBoolean("atual",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
-            texto("statusId",200), midias, legendas, alvos, texto("imagemBotoes",500),
-            texto("tituloBotoes",60), texto("rodapeBotoes",60),
+            inteiro("duracao"), inteiro("digitando"), inteiro("closingMinutes"),
+            localizacao.optBoolean("current",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
+            text("statusId",200), medias, legendas, target, text("buttonsImage",500),
+            text("buttonsTitle",60), text("footerButtons",60),
             // Tarefas novas: nome/tipo da chave no cartao Pix, mencoes (telefones ou
             // "@everyone") e os caminhos do carrossel com o rotulo do botao.
-            texto("pixTitular",60), texto("pixTipoChave",40), lerLista(json,"mencoes",200,20),
-            texto("carrosselImagens",4000), texto("carrosselBotao",20), lerLista(json,"carrosselTitulos",60,10),
+            text("pixTitular",60), text("pixKeyType",40), lerLista(json,"mencoes",200,20),
+            text("carrosselImagens",4000), text("carouselButton",20), lerLista(json,"carrosselTitulos",60,10),
             // Chamada: teto de duracao da API (3600) -- o ExecucaoTarefas corta em 600.
-            chamadaDuracao, texto("chamadaAudioUrl",500))
+            callDuration, text("callAudioUrl",500))
     }
 
     /**
@@ -200,11 +200,11 @@ object ExecutorAvulso {
      * Consultas (031/032) nao tem destinatario: rodam uma vez e devolvem o JSON.
      * Uma falha nao interrompe as outras, igual ao envio.
      */
-    fun consultar(c: Context, dispositivo: String, acoes: List<ExecucaoTarefas.Acao>,
-                  intervaloSegundos: Int, aoMudar: (String) -> Unit): Consulta {
-        val partes = JSONArray(); val falhas = mutableListOf<String>()
-        for ((indice, acao) in acoes.withIndex()) {
-            if (indice>0 && intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+    fun consultar(c: Context, dispositivo: String, actions: List<ExecucaoTarefas.Acao>,
+                  intervalSeconds: Int, aoMudar: (String) -> Unit): Consulta {
+        val parts = JSONArray(); val falhas = mutableListOf<String>()
+        for ((indice, action) in actions.withIndex()) {
+            if (indice>0 && intervalSeconds>0) Thread.sleep(intervalSeconds*1000L)
             aoMudar("enviando")
             // 031 com contatos/grupos: um avatar por alvo, cada um numa entrada propria da
             // mesma tarefa. Antes so o numero digitado era consultado.
@@ -216,65 +216,65 @@ object ExecutorAvulso {
             // por grupo emitida pelo Despachante.
             // Nome do perfil e marcar como lida tambem sao UMA chamada por tarefa: nao
             // tem conversa (o alvo e o dispositivo) e os alvos vao dentro da propria acao.
-            if (acao.tipo==ExecucaoTarefas.Tipo.CRIAR_GRUPO || acao.tipo==ExecucaoTarefas.Tipo.GERENCIAR_ADMIN
-                || acao.mexeEmGrupo() || acao.tarefaDaConta() || acao.mexeEmConversa()) {
-                runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar) }
-                    .onSuccess { partes.put(JSONObject().put(acao.tipo.name, it)) }
-                    .onFailure { falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${textoErro(it)}") }
+            if (action.type==ExecucaoTarefas.Tipo.CRIAR_GRUPO || action.type==ExecucaoTarefas.Tipo.GERENCIAR_ADMIN
+                || action.mexeEmGrupo() || action.tarefaDaConta() || action.mexeEmConversa()) {
+                runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(action, ""), aoMudar) }
+                    .onSuccess { parts.put(JSONObject().put(action.type.name, it)) }
+                    .onFailure { falhas.add("Tarefa ${indice + 1} · ${action.type.name}: ${textoErro(it)}") }
                 continue
             }
             // 031 com contatos/grupos escolhidos: um avatar por alvo.
-            val alvos = if (acao.tipo==ExecucaoTarefas.Tipo.OBTER_AVATAR) acao.alvos else emptyList()
-            if (alvos.isEmpty()) {
+            val target = if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) action.target else emptyList()
+            if (target.isEmpty()) {
                 // O numero digitado e o proprio rotulo do progresso.
-                val rotulo = acao.conteudo.ifBlank { "Tarefa ${indice + 1}" }
-                runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(acao, ""), aoMudar) }
+                val label = action.content.ifBlank { "Tarefa ${indice + 1}" }
+                runCatching { DespachanteFluxos.consultar(c, dispositivo, paraMotor(action, ""), aoMudar) }
                 // "contato|pos/total|nome|estado" chega do AgendaContatos; o resto e fase.
                     .onSuccess {
-                        partes.put(JSONObject().put(acao.tipo.name, it))
-                        if (acao.tipo==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|ok")
+                        parts.put(JSONObject().put(action.type.name, it))
+                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|ok")
                     }
                     .onFailure {
-                        falhas.add("Tarefa ${indice + 1} · ${acao.tipo.name}: ${textoErro(it)}")
-                        if (acao.tipo==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|falhou")
+                        falhas.add("Tarefa ${indice + 1} · ${action.type.name}: ${textoErro(it)}")
+                        if (action.type==ExecucaoTarefas.Tipo.OBTER_AVATAR) aoMudar("contato|1/1|$rotulo|falhou")
                     }
                 continue
             }
-            val motor = paraMotor(acao, "")
-            for ((posicao, jid) in alvos.withIndex()) {
+            val motor = paraMotor(action, "")
+            for ((position, jid) in target.withIndex()) {
                 // A janela mostra QUEM esta sendo consultado: numero ou grupo, com posicao.
-                aoMudar("contato|${posicao + 1}/${alvos.size}|${jid}|processando")
+                aoMudar("contato|${position + 1}/${target.size}|${jid}|processando")
                 runCatching {
                     DespachanteFluxos.consultar(c, dispositivo,
-                        MotorFluxo.Acao(motor.tipo, motor.conteudo, motor.opcoes, null, "", null, 0, null, null, listOf(jid)),
+                        MotorFluxo.Acao(motor.type, motor.content, motor.options, null, "", null, 0, null, null, listOf(jid)),
                         aoMudar)
                 }.onSuccess {
-                    partes.put(JSONObject().put(acao.tipo.name, it))
+                    parts.put(JSONObject().put(action.type.name, it))
                     // Fecha a linha deste alvo na janela: sem isso ela ficava em
                     // "Consultando..." ate o fim e o progresso nunca andava.
-                    aoMudar("contato|${posicao + 1}/${alvos.size}|$jid|ok")
+                    aoMudar("contato|${position + 1}/${target.size}|$jid|ok")
                 }.onFailure {
                     falhas.add("Avatar $jid: ${textoErro(it)}")
-                    aoMudar("contato|${posicao + 1}/${alvos.size}|$jid|falhou")
+                    aoMudar("contato|${position + 1}/${target.size}|$jid|falhou")
                 }
             }
         }
-        return Consulta(JSONObject().put("consultas", partes).toString(), falhas)
+        return Consulta(JSONObject().put("query", parts).toString(), falhas)
     }
 
-    fun enviarMidias(c: Context, conta: String, dispositivo: String, destino: ExecucaoTarefas.Destinatario,
-                     acao: ExecucaoTarefas.Acao, intervaloSegundos: Int, aoMudar: (String) -> Unit,
+    fun enviarMidias(c: Context, account: String, dispositivo: String, target: ExecucaoTarefas.Destinatario,
+                     action: ExecucaoTarefas.Acao, intervalSeconds: Int, aoMudar: (String) -> Unit,
                      aoOperar: (Int, Int) -> Unit = { _, _ -> }): Int {
-        val tokens = acao.tokensMidia()
-        if (tokens.size <= 1) { aoOperar(1, 1); executar(c, conta, dispositivo, destino, acao, intervaloSegundos, aoMudar); return 1 }
+        val tokens = action.tokensMidia()
+        if (tokens.size <= 1) { aoOperar(1, 1); executar(c, account, dispositivo, target, action, intervalSeconds, aoMudar); return 1 }
         var enviados = 0
-        tokens.forEachIndexed { posicao, token ->
-            aoOperar(posicao + 1, tokens.size)
-            val uma = ExecucaoTarefas.Acao(acao.tipo, token, acao.opcoes, acao.legendaDe(posicao),
-                acao.visualizacaoUnica, acao.comprimir, acao.encaminhada, acao.duracaoSegundos,
-                acao.digitandoSegundos, acao.encerramentoMinutos, acao.localizacaoAtual,
-                acao.latitude, acao.longitude, acao.statusId)
-            executar(c, conta, dispositivo, destino, uma, intervaloSegundos, aoMudar)
+        tokens.forEachIndexed { position, token ->
+            aoOperar(position + 1, tokens.size)
+            val uma = ExecucaoTarefas.Acao(action.type, token, action.options, action.legendaDe(position),
+                action.visualizacaoUnica, action.comprimir, action.encaminhada, action.duracaoSegundos,
+                action.digitandoSegundos, action.closingMinutes, action.localizacaoAtual,
+                action.latitude, action.longitude, action.statusId)
+            executar(c, account, dispositivo, target, uma, intervalSeconds, aoMudar)
             enviados++
         }
         return enviados
@@ -284,79 +284,79 @@ object ExecutorAvulso {
      * Dispara a lista inteira. Cada destinatário é independente: uma falha não
      * interrompe os demais, e o resultado diz quantos foram e quais falharam.
      */
-    fun executar(c: Context, conta: String, dispositivo: String, destino: ExecucaoTarefas.Destinatario,
-                 acao: ExecucaoTarefas.Acao, intervaloSegundos: Int, aoMudar: (String) -> Unit): String {
-        require(intervaloSegundos in 0..10) { "Intervalo inválido." }
-        verificarConta(c, conta, dispositivo)
+    fun executar(c: Context, account: String, dispositivo: String, target: ExecucaoTarefas.Destinatario,
+                 action: ExecucaoTarefas.Acao, intervalSeconds: Int, aoMudar: (String) -> Unit): String {
+        require(intervalSeconds in 0..10) { "Intervalo inválido." }
+        verificarConta(c, account, dispositivo)
         require(!c.getSharedPreferences("api_local", Context.MODE_PRIVATE).getBoolean("wca_pausado", false)) { "WCA está pausado." }
-        if (acao.tipo==ExecucaoTarefas.Tipo.LOCALIZACAO) {
+        if (action.type==ExecucaoTarefas.Tipo.LOCALIZACAO) {
             // Falha explicita e cedo: sem permissao ou com o GPS desligado o envio
             // nao pode sair, e o usuario precisa saber exatamente o que ajustar.
             check(LocalizacaoDispositivo.permitida(c)) { "Ative a permissão de localização para o WCA nas configurações do Android." }
             check(LocalizacaoDispositivo.ligada(c)) { "Ative a localização do aparelho (GPS) e tente de novo." }
         }
-        val efetiva = if (acao.tipo==ExecucaoTarefas.Tipo.APAGAR && acao.conteudo!="ID")
+        val efetiva = if (action.type==ExecucaoTarefas.Tipo.APAGAR && action.content!="ID")
             throw IllegalArgumentException("Este alvo precisa de um perfil: a mensagem do evento ou a última enviada não existem em tarefa avulsa.")
-        else acao
+        else action
         // Avatar/agenda/conta: le a API e devolve o JSON na hora, sem chat e sem envio.
-        if (acao.consulta()) {
+        if (action.query()) {
             aoMudar("enviando")
             // Tarefa de conta nao tem conversa: o chat e o proprio numero conectado.
             // A acao leva os alvos escolhidos (marcar como lida age em cada um deles).
-            val contaNumero = conta.substringBefore('@').substringBefore(':')
+            val contaNumero = account.substringBefore('@').substringBefore(':')
             val json=DespachanteFluxos.consultar(c, dispositivo,
-                paraMotor(acao, if (acao.tarefaDaConta()) contaNumero else ""), aoMudar)
-            if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+                paraMotor(action, if (action.tarefaDaConta()) contaNumero else ""), aoMudar)
+            if (intervalSeconds>0) Thread.sleep(intervalSeconds*1000L)
             return json
         }
         // Publicar e apagar status sobem para status@broadcast, independente da conversa
         // escolhida. Sem incluir o apagar, ele ia para o numero da conta e o Despachante
         // recusava com "Destino do status inválido". (A consulta ja saiu no return acima.)
-        val chat = if (acao.noStatus()) "status@broadcast" else ExecucaoTarefas.jidEfetivo(destino)
+        val chat = if (action.noStatus()) "status@broadcast" else ExecucaoTarefas.jidEfetivo(target)
         aoMudar("digitando")
         // 1.1.95: a aba ENVIOS nao tem aviso acionando ninguem, mas a variavel que a pessoa criou
         // tem texto proprio e vale em qualquer tarefa -- foi a decisao do usuario. Sem esta passada
         // o {nome_criado} partia cru para o WhatsApp, exatamente o que a janela promete evitar.
         // A fonte do aviso e' null de proposito: nao ha evento, entao nada de nome de mensagem.
-        val motor = VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.fonte(c, null))
-        if (motor.tarefaTexto?.digitandoSegundos ?: 0 > 0) {
+        val motor = VariaveisEvento.preencher(paraMotor(efetiva, chat), null, VariaveisDoAparelho.source(c, null))
+        if (motor.taskText?.digitandoSegundos ?: 0 > 0) {
             fun presenca(p: String) {
                 val r=ApiLocal.requisicao(c,"POST","/send/chat-presence",dispositivo,JSONObject().put("phone",chat).put("action",p).toString())
                 check(r.optString("code")=="SUCCESS") { "A API não confirmou o indicador de digitação." }
             }
             presenca("start")
-            try { Thread.sleep((motor.tarefaTexto?.digitandoSegundos ?: 0)*1000L) } finally { runCatching { presenca("stop") } }
+            try { Thread.sleep((motor.taskText?.digitandoSegundos ?: 0)*1000L) } finally { runCatching { presenca("stop") } }
         }
         // "Obter a localização atual" precisa ser resolvida ANTES de montar: o montar
         // recebe apenas coordenadas e recusa loc.atual. O editor de perfis faz isso em
         // DespachanteFluxos.enviar; aqui a montagem e chamada direto, entao faltava.
-        val efetivo = if (motor.tipo==MotorFluxo.TipoAcao.LOCALIZACAO && motor.tarefaLocalizacao?.atual==true) {
+        val efetivo = if (motor.type==MotorFluxo.TipoAcao.LOCALIZACAO && motor.tarefaLocalizacao?.current==true) {
             val (lat,lon)=LocalizacaoDispositivo.obter(c)
-            MotorFluxo.Acao(motor.tipo, motor.conteudo, motor.opcoes, motor.tarefaTexto,
-                motor.respostaId, motor.imagem, 0, MotorFluxo.TarefaLocalizacao.fixa(lat,lon))
+            MotorFluxo.Acao(motor.type, motor.content, motor.options, motor.taskText,
+                motor.respostaId, motor.image, 0, MotorFluxo.TarefaLocalizacao.fixa(lat,lon))
         } else motor
         // Chamada: com arquivo da galeria vai em multipart (a API nao abre o caminho do
         // telefone); com URL, ou sem audio, continua no JSON.
-        if (efetivo.tipo==MotorFluxo.TipoAcao.CHAMADA) {
+        if (efetivo.type==MotorFluxo.TipoAcao.CHAMADA) {
             aoMudar("enviando")
             val (mensagem, id) = DespachanteFluxos.enviarChamada(c, dispositivo, chat, efetivo)
-            if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+            if (intervalSeconds>0) Thread.sleep(intervalSeconds*1000L)
             check(mensagem.isNotBlank()) { "A API não confirmou a chamada." }
             return id
         }
         // Carrossel da galeria sobe em multipart; os demais tipos continuam no JSON.
-        if (efetivo.tipo==MotorFluxo.TipoAcao.CARROSSEL) {
+        if (efetivo.type==MotorFluxo.TipoAcao.CARROSSEL) {
             aoMudar("enviando")
             val (mensagem, id) = DespachanteFluxos.enviarCarrossel(c, dispositivo, chat, efetivo)
-            if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+            if (intervalSeconds>0) Thread.sleep(intervalSeconds*1000L)
             check(mensagem.isNotBlank()) { "A API não confirmou o envio." }
             return id
         }
-        val (rota, corpo) = DespachanteFluxos.montar(c, chat, efetivo)
+        val (rota, body) = DespachanteFluxos.montar(c, chat, efetivo)
         aoMudar("enviando")
-        val resposta = ApiLocal.requisicao(c, "POST", rota, dispositivo, corpo.toString())
+        val resposta = ApiLocal.requisicao(c, "POST", rota, dispositivo, body.toString())
         check(resposta.optString("code")=="SUCCESS") { "A API não confirmou o envio." }
-        if (intervaloSegundos>0) Thread.sleep(intervaloSegundos*1000L)
+        if (intervalSeconds>0) Thread.sleep(intervalSeconds*1000L)
         return resposta.optJSONObject("results")?.optString("message_id").orEmpty()
     }
 }

@@ -30,23 +30,23 @@ object SomCliques {
         prefs(context).edit().putBoolean("clique", on).apply()
     }
     fun somEscolhido(context: Context): String = prefs(context).getString("som", PADRAO) ?: PADRAO
-    fun definirSom(context: Context, nome: String) {
-        prefs(context).edit().putString("som", nome).apply()
+    fun definirSom(context: Context, nameText: String) {
+        prefs(context).edit().putString("som", nameText).apply()
         carregadoDe = ""
     }
 
     /** Deixa o som escolhido carregado para o primeiro clique ja' soar. */
-    fun preparar(context: Context) = runCatching { carregar(context, false) }
+    fun preparar(context: Context) = runCatching { load(context, false) }
 
     /** Toca o som escolhido, se houver e estiver ligado. Nunca trava. */
     fun tocar(context: Context) {
         if (!ligado(context)) return
-        runCatching { carregar(context, true) }
+        runCatching { load(context, true) }
     }
 
-    private fun carregar(context: Context, tocarAgora: Boolean) {
-        val nome = somEscolhido(context)
-        val f = MidiasWca.arquivo(context, "audio/" + nome) ?: return
+    private fun load(context: Context, tocarAgora: Boolean) {
+        val nameText = somEscolhido(context)
+        val f = MidiasWca.file(context, "audio/" + nameText) ?: return
         synchronized(this) {
             if (pool == null) {
                 pool = SoundPool.Builder().setMaxStreams(2)
@@ -86,8 +86,8 @@ object SomCliques {
             MotionEvent.ACTION_UP -> {
                 if (arrastou || !ligado(context)) return
                 runCatching {
-                    val raiz = janela?.decorView ?: return
-                    if (emClicavel(raiz, ev.rawX.toInt(), ev.rawY.toInt())) tocar(context)
+                    val root = janela?.decorView ?: return
+                    if (emClicavel(root, ev.rawX.toInt(), ev.rawY.toInt())) tocar(context)
                 }
             }
             MotionEvent.ACTION_CANCEL -> arrastou = false

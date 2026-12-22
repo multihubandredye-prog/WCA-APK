@@ -76,7 +76,7 @@ function evento(i) {
   return { recebido_no_apk: 1700000000000 + i, variaveis: { event: 'message', message_id: 'm' + i, type_message: 'text_message', message_text: 'oi ' + i }, dados: { body: { Payload: {} } } };
 }
 let ultimoJson = '';
-function mostrar(eventos, total, limite) {
+function show(eventos, total, limite) {
   ultimoJson = JSON.stringify({ eventos, total, limite });
   api.mostrar(ultimoJson);
 }
@@ -85,7 +85,7 @@ function diz(cond, msg) { if (!cond) falhas.push(msg); }
 
 // 1) primeira pagina: 50 de 987
 const todos = Array.from({ length: 987 }, (_, i) => evento(i));
-mostrar(todos.slice(987 - 50, 987), 987, 50);
+show(todos.slice(987 - 50, 987), 987, 50);
 // 12/12: com o aplicativo na frente (ReceiverBridge existe) a frase "Mostrando 50 de 987
 // avisos" e' desenhada no CABECALHO da janela, fixa abaixo do titulo -- a lista nao repete ela.
 // O numero que a linha usa continua vindo no payload (total/limite), e os cartoes sao os mesmos.
@@ -97,7 +97,7 @@ diz(mais()[0].textContent === 'Carregar mais', 'rotulo do botao: ' + mais()[0].t
 
 // 2) payload repetido NAO redesenha (o ultimo json e' comparado antes)
 ids.status.textContent = 'intocado';
-mostrar(todos.slice(987 - 50, 987), 987, 50);
+show(todos.slice(987 - 50, 987), 987, 50);
 diz(ids.status.textContent === 'intocado', 'payload repetido redesenhou a lista');
 
 // 3) toque pede o proximo lote e se desabilita
@@ -106,14 +106,14 @@ diz(pedidos === 1, 'carregarMais deveria ser chamado 1 vez, foi ' + pedidos);
 diz(mais()[0].disabled === true, 'botao deveria ficar desabilitado apos o toque');
 
 // 4) segunda pagina: 100 de 987
-mostrar(todos.slice(987 - 100, 987), 987, 100);
+show(todos.slice(987 - 100, 987), 987, 100);
 diz(ids.status.textContent === '', 'contador da lista com o aplicativo na frente: ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 100, 'deveriam ser 100 cartoes, vieram ' + cartoes());
 diz(mais().length === 1, 'ainda deveria haver 1 botao');
 
 // 4.5) rolar ate perto do fim pede o proximo lote sozinho, e nao pede duas vezes
 pedidos = 0;
-mostrar(todos.slice(987 - 150, 987), 987, 150);
+show(todos.slice(987 - 150, 987), 987, 150);
 diz(ids.status.textContent === '', 'contador apos o rolar: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo logo apos o lote: ' + mais()[0].textContent);
 scroll.rolar();
@@ -122,7 +122,7 @@ diz(mais()[0].textContent === 'Carregando…', 'pedindo deveria mostrar "Carrega
 scroll.rolar();
 diz(pedidos === 1, 'com um pedido em andamento nao pode pedir de novo: ' + pedidos);
 // o lote chega: o rodape volta ao rotulo normal e um novo rolar pode pedir
-mostrar(todos.slice(987 - 200, 987), 987, 200);
+show(todos.slice(987 - 200, 987), 987, 200);
 diz(ids.status.textContent === '', 'contador depois que o lote chega: ' + JSON.stringify(ids.status.textContent));
 diz(mais()[0].textContent === 'Carregar mais', 'rotulo depois que o lote chega: ' + mais()[0].textContent);
 scroll.rolar();
@@ -131,12 +131,12 @@ diz(pedidos === 2, 'o proximo rolar deveria pedir mais um, totais ' + pedidos);
 // 4.6) pagina sem rolagem (tela alta / poucos eventos): pede sozinho tambem
 pedidos = 0;
 scroll.scrollHeight = 900;   // menor que clientHeight (1400) => nao ha o que rolar
-mostrar(todos.slice(987 - 250, 987), 987, 250);
+show(todos.slice(987 - 250, 987), 987, 250);
 diz(pedidos === 1, 'sem rolagem a pagina deve pedir o proximo lote: ' + pedidos);
 scroll.scrollHeight = 2000;
 
 // 5) tudo carregado: sem botao, contador so com o total
-mostrar(todos, 987, 987);
+show(todos, 987, 987);
 diz(mais().length === 0, 'com tudo carregado nao pode haver botao');
 diz(ids.status.textContent === '', 'contador final com o aplicativo na frente: ' + JSON.stringify(ids.status.textContent));
 
@@ -146,16 +146,16 @@ scroll.rolar();
 diz(pedidos === 0, 'com tudo carregado nao pode haver pedido: ' + pedidos);
 
 // 6) historico vazio
-mostrar([], 0, 50);
+show([], 0, 50);
 diz(ids.status.textContent === 'Nenhum evento recebido.', 'lista vazia: ' + JSON.stringify(ids.status.textContent));
 diz(cartoes() === 0, 'lista vazia nao pode ter cartoes');
 
 // 8) sem o aplicativo (pagina aberta num navegador): nada sobe para o cabecalho, entao a
 // frase volta para dentro da lista, exatamente como era antes da 1.1.88.
 delete global.window.ReceiverBridge;
-mostrar(todos.slice(987 - 60, 987), 987, 60);
+show(todos.slice(987 - 60, 987), 987, 60);
 diz(ids.status.textContent === 'Mostrando 60 de 987', 'sem o aplicativo a lista tem de mostrar a contagem: ' + JSON.stringify(ids.status.textContent));
-mostrar(todos.slice().reverse(), 987, 987);
+show(todos.slice().reverse(), 987, 987);
 diz(ids.status.textContent === '987', 'tudo carregado, sem o aplicativo: ' + JSON.stringify(ids.status.textContent));
 global.window.ReceiverBridge = { carregarMais() { pedidos++; }, miniatura() { return ''; } };
 
@@ -216,8 +216,8 @@ class KotlinEntregaUmaFatiaTest(unittest.TestCase):
 
     def test_miniatura_so_da_fatia(self):
         trecho = TELA[TELA.index('val fatia=HistoricoReceiver.listarUltimos'):TELA.index('JSONObject().put("eventos"')]
-        self.assertIn('MiniaturasReceiver.arquivo', trecho)
-        self.assertEqual(1, trecho.count('MiniaturasReceiver.arquivo'))
+        self.assertIn('MiniaturasReceiver.file', trecho)
+        self.assertEqual(1, trecho.count('MiniaturasReceiver.file'))
 
     def test_o_toque_nao_espera_o_relogio(self):
         # Sem isto o "Carregar mais" podia ficar mudo ate 3 s (o proximo tique).

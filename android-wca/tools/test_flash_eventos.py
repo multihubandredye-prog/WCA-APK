@@ -39,7 +39,7 @@ class FilaTest(unittest.TestCase):
 
     def test_cartao_guardado_sobrevive_ao_processo(self):
         # Tocar na notificação com o processo morto: a fila em memória se perdeu.
-        self.assertIn('fun guardar(', self.fonte)
+        self.assertIn('fun save(', self.fonte)
         self.assertIn('fun exibirGuardado(', self.fonte)
         self.assertIn('atual_', self.fonte)
         # Guardado velho não interessa.
@@ -58,10 +58,10 @@ class TamanhoTest(unittest.TestCase):
 
     def test_tamanho_comeca_em_80_e_e_salvo(self):
         self.assertIn('ALTURA_PADRAO = .8f', self.flash)
-        trecho = self.flash[self.flash.index('fun altura('):self.flash.index('fun definirAltura')]
-        self.assertIn('getFloat("altura"', trecho)
+        trecho = self.flash[self.flash.index('fun height('):self.flash.index('fun definirAltura')]
+        self.assertIn('getFloat("height"', trecho)
         trecho = self.flash[self.flash.index('fun definirAltura'):][:400]
-        self.assertIn('putFloat("altura"', trecho)
+        self.assertIn('putFloat("height"', trecho)
 
     def test_limites_do_redimensionamento(self):
         # Vertical e horizontal, cada um com o seu limite.
@@ -79,7 +79,7 @@ class TamanhoTest(unittest.TestCase):
 
     def test_tela_usa_o_tamanho_salvo(self):
         trecho = self.tela[self.tela.index('private fun exibirFlash('):self.tela.index('private fun encerrarFlash')]
-        self.assertIn('FlashEventos.altura(this)', trecho)
+        self.assertIn('FlashEventos.height(this)', trecho)
         self.assertNotIn('heightPixels * .8f', trecho)
 
     def test_alca_segura_e_arrasta_nos_dois_eixos(self):
@@ -128,7 +128,7 @@ class JanelaFlutuanteTest(unittest.TestCase):
         self.assertIn('fechar(c)', self.janela)
 
     def test_arrasta_pelo_titulo(self):
-        self.assertIn('titulo.setOnTouchListener', self.janela)
+        self.assertIn('title.setOnTouchListener', self.janela)
         self.assertIn('updateViewLayout', self.janela)
         self.assertIn('definirPosicao', self.janela)
 
@@ -194,21 +194,21 @@ class PaletaDeCoresTest(unittest.TestCase):
         self.html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
 
     def test_sem_input_type_color(self):
-        trecho = self.html[self.html.index("if(a.tipo==='FLASH')"):]
-        trecho = trecho[:trecho.index("if(a.tipo==='MARCAR_LIDA')")]
+        trecho = self.html[self.html.index("if(a.type==='FLASH')"):]
+        trecho = trecho[:trecho.index("if(a.type==='MARCAR_LIDA')")]
         self.assertNotIn("type='color'", trecho)
 
     def test_paleta_global_nos_editores(self):
         # Pedido: uma paleta global (roda de cores), nao 14 amostras fixas.
         # O editor abre a MESMA roda das Configuracoes pela ponte do Android.
-        self.assertIn('escolherCor', self.html)
-        self.assertIn('cor-amostra', self.html)
-        self.assertIn('corPendente', self.html)
+        self.assertIn('chooseColor', self.html)
+        self.assertIn('cor-sample', self.html)
+        self.assertIn('pendingColor', self.html)
 
     def test_rodape_nao_some(self):
         # Bug: ao trocar de conta o SALVAR desaparecia ate tocar embaixo.
-        self.assertIn('function garantirRodape()', self.html)
-        self.assertIn('function render(){garantirRodape();', self.html)
+        self.assertIn('function garantirFooter()', self.html)
+        self.assertIn('function render(){garantirFooter();', self.html)
 
 
 class SeletorDeTarefasTest(unittest.TestCase):
@@ -216,20 +216,20 @@ class SeletorDeTarefasTest(unittest.TestCase):
 
     def test_flash_esta_no_seletor_do_editor(self):
         html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
-        trecho = html[html.index('function abrirSeletorTarefa'):]
-        self.assertIn("opcao('Flash de teste','flash','FLASH'", trecho)
+        trecho = html[html.index('function openSelectorTask'):]
+        self.assertIn("option('Flash de teste','flash','FLASH'", trecho)
         # Só no editor de perfil: na aba ENVIOS não há evento que acione.
-        # A condição fica na linha anterior ao opcao(...).
-        antes = trecho[:trecho.index("opcao('Flash de teste'")].rstrip().splitlines()[-1]
-        self.assertIn('!window.abaAvulsa', antes)
+        # A condição fica na linha anterior ao option(...).
+        antes = trecho[:trecho.index("option('Flash de teste'")].rstrip().splitlines()[-1]
+        self.assertIn('!window.standaloneTab', antes)
 
     def test_flash_sem_tarefa_de_envio(self):
         # É diagnóstico: não envia, não tem destinatário.
         html = (ROOT / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
-        # ENCERRAR_CHAMADA entrou na mesma lista em 10/12: o rascunho com tarefaTexto
+        # ENCERRAR_CHAMADA entrou na mesma lista em 10/12: o rascunho com taskText
         # fazia o salvamento cair em "Failed requirement." no LeitorFluxos (print 09:19).
         self.assertIn(
-            "tipo==='FLASH'||tipo==='CHAMADA'||tipo==='ENCERRAR_CHAMADA')delete tarefa.tarefaTexto", html)
+            "type==='FLASH'||type==='CHAMADA'||type==='ENCERRAR_CHAMADA')delete task.taskText", html)
 
 
 class LigacaoTest(unittest.TestCase):
@@ -271,9 +271,9 @@ class DesligarFlashTest(unittest.TestCase):
         self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
 
     def test_desligar_limpa_a_fila(self):
-        trecho = self.fila[self.fila.index('fun desligar'):self.fila.index('fun enfileirar')]
+        trecho = self.fila[self.fila.index('fun turnOff'):self.fila.index('fun enfileirar')]
         self.assertIn('limparFilaGlobal', trecho)
-        self.assertIn('putBoolean("ativo", false)', trecho)
+        self.assertIn('putBoolean("active", false)', trecho)
 
     def test_limpeza_alcanca_so_o_modo_global(self):
         trecho = self.fila[self.fila.index('fun limparFilaGlobal'):self.fila.index('fun registrarFechamento')]
@@ -285,8 +285,8 @@ class DesligarFlashTest(unittest.TestCase):
 
     def test_configuracoes_chamam_desligar(self):
         trecho = self.config[self.config.index('Mostrar todo evento recebido'):]
-        trecho = trecho[:trecho.index('else com.wca.independente.flash.FlashEventos.desligar')+80]
-        self.assertIn('desligar', trecho)
+        trecho = trecho[:trecho.index('else com.wca.independente.flash.FlashEventos.turnOff')+80]
+        self.assertIn('turnOff', trecho)
 
     def test_cartao_na_tela_fecha_ao_desligar(self):
         trecho = self.fila[self.fila.index('fun limparFilaGlobal'):self.fila.index('fun registrarFechamento')]
@@ -313,12 +313,12 @@ class CoresDoFlashTest(unittest.TestCase):
         self.assertNotIn('USAR O TEMA', self.config)
 
     def test_tarefa_do_perfil_tem_cor_de_fundo(self):
-        self.assertIn("campoAparencia('fundo'", self.editor)
+        self.assertIn("fieldAparencia('background'", self.editor)
 
     def test_tarefa_manda_e_configuracao_completa(self):
         trecho = self.fila[self.fila.index('fun mostrarDoEvento'):self.fila.index('fun mostrarDoRecebimento')]
         self.assertIn('cor.ifBlank { corGlobal(c) }', trecho)
-        self.assertIn('fundo.ifBlank { fundoGlobal(c) }', trecho)
+        self.assertIn('background.ifBlank { fundoGlobal(c) }', trecho)
 
     def test_modo_global_usa_as_cores_configuradas(self):
         trecho = self.fila[self.fila.index('fun mostrarDoRecebimento'):self.fila.index('fun enfileirar')]
@@ -336,13 +336,13 @@ class CorPersonalizadaTest(unittest.TestCase):
         self.assertIn('SweepGradient', self.roda, 'a roda precisa do matiz completo')
         self.assertIn('HSVToColor', self.roda)
         self.assertIn('onTouchEvent', self.roda)
-        self.assertIn('aoEscolher', self.roda)
+        self.assertIn('onChoose', self.roda)
 
     def test_configuracoes_abrem_a_roda(self):
         self.assertIn('CirculoDeCores(ctx)', self.config)
         self.assertIn('Cor atual', self.config)
         # Sem amostras e sem campo hex: o pedido e' so' tocar e abrir a paleta.
-        self.assertNotIn('PALETA_FLASH', self.config)
+        self.assertNotIn('FLASH_PALETTE', self.config)
 
     def test_tres_cores_com_roda(self):
         self.assertEqual(self.config.count('campoCor(t('), 3)
@@ -358,7 +358,7 @@ class PreviaDeMidiaTest(unittest.TestCase):
         self.tela = TELA.read_text(encoding='utf-8')
 
     def test_cartao_carrega_a_miniatura(self):
-        self.assertIn('val imagem: String = ""', self.flash)
+        self.assertIn('val image: String = ""', self.flash)
         self.assertIn('val midia: String = ""', self.flash)
         # A miniatura vem do registro (historico) OU e' gerada pelo proprio cartao.
         self.assertIn('midiaDoRegistro', self.flash)
@@ -375,18 +375,18 @@ class PreviaDeMidiaTest(unittest.TestCase):
         # Quando a tarefa nao tem variavel nenhuma, `enviada` e' o proprio `acao`.
         # 16/12: a acao leva tambem o titulo e o texto livres que a pessoa escreveu na tarefa
         # de Flash do perfil -- sem passar isso o cartao sairia com os campos automaticos.
-        self.assertIn('mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro,'
-                      'enviada.flashTitulo,enviada.flashTexto)', gerenciador)
+        self.assertIn('mostrarDoEvento(c,e,enviada.content,enviada.target,registro,'
+                      'enviada.flashTitle,enviada.flashText)', gerenciador)
 
     def test_miniatura_vem_do_mesmo_diretorio_do_recebimentos(self):
         trecho = self.flash[self.flash.index('fun miniatura'):]
-        self.assertIn('MiniaturasReceiver.arquivo', trecho)
+        self.assertIn('MiniaturasReceiver.file', trecho)
         miniaturas = (ROOT / 'app/src/main/java/com/wca/independente/receiver/MiniaturasReceiver.kt').read_text(encoding='utf-8')
         self.assertIn('"receiver/miniaturas"', miniaturas)
         # Pasta propria para a previa gerada sob demanda: a limpeza do historico
         # apagaria a do Flash no evento seguinte.
         self.assertIn('"receiver/miniaturas-flash"', miniaturas)
-        self.assertIn('fun arquivo(', miniaturas)
+        self.assertIn('fun file(', miniaturas)
 
     def test_janela_e_cartao_mostram_a_previa(self):
         for fonte in (self.janela, self.tela):
@@ -419,7 +419,7 @@ class AvisosSemTipoTest(unittest.TestCase):
 
     def test_descarta_na_chegada(self):
         self.assertIn('public static boolean util(JSONObject event)', self.registro)
-        self.assertIn('"Unknown".equalsIgnoreCase(tipo)', self.registro)
+        self.assertIn('"Unknown".equalsIgnoreCase(type)', self.registro)
         trecho = self.servidor[self.servidor.index('RegistroEvento.preparar'):]
         self.assertIn('if (!RegistroEvento.util(event))', trecho)
         # Responde 200 antes de qualquer gravacao: a API nao deve reenviar.
@@ -442,8 +442,8 @@ class AvisosSemTipoTest(unittest.TestCase):
         interpretador = (ROOT / 'app/src/main/java/com/wca/independente/tarefas/InterpretadorEvento.java').read_text(encoding='utf-8')
         trecho = interpretador[interpretador.index('else if ("message.revoked".equals(evento))'):]
         trecho = trecho[:trecho.index('else if ("message".equals(evento)')]
-        self.assertIn('"RevokedMessage".equals(tipo)', trecho)
-        self.assertIn('"Unknown".equals(tipo)', trecho)
+        self.assertIn('"RevokedMessage".equals(type)', trecho)
+        self.assertIn('"Unknown".equals(type)', trecho)
         # O campo RevokedMessageID continua sendo o mesmo.
         self.assertIn('RevokedMessageID', interpretador)
 
@@ -487,7 +487,7 @@ class DesligarNoCartaoTest(unittest.TestCase):
         self.config = (ROOT / 'app/src/main/java/com/wca/independente/ConfiguracoesApp.kt').read_text(encoding='utf-8')
 
     def test_botao_so_no_modo_global(self):
-        self.assertIn('fun podeDesligar(cartao: Cartao): Boolean = cartao.chave.startsWith("evento:")', self.flash)
+        self.assertIn('fun podeDesligar(cartao: Cartao): Boolean = cartao.key.startsWith("evento:")', self.flash)
 
     def test_janela_e_tela_tem_o_botao(self):
         for fonte in (self.janela, self.tela):
@@ -500,7 +500,7 @@ class DesligarNoCartaoTest(unittest.TestCase):
         # recebido" saiu -- era o inverso do "Mostrar todo evento recebido".
         # Desligar continua no cartão (DESLIGAR) e pelo "Mostrar todo evento".
         self.assertNotIn('Desligar o Flash de todo evento recebido', self.config)
-        self.assertIn('caixa(t("Mostrar todo evento recebido")', self.config)
+        self.assertIn('box(t("Mostrar todo evento recebido")', self.config)
 
 
 class TestarFlashNaoFechaConfiguracoesTest(unittest.TestCase):
@@ -522,8 +522,8 @@ class TestarFlashNaoFechaConfiguracoesTest(unittest.TestCase):
         # e o postDelayed fica so como rede de seguranca.
         trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
         trecho = trecho[:trecho.index('text=t("FECHAR")')]
-        self.assertIn('FlashEventos.registrarSaidaDaTela { principal.post { voltar() } }', trecho)
-        self.assertIn('principal.postDelayed({ voltar()', trecho)
+        self.assertIn('FlashEventos.registrarSaidaDaTela { main.post { back() } }', trecho)
+        self.assertIn('main.postDelayed({ back()', trecho)
 
     def test_volta_uma_vez_so(self):
         trecho = self.config[self.config.index('text=t("TESTAR FLASH")'):]
@@ -631,7 +631,7 @@ class CaixasProporcionaisTest(unittest.TestCase):
     def test_caixa_no_padrao_do_painel_da_api(self):
         # O "box" da tela Configurações da API não tem altura mínima e usa
         # recuo de 6dp -- era isso que deixava a caixa alta e "esquisita".
-        trecho = self.config[self.config.index('fun caixa(texto'):]
+        trecho = self.config[self.config.index('fun box(text'):]
         trecho = trecho[:trecho.index('val dialog')]
         self.assertIn('Responsivo.tamanho(this, 13f)', trecho)
         self.assertIn('setPadding(dp(2),dp(6),dp(6),dp(6))', trecho)
@@ -658,23 +658,23 @@ class PaletaGlobalTest(unittest.TestCase):
         self.avulsas = (ROOT / 'app/src/main/assets/tarefas-avulsas.html').read_text(encoding='utf-8')
 
     def test_uma_funcao_de_paleta_reutilizada(self):
-        self.assertIn('fun paleta(activity: Activity, rotulo: String, atual: String, aoEscolher: (String?) -> Unit)', self.config)
+        self.assertIn('fun paleta(activity: Activity, label: String, current: String, onChoose: (String?) -> Unit)', self.config)
         # Uma roda so', dentro da paleta comum: as Configuracoes e os dois
         # editores chamam a mesma funcao.
         self.assertEqual(self.config.count('CirculoDeCores(ctx)'), 1)
 
     def test_ponte_do_android_nos_dois_editores(self):
         for fonte in (self.tarefas, self.avulso):
-            self.assertIn('fun escolherCor(chave: String, atual: String)', fonte)
-            self.assertIn('escolherCorResposta', fonte)
+            self.assertIn('fun chooseColor(key: String, current: String)', fonte)
+            self.assertIn('chooseColorReply', fonte)
             self.assertIn('ConfiguracoesApp.paleta', fonte)
 
     def test_paginas_abrem_a_roda_e_nao_tem_amostras(self):
         for html in (self.editor, self.avulsas):
             # o painel (render), nao a validacao: o primeiro FLASH do arquivo e' o validador
             trecho = html[html.index("// Flash de teste: um cartao na tela"):]
-            trecho = trecho[:trecho.index("if(a.tipo==='MARCAR_LIDA'")]
-            self.assertIn("ponte.escolherCor", trecho)
+            trecho = trecho[:trecho.index("if(a.type==='MARCAR_LIDA'")]
+            self.assertIn("bridge.chooseColor", trecho)
             self.assertNotIn('PALETA_FLASH.forEach', trecho)
             self.assertNotIn('Cor em código hexadecimal', trecho)
             self.assertIn("button(tr('USAR O TEMA')", trecho)
@@ -699,7 +699,7 @@ class TempoCompactoTest(unittest.TestCase):
     def test_grava_a_cada_toque(self):
         trecho = self.config[self.config.index('fun mudarSegundos('):]
         trecho = trecho[:trecho.index('fun botaoPasso')]
-        self.assertIn('FlashEventos.definirSegundosGlobais(activity, novo)', trecho)
+        self.assertIn('FlashEventos.definirSegundosGlobais(activity, new)', trecho)
 
     def test_segurar_acelera(self):
         trecho = self.config[self.config.index('fun botaoPasso('):]
@@ -711,5 +711,5 @@ class TempoCompactoTest(unittest.TestCase):
     def test_aviso_nao_fala_em_wca_fechado(self):
         # Pedido de 09/12: a notificacao aparece com o WCA aberto ou fechado; o
         # "com o WCA fechado" no texto confundia.
-        self.assertIn('caixa(t("Avisar pela notificação")', self.config)
+        self.assertIn('box(t("Avisar pela notificação")', self.config)
         self.assertNotIn('Avisar pela notificação com o WCA fechado', self.config)

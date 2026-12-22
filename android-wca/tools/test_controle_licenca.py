@@ -32,7 +32,7 @@ class ControleLicencaTest(unittest.TestCase):
         self.assertIn('6L * 60 * 60 * 1000', monitor)
         self.assertIn('.setPersisted(true)', monitor)
         self.assertIn('scheduler.getPendingJob(JOB)', monitor)
-        # 16/12, 20:55: com a licenca vencida o aplicar() derrubava a API, e sem API nao ha
+        # 16/12, 20:55: com a licenca vencida o apply() derrubava a API, e sem API nao ha
         # como cadastrar o numero principal -- que identifica a licencia no servidor.
         self.assertNotIn('ApiLocal.pararParaTroca()', monitor,
                        'a licenca voltou a derrubar a API: sem cadastro nao existe renovacao')
@@ -49,10 +49,10 @@ class ControleLicencaTest(unittest.TestCase):
         lic = (KT / 'ControleLicenca.kt').read_text()
         srv = (KT / 'ServicoApi.kt').read_text()
         main = (KT / 'MainActivity.kt').read_text()
-        guia = (ROOT / 'assets/ajuda-wca.html').read_text(encoding='utf-8')
+        guia = (ROOT / 'assets/help-wca.html').read_text(encoding='utf-8')
         iniciar = api[api.index('private fun tentarIniciar'):]
         iniciar = iniciar[:iniciar.index('\n        sincronizarPorta(context)')]
-        self.assertNotIn('ControleLicenca', iniciar, 'o iniciar() voltou a pedir licenca valida')
+        self.assertNotIn('ControleLicenca', iniciar, 'o start() voltou a pedir licenca valida')
         status = api[api.index('fun status(context: Context): String'):]
         status = status[:status.index('\n    }')]
         self.assertNotIn('ControleLicenca', status, 'o status() voltou a culpar a licenca')
@@ -66,15 +66,15 @@ class ControleLicencaTest(unittest.TestCase):
         self.assertEqual(3, api.count('exigirLicenca(context, '), 'algum requisicao* ficou sem gate')
         self.assertNotIn('check(ControleLicenca.motivo(context) == null)', api,
                          'sobrou gate que bloqueia ate a leitura')
-        corpo = lic[lic.index('fun aplicar('):]
+        corpo = lic[lic.index('fun apply('):]
         corpo = corpo[:corpo.index('\n    }')]
-        self.assertIn('= motivo(context)', corpo, 'o aplicar() voltou a mexer no processo')
-        self.assertNotIn('pararParaTroca', corpo, 'o aplicar() voltou a derrubar a API')
+        self.assertIn('= motivo(context)', corpo, 'o apply() voltou a mexer no processo')
+        self.assertNotIn('pararParaTroca', corpo, 'o apply() voltou a derrubar a API')
         laco = srv[srv.index('private fun monitorar()'):]
         laco = laco[:laco.index('\n    }')]
         self.assertNotIn('if (bloqueio != null) {', laco, 'o servico voltou a desistir de monitorar')
-        self.assertIn('estado.startsWith("API ONLINE") && bloqueio != null', laco)
-        self.assertIn('notificacao(IdiomaWca.t(applicationContext, texto))', laco)
+        self.assertIn('state.startsWith("API ONLINE") && bloqueio != null', laco)
+        self.assertIn('notificacao(IdiomaWca.t(applicationContext, text))', laco)
         primeira = '\n'.join(main[main.index('private fun podeInstalarPrimeira()'):].split('\n')[:4])
         self.assertNotIn('ControleLicenca', primeira, 'o cadastro voltou a depender da licenca')
         # 16/12, 00:31: "continuo recebendo as informacoes do Receiver ... basicamente ali nas telas
@@ -113,7 +113,7 @@ class ControleLicencaTest(unittest.TestCase):
         self.assertIn('state, confirmado = true', p)
         for v in ('NÃO FOI POSSÍVEL CONFIRMAR', 'ASSINATURA EXPIRADA', 'PREMIUM ATIVO', 'Base64.encodeToString', 'textContent', '@keyframes'):
             self.assertIn(v, r)
-        self.assertIn('estado: LicencaLocal.State?', p)
+        self.assertIn('state: LicencaLocal.State?', p)
 
     def test_verificacao_de_conexao_e_limitada_a_tela(self):
         m = (KT / 'MainActivity.kt').read_text()

@@ -8,7 +8,7 @@ import java.time.LocalDate
 
 /** Consulta automática ou manual; respostas inconclusivas não rebaixam licença. */
 object PremiumOnline {
-    data class Resultado(val mensagem: String, val estado: LicencaLocal.State? = null, val confirmado: Boolean = false, val cancelado: Boolean = false)
+    data class Resultado(val mensagem: String, val state: LicencaLocal.State? = null, val confirmado: Boolean = false, val cancelado: Boolean = false)
     private const val BASE = "https://wca-apk-api.vercel.app"
     private fun call(path: String, body: JSONObject? = null): JSONObject {
         val connection = URL(BASE + path).openConnection() as HttpURLConnection
@@ -81,7 +81,7 @@ object PremiumOnline {
         if (status == "premium" && expiration.isBefore(LocalDate.now())) return null
         if (status == "expired" && !expiration.isBefore(LocalDate.now())) return null
         if (RegistroDispositivos.telefonePrincipal(context) != phone) return null
-        val state = runCatching { LicencaLocal.salvarVerificada(context, data.optString("nome"), expiration) }.getOrNull()
+        val state = runCatching { LicencaLocal.salvarVerificada(context, data.optString("nameText"), expiration) }.getOrNull()
             ?: return null
         if (status == "premium") runCatching { ControleLicenca.limparCancelamento(context, phone) }
         runCatching { LembreteLicenca.aoRenovar(context.applicationContext) }
@@ -136,10 +136,10 @@ object PremiumOnline {
             check(status != "expired" || expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
             check(status != "premium" || !expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
             progresso("Atualizando estado da assinatura…")
-            val state = LicencaLocal.salvarVerificada(context, data.optString("nome"), expiration)
+            val state = LicencaLocal.salvarVerificada(context, data.optString("nameText"), expiration)
             if (status == "premium") ControleLicenca.limparCancelamento(context, phone)
             val date = state.expiracao.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu"))
-            return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.nome}\nVálido até $date", state, confirmado = true)
+            return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.nameText}\nVálido até $date", state, confirmado = true)
         }
         if (status == "cancelled") {
             ControleLicenca.cancelarConfirmado(context, phone)
@@ -167,8 +167,8 @@ object PremiumOnline {
         // abaixo continua valendo para respostas antigas em cache e para quando
         // a API ainda não foi atualizada.
         if (jaAtendido(data)) return null
-        val lista = data.optJSONArray("pendingRequests")
-        if (lista != null && lista.length() > 0) return lista.optJSONObject(lista.length() - 1)
+        val list = data.optJSONArray("pendingRequests")
+        if (list != null && list.length() > 0) return list.optJSONObject(list.length() - 1)
         val item = data.optJSONObject("pendingRequest")
         if (item != null && item.optString("status") == "pending_activation") return item
         return if (data.optString("status") == "pending_activation") data else null
@@ -206,8 +206,8 @@ object PremiumOnline {
     }
 
     private fun listaDePedidos(data: JSONObject): List<JSONObject> {
-        val lista = data.optJSONArray("pendingRequests")
-        if (lista != null && lista.length() > 0) return (0 until lista.length()).mapNotNull { lista.optJSONObject(it) }
+        val list = data.optJSONArray("pendingRequests")
+        if (list != null && list.length() > 0) return (0 until list.length()).mapNotNull { list.optJSONObject(it) }
         val item = data.optJSONObject("pendingRequest")
         return if (item != null) listOf(item) else emptyList()
     }
@@ -239,16 +239,16 @@ object PremiumOnline {
     }
 
     /** Epoch em ms de uma data ISO-8601; 0 quando não dá para ler. */
-    private fun instante(texto: String): Long = runCatching { java.time.Instant.parse(texto).toEpochMilli() }.getOrDefault(0L)
+    private fun instante(text: String): Long = runCatching { java.time.Instant.parse(text).toEpochMilli() }.getOrDefault(0L)
     fun cancelarPedido(context: Context, telefone: String, requestId: String): JSONObject {
         require(telefone == RegistroDispositivos.telefonePrincipal(context)) { "O número principal mudou." }
         return call("/api/premium/cancel-request", JSONObject().put("phone", telefone).put("requestId", requestId))
     }
-    fun solicitar(context: Context, name: String, plan: String, amount: String, telefoneEsperado: String, editar: Boolean = false, requestId: String = ""): JSONObject {
+    fun solicitar(context: Context, name: String, plan: String, amount: String, telefoneEsperado: String, edit: Boolean = false, requestId: String = ""): JSONObject {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou. Abra a renovação novamente." }
         require(name.trim().length >= 2) { "Informe seu nome." }
-        val body = JSONObject().put("name", name.trim()).put("phone", phone).put("plan", plan).put("amount", amount).put("updatePending", editar).put("requestId", requestId)
+        val body = JSONObject().put("name", name.trim()).put("phone", phone).put("plan", plan).put("amount", amount).put("updatePending", edit).put("requestId", requestId)
         val resposta = call("/api/premium/request", body)
         // Quando ja existe um pedido, o servidor devolve `updated = true` e troca o
         // plano DESSE pedido -- nao cria um segundo (era o que gerava a fila com
@@ -263,13 +263,13 @@ object PremiumOnline {
      * e QR. O pagamento ativa a assinatura sozinho -- o webhook do provedor (ou a
      * própria consulta de situação) chama o servidor, que faz a ativação.
      */
-    fun gerarCobrancaAsaas(context: Context, telefoneEsperado: String, nome: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
+    fun gerarCobrancaAsaas(context: Context, telefoneEsperado: String, nameText: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou." }
-        require(nome.trim().length >= 2) { "Informe seu nome." }
+        require(nameText.trim().length >= 2) { "Informe seu nome." }
         val cpfDigitos = cpf.filter { it.isDigit() }
         require(cpfDigitos.length == 11 || cpfDigitos.length == 14) { "Informe o CPF ou CNPJ do pagador." }
-        val body = JSONObject().put("phone", phone).put("name", nome.trim()).put("cpfCnpj", cpfDigitos)
+        val body = JSONObject().put("phone", phone).put("name", nameText.trim()).put("cpfCnpj", cpfDigitos)
             .put("plan", plan).put("amount", amount).put("requestId", requestId)
         return call("/api/premium/asaas-cobranca", body)
     }

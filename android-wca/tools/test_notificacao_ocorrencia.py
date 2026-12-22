@@ -30,7 +30,7 @@ FLASH = (JAVA / 'flash/FlashEventos.kt').read_text(encoding='utf-8')
 EDITOR = (RAIZ / 'app/src/main/assets/tarefas-editor.html').read_text(encoding='utf-8')
 
 
-def corpo(texto, nome):
+def body(texto, nome):
     m = re.search(r'\b(?:fun|override fun)\s+' + re.escape(nome) + r'\s*\(', texto)
     assert m, 'fun %s nao existe' % nome
     # A assinatura de executarOcorrencia ocupa tres linhas e ainda traz um default com
@@ -68,48 +68,48 @@ class AgendaTest(unittest.TestCase):
         self.assertIn('default:\n                return false;', agenda[agenda.index('agendavel'):])
 
     def test_a_ocorrencia_aceita_os_campos_do_aviso(self):
-        self.assertIn('notificacao:Map<String,String>', corpo(GERENCIADOR, 'executarOcorrencia'))
+        self.assertIn('notificacao:Map<String,String>', body(GERENCIADOR, 'executarOcorrencia'))
 
     def test_a_tarefa_de_tela_entra_na_ocorrencia(self):
-        trecho = corpo(GERENCIADOR, 'executarOcorrencia')
+        trecho = body(GERENCIADOR, 'executarOcorrencia')
         self.assertIn('MotorFluxo.TipoAcao.FLASH', trecho, 'a coleta das tarefas de tela sumiu')
-        self.assertIn('check(acoes.isNotEmpty() || tela.isNotEmpty())', trecho,
+        self.assertIn('check(actions.isNotEmpty() || tela.isNotEmpty())', trecho,
                       'a ocorrencia voltou a exigir tarefa de envio')
         self.assertIn('FlashEventos.mostrarDoAviso', trecho, 'o flash do perfil nao e mais exibido')
 
     def test_destinatario_so_e_exigido_quando_ha_envio(self):
-        trecho = corpo(GERENCIADOR, 'executarOcorrencia')
-        self.assertIn('check(OrdemAgenda.destinos', trecho, 'a guarda de destinatario sumiu')
-        self.assertIn('if (acoes.isNotEmpty()) check(OrdemAgenda.destinos', trecho,
+        trecho = body(GERENCIADOR, 'executarOcorrencia')
+        self.assertIn('check(OrdemAgenda.target', trecho, 'a guarda de destinatario sumiu')
+        self.assertIn('if (actions.isNotEmpty()) check(OrdemAgenda.target', trecho,
                       'Destinatário ausente voltou a derrubar o perfil que só tem flash')
 
     def test_a_tarefa_de_tela_nao_se_repete_na_retomada(self):
-        trecho = corpo(GERENCIADOR, 'executarOcorrencia')
-        self.assertIn('feito.contains("$posicao|")', trecho)
-        self.assertIn('dbh.marcarDestinoFeito(id, rev, quando, posicao, "", "")', trecho,
+        trecho = body(GERENCIADOR, 'executarOcorrencia')
+        self.assertIn('done.contains("$posicao|")', trecho)
+        self.assertIn('dbh.marcarDestinoFeito(id, rev, quando, position, "", "")', trecho,
                       'sem marcar como feito, a retomada mostra o mesmo cartao de novo')
 
 
 class CartaoTest(unittest.TestCase):
     def test_o_cartao_veio_dos_campos_do_aviso(self):
-        montar = corpo(FLASH, 'montarDoAviso')
+        montar = body(FLASH, 'montarDoAviso')
         for campo in ('Aplicativo', 'Pacote', 'Título', 'Texto', 'Subtexto', 'Linhas', 'Categoria', 'Recebido'):
             self.assertIn('"%s"' % campo, montar, 'o cartao do aviso nao mostra %s' % campo)
-        self.assertIn('tipo = "NOTIFICACAO"', montar)
-        self.assertIn('"aviso:" + (campos["pacote"] ?: "") + ":" + (campos["carimbo"] ?: "")', montar,
+        self.assertIn('type = "NOTIFICACAO"', montar)
+        self.assertIn('"warning:" + (campos["pacote"] ?: "") + ":" + (campos["carimbo"] ?: "")', montar,
                       'sem chave estavel o mesmo aviso aparece duas vezes na fila')
 
     def test_o_cartao_nao_e_do_whatsapp(self):
         # O evento do aparelho nao tem conta, conversa nem remetente: o cartao nao pode
         # fingir que tem (o montar() do evento de mensagem tem essas tres linhas).
-        mostrar = corpo(FLASH, 'mostrarDoAviso')
+        mostrar = body(FLASH, 'mostrarDoAviso')
         self.assertIn('enfileirar(c, montarDoAviso(', mostrar)
         self.assertIn('SEGUNDOS_PADRAO', mostrar)
 
 
 class OuvinteTest(unittest.TestCase):
     def test_o_servico_reporta_o_que_recebe(self):
-        self.assertIn('NotificacoesApp.registrarAviso(app, campos, codigo, substituir = adiado)', SERVICO,
+        self.assertIn('NotificacoesApp.registerWarning(app, campos, codigo, substituir = adiado)', SERVICO,
                       'o servico voltou a jogar o diagnostico fora')
         # com tempo de espera o codigo que chega primeiro e' ADIADO: a linha da espera tem de
         # ser reescrita quando o perfil roda, nao virar duas linhas para o mesmo aviso.
@@ -119,22 +119,22 @@ class OuvinteTest(unittest.TestCase):
         self.assertIn('override fun onListenerDisconnected()', SERVICO)
 
     def test_a_desconexao_pedido_rebind(self):
-        disconnect = corpo(SERVICO, 'onListenerDisconnected')
+        disconnect = body(SERVICO, 'onListenerDisconnected')
         self.assertIn('NotificacoesApp.reconectar', disconnect,
                       'sem rebind o ouvinte fica morto ate' + ' desligar e ligar o acesso no Ajustes')
 
     def test_rebind_pelo_androidx_nao(self):
-        reconectar = corpo(APP, 'reconectar')
+        reconectar = body(APP, 'reconectar')
         self.assertIn('NotificationListenerService.requestRebind', reconectar)
         self.assertIn('ServicoNotificacoes::class.java', reconectar)
         self.assertIn('if (!acessoLiberado(c)) return@runCatching false', reconectar)
         self.assertNotIn('import androidx', APP)
 
     def test_a_trilha_fica_no_aparelho_e_curta(self):
-        registrar = corpo(APP, 'registrarAviso')
+        registrar = body(APP, 'registerWarning')
         self.assertIn('wca_avisos_recentes', APP)   # a trilha mora no aparelho, nao na WebView
         self.assertIn('TRILHA - 1', registrar, 'a trilha cresceu sem teto')
-        for chave in ('pacote', 'app', 'titulo', 'quando', 'resultado'):
+        for chave in ('pacote', 'app', 'title', 'quando', 'resultado'):
             self.assertIn('"%s"' % chave, registrar)
         self.assertIn('substituir: Boolean = false', registrar,
                       'sem reescrever a linha, a espera do perfil duplicaria o aviso na trilha')
@@ -145,7 +145,7 @@ class OuvinteTest(unittest.TestCase):
         self.assertIn('fun ouvinteNotificacoesConectado(): Boolean', PONTE)
 
     def test_a_tela_inicial_reconecta_antes_do_return(self):
-        permissoes = corpo(ATIVIDADE, 'atualizarPermissoes')
+        permissoes = body(ATIVIDADE, 'atualizarPermissoes')
         self.assertGreater(permissoes.index('reconectar(this)'), permissoes.index('ouvinteFaltando'),
                            'o rebind precisa vir antes do "nada faltando, volta"')
         self.assertLess(permissoes.index('reconectar(this)'),
@@ -171,7 +171,7 @@ class CartaoDoGatilhoTest(unittest.TestCase):
         # 16/12, 16:45: a lista saiu da tela, mas a explicacao de cada rotulo tem de continuar
         # nos cinco idiomas -- e' a resposta da pergunta " EXECUTOU e NAO CASOU juntos?".
         base = RAIZ / 'app/src/main/assets/idiomas'
-        ajuda = (RAIZ / 'app/src/main/assets/ajuda-wca.html').read_text(encoding='utf-8')
+        ajuda = (RAIZ / 'app/src/main/assets/help-wca.html').read_text(encoding='utf-8')
         frase = [l for l in ajuda.split('\n') if 'Os rótulos que o WCA dá a cada evento querem dizer' in l]
         self.assertEqual(len(frase), 1, 'a guia nao traz a frase dos rotulos')
         chave = frase[0].strip().strip('<p>').strip('</p>')
@@ -190,12 +190,12 @@ class CartaoDoGatilhoTest(unittest.TestCase):
         self.assertIn('MotorFluxo.pareceResumo(runCatching { sbn.isGroup }', APP,
                       'o ouvinte voltou a escrever a marca crua do Android no campo grupo')
         self.assertNotIn('"grupo" to (if (runCatching { sbn.isGroup }', APP, 'sobrou a marca crua no mapa')
-        for chamada in ('public static boolean pareceResumo(boolean marcadoGrupo, String titulo, String texto)',
+        for chamada in ('public static boolean pareceResumo(boolean marcadoGrupo, String title, String text)',
                         'if (!marcadoGrupo) return false;', 'if (vistas == 0) return false;',
                         'if (!VOCAB_RESUMO.contains(parte)) return false;', 'return temNumero || soOculta;'):
             self.assertIn(chamada, MOTOR, 'o nucleo perdeu a decisao do resumo: %s' % chamada[:40])
         # e o filtro do gatilho continua lendo o campo, nao a marca
-        self.assertIn('g.notificacaoSemGrupo && "true".equals(campo(campos, "grupo"))', MOTOR)
+        self.assertIn('g.notificationNoGroup && "true".equals(field(campos, "grupo"))', MOTOR)
 
 class FlashMaleavelTest(unittest.TestCase):
     """O Flash do perfil mostra o que a pessoa escreveu (16/12, print da 'Caixa de Diálogo').
@@ -208,27 +208,27 @@ class FlashMaleavelTest(unittest.TestCase):
 
     def test_a_acao_carrega_os_campos_livres(self):
         motor = (JAVA / 'tarefas/MotorFluxo.java').read_text(encoding='utf-8')
-        self.assertIn('public String flashTitulo = "", flashTexto = "";', motor,
+        self.assertIn('public String flashTitle = "", flashText = "";', motor,
                       'a acao nao onde guardar o texto do cartao')
         java = (JAVA / 'tarefas/VariaveisEvento.java').read_text(encoding='utf-8')
-        for campo in ('flashTitulo', 'flashTexto'):
-            self.assertIn('String %s = trocar(a.%s, fonte, proprias);' % (campo, campo), java,
+        for campo in ('flashTitle', 'flashText'):
+            self.assertIn('String %s = trocar(a.%s, source, proprias);' % (campo, campo), java,
                           '%s nao e trocado: {notif_title} sairia literal no cartao' % campo)
         leitor = (JAVA / 'tarefas/LeitorFluxos.kt').read_text(encoding='utf-8')
-        self.assertIn('o.optString("flashTitulo", "").take(120)', leitor, 'o titulo nao e lido do rascunho')
-        self.assertIn('o.optString("flashTexto", "").take(2000)', leitor, 'o texto nao e lido do rascunho')
+        self.assertIn('o.optString("flashTitle", "").take(120)', leitor, 'o titulo nao e lido do rascunho')
+        self.assertIn('o.optString("flashText", "").take(2000)', leitor, 'o texto nao e lido do rascunho')
 
     def test_a_ocorrencia_passa_o_texto_para_o_cartao(self):
-        self.assertIn('montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, texto.ifBlank { textoGlobal(c) },', corpo(FLASH, 'mostrarDoAviso'))
-        self.assertIn('flashTitulo, flashTexto', corpo(FLASH, 'mostrarDoAviso'),
+        self.assertIn('montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, text.ifBlank { textoGlobal(c) },', body(FLASH, 'mostrarDoAviso'))
+        self.assertIn('flashTitle, flashText', body(FLASH, 'mostrarDoAviso'),
                       'a ocorrencia chama o cartao sem o texto do perfil')
-        self.assertIn('preenchida.flashTitulo, preenchida.flashTexto', GERENCIADOR,
+        self.assertIn('preenchida.flashTitle, preenchida.flashText', GERENCIADOR,
                       'o motor jogou fora o texto da tarefa na hora de mostrar')
 
     def test_o_texto_livre_manda_no_cartao(self):
         for funcao in ('montar', 'montarDoAviso'):
-            corpo_fn = corpo(FLASH, funcao)
-            self.assertIn('linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo)', corpo_fn,
+            corpo_fn = body(FLASH, funcao)
+            self.assertIn('rows = if (body.isEmpty()) rows else listOf("" to body)', corpo_fn,
                           '%s ignorou o texto escrito: o cartao sai com tudo de novo' % funcao)
             self.assertIn('tituloLivre.trim().ifBlank {', corpo_fn,
                           '%s perdeu o titulo automatico para quem nao escreveu nada' % funcao)
@@ -236,16 +236,16 @@ class FlashMaleavelTest(unittest.TestCase):
     def test_a_hora_do_aviso_e_de_relogio(self):
         # {notif_time} num texto de tarefa nao pode ser 1700000000000: o print do Tasker mostra
         # a variavel no meio de uma frase. `carimbo` fica intacto -- e ele que deduplica.
-        campos = corpo(APP, 'campos')
-        self.assertIn('"hora" to hora(sbn.postTime, "HH:mm:ss")', campos, '{notif_time} ainda e o carimbo bruto')
-        self.assertIn('"data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss")', campos, 'faltou a data e hora')
+        campos = body(APP, 'campos')
+        self.assertIn('"hora" to hour(sbn.postTime, "HH:mm:ss")', campos, '{notif_time} ainda e o carimbo bruto')
+        self.assertIn('"data_hora" to hour(sbn.postTime, "dd/MM/yyyy HH:mm:ss")', campos, 'faltou a data e hora')
         self.assertIn('"carimbo" to sbn.postTime.toString(),', campos, 'o carimbo do banco nao pode mudar')
         contrato = APP[APP.index('val CAMPOS'):APP.index('val CAMPOS') + 300]
         for campo in ('"hora"', '"data"', '"data_hora"'):
             self.assertIn(campo, contrato, 'o campo %s nao esta no contrato' % campo)
 
     def test_o_roteiro_da_tela_bate_com_o_codigo(self):
-        aviso = EDITOR[EDITOR.index('const VARIAVEIS_DO_AVISO=['):EDITOR.index('const VARIAVEIS_GRUPOS=[')]
+        aviso = EDITOR[EDITOR.index('const ALERT_VARIABLES=['):EDITOR.index('const VARIABLE_GROUPS=[')]
         # a janela tem de cobrir o mapa inteiro: com {notif_unread} (16/12, 18:43) e o
         # comentario que explica de onde ela vem, o notif_time caiu fora dos 900 de antes
         inicio = APP.index('val VARIAVEIS')
@@ -260,17 +260,17 @@ class FlashMaleavelTest(unittest.TestCase):
             self.assertIn(campo, EDITOR, 'faltou o campo %s no editor' % campo)
         for avulsa in ('tarefas-avulsas.html',):
             gerada = (RAIZ / 'app/src/main/assets' / avulsa).read_text(encoding='utf-8')
-            self.assertIn('a.flashTitulo', gerada, '%s nao recebeu o flash maleavel' % avulsa)
+            self.assertIn('a.flashTitle', gerada, '%s nao recebeu o flash maleavel' % avulsa)
 
     def test_o_flash_de_segundos_em_branco_salva(self):
         # 16/12: a prova de tela pegou um perfil de aviso com uma tarefa de Flash sem conseguir
         # gravar -- a regra de conteudo obrigatorio nao isentava o Flash, e "Preencha todas as
         # tarefas." aparecia para quem deixou os segundos em branco (o cartao diz que em branco
         # usa o padrao das Configuracoes). Sem isto o texto livre do cartao era inutil.
-        regra = EDITOR[EDITOR.index("if(!String(a.conteudo||'').trim()"):][:800]
-        self.assertIn("a.tipo!=='FLASH'", regra, 'o Flash voltou a ser barrado por conteudo vazio')
+        regra = EDITOR[EDITOR.index("if(!String(a.content||'').trim()"):][:800]
+        self.assertIn("a.type!=='FLASH'", regra, 'o Flash voltou a ser barrado por conteudo vazio')
         for tipo in ("'LOCALIZACAO'", "'MARCAR_LIDA'"):
-            self.assertIn("a.tipo!==%s" % tipo, regra, 'a lista de isencao encolheu: %s' % tipo)
+            self.assertIn("a.type!==%s" % tipo, regra, 'a lista de isencao encolheu: %s' % tipo)
 
 
 if __name__ == '__main__':

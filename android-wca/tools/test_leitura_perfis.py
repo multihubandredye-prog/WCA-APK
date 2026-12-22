@@ -23,7 +23,7 @@ FLUXOS = (RAIZ / 'app/src/main/java/com/wca/independente/tarefas/ArmazenamentoFl
 ENVIOS = (RAIZ / 'app/src/main/java/com/wca/independente/tarefas/ArmazenamentoEnvios.kt').read_text(encoding='utf-8')
 
 
-def corpo(texto: str, assina: str) -> str:
+def body(texto: str, assina: str) -> str:
     """O corpo da funcao que comeca em `assina` (ate' a proxima linha no mesmo nivel)."""
     ini = texto.index(assina)
     resto = texto[ini:]
@@ -33,7 +33,7 @@ def corpo(texto: str, assina: str) -> str:
 
 class LeituraPerfisTest(unittest.TestCase):
     def test_a_leitura_repetida_nao_revalida_os_mesmos_bytes(self):
-        listar = corpo(FLUXOS, 'fun listar(c: Context): String')
+        listar = body(FLUXOS, 'fun listar(c: Context): String')
         self.assertIn('if (marca == lidoMarca && lidoTexto.isNotEmpty()) return@synchronized lidoTexto', listar,
                       'sem a memoria, cada tique de 5 s revalida os perfis inteiros (31 ms medidos)')
         # a assinatura e' tamanho + data: os dois, porque um arquivo reescrito com o mesmo
@@ -43,26 +43,26 @@ class LeituraPerfisTest(unittest.TestCase):
                       'assinar so pelo tamanho esconde uma edicao do arquivo')
 
     def test_a_leitura_fria_continua_validando(self):
-        listar = corpo(FLUXOS, 'fun listar(c: Context): String')
-        self.assertIn('validar(c, it); lidoTexto = it; lidoMarca = marca', listar,
+        listar = body(FLUXOS, 'fun listar(c: Context): String')
+        self.assertIn('validate(c, it); lidoTexto = it; lidoMarca = marca', listar,
                       'o cache nao pode virar uma porta: o que entra na memoria passou pela conferencia')
 
     def test_salvar_derruba_a_memoria(self):
-        salvar = corpo(FLUXOS, 'fun salvar(c: Context, json: String)')
+        salvar = body(FLUXOS, 'fun save(c: Context, json: String)')
         self.assertIn('LeitorFluxos.invalidar(); lidoMarca = ""; lidoTexto = ""', salvar,
                       'salvar e ler em seguida tem de mostrar o perfil novo')
         self.assertLess(salvar.index('a.finishWrite(out)'), salvar.index('lidoMarca = ""'),
                         'limpar a memoria antes da escrita concluir deixaria o perfil velho no ar')
 
     def test_arquivo_apagado_nao_fica_na_memoria(self):
-        listar = corpo(FLUXOS, 'fun listar(c: Context): String')
+        listar = body(FLUXOS, 'fun listar(c: Context): String')
         self.assertIn('if (!f.exists()) { lidoMarca = ""; lidoTexto = "";', listar,
                       'restaurar um backup por fora mostraria a lista antiga')
 
     def test_a_lista_de_envios_tem_a_mesma_memoria(self):
-        listar = corpo(ENVIOS, 'fun listar(c: Context): String')
+        listar = body(ENVIOS, 'fun listar(c: Context): String')
         self.assertIn('if (marca.isNotEmpty() && marca == lidoMarca) return@synchronized lidoTexto', listar)
-        gravar = corpo(ENVIOS, 'private fun gravar(c: Context, lista: JSONArray)')
+        gravar = body(ENVIOS, 'private fun save(c: Context, list: JSONArray)')
         self.assertIn('lidoMarca = ""; lidoTexto = ""', gravar,
                       'LIMPAR TUDO e recarregar um envio precisam aparecer na hora')
         self.assertLess(gravar.index('a.finishWrite(out)'), gravar.index('lidoMarca = ""'))

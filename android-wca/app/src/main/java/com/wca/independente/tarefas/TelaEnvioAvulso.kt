@@ -30,18 +30,18 @@ import com.wca.independente.WebViewEscala
  * A WebView é a mesma do editor (sem rede, sem arquivos); o envio passa pelo Android.
  */
 class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private val worker: ExecutorService,
-                      private val escolher: (String, (List<Uri>) -> Unit) -> Unit,
+                      private val choose: (String, (List<Uri>) -> Unit) -> Unit,
                       private val localizacao: (String, (Boolean) -> Unit) -> Unit,
                       private val agenda: (((Boolean) -> Unit) -> Unit)? = null) {
     private val main=Handler(Looper.getMainLooper())
     private val web=WebView(activity)
-    private val consultas=java.util.concurrent.Executors.newFixedThreadPool(2)
+    private val query=java.util.concurrent.Executors.newFixedThreadPool(2)
     @Volatile private var encerrada=false
     @Volatile private var vivo=false
     private val atualizacao=object: Runnable {
         override fun run() {
             if(encerrada||!vivo)return
-            js("if(window.AvulsoBridge)window.AvulsoBridge.carregarContas()")
+            js("if(window.AvulsoBridge)window.AvulsoBridge.loadAccount()")
             main.postDelayed(this,5000)
         }
     }
@@ -54,7 +54,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
      * Igual a [js], mas guarda a chamada em [AlmoxarifadoProgresso] para a janela
      * reabrir no ponto em que parou (fechar a aba destruia a WebView e tudo sumia).
      */
-    private fun jsProgresso(code: String) { AlmoxarifadoProgresso.guardar(code); js(code) }
+    private fun jsProgresso(code: String) { AlmoxarifadoProgresso.save(code); js(code) }
     private fun erro(t: Throwable) = IdiomaWca.t(activity, textoErro(t))
 
     private val bridge = object {
@@ -76,51 +76,51 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
          * controle a quem digitou. É um toque, não uma tecla.
          */
         @JavascriptInterface fun gravarVariaveisProprias(bruto: String): String {
-            val resultado = runCatching { VariaveisDoAparelho.gravar(activity.applicationContext, bruto) }
+            val resultado = runCatching { VariaveisDoAparelho.save(activity.applicationContext, bruto) }
             val treta = if (resultado.isSuccess) resultado.getOrNull() else "Não foi possível guardar as variáveis."
             return treta?.let { IdiomaWca.t(activity, it) } ?: ""
         }
-        @JavascriptInterface fun carregarContas() {
-            consultas.execute {
+        @JavascriptInterface fun loadAccount() {
+            query.execute {
                 runCatching {
                     val result=ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext,"GET","/devices"))
                     val items=CatalogoTarefas.contas(result)
                     // Mesma apresentacao do editor de perfis: principal marcada e foto quando houver.
-                    val principal=RegistroDispositivos.principalNaApi(activity.applicationContext,result)?.optString("id").orEmpty()
+                    val main=RegistroDispositivos.principalNaApi(activity.applicationContext,result)?.optString("id").orEmpty()
                     for (i in 0 until items.length()) {
                         val item=items.getJSONObject(i)
-                        item.put("principal",item.optString("dispositivo")==principal && principal.isNotEmpty())
-                        val bitmap=AvatarCache.ler(activity.applicationContext,item.optString("conta"))
+                        item.put("main",item.optString("dispositivo")==main && main.isNotEmpty())
+                        val bitmap=AvatarCache.ler(activity.applicationContext,item.optString("account"))
                         if (bitmap!=null) {
                             val out=java.io.ByteArrayOutputStream();bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,65,out)
                             if(out.size()<=300_000)item.put("avatar","data:image/jpeg;base64,"+android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP))
                         }
                     }
                     items.toString()
-                }.onSuccess { js("carregarContas(${JSONObject.quote(it)})") }
-                    .onFailure { js("erroContas()") }
+                }.onSuccess { js("loadAccount(${JSONObject.quote(it)})") }
+                    .onFailure { js("errorAccount()") }
             }
         }
-        @JavascriptInterface fun buscarCatalogo(dispositivo: String, tipo: String, requisicao: Int) {
+        @JavascriptInterface fun searchCatalog(dispositivo: String, type: String, requisicao: Int) {
             // WebView entrega todo argumento como texto: "7" em vez de 7. Sem normalizar,
             // o eco do id nao casa com o pedido no JS e a lista fica carregando para sempre.
             // O WebView pode entregar "7" ou "7.0"; as duas formas viram 7.
             val req=requisicao.toString().trim().toDoubleOrNull()?.toInt() ?: 0
-            if (dispositivo.isBlank() || dispositivo.length>150 || tipo !in setOf("contatos","grupos") || encerrada) return
-            consultas.execute {
+            if (dispositivo.isBlank() || dispositivo.length>150 || type !in setOf("contacts","groups") || encerrada) return
+            query.execute {
                 runCatching {
-                    val rota=if(tipo=="contatos") "/user/my/contacts?filter=chatted" else "/user/my/groups"
-                    CatalogoTarefas.interpretar(ApiLocal.requisicao(activity.applicationContext,"GET",rota,dispositivo),tipo).toString()
+                    val rota=if(type=="contacts") "/user/my/contacts?filter=chatted" else "/user/my/groups"
+                    CatalogoTarefas.interpretar(ApiLocal.requisicao(activity.applicationContext,"GET",rota,dispositivo),type).toString()
                 // Mesma assinatura da ponte do editor: (id, tipo, json, erro).
-                }.onSuccess { js("catalogoRecebido($req,${JSONObject.quote(tipo)},${JSONObject.quote(it)},'')") }
-                    .onFailure { js("catalogoRecebido($req,${JSONObject.quote(tipo)},'[]',${JSONObject.quote(erro(it))})") }
+                }.onSuccess { js("catalogReceived($req,${JSONObject.quote(type)},${JSONObject.quote(it)},'')") }
+                    .onFailure { js("catalogReceived($req,${JSONObject.quote(type)},'[]',${JSONObject.quote(erro(it))})") }
             }
         }
         /** Miniatura da galeria: mesma logica do editor (imagem ou quadro do video). */
         /** Imagem da previa em tela cheia (ate 1080px); ver TelaTarefas.previa. */
-        @JavascriptInterface fun previa(token: String) {
+        @JavascriptInterface fun preview(token: String) {
             if (!token.matches(Regex("[a-f0-9]{32}")) || encerrada) return
-            consultas.execute {
+            query.execute {
                 runCatching {
                     val file=ArmazenamentoFluxos.arquivoMidia(activity.applicationContext,token)
                     val limite=1080
@@ -137,12 +137,12 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     val escala=if(quadro.width>limite || quadro.height>limite) { val f=limite.toFloat()/Math.max(quadro.width,quadro.height);android.graphics.Bitmap.createScaledBitmap(quadro,(quadro.width*f).toInt().coerceAtLeast(1),(quadro.height*f).toInt().coerceAtLeast(1),true).also { if(it!==quadro) quadro.recycle() } } else quadro
                     val output=java.io.ByteArrayOutputStream();escala.compress(android.graphics.Bitmap.CompressFormat.JPEG,88,output);escala.recycle()
                     android.util.Base64.encodeToString(output.toByteArray(),android.util.Base64.NO_WRAP)
-                }.onSuccess { js("previaRecebida(${JSONObject.quote(token)},${JSONObject.quote(it)})") }
+                }.onSuccess { js("previewRecebida(${JSONObject.quote(token)},${JSONObject.quote(it)})") }
             }
         }
         @JavascriptInterface fun miniatura(token: String) {
             if (!token.matches(Regex("[a-f0-9]{32}")) || encerrada) return
-            consultas.execute {
+            query.execute {
                 runCatching {
                     val file=ArmazenamentoFluxos.arquivoMidia(activity.applicationContext,token)
                     val quadro=runCatching {
@@ -170,20 +170,20 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
          * miniatura da galeria. Sem foto, devolve vazio -- a tela mostra o circulo
          * com "?".
          */
-        @JavascriptInterface fun avatarDoGrupo(dispositivo: String, grupo: String) {
+        @JavascriptInterface fun groupAvatar(dispositivo: String, group: String) {
             if (encerrada || dispositivo.isBlank()) return
-            if (!grupo.endsWith("@g.us") || !grupo.substringBefore('@').matches(Regex("[0-9]{5,20}(-[0-9]{1,20})?"))) return
-            consultas.execute {
-                val foto=runCatching {
+            if (!group.endsWith("@g.us") || !group.substringBefore('@').matches(Regex("[0-9]{5,20}(-[0-9]{1,20})?"))) return
+            query.execute {
+                val photo=runCatching {
                     val r=ApiLocal.requisicao(activity.applicationContext,"GET",
                         "/user/avatar?phone=$grupo&is_preview=false&is_community=false",dispositivo,null)
                     if (r.optString("code")!="SUCCESS") ""
                     else r.optJSONObject("results")?.optString("url").orEmpty()
                 }.getOrDefault("")
                 var base64=""
-                if (foto.startsWith("http")) {
-                    val id=ArquivosConsulta.novoId()
-                    val local=runCatching { ArquivosConsulta.guardar(activity.applicationContext,id,foto) }.getOrDefault("")
+                if (photo.startsWith("http")) {
+                    val id=ArquivosConsulta.newId()
+                    val local=runCatching { ArquivosConsulta.save(activity.applicationContext,id,photo) }.getOrDefault("")
                     val bytes=if (local.isBlank()) null else ArquivosConsulta.bytes(activity.applicationContext,id)
                     if (bytes!=null && bytes.isNotEmpty()) base64=runCatching {
                         val quadro=android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.size) ?: error("Imagem inválida")
@@ -198,7 +198,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     }.getOrDefault("")
                     if (local.isNotBlank()) runCatching { ArquivosConsulta.limparUm(activity.applicationContext,id) }
                 }
-                js("avatarDoGrupoRecebido(${JSONObject.quote(grupo)},${JSONObject.quote(base64)})")
+                js("avatarGroupReceived(${JSONObject.quote(group)},${JSONObject.quote(base64)})")
             }
         }
         /**
@@ -209,9 +209,9 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
          * imagem e reduzida e volta no MESMO retorno da foto do grupo, com um
          * terceiro argumento, para cair no quadro certo.
          */
-        @JavascriptInterface fun miniaturaDoGrupo(grupo: String, token: String) {
+        @JavascriptInterface fun miniaturaGroup(group: String, token: String) {
             if (encerrada || !token.matches(Regex("[a-f0-9]{32}"))) return
-            consultas.execute {
+            query.execute {
                 val base64=runCatching {
                     val file=ArmazenamentoFluxos.arquivoMidia(activity.applicationContext,token)
                     val quadro=android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: error("Imagem inválida")
@@ -224,22 +224,22 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     escala.recycle()
                     if(out.size()>300_000) "" else android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP)
                 }.getOrDefault("")
-                js("avatarDoGrupoRecebido(${JSONObject.quote(grupo)},'',${JSONObject.quote(base64)})")
+                js("avatarGroupReceived(${JSONObject.quote(group)},'',${JSONObject.quote(base64)})")
             }
         }
-        @JavascriptInterface fun escolherMidia(tipo: String) {
-            val mime=when(tipo){"IMAGEM"->"image";"AUDIO"->"audio";"VIDEO"->"video";"DOCUMENTO"->"document";else->return}
+        @JavascriptInterface fun chooseMedia(type: String) {
+            val mime=when(type){"IMAGEM"->"image";"AUDIO"->"audio";"VIDEO"->"video";"DOCUMENTO"->"document";else->return}
             main.post {
-                if (!encerrada && !activity.isDestroyed) escolher(mime) { uris ->
-                    if (uris.isEmpty()) js("midiasRecebidas('[]',${JSONObject.quote("Nenhuma mídia selecionada.")})")
+                if (!encerrada && !activity.isDestroyed) choose(mime) { uris ->
+                    if (uris.isEmpty()) js("mediaRecebidas('[]',${JSONObject.quote("Nenhuma mídia selecionada.")})")
                     else worker.execute {
                         val resultado=JSONArray();var erros=if(uris.size>30) 1 else 0
                         for(uri in uris.take(30)) runCatching { ArmazenamentoFluxos.importar(activity.applicationContext,uri,mime) }
                             .onSuccess { resultado.put(it) }.onFailure { erros++ }
                         val msg=if(erros>0) "Algumas mídias não foram importadas. Confira o formato e o tamanho." else ""
-                        js("midiasRecebidas(${JSONObject.quote(resultado.toString())},${JSONObject.quote(msg)})")
+                        js("mediaRecebidas(${JSONObject.quote(resultado.toString())},${JSONObject.quote(msg)})")
                         // Se nada entrou, o usuario precisa saber o motivo em vez de ver "nenhum selecionado".
-                        if(resultado.length()==0) js("aviso(${JSONObject.quote(msg.ifBlank { "Nenhum arquivo pôde ser importado." })})")
+                        if(resultado.length()==0) js("warning(${JSONObject.quote(msg.ifBlank { "Nenhum file pôde ser importado." })})")
                     }
                 }
             }
@@ -249,10 +249,10 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
          * (local_id); sem eles, baixa de novo pela URL da API. Devolve o nome do
          * arquivo para a tela confirmar, ou vazio quando falhou.
          */
-        @JavascriptInterface fun salvarAvatar(numero: String, localId: String, url: String): String {
+        @JavascriptInterface fun saveAvatar(numero: String, localId: String, url: String): String {
             val ctx = activity.applicationContext
-            val arquivo = localId.takeIf { it.matches(Regex("[a-f0-9]{8,64}")) } ?: ""
-            val bytes = ArquivosConsulta.bytes(ctx, arquivo)
+            val file = localId.takeIf { it.matches(Regex("[a-f0-9]{8,64}")) } ?: ""
+            val bytes = ArquivosConsulta.bytes(ctx, file)
                 // Sem o arquivo guardado (consulta anterior ao cache), tenta a URL da foto.
                 ?: if (url.startsWith("http")) ArquivosConsulta.guardarNovamente(ctx, url) else null
             if (bytes == null || bytes.isEmpty()) return ""
@@ -260,13 +260,13 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
         }
         /** Agenda (029/030): a tela mostra o botao e o pedido acontece na MainActivity. */
         /** Mesma paleta (roda) das Configurações, para a tarefa FLASH. */
-        @JavascriptInterface fun escolherCor(chave: String, atual: String) {
-            if (encerrada || chave.length > 20) return
+        @JavascriptInterface fun chooseColor(key: String, current: String) {
+            if (encerrada || key.length > 20) return
             main.post {
                 if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
-                val rotulo = when (chave) { "cor" -> "Cor do título e da borda"; "texto" -> "Cor do texto"; else -> "Cor do fundo" }
-                com.wca.independente.ConfiguracoesApp.paleta(activity, rotulo, atual) { hex ->
-                    js("escolherCorResposta(${JSONObject.quote(chave)},${if (hex == null) "null" else JSONObject.quote(hex)})")
+                val label = when (key) { "cor" -> "Cor do título e da borda"; "text" -> "Cor do texto"; else -> "Cor do fundo" }
+                com.wca.independente.ConfiguracoesApp.paleta(activity, label, current) { hex ->
+                    js("chooseColorReply(${JSONObject.quote(key)},${if (hex == null) "null" else JSONObject.quote(hex)})")
                 }
             }
         }
@@ -275,53 +275,53 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             main.post {
                 if (encerrada || activity.isDestroyed) return@post
                 val pedir = agenda
-                if (pedir != null) pedir { ok -> js("permissaoAgendaResposta($ok)") }
-                else js("permissaoAgendaResposta(false)")
+                if (pedir != null) pedir { ok -> js("permissionAgendaReply($ok)") }
+                else js("permissionAgendaReply(false)")
             }
         }
         @JavascriptInterface fun permissaoLocalizacao(): Boolean = LocalizacaoDispositivo.permitida(activity.applicationContext)
         @JavascriptInterface fun localizacaoLigada(): Boolean = LocalizacaoDispositivo.ligada(activity.applicationContext)
         @JavascriptInterface fun pedirPermissaoLocalizacao() {
-            main.post { if (!encerrada && !activity.isDestroyed) localizacao("pedir") { ok -> js("permissaoLocalizacaoResposta($ok)") } }
+            main.post { if (!encerrada && !activity.isDestroyed) localizacao("pedir") { ok -> js("permissionLocationReply($ok)") } }
         }
-        @JavascriptInterface fun abrirConfiguracaoLocalizacao() {
-            main.post { if (!encerrada && !activity.isDestroyed) localizacao("configurar") { ok -> js("permissaoLocalizacaoResposta($ok)") } }
+        @JavascriptInterface fun openLocationSettings() {
+            main.post { if (!encerrada && !activity.isDestroyed) localizacao("configurar") { ok -> js("permissionLocationReply($ok)") } }
         }
         /** Dispara um destinatário por vez; o JS só manda o próximo depois do retorno. */
-        @JavascriptInterface fun salvarEnvio(json: String) {
-            val corpo=json.takeIf { it.length <= 400_000 } ?: run {
-                js("aviso(${JSONObject.quote("Envio grande demais para guardar.")})"); return
+        @JavascriptInterface fun saveSend(json: String) {
+            val body=json.takeIf { it.length <= 400_000 } ?: run {
+                js("warning(${JSONObject.quote("Envio grande demais para save.")})"); return
             }
             worker.execute {
-                runCatching { ArmazenamentoEnvios.salvar(activity.applicationContext, corpo) }
-                    .onSuccess { js("envioSalvo(${JSONObject.quote(it)})") }
-                    .onFailure { js("aviso(${JSONObject.quote(erro(it))})") }
+                runCatching { ArmazenamentoEnvios.save(activity.applicationContext, body) }
+                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
-        @JavascriptInterface fun listarEnvios() {
+        @JavascriptInterface fun listSends() {
             worker.execute {
                 runCatching { ArmazenamentoEnvios.listar(activity.applicationContext) }
-                    .onSuccess { js("enviosSalvos(${JSONObject.quote(it)})") }
-                    .onFailure { js("aviso(${JSONObject.quote(erro(it))})") }
+                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
-        @JavascriptInterface fun limparEnvios() {
+        @JavascriptInterface fun clearSends() {
             worker.execute {
                 runCatching { ArmazenamentoEnvios.limpar(activity.applicationContext) }
-                    .onSuccess { js("enviosSalvos(${JSONObject.quote(it)})") }
-                    .onFailure { js("aviso(${JSONObject.quote(erro(it))})") }
+                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
-        @JavascriptInterface fun apagarEnvio(id: String) {
+        @JavascriptInterface fun deleteSend(id: String) {
             worker.execute {
-                runCatching { ArmazenamentoEnvios.apagar(activity.applicationContext, id) }
-                    .onSuccess { js("enviosSalvos(${JSONObject.quote(it)})") }
-                    .onFailure { js("aviso(${JSONObject.quote(erro(it))})") }
+                runCatching { ArmazenamentoEnvios.delete(activity.applicationContext, id) }
+                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
         @JavascriptInterface fun enviar(json: String) {
-            if (enviando) { js("envioResultado(false,${JSONObject.quote("Já existe um envio em andamento.")},0,0)"); return }
-            if (json.length > 200_000) { js("envioResultado(false,${JSONObject.quote("Tarefa muito grande.")},0,0)"); return }
+            if (enviando) { js("sendResultado(false,${JSONObject.quote("Já existe um send em andamento.")},0,0)"); return }
+            if (json.length > 200_000) { js("sendResultado(false,${JSONObject.quote("Tarefa muito grande.")},0,0)"); return }
             enviando=true
             worker.execute {
                 AlmoxarifadoProgresso.limpar()
@@ -331,27 +331,27 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                 var tiposConsulta=""
                 val resultado=runCatching<String?> {
                     val pedido=JSONObject(json)
-                    val conta=pedido.getString("conta"); val dispositivo=pedido.getString("dispositivo")
-                    val intervalo=pedido.optInt("intervaloSegundos",0)
+                    val account=pedido.getString("account"); val dispositivo=pedido.getString("dispositivo")
+                    val intervalo=pedido.optInt("intervalSeconds",0)
                     // Pausa entre uma tarefa e a proxima (por destinatario). Antes so existia
                     // o intervalo entre destinatarios, e varias tarefas saiam coladas.
-                    val pausaTarefas=pedido.optInt("intervaloTarefasSegundos",0)
+                    val pausaTarefas=pedido.optInt("tasksIntervalSeconds",0)
                     require(pausaTarefas in 0..600) { "Intervalo entre tarefas inválido." }
                     // A aba pode ter varias tarefas. Antes vinha so uma ("acao") e as outras
                     // eram ignoradas; agora vem "acoes" e todas rodam, em ordem, por destinatario.
-                    val acoesJson = pedido.optJSONArray("acoes")
-                    val acoes = if (acoesJson != null) (0 until acoesJson.length()).map { ExecutorAvulso.lerAcao(acoesJson.getJSONObject(it)) }
-                                else listOf(ExecutorAvulso.lerAcao(pedido.getJSONObject("acao")))
-                    check(acoes.isNotEmpty()) { "Adicione pelo menos uma tarefa." }
-                    check(acoes.size <= 30) { "Tarefas demais." }
+                    val acoesJson = pedido.optJSONArray("actions")
+                    val actions = if (acoesJson != null) (0 until acoesJson.length()).map { ExecutorAvulso.lerAcao(acoesJson.getJSONObject(it)) }
+                                else listOf(ExecutorAvulso.lerAcao(pedido.getJSONObject("action")))
+                    check(actions.isNotEmpty()) { "Adicione pelo menos uma tarefa." }
+                    check(actions.size <= 30) { "Tarefas demais." }
                     // Consultas (avatar, grupos) nao tem destinatario: rodam uma vez e o painel
                     // mostra o JSON. Misturar com envio deixaria a lista de destinatarios sem
                     // sentido para elas, entao a lista inteira precisa ser de consulta.
-                    val soConsulta = acoes.all { it.consulta() }
-                    AlmoxarifadoProgresso.iniciar(if (soConsulta) "consulta" else "envio")
-                    if (soConsulta) {
-                        ExecutorAvulso.verificarConta(activity.applicationContext, conta, dispositivo)
-                        val c=ExecutorAvulso.consultar(activity.applicationContext, dispositivo, acoes, intervalo,
+                    val soQuery = actions.all { it.query() }
+                    AlmoxarifadoProgresso.start(if (soQuery) "query" else "send")
+                    if (soQuery) {
+                        ExecutorAvulso.verificarConta(activity.applicationContext, account, dispositivo)
+                        val c=ExecutorAvulso.consultar(activity.applicationContext, dispositivo, actions, intervalo,
                             { fase ->
                                 // A agenda manda "contato|pos/total|nome|estado": a janela mostra
                                 // uma linha por contato em vez de um "Enviando..." parado.
@@ -360,65 +360,65 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                                     // "${p[1]}" NAO indexa em Kotlin: sai a lista inteira seguida de "[1]".
                                     // Era o texto cru que aparecia na linha do contato. As chaves
                                     // resolvem: ${p[1]} e o texto de cada posicao.
-                                    jsProgresso("consultaProgresso(1,${JSONObject.quote("${p[1]} · ${p[2]}")},${JSONObject.quote(p[3])})")
-                                else jsProgresso("envioFase(0,${JSONObject.quote(fase)},1,${JSONObject.quote("consulta")})")
+                                    jsProgresso("queryProgresso(1,${JSONObject.quote("${p[1]} · ${p[2]}")},${JSONObject.quote(p[3])})")
+                                else jsProgresso("sendFase(0,${JSONObject.quote(fase)},1,${JSONObject.quote("query")})")
                             })
-                        total=acoes.size; enviados=acoes.size-c.falhas.size
-                        tiposConsulta=acoes.joinToString(",") { it.tipo.name }
-                        for (f in c.falhas) falhas.put(JSONObject().put("rotulo", "Consulta").put("erro", f))
+                        total=actions.size; enviados=actions.size-c.falhas.size
+                        tiposConsulta=actions.joinToString(",") { it.type.name }
+                        for (f in c.falhas) falhas.put(JSONObject().put("label", "Consulta").put("erro", f))
                         return@runCatching c.json
                     }
-                    check(!acoes.any { it.consulta() }) { "Consulta não se mistura com tarefas de envio." }
+                    check(!actions.any { it.query() }) { "Consulta não se mistura com tarefas de envio." }
                     // Tarefas que nao vao para uma conversa (publicar status, apagar status)
                     // nao precisam de destinatario: se so houver elas, a lista pode vir vazia
                     // e a volta unica usa o proprio numero da conta.
-                    val publica=acoes.all { it.noStatus() }
-                    val destinos=pedido.optJSONArray("destinos") ?: JSONArray()
+                    val publica=actions.all { it.noStatus() }
+                    val target=pedido.optJSONArray("target") ?: JSONArray()
                     // Sem destinatario (so status) a volta e uma e o alvo e o proprio numero da
                     // conta escolhida. Antes vinha "status@broadcast", que nao e numero nem
                     // grupo: o Destinatario recusava com "Destinatário inválido" e NENHUM
                     // status saia. O ExecutorAvulso troca o chat por status@broadcast sozinho.
-                    val numero = conta.substringBefore('@').substringBefore(':')
+                    val numero = account.substringBefore('@').substringBefore(':')
                     check(numero.matches(Regex("[0-9]{5,20}"))) { "Conta sem número para publicar o status." }
-                    val vazio = ExecucaoTarefas.Destinatario(numero,"Status")
-                    val porDestino=if (publica) maxOf(destinos.length(),1) else destinos.length()
-                    total=porDestino * acoes.size
-                    check(destinos.length() in 0..ExecucaoTarefas.MAX_DESTINATARIOS) { "Informe no máximo ${ExecucaoTarefas.MAX_DESTINATARIOS} destinatários." }
-                    if (!publica) check(destinos.length() >= 1) { "Informe de 1 a ${ExecucaoTarefas.MAX_DESTINATARIOS} destinatários." }
-                    ExecutorAvulso.verificarConta(activity.applicationContext, conta, dispositivo)
-                    val quantasVoltas=if (destinos.length()==0) 1 else destinos.length()
+                    val empty = ExecucaoTarefas.Destinatario(numero,"Status")
+                    val porDestino=if (publica) maxOf(target.length(),1) else target.length()
+                    total=porDestino * actions.size
+                    check(target.length() in 0..ExecucaoTarefas.MAX_DESTINATARIOS) { "Informe no máximo ${ExecucaoTarefas.MAX_DESTINATARIOS} destinatários." }
+                    if (!publica) check(target.length() >= 1) { "Informe de 1 a ${ExecucaoTarefas.MAX_DESTINATARIOS} destinatários." }
+                    ExecutorAvulso.verificarConta(activity.applicationContext, account, dispositivo)
+                    val quantasVoltas=if (target.length()==0) 1 else target.length()
                     for (i in 0 until quantasVoltas) {
                         if (encerrada) break
-                        val d=if (destinos.length()==0) null else destinos.getJSONObject(i)
-                        val destino=if (d==null) vazio
-                                     else ExecucaoTarefas.Destinatario(d.getString("jid"), d.optString("rotulo",""))
-                        val nome=(if(destino.rotulo.isBlank()) destino.jid else destino.rotulo) as String
-                        for ((indice, acao) in acoes.withIndex()) {
+                        val d=if (target.length()==0) null else target.getJSONObject(i)
+                        val target=if (d==null) empty
+                                     else ExecucaoTarefas.Destinatario(d.getString("jid"), d.optString("label",""))
+                        val nameText=(if(target.label.isBlank()) target.jid else target.label) as String
+                        for ((indice, action) in actions.withIndex()) {
                             if (encerrada) break
-                            val chave = "$indice|$i"
+                            val key = "$indice|$i"
                             // Diz ao painel qual tarefa e de que tipo esta indo.
-                            jsProgresso("envioProgresso($i,$porDestino,${JSONObject.quote(nome)},${indice + 1},${acoes.size},${JSONObject.quote(acao.tipo.name)})")
+                            jsProgresso("sendProgresso($i,$porDestino,${JSONObject.quote(nameText)},${indice + 1},${actions.size},${JSONObject.quote(action.type.name)})")
                             // Uma tarefa com galeria envia TODAS as midias dela.
                             if (indice>0 && pausaTarefas>0) {
-                                jsProgresso("envioFase($i,${JSONObject.quote("pausa")},${indice + 1},${JSONObject.quote(chave)})")
+                                jsProgresso("sendFase($i,${JSONObject.quote("pausa")},${indice + 1},${JSONObject.quote(key)})")
                                 Thread.sleep(pausaTarefas*1000L)
                             }
-                            runCatching { ExecutorAvulso.enviarMidias(activity.applicationContext, conta, dispositivo, destino, acao, intervalo,
-                                { fase -> jsProgresso("envioFase($i,${JSONObject.quote(fase)},${indice + 1},${JSONObject.quote(chave)})") },
+                            runCatching { ExecutorAvulso.enviarMidias(activity.applicationContext, account, dispositivo, target, action, intervalo,
+                                { fase -> jsProgresso("sendFase($i,${JSONObject.quote(fase)},${indice + 1},${JSONObject.quote(key)})") },
                                 { pos, quantos ->
-                                    jsProgresso("envioOperacao(${JSONObject.quote(chave)},${indice + 1},${JSONObject.quote(nome)},$pos,$quantos,${JSONObject.quote(acao.tipo.name)})")
+                                    jsProgresso("sendOperation(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},$pos,$quantos,${JSONObject.quote(action.type.name)})")
                                 }) }
                                 .onSuccess {
                                     enviados++
                                     // Uma linha por midia: fecha todas as operacoes desta tarefa.
-                                    repeat(acao.tokensMidia().size.coerceAtLeast(1)) {
-                                        jsProgresso("envioOperacaoFim(${JSONObject.quote(chave)},${indice + 1},${JSONObject.quote(nome)},1,true,${JSONObject.quote("")})")
+                                    repeat(action.tokensMidia().size.coerceAtLeast(1)) {
+                                        jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},1,true,${JSONObject.quote("")})")
                                     }
                                 }
                                 .onFailure {
                                     val motivo=erro(it)
-                                    falhas.put(JSONObject().put("rotulo","Tarefa ${indice + 1} · $nome").put("erro",motivo))
-                                    jsProgresso("envioOperacaoFim(${JSONObject.quote(chave)},${indice + 1},${JSONObject.quote(nome)},1,false,${JSONObject.quote(motivo)})")
+                                    falhas.put(JSONObject().put("label","Tarefa ${indice + 1} · $nome").put("erro",motivo))
+                                    jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},1,false,${JSONObject.quote(motivo)})")
                                 }
                         }
                     }
@@ -426,12 +426,12 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                 }
                 enviando=false
                 AlmoxarifadoProgresso.terminar()
-                // Consulta nao "envia": o painel recebe as linhas prontas em envioConsultas.
+                // Consulta nao "envia": o painel recebe as linhas prontas em sendQuery.
                 resultado.onSuccess { saidaConsulta ->
-                    if (saidaConsulta != null) js("envioConsultas(${JSONObject.quote(saidaConsulta)},${JSONObject.quote(falhas.toString())},${JSONObject.quote(tiposConsulta)})")
-                    else js("envioResultado(true,'',$enviados,$total,${JSONObject.quote(falhas.toString())})")
+                    if (saidaConsulta != null) js("sendQuery(${JSONObject.quote(saidaConsulta)},${JSONObject.quote(falhas.toString())},${JSONObject.quote(tiposConsulta)})")
+                    else js("sendResultado(true,'',$enviados,$total,${JSONObject.quote(falhas.toString())})")
                 }
-                    .onFailure { js("envioResultado(false,${JSONObject.quote(erro(it))},$enviados,$total,${JSONObject.quote(falhas.toString())})") }
+                    .onFailure { js("sendResultado(false,${JSONObject.quote(erro(it))},$enviados,$total,${JSONObject.quote(falhas.toString())})") }
             }
         }
     }
@@ -441,13 +441,13 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
      * recomecar em 0% quando a tela foi fechada e aberta de novo durante o envio.
      */
     @JavascriptInterface fun retomarProgresso() {
-        if (AlmoxarifadoProgresso.vazio()) return
+        if (AlmoxarifadoProgresso.empty()) return
         js("progressoRetomado(${JSONObject.quote(AlmoxarifadoProgresso.roteiro())})")
     }
 
     /** Chamado pela MainActivity quando o Android responde o pedido de contatos. */
     fun respostaPermissaoAgenda(ok: Boolean) {
-        js("permissaoAgendaResposta($ok)")
+        js("permissionAgendaReply($ok)")
     }
 
     init {
@@ -474,7 +474,7 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                     .create()
                 d.setOnCancelListener { if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
                 d.setOnDismissListener { confirmacao=null; if(resultadoConfirmacao===result) { resultadoConfirmacao=null; result.cancel() } }
-                TituloConfirmacao.aplicar(d)
+                TituloConfirmacao.apply(d)
                 confirmacao=d; d.show(); return true
             }
         }
@@ -504,14 +504,14 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
      * nunca serve para decidir. A espera acontece numa thread separada, com a tela
      * livre: o main so recebe a resposta pronta.
      */
-    fun voltar(aoFecharJanela: () -> Unit = {}): Boolean {
+    fun back(aoFecharJanela: () -> Unit = {}): Boolean {
         if (encerrada || activity.isDestroyed || activity.isFinishing) return false
         main.post {
             runCatching {
                 // A pagina responde o que esta aberto (telas que trocam o #app, como o
                 // seletor de contatos, nao aparecem num querySelector feito daqui).
-                web.evaluateJavascript("(window.avulsoTemCamada&&window.avulsoTemCamada())?'x':''") { valor ->
-                    if (valor != null && valor.contains("x")) js("window.avulsoVoltar&&window.avulsoVoltar()")
+                web.evaluateJavascript("(window.standaloneHasLayer&&window.standaloneHasLayer())?'x':''") { valor ->
+                    if (valor != null && valor.contains("x")) js("window.standaloneBack&&window.standaloneBack()")
                     else if (!encerrada && !activity.isDestroyed) aoFecharJanela()
                 }
             }.onFailure { runCatching { aoFecharJanela() } }
@@ -520,13 +520,13 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
     }
     /** Abre a aba: busca agora e segue buscando enquanto ela estiver aberta.
      *  O nucleo pode levar alguns segundos para subir, e antes a tela parava na primeira resposta vazia. */
-    fun atualizar() {
+    fun update() {
         vivo=true
-        js("if(window.AvulsoBridge)window.AvulsoBridge.carregarContas()")
+        js("if(window.AvulsoBridge)window.AvulsoBridge.loadAccount()")
         main.removeCallbacks(atualizacao)
         main.postDelayed(atualizacao,5000)
     }
     /** Chamado quando a tela sai de primeiro plano: para o ciclo. */
     fun pausar() { vivo=false; main.removeCallbacks(atualizacao) }
-    fun encerrar() { encerrada=true; vivo=false; ArquivosConsulta.limpar(activity.applicationContext); main.removeCallbacks(atualizacao); consultas.shutdownNow(); resultadoConfirmacao?.cancel();resultadoConfirmacao=null;confirmacao?.dismiss();confirmacao=null; web.removeJavascriptInterface("AvulsoBridge"); (web.parent as? ViewGroup)?.removeView(web); web.destroy() }
+    fun encerrar() { encerrada=true; vivo=false; ArquivosConsulta.limpar(activity.applicationContext); main.removeCallbacks(atualizacao); query.shutdownNow(); resultadoConfirmacao?.cancel();resultadoConfirmacao=null;confirmacao?.dismiss();confirmacao=null; web.removeJavascriptInterface("AvulsoBridge"); (web.parent as? ViewGroup)?.removeView(web); web.destroy() }
 }

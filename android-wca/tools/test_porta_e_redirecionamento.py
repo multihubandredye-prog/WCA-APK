@@ -32,7 +32,7 @@ class PortaTest(unittest.TestCase):
 
     def test_padrao_continua_3000(self):
         self.assertIn('const val PORTA_PADRAO = 3000', self.api)
-        self.assertIn('var porta = PORTA_PADRAO', self.api)
+        self.assertIn('var port = PORTA_PADRAO', self.api)
         self.assertIn('?: PORTA_PADRAO', self.api)
 
     def test_porta_vem_do_env(self):
@@ -55,17 +55,17 @@ class PortaTest(unittest.TestCase):
     def test_sincroniza_antes_de_checar_ocupacao(self):
         # A checagem de ocupacao roda na porta nova: sincronizar depois faria o
         # app olhar a porta antiga e desistir (ou achar livre a porta errada).
-        trecho = self.api[self.api.index('fun iniciar('):]
+        trecho = self.api[self.api.index('fun start('):]
         self.assertLess(trecho.index('sincronizarPorta(context)'), trecho.index('if (isOccupied())'))
 
     def test_reiniciar_encerra_o_processo_da_porta_antiga(self):
         trecho = self.api[self.api.index('fun reiniciar('):]
         trecho = trecho[:trecho.index('fun imagemQr')]
-        self.assertIn('val portaAnterior = porta', trecho)
+        self.assertIn('val portaAnterior = port', trecho)
         self.assertIn('sincronizarPorta(context)', trecho)
-        self.assertIn('if (porta != portaAnterior)', trecho)
+        self.assertIn('if (port != portaAnterior)', trecho)
         self.assertIn('p.destroy()', trecho)
-        self.assertIn('iniciar(context, report)', trecho)
+        self.assertIn('start(context, report)', trecho)
 
 
 class RedirecionamentoTest(unittest.TestCase):
@@ -80,7 +80,7 @@ class RedirecionamentoTest(unittest.TestCase):
         self.assertIn('WCA_REDIRECIONAMENTO_CAMINHO', trecho)
         self.assertIn('"http://127.0.0.1:$p$caminho"', trecho)
         # Caminho vazio/invalido desliga o redirecionamento.
-        self.assertIn('if (caminho.isEmpty()', trecho)
+        self.assertIn('if (path.isEmpty()', trecho)
 
     def test_entra_nos_destinos_junto_do_receptor_interno(self):
         trecho = self.api[self.api.index('val externos'):]
@@ -100,7 +100,7 @@ class RedirecionamentoTest(unittest.TestCase):
         trecho = trecho[:trecho.index('fun configuracaoExiste')]
         self.assertIn('WCA_REDIRECIONAMENTO_PORTA=3129', trecho)
         self.assertIn('WCA_REDIRECIONAMENTO_CAMINHO=/Tasker', trecho)
-        self.assertIn('containsMatchIn(texto)', trecho)
+        self.assertIn('containsMatchIn(text)', trecho)
 
 
 class JanelaTest(unittest.TestCase):
@@ -109,17 +109,17 @@ class JanelaTest(unittest.TestCase):
         self.html = HTML.read_text(encoding='utf-8')
 
     def test_campos_existem(self):
-        for chave, tipo in (('APP_PORT', 'porta'),
-                            ('WCA_REDIRECIONAMENTO_PORTA', 'porta'),
-                            ('WCA_REDIRECIONAMENTO_CAMINHO', 'caminho')):
+        for chave, tipo in (('APP_PORT', 'port'),
+                            ('WCA_REDIRECIONAMENTO_PORTA', 'port'),
+                            ('WCA_REDIRECIONAMENTO_CAMINHO', 'path')):
             m = re.search(r'Campo\("' + chave + r'", "([^"]+)", "([^"]+)", "' + tipo + '"', self.config)
-            self.assertIsNotNone(m, f'campo {chave} ({tipo}) ausente')
+            self.assertIsNotNone(m, f'field {chave} ({tipo}) ausente')
 
     def test_validacao_da_porta_e_do_caminho(self):
-        trecho = self.config[self.config.index('"porta" ->'):]
-        trecho = trecho[:trecho.index('"caminho" ->')]
+        trecho = self.config[self.config.index('"port" ->'):]
+        trecho = trecho[:trecho.index('"path" ->')]
         self.assertIn('1024..65535', trecho)
-        caminho = self.config[self.config.index('"caminho" ->'):]
+        caminho = self.config[self.config.index('"path" ->'):]
         caminho = caminho[:caminho.index('else -> {')]
         self.assertIn('startsWith("/")', caminho)
         self.assertIn('contains(\' \')', caminho)
@@ -183,7 +183,7 @@ class PortaOcupadaTest(unittest.TestCase):
         # existe "API na 3001 mas o app olhando a 3000".
         self.assertIn('definirPorta(alternativa)', self.bloco)
         self.assertIn('portaAdotada = pedida to alternativa', self.bloco)
-        self.assertIn('fun portaEfetiva(): Int = porta', self.api)
+        self.assertIn('fun portaEfetiva(): Int = port', self.api)
 
     def test_busca_tem_limite_e_para_na_borda(self):
         self.assertIn('const val PORTAS_ALTERNATIVAS = 20', self.api)
@@ -254,7 +254,7 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
 
     def test_o_processo_filho_recebe_a_porta_escolhida_pelo_ambiente(self):
         # A linha que corrige o codigo 1: APP_PORT no ambiente vence o .env no viper.
-        self.assertIn('builder.environment()["APP_PORT"] = porta.toString()', self.api)
+        self.assertIn('builder.environment()["APP_PORT"] = port.toString()', self.api)
         # --port continua vindo junto (binarios antigos).
         self.assertIn('"--port", porta.toString()', self.api)
 
@@ -269,9 +269,9 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         # 16/12, pedido literal: "nao deve ser exibido na notificacao... alguma coisa
         # dentro do proprio aplicativo, uma breve informacao, foram 5 segundos".
         self.assertIn('const val DURACAO_MS = 5_000L', self.aviso)
-        self.assertIn('handler.postDelayed(remover, DURACAO_MS)', self.aviso)
+        self.assertIn('handler.postDelayed(remove, DURACAO_MS)', self.aviso)
         self.assertIn('private fun esconder()', self.aviso, 'o aviso tem que sumir sozinho')
-        self.assertIn('AvisoCurto.mostrar(this,', self.main)
+        self.assertIn('AvisoCurto.show(this,', self.main)
         # 2a rodada: "so' a informacao da porta que esta' sendo usada no momento".
         self.assertIn('IdiomaWca.t(this, "Porta em uso nesta execução:") + " $efetiva"', self.main)
         self.assertNotIn('→ ${trocada.second}', self.main, 'sem a transicao 3000 -> 3001')
@@ -282,7 +282,7 @@ class PortaTrocadaNoBinarioTest(unittest.TestCase):
         self.assertNotIn('mostrarPorta', self.notif, 'a gaveta nao pode receber a porta')
         self.assertNotIn('mostrarPorta', self.api)
         self.assertNotIn('AVISO_PORTA', self.notif)
-        self.assertIn('fun mostrar(context: Context, titulo: String, texto: String)', self.notif)
+        self.assertIn('fun show(context: Context, title: String, text: String)', self.notif)
 
     def test_frase_do_aviso_nos_cinco_catalogos(self):
         import json
@@ -350,7 +350,7 @@ class PortaNaTelaDeConfiguracoesTest(unittest.TestCase):
             self.assertIn(self.NOTA2, dic, idioma + '.json sem a segunda linha da nota')
 
     def test_a_ajuda_do_campo_explica_a_troca(self):
-        self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um aviso breve na tela.', self.tela)
+        self.assertIn('Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um warning breve na tela.', self.tela)
 
 
 class PortaNasConfiguracoesTest(unittest.TestCase):
@@ -375,7 +375,7 @@ class PortaNasConfiguracoesTest(unittest.TestCase):
         # 20/12 (tarde): o selo estava colado no titulo e grande demais --
         # ganhou respiro acima (topMargin) e ficou um pouco menor.
         self.assertIn('gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(10); bottomMargin = dp(12)', self.conf)
-        self.assertIn('text = porta.toString()\n            Responsivo.tamanho(this, 17f)', self.conf)
+        self.assertIn('text = port.toString()\n            Responsivo.tamanho(this, 17f)', self.conf)
 
     def test_a_chave_esta_nos_cinco_catalogos(self):
         import json

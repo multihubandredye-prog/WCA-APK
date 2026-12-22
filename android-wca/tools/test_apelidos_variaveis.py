@@ -20,15 +20,15 @@ def grupos_do_java():
     """{canonica: {todas as grafias}} -- o switch apelido() e os pares de procurar()."""
     texto = JAVA.read_text(encoding='utf-8')
     saida = {}
-    trecho = texto[texto.index('private static String apelido(String chave)'):]
-    trecho = trecho[:trecho.index('default: return chave;')]
+    trecho = texto[texto.index('private static String apelido(String key)'):]
+    trecho = trecho[:trecho.index('default: return key;')]
     for aliases, canonica in re.findall(r'((?:case\s+"[a-z_]+"\s*:\s*)+)return\s+"([a-z_]+)"\s*;', trecho):
         grafias = set(re.findall(r'"([a-z_]+)"', aliases)) | {canonica}
         saida.setdefault(canonica, set()).update(grafias)
     corpo = texto[texto.index('private static String procurar('):]
-    corpo = corpo[:corpo.index('String direta = fonte.valor(nome)')]
+    corpo = corpo[:corpo.index('String direta = source.valor(nameText)')]
     for linha in corpo.splitlines():
-        grafias = re.findall(r'nome\.equals\("([a-z_]+)"\)', linha)
+        grafias = re.findall(r'nameText\.equals\("([a-z_]+)"\)', linha)
         if len(grafias) >= 2:
             saida.setdefault(grafias[0], set()).update(grafias)
     return saida
@@ -37,7 +37,7 @@ def grupos_do_java():
 def grupos_do_html():
     """[[canonica, grafia, grafia...], ...] na ordem do arquivo."""
     texto = EDITOR.read_text(encoding='utf-8')
-    i = texto.index('const VARIAVEIS_GRUPOS_DE_APELIDO=[')
+    i = texto.index('const ALIAS_GROUP_VARIABLES=[')
     bloco = texto[i:texto.index('];', i) + 2]
     return [re.findall(r"'([a-z_]+)'", interna) for interna in re.findall(r"\[([^\]]+)\]", bloco)]
 
@@ -46,7 +46,7 @@ def chaves_mostradas():
     """As variaveis que realmente aparecem na janela: a tabela fixa + a de atravessamento."""
     texto = EDITOR.read_text(encoding='utf-8')
     chaves = set()
-    for nome in ('VARIAVEIS_DO_EVENTO', 'VARIAVEIS_CRUZADAS'):
+    for nome in ('EVENT_VARIABLES', 'CROSS_VARIABLES'):
         i = texto.index('const %s=' % nome)
         bloco = texto[i:texto.index('];', i) + 2]
         chaves |= set(re.findall(r"'([a-z_]+)'", bloco))
@@ -56,7 +56,7 @@ def chaves_mostradas():
 class ApelidosTest(unittest.TestCase):
     def test_as_tabelas_foram_lidas(self):
         java, js = grupos_do_java(), grupos_do_html()
-        self.assertGreaterEqual(len(java), 25, 'a leitura do Java mudou de formato: %d grupos' % len(java))
+        self.assertGreaterEqual(len(java), 25, 'a leitura do Java mudou de formato: %d groups' % len(java))
         self.assertGreaterEqual(len(js), 25, 'a leitura do HTML mudou de formato: %d grupos' % len(js))
 
     def test_nenhum_apelido_inventado_na_tela(self):

@@ -30,8 +30,8 @@ class TrialServidorTest(unittest.TestCase):
     def test_nao_trava_a_interface(self):
         # A consulta ao servidor nunca pode acontecer na thread da interface.
         licenca = self.ler('LicencaLocal.kt')
-        corpo_atual = licenca.split('fun atual(')[1].split('@Synchronized fun')[0]
-        self.assertNotIn('TrialServidor.iniciar(context)', corpo_atual)
+        corpo_atual = licenca.split('fun current(')[1].split('@Synchronized fun')[0]
+        self.assertNotIn('TrialServidor.start(context)', corpo_atual)
         self.assertNotIn('TrialServidor.consultar(context)', corpo_atual)
         # e a sincronização é disparada em segundo plano na abertura
         principal = self.ler('MainActivity.kt')
@@ -47,12 +47,12 @@ class TrialServidorTest(unittest.TestCase):
     def test_premium_nunca_e_rebaixado(self):
         s = self.ler('TrialServidor.kt')
         trecho = s.split('fun sincronizar(')[1].split('/**')[0]
-        self.assertIn('licenca.tipo != "teste"', trecho)
+        self.assertIn('licenca.type != "teste"', trecho)
         self.assertIn('servidor.premium', trecho)
 
     def test_servidor_indisponivel_nao_quebra_o_app(self):
         s = self.ler('LicencaLocal.kt')
-        trecho = s.split('fun atual(')[1]
+        trecho = s.split('fun current(')[1]
         self.assertIn('LocalDate.now().plusDays(7)', trecho)
         self.assertIn('Teste local', trecho)
         # falha de rede nunca pode lançar exceção para a tela

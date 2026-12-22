@@ -38,21 +38,21 @@ object VariaveisDoAparelho {
      * A recusa é por nome, uma de cada vez: a pessoa precisa saber qual dos que digitou não
      * serve, e não levar um "erro genérico" depois de apertar ADICIONAR.
      */
-    fun gravar(c: Context, bruto: String?): String? {
-        val raiz = try { JSONObject(bruto ?: "") } catch (invalido: Exception) {
+    fun save(c: Context, bruto: String?): String? {
+        val root = try { JSONObject(bruto ?: "") } catch (invalido: Exception) {
             return "Não foi possível guardar as variáveis."
         }
-        val lista = raiz.optJSONArray("variaveis") ?: JSONArray()
-        if (lista.length() > VariaveisProprias.MAX) return "O limite de 50 variáveis próprias foi atingido."
+        val list = root.optJSONArray("variaveis") ?: JSONArray()
+        if (list.length() > VariaveisProprias.MAX) return "O limite de 50 variáveis próprias foi atingido."
         val vistos = ArrayList<String>()
-        for (i in 0 until lista.length()) {
-            val item = lista.optJSONObject(i) ?: continue
-            val nome = item.optString("nome", "")
-            val treta = VariaveisProprias.motivo(nome, vistos)
+        for (i in 0 until list.length()) {
+            val item = list.optJSONObject(i) ?: continue
+            val nameText = item.optString("nameText", "")
+            val treta = VariaveisProprias.motivo(nameText, vistos)
             if (treta != null) return treta
             if (item.optString("valor", "").length > VariaveisProprias.VALOR_MAX)
                 return "O texto da variável é longo demais."
-            vistos.add(nome)
+            vistos.add(nameText)
         }
         val canonicos = VariaveisProprias.analisar(bruto)
         val pronto = VariaveisProprias.serializar(canonicos)
@@ -62,8 +62,8 @@ object VariaveisDoAparelho {
     }
 
     /** A fonte de troca para este envio, ou null quando ninguém criou variável alguma. */
-    fun fonte(c: Context, evento: VariaveisEvento.Fonte?): VariaveisEvento.Fonte? =
-        VariaveisProprias.fonte(listar(c), evento)
+    fun source(c: Context, evento: VariaveisEvento.Fonte?): VariaveisEvento.Fonte? =
+        VariaveisProprias.source(listar(c), evento)
 
     /**
      * apply() não devolve falha nenhuma, e o editor prometeu "guardado" na tela. commit() é a

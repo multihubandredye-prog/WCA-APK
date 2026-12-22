@@ -22,34 +22,34 @@ object AjusteTexto {
         "PERMISSÕES NECESSÁRIAS", "ARMAZENAMENTO PRIVADO", "INFORMAÇÕES DO APARELHO"
     )
 
-    fun aplicar(raiz: View) {
-        if (raiz.width <= 0) {
-            raiz.post { aplicar(raiz) }
+    fun apply(root: View) {
+        if (root.width <= 0) {
+            root.post { apply(root) }
             return
         }
-        ajustarBotoes(raiz)
-        ajustarTitulos(raiz)
+        ajustarBotoes(root)
+        ajustarTitulos(root)
     }
 
     /** Botões: reduz a fonte até o rótulo caber na largura disponível. */
-    private fun ajustarBotoes(raiz: View) {
+    private fun ajustarBotoes(root: View) {
         val larguraLista = ArrayList<Pair<Button, Int>>()
-        coletarBotoes(raiz, larguraLista)
-        for ((botao, _) in larguraLista) {
-            val disponivel = (botao.width - botao.paddingLeft - botao.paddingRight).coerceAtLeast(1)
-            val texto = botao.text?.toString().orEmpty()
-            if (texto.isEmpty()) continue
-            var tamanho = botao.textSize
+        coletarBotoes(root, larguraLista)
+        for ((button, _) in larguraLista) {
+            val disponivel = (button.width - button.paddingLeft - button.paddingRight).coerceAtLeast(1)
+            val text = button.text?.toString().orEmpty()
+            if (text.isEmpty()) continue
+            var tamanho = button.textSize
             // Piso em PX a partir da densidade (21/12): em sp o piso tambem
             // crescia com a fonte do aparelho e o texto nunca encolhia o bastante.
-            val minimo = 9.5f * botao.resources.displayMetrics.density
-            val medidor = android.graphics.Paint(botao.paint)
+            val minimo = 9.5f * button.resources.displayMetrics.density
+            val medidor = android.graphics.Paint(button.paint)
             while (tamanho > minimo) {
                 medidor.textSize = tamanho
-                if (medidor.measureText(texto) <= disponivel) break
+                if (medidor.measureText(text) <= disponivel) break
                 tamanho -= 0.5f
             }
-            if (tamanho < botao.textSize) botao.setTextSize(TypedValue.COMPLEX_UNIT_PX, tamanho)
+            if (tamanho < button.textSize) button.setTextSize(TypedValue.COMPLEX_UNIT_PX, tamanho)
         }
     }
 
@@ -65,11 +65,11 @@ object AjusteTexto {
      * texto simplesmente transborda para cima da assinatura do aplicativo. Com a
      * quebra ele ocupa o espaço que precisa e empurra o resto da tela para baixo.
      */
-    private fun ajustarTitulos(raiz: View) {
+    private fun ajustarTitulos(root: View) {
         fun visitar(v: View) {
             if (v is TextView && v is Button == false) {
-                val texto = v.text?.toString().orEmpty()
-                if (titulosDeSecao.any { texto.equals(IdiomaWca.t(v.context, it), ignoreCase = true) }) {
+                val text = v.text?.toString().orEmpty()
+                if (titulosDeSecao.any { text.equals(IdiomaWca.t(v.context, it), ignoreCase = true) }) {
                     v.maxLines = 2
                     v.isSingleLine = false
                     v.ellipsize = null
@@ -78,6 +78,6 @@ object AjusteTexto {
             }
             if (v is ViewGroup) for (i in 0 until v.childCount) visitar(v.getChildAt(i))
         }
-        visitar(raiz)
+        visitar(root)
     }
 }

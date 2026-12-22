@@ -23,7 +23,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         # vazio estava ENTRE o cartao e o anel. O resumo entra no "conteudo".
         trecho = MAIN[MAIN.index('resumoApp = CartaoResumo(this)'):]
         self.assertIn('abaixoDoCartao.addView(resumoApp', trecho)
-        self.assertIn('conteudo.addView(abaixoDoCartao)', trecho)
+        self.assertIn('content.addView(abaixoDoCartao)', trecho)
 
     def test_resumo_e_lancadores_visiveis_nas_duas_abas(self):
         # 1.1.38: sem a fileira de ENVIOS/PERFIS/RECEBIMENTOS, esconder os
@@ -66,7 +66,7 @@ class ResumoNaTelaInicialTest(unittest.TestCase):
         self.assertIn('fun ativoDe(', trecho)
         self.assertIn('?: return false', trecho)
         self.assertIn('equals("true", true)', trecho)
-        self.assertNotIn('optBoolean("ativo", true)', trecho)
+        self.assertNotIn('optBoolean("active", true)', trecho)
 
     def test_titulo_do_resumo_e_do_conjunto(self):
         # O bloco tem tres numeros; o titulo nao pode ser o nome de um deles.
@@ -180,7 +180,7 @@ class FolhaAbaixoDasAbasTest(unittest.TestCase):
         i = MAIN.index('private fun folhaQuaseTelaInteira(')
         trecho = MAIN[i:i+1200]
         self.assertIn('tela.heightPixels', trecho)
-        self.assertIn('p.y = topo', trecho)
+        self.assertIn('p.y = topEdge', trecho)
         self.assertIn('FLAG_DIM_BEHIND', trecho)
         self.assertNotIn('abaFileira', trecho)
 
@@ -235,7 +235,7 @@ class PosicaoNaTelaTest(unittest.TestCase):
     def test_fileira_antes_do_resumo(self):
         # 09/12 (13:47): as TELAS sao navegacao e vem primeiro; o resumo informa.
         trecho = MAIN[MAIN.index('val abaixoDoCartao = LinearLayout(this)'):]
-        trecho = trecho[:trecho.index('conteudo.addView(abaixoDoCartao)')]
+        trecho = trecho[:trecho.index('content.addView(abaixoDoCartao)')]
         self.assertLess(trecho.index('addView(AtalhosRapidos(this)'),
                         trecho.index('abaixoDoCartao.addView(resumoApp'))
 
@@ -249,7 +249,7 @@ class PosicaoNaTelaTest(unittest.TestCase):
         self.assertEqual(lancadores, ['envios', 'perfis', 'recebimentos'],
                          'a fileira TELAS mudou de ordem; alinhe o resumo com ela')
         colunas = {'envios': 'cEnvios', 'perfis': 'cPerfis', 'recebimentos': 'cRecebidos'}
-        ordem = re.findall(r'linha\.addView\((c[A-Za-z]+), LayoutParams\(0', RESUMO)
+        ordem = re.findall(r'row\.addView\((c[A-Za-z]+), LayoutParams\(0', RESUMO)
         # A 4a coluna (cChamadas) e' a "Chamadas recebidas" da caixa postal (21/12):
         # vem por ultimo e so' aparece com a caixa postal ativa.
         self.assertEqual(ordem, [colunas[n] for n in lancadores] + ['cChamadas'],
@@ -263,10 +263,10 @@ class PosicaoNaTelaTest(unittest.TestCase):
     def test_numero_e_rotulo_falham_do_mesu_lado(self):
         # O numero, o rotulo e a traduzao do plural tem de sair da MESMA variavel. Se um dos
         # tres apontar para outra conta, a coluna inteira mente (print de 12/12, 13:47).
-        para = {'perfis': 'perfisAtivos', 'envios': 'enviosSalvos', 'recebidos': 'recebidasHoje',
+        para = {'perfis': 'perfisAtivos', 'envios': 'savedSend', 'recebidos': 'recebidasHoje',
                 'chamadas': 'chamadasHoje'}
         rotulos = {'rotuloPerfis': ('perfisAtivos', 'perfil ativo', 'perfis ativos'),
-                   'rotuloEnvios': ('enviosSalvos', 'envio salvo', 'envios salvos'),
+                   'rotuloEnvios': ('savedSend', 'envio salvo', 'envios salvos'),
                    'rotuloRecebidos': ('recebidasHoje', 'recebida hoje', 'recebidas hoje'),
                    'rotuloChamadas': ('chamadasHoje', 'chamada recebida', 'chamadas recebidas')}
         for variavel, campo in para.items():
@@ -274,17 +274,17 @@ class PosicaoNaTelaTest(unittest.TestCase):
         for rotulo, (campo, singular, plural) in rotulos.items():
             self.assertIn(f'{rotulo}.text = s({campo}, "{singular}", "{plural}")', RESUMO, rotulo)
         # e a Activity passa os tres na ordem que a assinatura declara
-        self.assertIn('resumoApp.atualizar(perfis, envios, recebidos, chamadas)', MAIN)
-        assinatura = RESUMO[RESUMO.index('fun atualizar('):]
+        self.assertIn('resumoApp.update(perfis, envios, recebidos, chamadas)', MAIN)
+        assinatura = RESUMO[RESUMO.index('fun update('):]
         assinatura = assinatura[:assinatura.index(') {')]
         self.assertEqual(re.findall(r'\w+: Int', assinatura),
-                         ['perfisAtivos: Int', 'enviosSalvos: Int', 'recebidasHoje: Int',
+                         ['perfisAtivos: Int', 'savedSend: Int', 'recebidasHoje: Int',
                           'chamadasHoje: Int'])
 
     def test_tela_centralizada(self):
         # A coluna ficava no TOPO com todo o vazio embaixo (print de 09/12).
         trecho = MAIN[MAIN.index('val root = LinearLayout(this).apply {'):]
-        trecho = trecho[:trecho.index('root.addView(conteudo')]
+        trecho = trecho[:trecho.index('root.addView(content')]
         self.assertIn('gravity = android.view.Gravity.CENTER_VERTICAL', trecho)
 
 
@@ -325,7 +325,7 @@ class RecebidasHojeTest(unittest.TestCase):
         # Limpar histórico e editar perfil não podem exigir sair e entrar no app.
         for alvo in ('dialogoReceiver = null; telaRecebimentos = null }; atualizarResumoApp()',
                      'dialogoEnvios = null; telaEnvios = null }; atualizarResumoApp()',
-                     'runCatching { atualizarResumoApp(agora = true) }',
+                     'runCatching { atualizarResumoApp(now = true) }',
                      'overlay.postDelayed({ runCatching { atualizarResumoApp() } }, 700L)'):
             self.assertIn(alvo, MAIN)
         self.assertIn('telaRecebimentos?.atualizarAgora(); atualizarResumoApp()', MAIN)

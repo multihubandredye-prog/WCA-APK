@@ -77,18 +77,18 @@ object FlashEventos {
                 nm.createNotificationChannel(canal)
             }
             val intent = Intent(c, ServicoFlash::class.java).setAction(ACAO_FLUTUANTE)
-            val pendente = PendingIntent.getService(
+            val pending = PendingIntent.getService(
                 c, 3, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val aviso = android.app.Notification.Builder(c, CANAL_FILA)
+            val warning = android.app.Notification.Builder(c, CANAL_FILA)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
                 .setContentTitle("Flash de teste")
                 .setContentText("Aguardando eventos da fila.")
-                .setContentIntent(pendente)
+                .setContentIntent(pending)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .build()
-            nm.notify(AVISO_FILA, aviso)
+            nm.notify(AVISO_FILA, warning)
         }
     }
 
@@ -104,7 +104,7 @@ object FlashEventos {
      */
     @Volatile private var ocupado = false
     /** Chave do cartão que já está na barra de avisos (não repetir o mesmo aviso). */
-    @Volatile private var emAviso: String? = null
+    @Volatile private var em"Aviso: "String? = null
 
     /** Ação do PendingIntent da notificação: abrir o cartão flutuante (sem UI). */
     const val ACAO_FLUTUANTE = "com.wca.independente.flash.ABRIR"
@@ -128,14 +128,14 @@ object FlashEventos {
      *                 vezes (o perfil e o modo global podem disparar juntos).
      */
     data class Cartao(
-        val tipo: String,
-        val titulo: String,
-        val linhas: List<Pair<String, String>>,
+        val type: String,
+        val title: String,
+        val rows: List<Pair<String, String>>,
         val segundos: Int,
         val cor: String,
-        val texto: String,
-        val fundo: String,
-        val chave: String,
+        val text: String,
+        val background: String,
+        val key: String,
         /** JSON completo do evento, para copiar/expandir na tela do Flash. */
         val json: String = "",
         /**
@@ -143,7 +143,7 @@ object FlashEventos {
          * histórico da aba RECEBIMENTOS: imagem, figurinha ou quadro do vídeo.
          * Vazio quando o evento não trouxe mídia.
          */
-        val imagem: String = "",
+        val image: String = "",
         /** Formato da mídia (Image, Video, VideoNote, Sticker) para o rótulo. */
         val midia: String = ""
     )
@@ -151,17 +151,17 @@ object FlashEventos {
     // ------------------------------------------------------------ preferências
 
     /** Modo global de diagnóstico (Configurações → Flash de teste). Desligado por padrão. */
-    fun ligado(c: Context): Boolean = prefs(c).getBoolean("ativo", false)
-    fun definirLigado(c: Context, ativo: Boolean) {
-        prefs(c).edit().putBoolean("ativo", ativo).apply()
-        if (ativo) canal(c)
+    fun ligado(c: Context): Boolean = prefs(c).getBoolean("active", false)
+    fun definirLigado(c: Context, active: Boolean) {
+        prefs(c).edit().putBoolean("active", active).apply()
+        if (active) canal(c)
     }
     fun segundosGlobais(c: Context): Int = prefs(c).getInt("segundos", SEGUNDOS_PADRAO).coerceIn(1, 300)
     fun definirSegundosGlobais(c: Context, segundos: Int) =
         prefs(c).edit().putInt("segundos", segundos.coerceIn(1, 300)).apply()
     /** Quando o WCA está fechado, avisa pela barra de notificações. */
-    fun avisos(c: Context): Boolean = prefs(c).getBoolean("avisos", true)
-    fun definirAvisos(c: Context, ativo: Boolean) = prefs(c).edit().putBoolean("avisos", ativo).apply()
+    fun warnings(c: Context): Boolean = prefs(c).getBoolean("warnings", true)
+    fun definirAvisos(c: Context, active: Boolean) = prefs(c).edit().putBoolean("warnings", active).apply()
 
     // Os avisos sem tipo ("Type": "Unknown") não chegam mais aqui: o receiver os
     // descarta na porta de entrada (RegistroEvento.util). Não existe opção para
@@ -175,11 +175,11 @@ object FlashEventos {
      * tarefa); só quando a tarefa não define nada é que estas entram. Vazio = tema.
      */
     fun corGlobal(c: Context): String = prefs(c).getString("cor", "").orEmpty()
-    fun textoGlobal(c: Context): String = prefs(c).getString("texto", "").orEmpty()
-    fun fundoGlobal(c: Context): String = prefs(c).getString("fundo", "").orEmpty()
+    fun textoGlobal(c: Context): String = prefs(c).getString("text", "").orEmpty()
+    fun fundoGlobal(c: Context): String = prefs(c).getString("background", "").orEmpty()
     fun definirCorGlobal(c: Context, cor: String) = prefs(c).edit().putString("cor", cor.orEmpty()).apply()
-    fun definirTextoGlobal(c: Context, cor: String) = prefs(c).edit().putString("texto", cor.orEmpty()).apply()
-    fun definirFundoGlobal(c: Context, cor: String) = prefs(c).edit().putString("fundo", cor.orEmpty()).apply()
+    fun definirTextoGlobal(c: Context, cor: String) = prefs(c).edit().putString("text", cor.orEmpty()).apply()
+    fun definirFundoGlobal(c: Context, cor: String) = prefs(c).edit().putString("background", cor.orEmpty()).apply()
 
     /**
      * Desliga o modo global: o que está na fila sai e, se houver cartão na tela
@@ -187,8 +187,8 @@ object FlashEventos {
      * Antes, desmarcar a caixa só impedia os próximos eventos: o que já estava
      * enfileirado continuava aparecendo, um após o outro.
      */
-    fun desligar(c: Context) {
-        prefs(c).edit().putBoolean("ativo", false).apply()
+    fun turnOff(c: Context) {
+        prefs(c).edit().putBoolean("active", false).apply()
         limparFilaGlobal(c)
     }
 
@@ -197,11 +197,11 @@ object FlashEventos {
      * que está na tela e limpa a fila. O Flash de um perfil (tarefa FLASH) não tem
      * o botão -- desligá-lo ali confundiria o teste do perfil com o do global.
      */
-    fun podeDesligar(cartao: Cartao): Boolean = cartao.chave.startsWith("evento:")
+    fun podeDesligar(cartao: Cartao): Boolean = cartao.key.startsWith("evento:")
 
     /** Botão DESLIGAR do cartão: desliga o modo global e fecha o cartão na tela. */
     fun desligarDoCartao(c: Context) {
-        desligar(c.applicationContext)
+        turnOff(c.applicationContext)
     }
 
     /**
@@ -210,9 +210,9 @@ object FlashEventos {
      */
     fun limparFilaGlobal(c: Context) {
         synchronized(lock) {
-            val removidos = fila.filter { it.chave.startsWith("evento:") }
+            val removidos = fila.filter { it.key.startsWith("evento:") }
             if (removidos.isEmpty()) return
-            fila.removeAll { it.chave.startsWith("evento:") }
+            fila.removeAll { it.key.startsWith("evento:") }
             // Guardado em disco: sem isso o cartão voltaria ao tocar no aviso.
             removidos.forEach { runCatching { esquecer(c, it) } }
             runCatching { c.getSystemService(NotificationManager::class.java)?.cancel(ID_AVISO) }
@@ -229,7 +229,7 @@ object FlashEventos {
     @Volatile private var fecharTela: (() -> Unit)? = null
 
     /** A tela informa que sabe fechar o cartão que está mostrando. */
-    fun registrarFechamento(acao: (() -> Unit)?) { fecharTela = acao }
+    fun registrarFechamento(action: (() -> Unit)?) { fecharTela = action }
 
     /**
      * Ouvinte extra para "o cartão saiu da tela".
@@ -241,11 +241,11 @@ object FlashEventos {
      * sobrescrevê-lo tirava o botão DESLIGAR do cartão de teste.
      */
     @Volatile private var aoSairDaTela: (() -> Unit)? = null
-    fun registrarSaidaDaTela(acao: (() -> Unit)?) { aoSairDaTela = acao }
+    fun registrarSaidaDaTela(action: (() -> Unit)?) { aoSairDaTela = action }
     private fun avisarSaidaDaTela() { val a = aoSairDaTela; if (a != null) runCatching { a() } }
 
     /** A tela avisa de qual origem é o cartão que ela está mostrando. */
-    fun marcarCartaoNaTela(chave: String) { flashGlobalNaTela = chave.startsWith("evento:") }
+    fun marcarCartaoNaTela(key: String) { flashGlobalNaTela = key.startsWith("evento:") }
 
     private fun prefs(c: Context): SharedPreferences =
         c.getSharedPreferences("flash_eventos", Context.MODE_PRIVATE)
@@ -256,24 +256,24 @@ object FlashEventos {
      * Tamanho do cartão em fração da tela, escolhido arrastando a alça (largura
      * e altura) ou a borda. Fica salvo para os próximos flashes.
      */
-    fun altura(c: Context): Float =
-        prefs(c).getFloat("altura", ALTURA_PADRAO).coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)
+    fun height(c: Context): Float =
+        prefs(c).getFloat("height", ALTURA_PADRAO).coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)
 
-    fun largura(c: Context): Float =
-        prefs(c).getFloat("largura", LARGURA_PADRAO).coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)
+    fun width(c: Context): Float =
+        prefs(c).getFloat("width", LARGURA_PADRAO).coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)
 
     fun definirAltura(c: Context, fracao: Float) {
-        prefs(c).edit().putFloat("altura", fracao.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)).apply()
+        prefs(c).edit().putFloat("height", fracao.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA)).apply()
     }
 
     fun definirLargura(c: Context, fracao: Float) {
-        prefs(c).edit().putFloat("largura", fracao.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)).apply()
+        prefs(c).edit().putFloat("width", fracao.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA)).apply()
     }
 
-    fun definirTamanho(c: Context, largura: Float, altura: Float) {
+    fun definirTamanho(c: Context, width: Float, height: Float) {
         prefs(c).edit()
-            .putFloat("largura", largura.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA))
-            .putFloat("altura", altura.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA))
+            .putFloat("width", width.coerceIn(LARGURA_MINIMA, LARGURA_MAXIMA))
+            .putFloat("height", height.coerceIn(ALTURA_MINIMA, ALTURA_MAXIMA))
             .apply()
     }
 
@@ -291,7 +291,7 @@ object FlashEventos {
     /** Algum perfil tem a tarefa Flash (para pedir a permissão só quando é usada). */
     fun emAlgumPerfil(c: Context): Boolean = runCatching {
         LeitorFluxos.ler(c).any { cfg ->
-            cfg.fluxo.etapas.values.any { e -> e.acoes.any { it.tipo == MotorFluxo.TipoAcao.FLASH } }
+            cfg.fluxo.etapas.values.any { e -> e.actions.any { it.type == MotorFluxo.TipoAcao.FLASH } }
         }
     }.getOrDefault(false)
 
@@ -315,10 +315,10 @@ object FlashEventos {
      * "texto=#RRGGBB" (a mesma lista que transporta contatos/grupos).
      */
     fun mostrarDoEvento(c: Context, e: MotorFluxo.Evento, segundos: String, aparencia: List<String>, registro: JSONObject? = null,
-                       flashTitulo: String = "", flashTexto: String = "") {
+                       flashTitle: String = "", flashText: String = "") {
         val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
-        val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
-        val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
+        val text = aparencia.firstOrNull { it.startsWith("text=") }?.substring(6).orEmpty()
+        val background = aparencia.firstOrNull { it.startsWith("background=") }?.substring(6).orEmpty()
         val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
         // A tarefa manda; sem escolha na tarefa, vale a cor do Flash nas Configurações.
         val midia = registro?.let { midiaDoRegistro(c, it) } // par (id, tipo) ou nulo
@@ -327,11 +327,11 @@ object FlashEventos {
             montar(
                 e, tempo,
                 cor.ifBlank { corGlobal(c) },
-                texto.ifBlank { textoGlobal(c) },
-                fundo.ifBlank { fundoGlobal(c) },
-                imagem = midia?.first.orEmpty(),
+                text.ifBlank { textoGlobal(c) },
+                background.ifBlank { fundoGlobal(c) },
+                image = midia?.first.orEmpty(),
                 midia = midia?.second.orEmpty(),
-                tituloLivre = flashTitulo, textoLivre = flashTexto
+                tituloLivre = flashTitle, textoLivre = flashText
             )
         )
     }
@@ -351,43 +351,43 @@ object FlashEventos {
      * comparacao olhando o que de fato chegou, e o JSON continua copiavel.
      */
     fun mostrarDoAviso(c: Context, campos: Map<String, String>, segundos: String, aparencia: List<String>,
-                       flashTitulo: String = "", flashTexto: String = "") {
+                       flashTitle: String = "", flashText: String = "") {
         val cor = aparencia.firstOrNull { it.startsWith("cor=") }?.substring(4).orEmpty()
-        val texto = aparencia.firstOrNull { it.startsWith("texto=") }?.substring(6).orEmpty()
-        val fundo = aparencia.firstOrNull { it.startsWith("fundo=") }?.substring(6).orEmpty()
+        val text = aparencia.firstOrNull { it.startsWith("text=") }?.substring(6).orEmpty()
+        val background = aparencia.firstOrNull { it.startsWith("background=") }?.substring(6).orEmpty()
         val tempo = segundos.trim().toIntOrNull()?.coerceIn(1, 300) ?: SEGUNDOS_PADRAO
-        enfileirar(c, montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, texto.ifBlank { textoGlobal(c) },
-            fundo.ifBlank { fundoGlobal(c) }, flashTitulo, flashTexto))
+        enfileirar(c, montarDoAviso(campos, tempo, cor.ifBlank { corGlobal(c) }, text.ifBlank { textoGlobal(c) },
+            background.ifBlank { fundoGlobal(c) }, flashTitle, flashText))
     }
 
-    fun montarDoAviso(campos: Map<String, String>, segundos: Int, cor: String, texto: String, fundo: String,
+    fun montarDoAviso(campos: Map<String, String>, segundos: Int, cor: String, text: String, background: String,
                       tituloLivre: String = "", textoLivre: String = ""): Cartao {
         val app = campos["app"].orEmpty().ifBlank { campos["pacote"].orEmpty() }
-        val linhas = mutableListOf<Pair<String, String>>()
-        linhas += "Aplicativo" to app
-        if (campos["pacote"].orEmpty().isNotBlank()) linhas += "Pacote" to campos.getValue("pacote")
-        if (campos["titulo"].orEmpty().isNotBlank()) linhas += "Título" to campos.getValue("titulo")
-        if (campos["texto"].orEmpty().isNotBlank()) linhas += "Texto" to campos.getValue("texto")
-        if (campos["subtexto"].orEmpty().isNotBlank()) linhas += "Subtexto" to campos.getValue("subtexto")
-        if (campos["linhas"].orEmpty().isNotBlank()) linhas += "Linhas" to campos.getValue("linhas")
-        if (campos["categoria"].orEmpty().isNotBlank()) linhas += "Categoria" to campos.getValue("categoria")
+        val rows = mutableListOf<Pair<String, String>>()
+        rows += "Aplicativo" to app
+        if (campos["pacote"].orEmpty().isNotBlank()) rows += "Pacote" to campos.getValue("pacote")
+        if (campos["title"].orEmpty().isNotBlank()) rows += "Título" to campos.getValue("title")
+        if (campos["text"].orEmpty().isNotBlank()) rows += "Texto" to campos.getValue("text")
+        if (campos["subtexto"].orEmpty().isNotBlank()) rows += "Subtexto" to campos.getValue("subtexto")
+        if (campos["rows"].orEmpty().isNotBlank()) rows += "Linhas" to campos.getValue("rows")
+        if (campos["categoria"].orEmpty().isNotBlank()) rows += "Categoria" to campos.getValue("categoria")
         val quando = campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis()
-        linhas += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(quando))
+        rows += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(quando))
         val json = runCatching {
             val o = JSONObject()
-            for ((chave, valor) in campos) o.put(chave, valor)
+            for ((key, valor) in campos) o.put(key, valor)
             o.toString(2)
         }.getOrDefault("{}")
-        val corpo = textoLivre.trim()
+        val body = textoLivre.trim()
         return Cartao(
-            tipo = "NOTIFICACAO",
-            titulo = tituloLivre.trim().ifBlank { "Aviso: " + app },
-            linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo),
+            type = "NOTIFICACAO",
+            title = tituloLivre.trim().ifBlank { "Aviso: " + app },
+            rows = if (body.isEmpty()) rows else listOf("" to body),
             segundos = segundos,
             cor = cor,
-            texto = texto,
-            fundo = fundo,
-            chave = "aviso:" + (campos["pacote"] ?: "") + ":" + (campos["carimbo"] ?: ""),
+            text = text,
+            background = background,
+            key = "warning:" + (campos["pacote"] ?: "") + ":" + (campos["carimbo"] ?: ""),
             json = json
         )
     }
@@ -395,14 +395,14 @@ object FlashEventos {
     fun mostrarDoRecebimento(c: Context, registro: JSONObject, original: String? = null) {
         if (!ligado(c)) return
         val cartao = montarDoRegistro(registro, segundosGlobais(c), original, c).copy(
-            cor = corGlobal(c), texto = textoGlobal(c), fundo = fundoGlobal(c)
+            cor = corGlobal(c), text = textoGlobal(c), background = fundoGlobal(c)
         )
         enfileirar(c, cartao)
     }
 
     fun enfileirar(c: Context, cartao: Cartao) {
         synchronized(lock) {
-            if (fila.any { it.chave == cartao.chave }) return
+            if (fila.any { it.key == cartao.key }) return
             while (fila.size >= FILA_MAXIMA) fila.removeFirst()
             fila.addLast(cartao)
         }
@@ -417,36 +417,36 @@ object FlashEventos {
      * MainActivity pode nascer num processo novo, e a fila em memória já se foi.
      * Sem isto, o cartão tocado não teria o que mostrar.
      */
-    private fun guardar(c: Context, cartao: Cartao) {
+    private fun save(c: Context, cartao: Cartao) {
         runCatching {
             val json = JSONObject()
-                .put("tipo", cartao.tipo).put("titulo", cartao.titulo)
+                .put("type", cartao.type).put("title", cartao.title)
                 .put("segundos", cartao.segundos).put("cor", cartao.cor)
-                .put("texto", cartao.texto).put("fundo", cartao.fundo)
-                .put("chave", cartao.chave).put("json", cartao.json)
-                .put("imagem", cartao.imagem).put("midia", cartao.midia)
-            val linhas = org.json.JSONArray()
-            cartao.linhas.forEach { linhas.put(org.json.JSONArray().put(it.first).put(it.second)) }
-            json.put("linhas", linhas)
-            val agora = System.currentTimeMillis()
+                .put("text", cartao.text).put("background", cartao.background)
+                .put("key", cartao.key).put("json", cartao.json)
+                .put("image", cartao.image).put("midia", cartao.midia)
+            val rows = org.json.JSONArray()
+            cartao.rows.forEach { rows.put(org.json.JSONArray().put(it.first).put(it.second)) }
+            json.put("rows", rows)
+            val now = System.currentTimeMillis()
             val editor = prefs(c).edit()
             // Um cartão tocado depois de muito tempo não interessa mais.
-            for ((chave, valor) in prefs(c).all) {
-                if (chave.startsWith("atual_") && valor is String) {
-                    val dono = chave.removePrefix("atual_")
-                    if (agora - prefs(c).getLong("quando_" + dono, 0L) > 300_000L) {
-                        editor.remove(chave).remove("quando_" + dono)
+            for ((key, valor) in prefs(c).all) {
+                if (key.startsWith("atual_") && valor is String) {
+                    val dono = key.removePrefix("atual_")
+                    if (now - prefs(c).getLong("quando_" + dono, 0L) > 300_000L) {
+                        editor.remove(key).remove("quando_" + dono)
                     }
                 }
             }
-            editor.putString("atual_" + cartao.chave, json.toString())
-                .putLong("quando_" + cartao.chave, agora).apply()
+            editor.putString("atual_" + cartao.key, json.toString())
+                .putLong("quando_" + cartao.key, now).apply()
         }
     }
 
     private fun esquecer(c: Context, cartao: Cartao) {
         runCatching {
-            prefs(c).edit().remove("atual_" + cartao.chave).remove("quando_" + cartao.chave).apply()
+            prefs(c).edit().remove("atual_" + cartao.key).remove("quando_" + cartao.key).apply()
         }
     }
 
@@ -457,7 +457,7 @@ object FlashEventos {
     private fun entregar(c: Context) {
         val cartao = synchronized(lock) { fila.firstOrNull() } ?: return
         if (ocupado) return // o cartão atual avisa quando sair (concluido)
-        if (emAviso == cartao.chave) return // já está na barra, esperando o tempo
+        if (emAviso == cartao.key) return // já está na barra, esperando o tempo
         // A janela flutuante vale com o WCA aberto ou fechado: é o único caminho
         // que arrasta e redimensiona nos dois eixos e mostra a contagem. Sem a
         // permissão de sobreposição, cai na tela do app (se visível).
@@ -467,25 +467,25 @@ object FlashEventos {
             }.getOrDefault(false)
             if (abriu) { ocupado = true; return }
         }
-        val atual = exibidor
-        if (atual != null && runCatching { atual.exibir(cartao) }.getOrDefault(false)) {
+        val current = exibidor
+        if (current != null && runCatching { current.exibir(cartao) }.getOrDefault(false)) {
             ocupado = true
-            flashGlobalNaTela = cartao.chave.startsWith("evento:")
+            flashGlobalNaTela = cartao.key.startsWith("evento:")
             return
         }
-        if (JanelaFlash.ativa() && cartao.chave.startsWith("evento:")) flashGlobalNaTela = true
+        if (JanelaFlash.ativa() && cartao.key.startsWith("evento:")) flashGlobalNaTela = true
         // Sem tela (ou sem permissão de aviso): o cartão sai da fila do mesmo jeito,
         // para uma sequência de eventos não ficar presa num único item. O aviso
         // respeita o tempo do cartão (ou o toque do usuário) antes do próximo.
-        if (avisos(c) && permissaoAvisos(c)) {
+        if (warnings(c) && permissaoAvisos(c)) {
             ensureAgendador(c)
             val enfileirou = runCatching {
                 notificar(c, cartao) { concluido(c.applicationContext, cartao) }
                 true
             }.getOrDefault(false)
-            if (enfileirou) { emAviso = cartao.chave; return }
+            if (enfileirou) { emAviso = cartao.key; return }
         }
-        synchronized(lock) { fila.removeAll { it.chave == cartao.chave } }
+        synchronized(lock) { fila.removeAll { it.key == cartao.key } }
         encerrarFilaSeVazia(c)
         entregar(c)
     }
@@ -494,8 +494,8 @@ object FlashEventos {
     fun concluido(c: Context, cartao: Cartao) {
         ocupado = false
         avisarSaidaDaTela()
-        if (emAviso == cartao.chave) emAviso = null
-        synchronized(lock) { fila.removeAll { it.chave == cartao.chave } }
+        if (emAviso == cartao.key) emAviso = null
+        synchronized(lock) { fila.removeAll { it.key == cartao.key } }
         esquecer(c, cartao)
         encerrarFilaSeVazia(c)
         entregar(c.applicationContext)
@@ -509,11 +509,11 @@ object FlashEventos {
         val todas = prefs(c).all
         var escolhido: Cartao? = null
         var maisNovo = -1L
-        for ((chave, valor) in todas) {
-            if (!chave.startsWith("atual_") || valor !is String) continue
+        for ((key, valor) in todas) {
+            if (!key.startsWith("atual_") || valor !is String) continue
             val cartao = lerCartao(JSONObject(valor)) ?: continue
             // O guardado mais recente é o que a notificação visível está mostrando.
-            val quando = prefs(c).getLong("quando_" + cartao.chave, 0L)
+            val quando = prefs(c).getLong("quando_" + cartao.key, 0L)
             if (quando >= maisNovo) { maisNovo = quando; escolhido = cartao }
         }
         escolhido
@@ -529,35 +529,35 @@ object FlashEventos {
     }
 
     private fun lerCartao(json: JSONObject): Cartao? {
-        val chave = json.optString("chave")
-        if (chave.isBlank()) return null
-        val linhas = mutableListOf<Pair<String, String>>()
-        val arr = json.optJSONArray("linhas") ?: org.json.JSONArray()
+        val key = json.optString("key")
+        if (key.isBlank()) return null
+        val rows = mutableListOf<Pair<String, String>>()
+        val arr = json.optJSONArray("rows") ?: org.json.JSONArray()
         for (i in 0 until arr.length()) {
             val par = arr.optJSONArray(i) ?: continue
-            linhas += par.optString(0) to par.optString(1)
+            rows += par.optString(0) to par.optString(1)
         }
         return Cartao(
-            tipo = json.optString("tipo"), titulo = json.optString("titulo"),
-            linhas = linhas, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
-            cor = json.optString("cor"), texto = json.optString("texto"),
-            fundo = json.optString("fundo"), chave = chave,
+            type = json.optString("type"), title = json.optString("title"),
+            rows = rows, segundos = json.optInt("segundos", SEGUNDOS_PADRAO),
+            cor = json.optString("cor"), text = json.optString("text"),
+            background = json.optString("background"), key = key,
             json = json.optString("json"),
-            imagem = json.optString("imagem"), midia = json.optString("midia")
+            image = json.optString("image"), midia = json.optString("midia")
         )
     }
 
     /** Cartão salvo em disco com esta chave (usado pelo ServicoFlash). */
-    fun cartaoGuardado(c: Context, chave: String): Cartao? = runCatching {
-        val texto = prefs(c).getString("atual_" + chave, null) ?: return null
-        lerCartao(JSONObject(texto))
+    fun cartaoGuardado(c: Context, key: String): Cartao? = runCatching {
+        val text = prefs(c).getString("atual_" + key, null) ?: return null
+        lerCartao(JSONObject(text))
     }.getOrNull()
 
     /** O usuário dispensou o aviso: o cartão conta como visto e a fila segue. */
-    fun avisoDispensado(c: Context, chave: String) {
-        if (emAviso == chave) emAviso = null
+    fun avisoDispensado(c: Context, key: String) {
+        if (emAviso == key) emAviso = null
         if (ocupado) ocupado = false
-        val cartao = synchronized(lock) { fila.firstOrNull { it.chave == chave } }
+        val cartao = synchronized(lock) { fila.firstOrNull { it.key == key } }
         if (cartao != null) concluido(c, cartao)
         else entregar(c.applicationContext)
     }
@@ -565,7 +565,7 @@ object FlashEventos {
     /** Usado pela tela quando nasceu de um toque na notificação. */
     fun exibirGuardado(c: Context) {
         val cartao = avisoGuardado(c) ?: return
-        synchronized(lock) { if (fila.none { it.chave == cartao.chave }) fila.addFirst(cartao) }
+        synchronized(lock) { if (fila.none { it.key == cartao.key }) fila.addFirst(cartao) }
         entregar(c.applicationContext)
     }
 
@@ -583,52 +583,52 @@ object FlashEventos {
      * exatamente isso, mais o que se precisa para conferir um gatilho: tipo,
      * conversa, remetente, identificador e o texto/ID clicado.
      */
-    fun montar(e: MotorFluxo.Evento, segundos: Int, cor: String, texto: String, fundo: String,
-               imagem: String = "", midia: String = "", tituloLivre: String = "", textoLivre: String = ""): Cartao {
-        val linhas = mutableListOf<Pair<String, String>>()
-        linhas += "Tipo" to tipoLegivel(e.tipo.name)
-        linhas += "Conta" to e.conta
-        linhas += "Conversa" to e.conversa
-        if (e.origem == MotorFluxo.Origem.GRUPO) linhas += "Grupo" to "Sim"
-        linhas += "Remetente" to e.remetente
-        if (e.texto.isNotBlank()) {
-            val rotulo = when (e.tipo) {
+    fun montar(e: MotorFluxo.Evento, segundos: Int, cor: String, text: String, background: String,
+               image: String = "", midia: String = "", tituloLivre: String = "", textoLivre: String = ""): Cartao {
+        val rows = mutableListOf<Pair<String, String>>()
+        rows += "Tipo" to tipoLegivel(e.type.name)
+        rows += "Conta" to e.account
+        rows += "Conversa" to e.conversa
+        if (e.origem == MotorFluxo.Origem.GRUPO) rows += "Grupo" to "Sim"
+        rows += "Remetente" to e.remetente
+        if (e.text.isNotBlank()) {
+            val label = when (e.type) {
                 MotorFluxo.TipoEvento.BOTAO -> "Botão clicado"
                 MotorFluxo.TipoEvento.CARROSSEL -> "Cartão clicado"
                 else -> "Texto"
             }
             // "carousel_3\nConfirmar": ID e rótulo em linhas separadas, para
             // enxergar exatamente o que o gatilho vai comparar.
-            val partes = e.texto.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
-            linhas += rotulo to partes.joinToString(" · ")
-            val cartao = MotorFluxo.cartaoDoClique(e.texto)
-            if (cartao > 0) linhas += "Número do cartão" to cartao.toString()
+            val parts = e.text.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
+            rows += label to parts.joinToString(" · ")
+            val cartao = MotorFluxo.cartaoDoClique(e.text)
+            if (cartao > 0) rows += "Número do cartão" to cartao.toString()
         }
-        if (e.escolhasEnquete.isNotEmpty()) linhas += "Votos" to e.escolhasEnquete.joinToString(", ")
-        if (e.extensao.isNotBlank()) linhas += "Formato" to e.extensao
-        if (e.mensagemApagada.isNotBlank()) linhas += "Mensagem apagada" to e.mensagemApagada
-        if (e.statusRespondido.isNotBlank()) linhas += "Status respondido" to e.statusRespondido
+        if (e.escolhasEnquete.isNotEmpty()) rows += "Votos" to e.escolhasEnquete.joinToString(", ")
+        if (e.extensao.isNotBlank()) rows += "Formato" to e.extensao
+        if (e.mensagemApagada.isNotBlank()) rows += "Mensagem apagada" to e.mensagemApagada
+        if (e.statusRespondido.isNotBlank()) rows += "Status respondido" to e.statusRespondido
         // Chamada: o corpo do evento nao tem texto, entao o cartao mostra o que o
         // gatilho compara (tipo audio/video, recusa do auto-atendimento e motivo do fim).
-        if (e.chamadaTipo.isNotBlank()) linhas += "Tipo de chamada" to e.chamadaTipo
-        if (e.chamadaRecusada) linhas += "Recusada pelo auto-atendimento" to "Sim"
-        if (e.chamadaMotivo.isNotBlank()) linhas += "Motivo do fim" to e.chamadaMotivo
-        linhas += "Identificador" to e.id
-        linhas += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(e.instante))
-        val corpo = textoLivre.trim()
+        if (e.callType.isNotBlank()) rows += "Tipo de chamada" to e.callType
+        if (e.chamadaRecusada) rows += "Recusada pelo auto-atendimento" to "Sim"
+        if (e.chamadaMotivo.isNotBlank()) rows += "Motivo do fim" to e.chamadaMotivo
+        rows += "Identificador" to e.id
+        rows += "Recebido" to SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault()).format(Date(e.instante))
+        val body = textoLivre.trim()
         return Cartao(
-            tipo = e.tipo.name,
-            titulo = tituloLivre.trim().ifBlank { "Evento: " + tipoLegivel(e.tipo.name) },
+            type = e.type.name,
+            title = tituloLivre.trim().ifBlank { "Evento: " + tipoLegivel(e.type.name) },
             // Rotulo vazio = linha solta no cartao (MainActivity e JanelaFlash desenham
             // "rotulo: valor"; sem isto sairia ": meu texto"). O texto livre e' o pedido.
-            linhas = if (corpo.isEmpty()) linhas else listOf("" to corpo),
+            rows = if (body.isEmpty()) rows else listOf("" to body),
             segundos = segundos,
             cor = cor,
-            texto = texto,
-            fundo = fundo,
-            chave = "perfil:" + e.conta + ":" + e.id,
+            text = text,
+            background = background,
+            key = "perfil:" + e.account + ":" + e.id,
             json = jsonDoEvento(e),
-            imagem = imagem,
+            image = image,
             midia = midia
         )
     }
@@ -641,12 +641,12 @@ object FlashEventos {
      */
     private fun jsonDoEvento(e: MotorFluxo.Evento): String = runCatching {
         JSONObject()
-            .put("Tipo", e.tipo.name)
-            .put("Conta", e.conta)
+            .put("Tipo", e.type.name)
+            .put("Conta", e.account)
             .put("Conversa", e.conversa)
             .put("Remetente", e.remetente)
             .put("Origem", e.origem.name)
-            .put("Texto", e.texto)
+            .put("Texto", e.text)
             .put("EnviadoPorMim", e.enviadoPorMim)
             .put("Votos", org.json.JSONArray(e.escolhasEnquete))
             .put("EnqueteOriginal", e.enqueteOriginal)
@@ -656,7 +656,7 @@ object FlashEventos {
             .put("ExtensaoConfiavel", e.extensaoConfiavel)
             .put("MensagemApagada", e.mensagemApagada)
             .put("StatusRespondido", e.statusRespondido)
-            .put("TipoChamada", e.chamadaTipo)
+            .put("TipoChamada", e.callType)
             .put("ChamadaRecusada", e.chamadaRecusada)
             .put("MotivoFim", e.chamadaMotivo)
             .toString(2)
@@ -670,18 +670,18 @@ object FlashEventos {
      */
     fun montarDoRegistro(registro: JSONObject, segundos: Int, original: String? = null,
                          contexto: Context? = null): Cartao {
-        val dados = registro.optJSONObject("dados") ?: JSONObject()
-        val body = dados.optJSONObject("body") ?: JSONObject()
+        val datas = registro.optJSONObject("payload") ?: JSONObject()
+        val body = datas.optJSONObject("body") ?: JSONObject()
         val p = body.optJSONObject("Payload") ?: JSONObject()
         val v = registro.optJSONObject("variaveis") ?: JSONObject()
         val evento = body.optString("Event")
-        val tipo = p.optString("Type")
+        val type = p.optString("Type")
         // A mesma lista de chaves de mídia do MiniaturasReceiver (histórico).
         val keysMidia = listOf("Image", "Video", "VideoNote", "Sticker")
-        val linhas = mutableListOf<Pair<String, String>>()
-        fun add(rotulo: String, valor: String) { if (valor.isNotBlank()) linhas += rotulo to valor }
+        val rows = mutableListOf<Pair<String, String>>()
+        fun add(label: String, valor: String) { if (valor.isNotBlank()) rows += label to valor }
         add("Evento", evento)
-        add("Tipo da API", tipo)
+        add("Tipo da API", type)
         add("Conta", body.optString("DeviceID", v.optString("device_id")))
         add("Conversa", p.optString("ChatID", v.optString("chat_id")))
         add("Remetente", p.optString("From", v.optString("sender_number")))
@@ -701,14 +701,14 @@ object FlashEventos {
         val diagnostico = registro.optString("diagnostico")
         if (diagnostico.isNotBlank() && diagnostico != "PENDENTE") add("Perfil", diagnostico)
         return Cartao(
-            tipo = tipo,
-            titulo = "Receiver: " + tipo.ifBlank { evento.ifBlank { "evento" } },
-            linhas = linhas,
+            type = type,
+            title = "Receiver: " + type.ifBlank { evento.ifBlank { "evento" } },
+            rows = rows,
             segundos = segundos,
             cor = "",
-            texto = "",
-            fundo = "",
-            chave = "evento:" + registro.optLong("recebido_no_apk") + ":" + p.optString("ID"),
+            text = "",
+            background = "",
+            key = "evento:" + registro.optLong("recebido_no_apk") + ":" + p.optString("ID"),
             // O JSON e' o ORIGINAL da API, byte a byte: o histórico guarda os bytes
             // exatos em receiver/originais e o cartão passa a usar esses, sem o
             // embrulho do APK (recebido_no_apk/dados/variaveis/diagnóstico).
@@ -716,7 +716,7 @@ object FlashEventos {
             // A mesma miniatura que a aba RECEBIMENTOS mostra (imagem, vídeo, figurinha).
             // Sem ela no histórico, o cartão resolve o arquivo da API e gera a sua
             // (era o motivo de alguns eventos chegarem sem prévia nenhuma).
-            imagem = contexto?.let { midiaDoRegistro(it, registro)?.first }.orEmpty()
+            image = contexto?.let { midiaDoRegistro(it, registro)?.first }.orEmpty()
                 .ifBlank { registro.optString("miniatura") },
             midia = keysMidia.firstOrNull { p.has(it) } ?: ""
         )
@@ -732,16 +732,16 @@ object FlashEventos {
      * `receiver/miniaturas-flash`. Devolve (id, tipo) ou null.
      */
     fun midiaDoRegistro(c: Context, registro: JSONObject): Pair<String, String>? {
-        val p = registro.optJSONObject("dados")?.optJSONObject("body")?.optJSONObject("Payload")
+        val p = registro.optJSONObject("payload")?.optJSONObject("body")?.optJSONObject("Payload")
             ?: return null
         val key = listOf("Image", "Video", "VideoNote", "Sticker").firstOrNull { p.has(it) } ?: return null
-        val pronta = registro.optString("miniatura")
-        if (pronta.isNotBlank() && com.wca.independente.receiver.MiniaturasReceiver.arquivo(c, pronta) != null) {
-            return pronta to key
+        val ready = registro.optString("miniatura")
+        if (ready.isNotBlank() && com.wca.independente.receiver.MiniaturasReceiver.file(c, ready) != null) {
+            return ready to key
         }
-        val arquivo = arquivoDaMidia(c, p) ?: return null
+        val file = arquivoDaMidia(c, p) ?: return null
         val id = com.wca.independente.receiver.MiniaturasReceiver.gerar(
-            c, arquivo, key == "Video" || key == "VideoNote", flash = true
+            c, file, key == "Video" || key == "VideoNote", flash = true
         ) ?: return null
         return id to key
     }
@@ -759,13 +759,13 @@ object FlashEventos {
         // Algumas versões da API mandam o caminho como irmão da mídia.
         candidatos += p.optString("Path")
         candidatos += p.optString("MediaPath")
-        val raiz = com.wca.independente.Preparacao.raiz(c).canonicalFile
+        val root = com.wca.independente.Preparacao.root(c).canonicalFile
         val permitidos = setOf("jpg","jpeg","png","webp","gif","mp4","webm","mkv","mov","3gp","mp3","ogg","opus","m4a")
-        for (texto in candidatos) {
-            val limpo = texto.trim().removePrefix("file://")
+        for (text in candidatos) {
+            val limpo = text.trim().removePrefix("file://")
             if (limpo.isBlank() || limpo.length > 4096) continue
-            val f = (if (limpo.startsWith("/")) java.io.File(limpo) else java.io.File(raiz, "wca-runtime/$limpo")).canonicalFile
-            if (!f.path.startsWith(raiz.path + java.io.File.separator)) continue
+            val f = (if (limpo.startsWith("/")) java.io.File(limpo) else java.io.File(root, "wca-runtime/$limpo")).canonicalFile
+            if (!f.path.startsWith(root.path + java.io.File.separator)) continue
             if (!f.isFile || f.length() !in 1..100_000_000L) continue
             if (f.extension.lowercase() !in permitidos) continue
             return f
@@ -782,11 +782,11 @@ object FlashEventos {
      */
     fun miniatura(c: Context, id: String): android.graphics.Bitmap? = runCatching {
         // Histórico ou pasta do próprio Flash: as duas são privadas do app.
-        val f = com.wca.independente.receiver.MiniaturasReceiver.arquivo(c, id) ?: return null
+        val f = com.wca.independente.receiver.MiniaturasReceiver.file(c, id) ?: return null
         android.graphics.BitmapFactory.decodeFile(f.absolutePath)
     }.getOrNull()
 
-    fun tipoLegivel(tipo: String): String = when (tipo) {
+    fun tipoLegivel(type: String): String = when (type) {
         "TEXTO" -> "Texto"
         "IMAGEM" -> "Imagem"
         "AUDIO" -> "Áudio"
@@ -804,7 +804,7 @@ object FlashEventos {
         "CHAMADA" -> "Chamada recebida"
         "CHAMADA_RECUSADA" -> "Chamada recusada automaticamente"
         "CHAMADA_ENCERRADA" -> "Chamada encerrada"
-        else -> tipo
+        else -> type
     }
 
     // --------------------------------------------------------- notificação
@@ -826,15 +826,15 @@ object FlashEventos {
     /** Devolve false quando o aviso não pôde ser publicado (permissão/canal). */
     private fun notificar(c: Context, cartao: Cartao, aoFechar: () -> Unit): Boolean {
         val gerenciador = c.getSystemService(NotificationManager::class.java) ?: return false
-        val resumo = cartao.linhas.joinToString("\n") { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.take(3500)
+        val summary = cartao.rows.joinToString("\n") { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.take(3500)
         // Tocar no aviso abre a janela flutuante sem passar pela tela do WCA:
         // com o app fechado, abrir a Activity a partir do segundo plano é
         // bloqueado no Android 10+; o serviço não sofre essa restrição.
         val intent = Intent(c, ServicoFlash::class.java)
             .setAction(ACAO_FLUTUANTE)
-            .putExtra(EXTRA_CHAVE, cartao.chave)
+            .putExtra(EXTRA_CHAVE, cartao.key)
             .putExtra(MainActivity.EXTRA_FLASH, 1)
-        val pendente = PendingIntent.getService(
+        val pending = PendingIntent.getService(
             c, 1, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -843,10 +843,10 @@ object FlashEventos {
         else android.app.Notification.Builder(c)
         val notificacao = construtor
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(cartao.titulo)
-            .setContentText(cartao.linhas.firstOrNull()?.let { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.orEmpty())
-            .setStyle(android.app.Notification.BigTextStyle().bigText(resumo))
-            .setContentIntent(pendente)
+            .setContentTitle(cartao.title)
+            .setContentText(cartao.rows.firstOrNull()?.let { if (it.first.isEmpty()) it.second else "${it.first}: ${it.second}" }.orEmpty())
+            .setStyle(android.app.Notification.BigTextStyle().bigText(summary))
+            .setContentIntent(pending)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .build()
@@ -855,11 +855,11 @@ object FlashEventos {
         notificacao.deleteIntent = PendingIntent.getBroadcast(
             c, 2,
             Intent(c, ServicoFlash::class.java).setAction(ACAO_FLUTUANTE)
-                .putExtra(EXTRA_CHAVE, cartao.chave).putExtra(EXTRA_DISPENSADO, true),
+                .putExtra(EXTRA_CHAVE, cartao.key).putExtra(EXTRA_DISPENSADO, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return runCatching {
-            guardar(c, cartao)
+            save(c, cartao)
             // Id fixo: um aviso por vez na barra, sem o "3" acumulado.
             gerenciador.notify(ID_AVISO, notificacao)
             // Some no tempo do cartão (ou quando o usuário dispensar); então a

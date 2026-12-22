@@ -19,10 +19,10 @@ const {TextDecoder,TextEncoder}=require('util');globalThis.TextDecoder=TextDecod
 const assert=require('node:assert/strict');const fs=require('fs');const {JSDOM}=require('jsdom');
 
 let audios=0;const pedidos=[];
-const html=fs.readFileSync('android-wca/app/src/main/assets/caixa-postal.html','utf8');
+const html=fs.readFileSync('android-wca/app/src/main/assets/box-postal.html','utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.TextDecoder=globalThis.TextDecoder;w.Postal={
- inicializar(){pedidos.push('inicializar')},dispositivos(){pedidos.push('dispositivos')},chamadas(){},sincronizar(){},carregar(){},fechar(){},
- escolherAudio(){},testarAudio(){},pararAudio(){},salvar(){},limparChamadas(){},paginaPronta(){pedidos.push('paginaPronta')},
+ inicializar(){pedidos.push('inicializar')},dispositivos(){pedidos.push('dispositivos')},chamadas(){},sincronizar(){},load(){},fechar(){},
+ chooseAudio(){},testarAudio(){},pararAudio(){},save(){},limparChamadas(){},paginaPronta(){pedidos.push('paginaPronta')},
  audios(){audios++;w.atualizarAudios([{nome:'voicemail.ogg',caminho:'/x/voicemail.ogg',padrao:true}])}}}});
 const w=dom.window,d=w.document,$=id=>d.getElementById(id);
 // 21/12: o init da pagina tem que rodar ATE' O FIM — um erro de digitacao

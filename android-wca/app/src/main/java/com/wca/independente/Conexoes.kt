@@ -66,7 +66,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(activity).apply {
             text = IdiomaWca.t(activity, "Remover todos"); Responsivo.tamanho(this, 12f); setCompoundDrawables(iconeLixeira(15), null, null, null); compoundDrawablePadding = dp(5); contentDescription = IdiomaWca.t(activity, "Remover todos os dispositivos"); setTextColor(0xffe85876.toInt()); setPadding(dp(10), dp(8), dp(10), dp(8))
-            background = surface(0xff20121d.toInt(), 0xff592639.toInt()); setOnClickListener { confirmarRemocao(null) }
+            background = surface(0xff20121d.toInt(), 0xff592639.toInt()); setOnClickListener { confirmRemocao(null) }
         })
         panel.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14); bottomMargin = dp(12) })
         panel.addView(status); panel.addView(listaStatus); panel.addView(list)
@@ -88,11 +88,11 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             try { operation() } catch (e: Exception) { ui { status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Não foi possível concluir:") + " " + (e.message ?: IdiomaWca.t(activity, "erro")) } }
             finally { ui {
                 busy = false
-                if (refreshAfter || atualizacaoPendente) { atualizacaoPendente = false; atualizar(false) }
+                if (refreshAfter || atualizacaoPendente) { atualizacaoPendente = false; update(false) }
             } }
         }
     }
-    fun atualizar(silencioso: Boolean = false) {
+    fun update(silencioso: Boolean = false) {
         if (busy) { atualizacaoPendente = true; return }
         if (!silencioso && VereditoInicio.pronto == true) { listaStatus.visibility = View.VISIBLE; listaStatus.text = IdiomaWca.t(activity, "Consultando conexões…") }
         job {
@@ -144,14 +144,14 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                         // Sem identidade principal confirmada não inventamos um papel.
                         if (telefonePrincipal.isNotBlank()) {
-                            val principal = numero == telefonePrincipal
+                            val main = numero == telefonePrincipal
                             numberRow.addView(TextView(activity).apply {
-                                text = IdiomaWca.t(activity, if (principal) "PRIMÁRIO" else "AUXILIAR"); Responsivo.tamanho(this, 9f); letterSpacing = .04f
+                                text = IdiomaWca.t(activity, if (main) "PRIMÁRIO" else "AUXILIAR"); Responsivo.tamanho(this, 9f); letterSpacing = .04f
                                 setTypeface(null, android.graphics.Typeface.BOLD)
-                                setTextColor(if (principal) 0xffffd949.toInt() else 0xff73cfe5.toInt())
+                                setTextColor(if (main) 0xffffd949.toInt() else 0xff73cfe5.toInt())
                                 setPadding(dp(7),dp(3),dp(7),dp(3))
-                                background = surface(if (principal) 0xff302918.toInt() else 0xff122b33.toInt(), if (principal) 0xff695c22.toInt() else 0xff285366.toInt())
-                                contentDescription = if (principal) "Conexão primária" else "Conexão auxiliar"
+                                background = surface(if (main) 0xff302918.toInt() else 0xff122b33.toInt(), if (main) 0xff695c22.toInt() else 0xff285366.toInt())
+                                contentDescription = if (main) "Conexão primária" else "Conexão auxiliar"
                             })
                         }
                         content.addView(numberRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -160,7 +160,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     row.addView(TextView(activity).apply {
                         text = ""; gravity = android.view.Gravity.CENTER; contentDescription = IdiomaWca.t(activity, "Remover dispositivo"); setCompoundDrawables(null, null, null, null); background = surface(0xff20121d.toInt(),0xff592639.toInt()); setCompoundDrawables(iconeLixeira(22), null, null, null)
                         setTextColor(0xffed4a71.toInt()); setPadding(dp(10),dp(7),dp(10),dp(7)); background = surface(0xff20121d.toInt(),0xff592639.toInt())
-                        setOnClickListener { confirmarRemocao(id) }
+                        setOnClickListener { confirmRemocao(id) }
                     })
                     list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) })
                     // Não iniciamos novo pareamento de um dispositivo com sessão existente.
@@ -191,7 +191,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 val checked = prefs.getLong("checked-$digest", 0L)
                 val stored = AvatarCache.ler(activity.applicationContext, phone)
                 val existing = stored ?: if (cache.isFile && cache.length() in 1..2_000_000) BitmapFactory.decodeFile(cache.absolutePath) else null
-                if (stored == null && existing != null) runCatching { AvatarCache.salvar(activity.applicationContext, phone, cache.readBytes()) }
+                if (stored == null && existing != null) runCatching { AvatarCache.save(activity.applicationContext, phone, cache.readBytes()) }
                 if (existing != null) ui { if (view.isAttachedToWindow && view.tag == expectedTag) view.setImageBitmap(existing) }
                 // O arquivo é mostrado imediatamente. Só revalidamos após um dia;
                 // o link temporário, sozinho, não é suficiente para cache confiável.
@@ -221,7 +221,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
                 check(options.outWidth in 1..4096 && options.outHeight in 1..4096)
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@execute
-                AvatarCache.salvar(activity.applicationContext, phone, bytes)
+                AvatarCache.save(activity.applicationContext, phone, bytes)
                 val atomic = android.util.AtomicFile(cache)
                 val stream = atomic.startWrite()
                 try { stream.write(bytes); atomic.finishWrite(stream) } catch (e: Exception) { atomic.failWrite(stream); throw e }
@@ -232,7 +232,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             finally { if (done != null) ui { done(success) } }
         }
     }
-    fun iniciarPrimeiraConexao(phone: String, nome: String, podeIniciar: () -> Boolean, progresso: (String) -> Unit) {
+    fun iniciarPrimeiraConexao(phone: String, nameText: String, podeIniciar: () -> Boolean, progresso: (String) -> Unit) {
         if (busy || phone.length !in 12..13 || !podeIniciar()) return
         progresso("Verificando conexões existentes…")
         job(refreshAfter = true) {
@@ -243,7 +243,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 val arr = ApiLocal.listaDispositivos(prior)
                 check(arr.length() == 0) { "Já existe um dispositivo. Use a aba Conexões." }
                 check(podeIniciar()) { "As permissões ou o estado da API mudaram." }
-                ApiLocal.configurarNomePrimeiraSessao(activity.applicationContext, nome) { etapa -> ui { progresso(etapa) } }
+                ApiLocal.configurarNomePrimeiraSessao(activity.applicationContext, nameText) { step -> ui { progresso(step) } }
                 check(podeIniciar()) { "As permissões ou o estado da API mudaram." }
                 check(!RegistroDispositivos.temRegistros(activity.applicationContext)) { "Já existe uma conexão salva. Use a aba Conexões." }
                 check(ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext, "GET", "/devices")).length() == 0) { "Já existe um dispositivo. Use a aba Conexões." }
@@ -314,18 +314,18 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     }
     /** Lista os aplicativos de WhatsApp instalados, na ordem em que aparecem no aparelho. */
     private fun whatsappsInstalados(): List<Pair<String, String>> {
-        val nomes = linkedMapOf(
+        val names = linkedMapOf(
             "com.whatsapp" to "WhatsApp",
             "com.whatsapp.w4b" to "WhatsApp Business",
             "com.whatsapp.w4b.enterprise" to "WhatsApp Business (empresa)"
         )
-        return nomes.filter { (pkg, _) ->
+        return names.filter { (pkg, _) ->
             runCatching { activity.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
-        }.map { (pkg, nome) -> nome to pkg }
+        }.map { (pkg, nameText) -> nameText to pkg }
     }
 
-    private fun mostrarCodigo(id: String, inicial: String, automatico: Boolean = false) {
-        var code = inicial
+    private fun mostrarCodigo(id: String, initial: String, automatico: Boolean = false) {
+        var code = initial
         status.visibility = View.VISIBLE
         status.text = IdiomaWca.t(activity, "Código recebido. A conclusão depende da confirmação no WhatsApp.")
         // O código vai para a área de transferência assim que aparece: ao abrir o WhatsApp,
@@ -363,17 +363,17 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
 
         // Guia curto: o usuário termina a conexão sozinho dentro do WhatsApp.
         val guia = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        fun passo(n: String, texto: String) {
-            val linha = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
-            linha.addView(TextView(activity).apply {
+        fun passo(n: String, text: String) {
+            val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(5), 0, dp(5)) }
+            row.addView(TextView(activity).apply {
                 text = n; Responsivo.tamanho(this, 12f); gravity = android.view.Gravity.CENTER; setTextColor(0xffb5fb2a.toInt())
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(0xff142d2b.toInt()) }
             }, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(10); gravity = android.view.Gravity.TOP })
-            linha.addView(TextView(activity).apply {
-                text = texto; Responsivo.tamanho(this, 13f); setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
+            row.addView(TextView(activity).apply {
+                text = text; Responsivo.tamanho(this, 13f); setTextColor(0xffc6dcdf.toInt()); setLineSpacing(dp(2).toFloat(), 1f)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            guia.addView(linha)
+            guia.addView(row)
         }
         passo("1", "Abra o WhatsApp e vá em Configurações › Dispositivos conectados.")
         passo("2", "Toque em “Conectar um dispositivo” e escolha “Conectar com número de telefone”.")
@@ -385,7 +385,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         card.addView(copy); card.addView(open)
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "FECHAR"); setOnClickListener { dialog.dismiss() } })
 
-        val relogio = android.os.Handler(android.os.Looper.getMainLooper())
+        val clock = android.os.Handler(android.os.Looper.getMainLooper())
         var restantes = 30
         var renovando = false
         fun pintar() { legenda.text = IdiomaWca.t(activity, "Válido por") + " $restantes s" }
@@ -400,7 +400,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             if (telefone.length !in 12..13) { expirarSemRenovacao(); return }
             renovando = true
             worker.execute {
-                val novo = try {
+                val new = try {
                     val encoded = Uri.encode(telefone)
                     val result = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login-with-code?phone=$encoded", id).optJSONObject("results")
                     val codigo = result?.optString("pair_code").orEmpty()
@@ -410,11 +410,11 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 ui {
                     renovando = false
                     if (!dialog.isShowing) return@ui
-                    if (novo == null) {
+                    if (new == null) {
                         // Falha temporária: tenta de novo em 3 s, sem congelar o contador.
                         restantes = 3; pintar()
                     } else {
-                        code = novo; message.text = novo
+                        code = new; message.text = new
                         chip.text = IdiomaWca.t(activity, "COPIADO AUTOMATICAMENTE"); chip.setTextColor(0xffb5fb2a.toInt())
                         copy.isEnabled = true; open.isEnabled = true
                         copiarCodigo(code, silencioso = true)
@@ -427,11 +427,11 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             override fun run() {
                 if (!dialog.isShowing) return
                 if (restantes <= 0) renovar() else { restantes--; pintar() }
-                relogio.postDelayed(this, 1000)
+                clock.postDelayed(this, 1000)
             }
         }
-        dialog.setOnDismissListener { relogio.removeCallbacksAndMessages(null); pairingGeneration++; atualizar(true) }
-        pintar(); dialog.show(); relogio.postDelayed(tick, 1000); acompanharConexao(id, dialog)
+        dialog.setOnDismissListener { clock.removeCallbacksAndMessages(null); pairingGeneration++; update(true) }
+        pintar(); dialog.show(); clock.postDelayed(tick, 1000); acompanharConexao(id, dialog)
         // Nada de abrir o WhatsApp sozinho: o usuario le o codigo, ve o passo a passo
         // e toca em ABRIR WHATSAPP quando quiser. O codigo ja esta copiado para colar.
         if (automatico) status.text = IdiomaWca.t(activity, "Código copiado. Toque em ABRIR WHATSAPP quando quiser conectar.")
@@ -512,9 +512,9 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                     }
                 }
             }
-            WebViewEscala.dialogo(web)
-            val botoes = options.mapIndexed { i, (nome, _) ->
-                "<a href=\"wca-select://choice/$i\">" + nome.uppercase() + "</a>"
+            WebViewEscala.dialog(web)
+            val buttons = options.mapIndexed { i, (nameText, _) ->
+                "<a href=\"wca-select://choice/$i\">" + nameText.uppercase() + "</a>"
             }.joinToString("")
             val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{font-size:2.222222rem}
@@ -531,10 +531,10 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
             selector.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             selector.setOnShowListener { selector.window?.setLayout((activity.resources.displayMetrics.widthPixels - dp(32)).coerceAtMost(dp(440)), dp(330)) }
             selector.setOnDismissListener { web.destroy() }
-            web.loadDataWithBaseURL(null, MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null); selector.show()
+            web.loadDataWithBaseURL(null, MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null); selector.show()
         }
     }
-    private fun confirmarRemocao(id: String?) {
+    private fun confirmRemocao(id: String?) {
         val all = id == null
         val snapshot = currentDevices.filter { all || it.optString("id") == id }.map { JSONObject(it.toString()) }
         if (snapshot.isEmpty()) { status.text = IdiomaWca.t(activity, "Nenhuma conexão para remover. Atualize a lista."); return }
@@ -585,7 +585,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                     check(!current().any { it.optString("id") == id }) { "A API ainda mostra este dispositivo. Aguarde alguns segundos e confira a lista." }
                     removed++; confirmados.add(d)
                 }
-                ui { AvisoCurto.mostrar(activity, "$removed " + IdiomaWca.t(activity, "dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp.")) }
+                ui { AvisoCurto.show(activity, "$removed " + IdiomaWca.t(activity, "dispositivo(s) removido(s). Sessões offline podem reaparecer; verifique também no WhatsApp.")) }
             } catch (e: Exception) {
                 ui { status.text = IdiomaWca.t(activity, "Remoção não concluída:") + " $removed " + IdiomaWca.t(activity, "removido(s).") + " " + (e.message ?: IdiomaWca.t(activity, "Confira a lista.")) }
             } finally {
@@ -619,10 +619,10 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
     /** Janela do QR Code: contador real de 30 s (ao terminar, um QR novo é
      *  pedido sozinho), dois toques ampliam para a tela inteira do aparelho
      *  (e voltam) e a pinça controla o tamanho da imagem. */
-    private fun mostrarQr(id: String, primeiro: Bitmap) {
+    private fun mostrarQr(id: String, first: Bitmap) {
         val display = activity.resources.displayMetrics
-        val largura = (display.widthPixels - dp(32)).coerceAtMost(dp(480))
-        val altura = (display.heightPixels * 0.80f).toInt()
+        val width = (display.widthPixels - dp(32)).coerceAtMost(dp(480))
+        val height = (display.heightPixels * 0.80f).toInt()
         val dialog = DialogoAnimado(activity)
         var ampliado = false
         val web = android.webkit.WebView(activity).apply {
@@ -630,7 +630,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
             setBackgroundColor(Color.TRANSPARENT)
             settings.javaScriptEnabled = true
             settings.allowFileAccess = false; settings.allowContentAccess = false; settings.blockNetworkLoads = true
-            WebViewEscala.dialogo(this)
+            WebViewEscala.dialog(this)
             webViewClient = object : android.webkit.WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: android.webkit.WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                     val uri = request?.url ?: return true
@@ -642,7 +642,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                                 dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                                 view?.evaluateJavascript("document.body.classList.add('tela')", null)
                             } else {
-                                dialog.window?.setLayout(largura, altura)
+                                dialog.window?.setLayout(width, height)
                                 view?.evaluateJavascript("document.body.classList.remove('tela')", null)
                             }
                         }
@@ -651,10 +651,10 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                 }
             }
         }
-        var codigo: Bitmap = primeiro
+        var codigo: Bitmap = first
         var restantes = 30
         var renovando = false
-        val relogio = android.os.Handler(android.os.Looper.getMainLooper())
+        val clock = android.os.Handler(android.os.Looper.getMainLooper())
         fun montar() {
             val bytes = java.io.ByteArrayOutputStream().also { codigo.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
             val b64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
@@ -679,71 +679,71 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
 <div class="actions"><button class="action" onclick="location.href='wca-qr://fechar'">FECHAR</button></div></main></div>
 <script>
 var PREFIXO=$prefixo;
-function atualizar(n){document.getElementById('restante').textContent=PREFIXO+' '+n+' s'}
-atualizar($restantes);
-var img=document.getElementById('qr'),area=document.querySelector('.qrd'),esc=1,tx=0,ty=0,ultimo=0,d0=0,pt=null,inicio=null;
-function aplicar(){img.style.transform='translate('+tx+'px,'+ty+'px) scale('+esc+')'}
+function update(n){document.getElementById('restante').textContent=PREFIXO+' '+n+' s'}
+update($restantes);
+var img=document.getElementById('qr'),area=document.querySelector('.qrd'),esc=1,tx=0,ty=0,last=0,d0=0,pt=null,inicio=null;
+function apply(){img.style.transform='translate('+tx+'px,'+ty+'px) scale('+esc+')'}
 function dist(t){var a=t[0],b=t[1];return Math.sqrt((a.clientX-b.clientX)*(a.clientX-b.clientX)+(a.clientY-b.clientY)*(a.clientY-b.clientY))}
 area.addEventListener('touchstart',function(e){
   if(e.touches.length==2){d0=dist(e.touches);pt=null;inicio=null}
   else if(e.touches.length==1){pt=e.touches[0];inicio={x:pt.clientX,y:pt.clientY}}
 },{passive:true});
 area.addEventListener('touchmove',function(e){
-  if(e.touches.length==2&&d0>0){esc=Math.min(4,Math.max(.5,esc*dist(e.touches)/d0));d0=dist(e.touches);aplicar();e.preventDefault()}
-  else if(e.touches.length==1&&pt&&esc>1){tx+=e.touches[0].clientX-pt.clientX;ty+=e.touches[0].clientY-pt.clientY;pt=e.touches[0];aplicar();e.preventDefault()}
+  if(e.touches.length==2&&d0>0){esc=Math.min(4,Math.max(.5,esc*dist(e.touches)/d0));d0=dist(e.touches);apply();e.preventDefault()}
+  else if(e.touches.length==1&&pt&&esc>1){tx+=e.touches[0].clientX-pt.clientX;ty+=e.touches[0].clientY-pt.clientY;pt=e.touches[0];apply();e.preventDefault()}
 },{passive:false});
 area.addEventListener('touchend',function(e){
   if(e.touches.length==0){
     if(inicio&&e.changedTouches.length==1){
       var fim=e.changedTouches[0];
       if(Math.abs(fim.clientX-inicio.x)<12&&Math.abs(fim.clientY-inicio.y)<12){
-        var agora=Date.now();
-        if(agora-ultimo<320){esc=1;tx=0;ty=0;aplicar();location.href='wca-qr://ampliar'}
-        ultimo=agora;
+        var now=Date.now();
+        if(now-last<320){esc=1;tx=0;ty=0;apply();location.href='wca-qr://ampliar'}
+        last=now;
       }
     }
     d0=0;pt=null;inicio=null;
   }
 });
 </script></body></html>"""
-            web.loadDataWithBaseURL("https://dialogo.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
+            web.loadDataWithBaseURL("https://dialog.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null)
         }
         fun renovar() {
             if (renovando) return
             renovando = true
             worker.execute {
-                val novo = try {
+                val new = try {
                     val result = ApiLocal.requisicao(activity.applicationContext, "GET", "/app/login", id).optJSONObject("results")
                     ApiLocal.imagemQr(result?.optString("qr_link").orEmpty())
                 } catch (_: Exception) { null }
                 ui {
                     renovando = false
                     if (!dialog.isShowing) return@ui
-                    if (novo == null) { restantes = 3; web.evaluateJavascript("atualizar($restantes)", null) }
-                    else { codigo = novo; restantes = 30; montar() }
+                    if (new == null) { restantes = 3; web.evaluateJavascript("update($restantes)", null) }
+                    else { codigo = new; restantes = 30; montar() }
                 }
             }
         }
         val tick = object : Runnable {
             override fun run() {
                 if (!dialog.isShowing) return
-                if (restantes <= 0) renovar() else { restantes--; web.evaluateJavascript("atualizar($restantes)", null) }
-                relogio.postDelayed(this, 1000)
+                if (restantes <= 0) renovar() else { restantes--; web.evaluateJavascript("update($restantes)", null) }
+                clock.postDelayed(this, 1000)
             }
         }
         dialog.setContentView(web)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dialog.setOnShowListener { dialog.window?.setLayout(largura, altura) }
+        dialog.setOnShowListener { dialog.window?.setLayout(width, height) }
         // Voltar sai primeiro da ampliação em tela cheia; de novo, fecha a janela.
         dialog.setOnKeyListener { _, keyCode, event ->
             if (keyCode == android.view.KeyEvent.KEYCODE_BACK && ampliado && event.action == android.view.KeyEvent.ACTION_UP) {
                 ampliado = false
-                dialog.window?.setLayout(largura, altura)
+                dialog.window?.setLayout(width, height)
                 web.evaluateJavascript("document.body.classList.remove('tela')", null)
                 true
             } else false
         }
-        dialog.setOnDismissListener { relogio.removeCallbacksAndMessages(null); web.destroy(); pairingGeneration++; atualizar(true) }
-        montar(); dialog.show(); relogio.postDelayed(tick, 1000); acompanharConexao(id, dialog)
+        dialog.setOnDismissListener { clock.removeCallbacksAndMessages(null); web.destroy(); pairingGeneration++; update(true) }
+        montar(); dialog.show(); clock.postDelayed(tick, 1000); acompanharConexao(id, dialog)
     }
 }

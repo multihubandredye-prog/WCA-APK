@@ -71,15 +71,15 @@ class ChavePixRegrasTest(unittest.TestCase):
         self.assertIn('val RESERVA = Dados("+5581997573129"', self.pix)
 
     def test_baixar_nao_confia_em_resposta_sem_chave(self):
-        f = self.pix.split('private fun baixar')[1]
+        f = self.pix.split('private fun download')[1]
         self.assertIn('if (!json.optBoolean("configured")) return null', f)
-        self.assertIn('if (chave.isBlank()) return null', f)
+        self.assertIn('if (key.isBlank()) return null', f)
 
     def test_mostra_e_copia_o_mesmo_texto_do_cartao_de_referencia(self):
         # 16/12: o usuário quer "81997573129" na tela -- igual ao card do WhatsApp
         # -- e o botão copia exatamente o que está na tela.
         self.assertIn('return c.substring(3)', self.pix, 'telefone perde o +55 na exibição')
-        self.assertIn('ClipData.newPlainText("Chave Pix", formatar(dados))', self.pix)
+        self.assertIn('ClipData.newPlainText("Chave Pix", formatar(datas))', self.pix)
         self.assertIn("copiarChavePix(p.linha||p.chave||'')", self.html)
         self.assertIn('fun copiarTexto', self.pix)
 
@@ -96,11 +96,11 @@ class CartaoVisualTest(unittest.TestCase):
     def test_cartao_na_home_no_momento_do_pagamento(self):
         self.assertIn('private val cartaoPix = CartaoPix(activity)', self.home)
         self.assertIn('view.addView(cartaoPix.view', self.home)
-        self.assertIn('cartaoPix.carregar()', self.home)
+        self.assertIn('cartaoPix.load()', self.home)
 
     def test_dialogo_injeta_e_atualiza_a_chave(self):
         self.assertIn('.put("pix", pixInicial)', self.renov)
-        self.assertIn('@JavascriptInterface fun copiarChavePix(chave: String)', self.renov)
+        self.assertIn('@JavascriptInterface fun copiarChavePix(key: String)', self.renov)
         self.assertIn('web.evaluateJavascript("pixDados(', self.renov)
 
     def test_html_tem_o_card_com_botao_de_copiar(self):

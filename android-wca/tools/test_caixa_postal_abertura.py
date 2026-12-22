@@ -16,7 +16,7 @@ ASSETS = RAIZ / 'app' / 'src' / 'main' / 'assets'
 
 class ContasSozinhas(unittest.TestCase):
     def setUp(self):
-        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
 
     def test_tenta_de_novo_enquanto_estiver_carregando(self):
@@ -39,7 +39,7 @@ class VoltarUmaCamada(unittest.TestCase):
     def test_o_menu_fecha_na_escolha_do_item(self):
         menu = (JAVA / 'MenuWca.kt').read_text(encoding='utf-8')
         self.assertIn('dialog.dismiss()', menu)
-        self.assertLess(menu.index('dialog.dismiss()'), menu.index('acoes[id]?.invoke()'),
+        self.assertLess(menu.index('dialog.dismiss()'), menu.index('actions[id]?.invoke()'),
                         'o menu fecha ANTES de abrir a tela')
 
     def test_a_trava_de_voltar_e_compartilhada(self):
@@ -58,7 +58,7 @@ class VoltarNaPagina(unittest.TestCase):
     """
 
     def setUp(self):
-        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
 
     def test_o_voltar_fecha_a_janela_de_cima_da_pagina(self):
@@ -91,7 +91,7 @@ class EntregaAPaginaPronta(unittest.TestCase):
     botoes de salvar DESLIGADOS (o "SALVAR E REINICIAR" nao fazia nada)."""
 
     def setUp(self):
-        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
 
     def test_as_mensagens_esperam_a_pagina(self):
@@ -105,7 +105,7 @@ class EntregaAPaginaPronta(unittest.TestCase):
     def test_o_reinicio_volta_para_a_tela_inicial(self):
         # 21/12: "deveria ir para tela inicial para ver a reinicializacao mesmo".
         self.assertIn('ui { if (dialog.isShowing) dialog.dismiss() }', self.kt)
-        self.assertIn('else AvisoCurto.mostrar(activity, msg)', self.kt)
+        self.assertIn('else AvisoCurto.show(activity, msg)', self.kt)
 
 
 class FilaComRedeDeSeguranca(unittest.TestCase):
@@ -114,7 +114,7 @@ class FilaComRedeDeSeguranca(unittest.TestCase):
     Agora o carregamento tambem libera a fila, mesmo se a pagina morrer de novo."""
 
     def setUp(self):
-        self.html = (ASSETS / 'caixa-postal.html').read_text(encoding='utf-8')
+        self.html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.kt = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
 
     def test_o_erro_de_digitacao_que_matava_a_pagina(self):

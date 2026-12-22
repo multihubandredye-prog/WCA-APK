@@ -36,12 +36,12 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         return a.optString("lastRequestAt") == b.optString("lastRequestAt") && a.optString("requestedPlan") == b.optString("requestedPlan") && a.optString("requestedAmount") == b.optString("requestedAmount")
     }
     fun abrir() {
-        val local = runCatching { LicencaLocal.atual(activity.applicationContext) }.getOrNull()
-        val nome = local?.takeIf { it.tipo == "premium" }?.nome?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
+        val local = runCatching { LicencaLocal.current(activity.applicationContext) }.getOrNull()
+        val nameText = local?.takeIf { it.type == "premium" }?.nameText?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
         val pixInicial = ChavePix.json(ChavePix.paraExibirAgora(activity.applicationContext))
         val prefsPagamento = activity.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
         val lembrado = prefsPagamento.getBoolean("lembrar_cpf", false)
-        val initial = JSONObject().put("name", nome).put("renew", local?.tipo == "premium" || local?.expired == true).put("pix", pixInicial)
+        val initial = JSONObject().put("name", nameText).put("renew", local?.type == "premium" || local?.expired == true).put("pix", pixInicial)
             .put("cpf", if (lembrado) prefsPagamento.getString("cpf", "").orEmpty() else "")
             .put("lembrar", lembrado)
         val encoded = Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -54,7 +54,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         }
         fun atualizarConsulta() {
             val result = resultadoConsulta ?: return
-            if (pageReady && dialog.isShowing) web.evaluateJavascript("consulta(${result})", null)
+            if (pageReady && dialog.isShowing) web.evaluateJavascript("query(${result})", null)
         }
         fun consultarStatus() {
             if (!consultando.compareAndSet(false, true)) return
@@ -69,7 +69,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     val inconclusivo = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
                     if (inconclusivo && pedidoAtual != null) error("Resposta inconclusiva; pedido anterior preservado.")
                     pedidoAtual = pending
-                    val serverName = data.optString("nome").ifBlank { data.optString("name") }.trim().take(100)
+                    val serverName = data.optString("nameText").ifBlank { data.optString("name") }.trim().take(100)
                         .takeUnless { it.equals("Teste", true) || it.equals("Premium", true) || it == "null" }.orEmpty()
                     // A Central não exige registered. Seu servidor só inclui pendingRequests
                     // quando há pendências; o status teste isolado também pode ser fallback de erro.
@@ -89,7 +89,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
             }
         }
         web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialogo(web)
+        web.setBackgroundColor(Color.TRANSPARENT); web.settings.javaScriptEnabled = true; WebViewEscala.dialog(web)
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
@@ -100,31 +100,31 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface fun fechar() { main.post { if (dialog.isShowing) dialog.dismiss() } }
-            @JavascriptInterface fun copiarChavePix(chave: String) {
-                val texto = chave.trim().take(777)
-                if (texto.isBlank()) return
-                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, texto) }
+            @JavascriptInterface fun copiarChavePix(key: String) {
+                val text = key.trim().take(777)
+                if (text.isBlank()) return
+                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, text) }
             }
             @JavascriptInterface fun copiarCopiaECola(codigo: String) {
                 // Copia-e-cola do Pix chega a 777 caracteres; o corte antigo de 120
                 // (do tamanho da chave) truncava o código e o banco rejeitava.
-                val texto = codigo.trim().take(777)
-                if (texto.isBlank()) return
-                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, texto, "Código Pix copiado") }
+                val text = codigo.trim().take(777)
+                if (text.isBlank()) return
+                main.post { if (!activity.isDestroyed) ChavePix.copiarTexto(activity, text, "Código Pix copiado") }
             }
             @JavascriptInterface fun consultar() { if (dialog.isShowing && !worker.isShutdown) consultarStatus() }
             @JavascriptInterface fun acelerar(canal: String, nomeDigitado: String) {
                 val pedido = pedidoAtual ?: return
                 if (canal != "whatsapp" && canal != "telegram") return
-                val nome = nomeDigitado.trim().take(100).ifBlank { pedido.optString("name").take(100) }.ifBlank { "Não informado" }
+                val nameText = nomeDigitado.trim().take(100).ifBlank { pedido.optString("name").take(100) }.ifBlank { "Não informado" }
                 val plano = pedido.optString("requestedPlan").ifBlank { pedido.optString("plan") }.ifBlank { "Não informado" }.take(60)
                 val valor = pedido.optString("requestedAmount").ifBlank { pedido.optString("amount") }.ifBlank { "Não informado" }.take(40)
                 val data = pedido.optString("lastRequestAtBR").ifBlank { "Não informado" }.take(60)
                 val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $nome\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
-                val destino = if (canal == "whatsapp") "https://wa.me/5581997573129?text=" else "https://t.me/Andredye?text="
+                val target = if (canal == "whatsapp") "https://wa.me/5581997573129?text=" else "https://t.me/Andredye?text="
                 main.post {
                     if (dialog.isShowing && !activity.isDestroyed) {
-                        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(destino + Uri.encode(mensagem))) ) }
+                        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target + Uri.encode(mensagem))) ) }
                             .onFailure { DialogoWca.Builder(activity).setMessage("Não foi possível abrir o aplicativo de contato.").setPositiveButton("FECHAR", null).show() }
                     }
                 }
@@ -139,8 +139,8 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                             if (!dialog.isShowing || worker.isShutdown || !enviando.compareAndSet(false, true)) return@setPositiveButton
                             worker.execute {
                                 val result = runCatching {
-                                    val atual = PremiumOnline.pedidoPendente(PremiumOnline.consultarRenovacao(activity.applicationContext, phone))
-                                    check(atual != null && mesmoPedido(anterior, atual)) { "O pedido mudou. Consulte novamente." }
+                                    val current = PremiumOnline.pedidoPendente(PremiumOnline.consultarRenovacao(activity.applicationContext, phone))
+                                    check(current != null && mesmoPedido(anterior, current)) { "O pedido mudou. Consulte novamente." }
                                     PremiumOnline.cancelarPedido(activity.applicationContext, phone, anterior.optString("requestId"))
                                 }
                                 enviando.set(false)
@@ -159,17 +159,17 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                         }.show()
                 }
             }
-            @JavascriptInterface fun enviar(nome: String, index: Int, editar: Boolean) {
-                val name = nome.trim()
+            @JavascriptInterface fun enviar(nameText: String, index: Int, edit: Boolean) {
+                val name = nameText.trim()
                 val anterior = pedidoAtual
-                if (name.length !in 2..100 || index !in planos.indices || name.any { it.code < 32 } || (!editar && !podeEnviar) || (editar && anterior == null) || !enviando.compareAndSet(false, true)) return
+                if (name.length !in 2..100 || index !in planos.indices || name.any { it.code < 32 } || (!edit && !podeEnviar) || (edit && anterior == null) || !enviando.compareAndSet(false, true)) return
                 worker.execute {
                     val result = runCatching {
                         val latest = PremiumOnline.consultarRenovacao(activity.applicationContext, phone)
-                        val atual = PremiumOnline.pedidoPendente(latest)
-                        if (editar) check(atual != null && anterior != null && mesmoPedido(anterior, atual)) { "O pedido mudou. Consulte novamente." }
-                        else check(atual == null) { "Já existe um pedido pendente para esse número." }
-                        PremiumOnline.solicitar(activity.applicationContext, name, planos[index], precos[index], phone, editar, anterior?.optString("requestId").orEmpty())
+                        val current = PremiumOnline.pedidoPendente(latest)
+                        if (edit) check(current != null && anterior != null && mesmoPedido(anterior, current)) { "O pedido mudou. Consulte novamente." }
+                        else check(current == null) { "Já existe um pedido pendente para esse número." }
+                        PremiumOnline.solicitar(activity.applicationContext, name, planos[index], precos[index], phone, edit, anterior?.optString("requestId").orEmpty())
                     }
                     enviando.set(false)
                     main.post {
@@ -183,11 +183,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                                 web.evaluateJavascript("enviado()", null)
                                 consultarStatus()
                             }
-                            val aviso = when {
+                            val warning = when {
                                 data.optBoolean("updated", false) -> "O pedido pendente foi atualizado com o novo plano. Aguarde a confirmação do desenvolvedor."
                                 else -> data.optString("message").ifBlank { "Pedido registrado. Aguarde a confirmação do desenvolvedor." }
                             }
-                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(aviso).setPositiveButton("FECHAR", null).show()
+                            DialogoWca.Builder(activity).setTitle("Pedido Premium").setMessage(warning).setPositiveButton("FECHAR", null).show()
                         } else if (dialog.isShowing) {
                             podeEnviar = false
                             // O motivo real vai para a tela: antes, qualquer falha (pedido
@@ -219,7 +219,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     }
                 }
             }
-            @JavascriptInterface fun gerarCobranca(nome: String, cpf: String, lembrar: Boolean) {
+            @JavascriptInterface fun gerarCobranca(nameText: String, cpf: String, lembrar: Boolean) {
                 val pedido = pedidoAtual ?: return
                 // O CPF só fica no aparelho quando a caixinha fica marcada; desmarcada,
                 // o que estava salvo é apagado na hora.
@@ -229,7 +229,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     if (lembrar) p.putString("cpf", cpf.trim().take(18)) else p.remove("cpf")
                     p.apply()
                 }
-                val name = nome.trim().take(100)
+                val name = nameText.trim().take(100)
                 val plan = pedido.optString("plan").ifBlank { pedido.optString("requestedPlan") }.take(50)
                 val amount = pedido.optString("amount").ifBlank { pedido.optString("requestedAmount") }.take(40)
                 val requestId = pedido.optString("requestId").take(64)
@@ -269,12 +269,12 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT)); dialog.setCanceledOnTouchOutside(true)
         dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.setOnShowListener { val d = activity.resources.displayMetrics; dialog.window?.setLayout((d.widthPixels-(32*d.density).toInt()).coerceAtMost((470*d.density).toInt()), (d.heightPixels*.84f).toInt()) }
-        web.loadDataWithBaseURL("https://renovacao.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
+        web.loadDataWithBaseURL("https://renovacao.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null)
         dialog.show(); consultarStatus()
         // A chave pode chegar depois de aberto (rede lenta): o HTML recebe a
         // atualização assim que o servidor responder.
-        ChavePix.buscar(activity.applicationContext) { dados ->
-            val j = ChavePix.json(dados)
+        ChavePix.buscar(activity.applicationContext) { datas ->
+            val j = ChavePix.json(datas)
             main.post { pixJson = j; if (!activity.isDestroyed && pageReady) web.evaluateJavascript("pixDados($j)", null) }
         }
     }

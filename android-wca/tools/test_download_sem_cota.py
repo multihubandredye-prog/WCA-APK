@@ -48,7 +48,7 @@ class CaidoDireto(TravaBase):
         self._tem('private const val BAIXAR = "https://github.com/', PREP)
         # o caminho direto não pode, nem por engano, bater em api.github.com
         self.assertNotIn('api.github.com', self.fallback)
-        self._tem('texto(FEED)', self.fallback)
+        self._tem('text(FEED)', self.fallback)
         self._tem('$BAIXAR/$tag/" + SOMAS', self.fallback)
 
     def test_so_a_release_com_os_dois_binarios(self):
@@ -63,7 +63,7 @@ class CaidoDireto(TravaBase):
         # negativo: os ids do GitHub são positivos, e -0 não existe (o -1 garante)
 
     def test_teto_de_resposta(self):
-        i = PREP.index('private fun texto(endereco: String)')
+        i = PREP.index('private fun text(endereco: String)')
         self._tem('require(total <= 4 * 1024 * 1024)', PREP[i:i + 900])
 
     def test_a_mensagem_de_cota_diz_o_que_fazer(self):

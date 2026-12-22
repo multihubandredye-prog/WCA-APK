@@ -54,7 +54,7 @@ def regra_vencedora(seletor: str, propriedade: str) -> str:
 def funcao(nome: str) -> str:
     """Corpo de `function nome(...)` em tarefas-editor.html, fechado por chaves."""
     m = re.search(r"\bfunction\s+" + re.escape(nome) + r"\s*\([^)]*\)\s*\{", FUNCJS)
-    assert m, f"funcao {nome} nao existe no editor"
+    assert m, f"funcao {nameText} nao existe no editor"
     i, saldo = m.end() - 1, 0
     while i < len(FUNCJS):
         c = FUNCJS[i]
@@ -71,24 +71,24 @@ def funcao(nome: str) -> str:
 class LinhaDoBotaoTest(unittest.TestCase):
     def test_a_linha_tem_ar_em_cima_e_embaixo(self):
         """O botao nao pode colar na caixa: margem vertical dos dois lados (print 15:46)."""
-        css = regra(".var-linha").replace(" ", "")
+        css = regra(".var-line").replace(" ", "")
         self.assertIn("align-items:center", css, "sem center o pill flutua na linha")
         self.assertIn("justify-content:space-between", css, "sem space-between os dois filhos amontoam")
         m = re.search(r"margin:([\d.]+)rem([\d.]+)rem", css)
-        self.assertIsNotNone(m, f".var-linha sem margem vertical explicita: {css[:120]}")
+        self.assertIsNotNone(m, f".var-line sem margem vertical explicita: {css[:120]}")
         topo, fundo = float(m.group(1)), float(m.group(2))
         self.assertGreaterEqual(topo, 0.9, f"margem de cima pequena: {topo}rem")
         self.assertGreaterEqual(fundo, 0.6, f"margem de baixo pequena: {fundo}rem")
 
     def test_a_dica_da_esquerda_existe_e_e_traduzida(self):
-        corpo = funcao("caixaVariaveis")
-        self.assertIn(".var-dica{", CSS, "a classe .var-dica nao tem CSS")
-        self.assertIn("min-width:0", regra(".var-dica"), "sem min-width a dica esmaga o botao")
-        self.assertIn("linha.append(el('span',tr('Toque para inserir no texto'),'var-dica'),abrir)", corpo,
+        corpo = funcao("variablesBox")
+        self.assertIn(".var-hint{", CSS, "a classe .var-hint nao tem CSS")
+        self.assertIn("min-width:0", regra(".var-hint"), "sem min-width a dica esmaga o botao")
+        self.assertIn("row.append(el('span',tr('Toque para inserir no texto'),'var-hint'),abrir)", corpo,
                       "a dica sumiu da linha: sobra um botao solto a direita")
 
     def test_o_botao_e_pill_na_escala_do_arquivo(self):
-        css = regra(".var-linha>button")
+        css = regra(".var-line>button")
         limpo = css.replace(" ", "")
         m_raio = re.search(r"border-radius:([\d.]+)rem", css)
         self.assertIsNotNone(m_raio, "o botao voltou a ser retangulo quadrado")
@@ -126,14 +126,14 @@ class PaletaTest(unittest.TestCase):
         """Cor nova = cor que o TemaWca nao mapeia = tela errada em outro tema."""
         conhecidos, _ = self.hexes_usados()
         self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
-        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-dialog", ".var-item",
-                        ".var-alias", ".var-grupo h3", ".var-item code"):
+        for seletor in (".var-line>button", ".var-hint", ".var-close svg", ".var-dialog", ".var-item",
+                        ".var-alias", ".var-group h3", ".var-item code"):
             for hex_ in re.findall(r"#[0-9a-fA-F]{6}\b", regra(seletor)):
                 self.assertIn(hex_, conhecidos, f"{seletor}: cor {hex_} nunca usada no app")
 
     def test_o_conjunto_nao_usa_cor_fora_de_hex(self):
         """TemaWca so reescreve hex dentro de <style>: rgb()/hsl() ficariam presos no escuro."""
-        for seletor in (".var-linha>button", ".var-dica", ".var-fechar svg", ".var-alias", ".var-grupo h3"):
+        for seletor in (".var-line>button", ".var-hint", ".var-close svg", ".var-alias", ".var-group h3"):
             css = regra(seletor)
             self.assertNotIn("rgb(", css, f"{seletor}: cor em rgb() nao passa pelo tema")
             self.assertNotIn("hsl(", css, f"{seletor}: cor em hsl() nao passa pelo tema")
@@ -148,13 +148,13 @@ class PaletaTest(unittest.TestCase):
 
     def test_o_X_do_fechar_e_desenhado(self):
         """Sem esta regra o botao aparecia como um quadrado vazio no print de 15:46."""
-        css = regra(".var-fechar svg")
+        css = regra(".var-close svg")
         self.assertIn("fill:none", css.replace(" ", ""), "svg com fill desenha bloco, nao traco")
         self.assertIn("stroke:", css, "svg sem stroke: o X nao aparece (icone some)")
         m = re.search(r"width:([\d.]+)rem", css)
         self.assertIsNotNone(m, "svg sem largura: o icone nao e desenhado")
         self.assertGreaterEqual(float(m.group(1)), 2.0, "icone minusculo dentro do botao")
-        self.assertIn(".var-fechar:hover svg", CSS, "o X nao da retorno de accentuacao no toque")
+        self.assertIn(".var-close:hover svg", CSS, "o X nao da retorno de accentuacao no toque")
 
 
 class JanelaComTecladoTest(unittest.TestCase):
@@ -177,57 +177,57 @@ class JanelaComTecladoTest(unittest.TestCase):
             self.assertNotIn("92vh", css, "voltou o max-height:92vh, que passa do teclado")
 
     def test_cabecalho_busca_e_rodape_nao_sao_esmagados(self):
-        for seletor in (".var-head", ".var-busca", ".var-rodape"):
+        for seletor in (".var-head", ".var-search", ".var-footer"):
             limpo = regra(seletor).replace(" ", "")
             self.assertIn("flex:00auto", limpo,
                           f"{seletor} encolhe com o teclado: {regra(seletor)[:90]}")
 
     def test_a_janela_nao_abre_com_o_teclado_na_mao(self):
-        """busca.focus() ao abrir forcava o teclado e deixava ~4 linhas visiveis."""
-        self.assertNotIn("busca.focus()", funcao("abrirJanelaVariaveis").replace(" ", ""),
+        """search.focus() ao abrir forcava o teclado e deixava ~4 linhas visiveis."""
+        self.assertNotIn("search.focus()", funcao("openVariablesWindow").replace(" ", ""),
                          "a janela voltou a focar a busca ao abrir")
 
     def test_encaixar_janelas_so_mexe_no_scroll_da_janela(self):
-        corpo = funcao("encaixarJanelas")
-        self.assertIn("manterCampoVisivel(ativo,no)", corpo.replace(" ", ""))
+        corpo = funcao("encaixarWindow")
+        self.assertIn("manterFieldVisible(active,no)", corpo.replace(" ", ""))
         self.assertNotIn("scrollIntoView", corpo,
                          "scrollIntoView rola a pagina atras do overlay e embaralha a tela")
 
     def test_manter_campo_visivel_procura_o_rolador_interno(self):
-        corpo = funcao("manterCampoVisivel")
+        corpo = funcao("manterFieldVisible")
         self.assertIn("overflowY", corpo, "sem olhar overflow a funcao nao acha a lista rolavel")
         self.assertIn("scrollTop+=", corpo.replace(" ", ""), "sem scrollTop interno ela rola a pagina")
         self.assertIn("getBoundingClientRect", corpo.replace(" ", ""), "nao compara com o quadro da janela")
 
     def test_o_overlay_de_variaveis_esta_lista_para_o_teclado(self):
-        m = re.search(r"const JANELAS_COM_TECLADO='([^']*)'", BRUTO)
+        m = re.search(r"const KEYBOARD_WINDOWS='([^']*)'", BRUTO)
         self.assertIsNotNone(m)
         self.assertIn(".var-overlay", m.group(1), "a janela de variaveis ficou de fora do encaixe")
 
 
 class ChamadasTest(unittest.TestCase):
     def test_a_linha_entra_antes_da_caixa(self):
-        corpo = funcao("caixaVariaveis")
-        self.assertIn("insertBefore(linha,primeiro)", corpo.replace(" ", ""),
+        corpo = funcao("variablesBox")
+        self.assertIn("insertBefore(row,first)", corpo.replace(" ", ""),
                       "a linha voltou para o pe do cartao")
-        self.assertIn("caixaVariaveis(box)", BRUTO, "o cartao de tarefa parou de montar a linha")
+        self.assertIn("variablesBox(box)", BRUTO, "o cartao de tarefa parou de montar a linha")
 
     def test_a_aba_avulsa_oferece_so_o_texto_da_pessoa(self):
         # 1.1.95: o botao voltou para a aba ENVIOS -- la nao ha aviso acionando, mas a variavel
         # que a pessoa criou tem texto proprio e o motor troca em qualquer tarefa. O que continua
         # proibido e a lista do evento entrar naquela janela: quem abre so' ve os nomes criados.
-        corpo = funcao("caixaVariaveis")
-        self.assertNotIn("window.abaAvulsa", corpo,
-                         "caixaVariaveis esconde o botao na aba avulsa de novo")
-        janela = funcao("abrirJanelaVariaveis").replace(" ", "")
-        # 16/12: o bloco do evento passou a olhar tambem o perfil (soAviso), mas a porta de
+        corpo = funcao("variablesBox")
+        self.assertNotIn("window.standaloneTab", corpo,
+                         "variablesBox esconde o botao na aba avulsa de novo")
+        janela = funcao("openVariablesWindow").replace(" ", "")
+        # 16/12: o bloco do evento passou a olhar tambem o perfil (onlyWarning), mas a porta de
         # entrada continua sendo !naAvulsa -- na aba ENVIOS nada do evento entra.
-        for alvo in ("naAvulsa?'minhas':'evento'", "if(id==='evento'&&naAvulsa)return",
-                     "if(!naAvulsa)VARIAVEIS_GRUPOS.forEach", "if(!naAvulsa&&!soAviso){"):
-            self.assertIn(alvo, janela, "a janela oferece variavel do evento na aba ENVIOS: " + alvo)
+        for target in ("naStandalone?'minhas':'evento'", "if(id==='evento'&&naStandalone)return",
+                     "if(!naStandalone)VARIABLE_GROUPS.forEach", "if(!naStandalone&&!onlyWarning){"):
+            self.assertIn(target, janela, "a janela oferece variavel do evento na aba ENVIOS: " + target)
 
     def test_a_linha_sozinha_nao_se_repete_no_cartao(self):
-        corpo = funcao("caixaVariaveis")
+        corpo = funcao("variablesBox")
         self.assertIn("dataset.vars", corpo.replace(" ", ""),
                       "sem trava, um re-render empilha linhas de variaveis no mesmo cartao")
 
@@ -293,8 +293,8 @@ class EstouroTest(unittest.TestCase):
     """
 
     def chaves_mostradas(self):
-        ini = BRUTO.index("const VARIAVEIS_DO_EVENTO=[")
-        fim = BRUTO.index("const VARIAVEIS_CRUZADAS=[")
+        ini = BRUTO.index("const EVENT_VARIABLES=[")
+        fim = BRUTO.index("const CROSS_VARIABLES=[")
         bloco = BRUTO[ini:fim] + BRUTO[fim:BRUTO.index("];", fim) + 2]
         return re.findall(r"'([a-z_]{3,})'", bloco)
 
@@ -305,7 +305,7 @@ class EstouroTest(unittest.TestCase):
                                 f"a lista de variaveis encolheu ({maior}); a causa do estouro sumiu")
 
     def test_a_grade_e_larga_para_o_nome_e_a_chave_juntos(self):
-        m = re.search(r"minmax\(([\d.]+)rem", regra_vencedora(".var-grade", "grid-template-columns"))
+        m = re.search(r"minmax\(([\d.]+)rem", regra_vencedora(".var-grid", "grid-template-columns"))
         self.assertIsNotNone(m, "a grade perdeu o minmax")
         self.assertGreaterEqual(float(m.group(1)), 26,
                                 f"coluna de {m.group(1)}rem: {self.chaves_mostradas()[0]} nao cabe e estoura")
@@ -336,7 +336,7 @@ class EstouroTest(unittest.TestCase):
 
     def test_o_titulo_da_secao_alinha_com_o_texto_do_cartao(self):
         """O h3 comeca exatamente onde comeca o texto do cartao: borda + padding de dentro."""
-        h3 = regra(".var-grupo h3").replace(" ", "")
+        h3 = regra(".var-group h3").replace(" ", "")
         item = regra(".var-item").replace(" ", "")
         m_pad = re.search(r"padding-left:([\d.]+)rem", h3)
         self.assertIsNotNone(m_pad, "sem padding-left o titulo fica solto a esquerda dos cartoes")
@@ -356,7 +356,7 @@ class EstouroTest(unittest.TestCase):
 
     def test_a_busca_esconde_a_secao_inteira(self):
         js = funcao("filtrar")
-        self.assertIn("[...s.grade.children]", js.replace(" ", ""),
+        self.assertIn("[...s.grid.children]", js.replace(" ", ""),
                       "a contagem de itens visiveis nao usa o espalhamento: volta o TypeError")
 
 
@@ -369,19 +369,19 @@ class CartoesCompactosTest(unittest.TestCase):
     """
 
     def test_a_lista_e_grade_de_duas_colunas_e_nao_pilha(self):
-        corpo = regra_vencedora(".var-minhas", "grid-template-columns")
+        corpo = regra_vencedora(".var-my", "grid-template-columns")
         self.assertIn("repeat(auto-fill", corpo,
                       "a lista das criadas deixou de abrir colunas conforme a largura")
         m = re.search(r"minmax\((\d+(?:\.\d+)?)rem", corpo)
         self.assertTrue(m, "a grade das criadas nao diz a largura minima da coluna: " + corpo)
         self.assertLessEqual(float(m.group(1)), 28.0,
                              f"coluna de {m.group(1)}rem nao caber em duas na janela")
-        self.assertIn("display:grid", regra(".var-minhas"), ".var-minhas nao e' mais grade")
+        self.assertIn("display:grid", regra(".var-my"), ".var-my nao e' mais grade")
         self.assertNotIn(".var-coluna", CSS,
                          "a pilha velha de linhas inteiras voltou para o estilo")
 
     def regra_exata(self, seletor):
-        """A regra cujo seletor e' exatamente este -- 'regra()' tambem casa '.x .y .var-acoes'."""
+        """A regra cujo seletor e' exatamente este -- 'regra()' tambem casa '.x .y .var-actions'."""
         achadas = []
         for prelude, corpo in re.findall(r"([^{}]*)\{([^{}]*)\}", CSS):
             ultimo = prelude.strip().splitlines()[-1].strip() if prelude.strip() else ""
@@ -391,17 +391,17 @@ class CartoesCompactosTest(unittest.TestCase):
         return achadas[-1]
 
     def test_um_cartao_aberto_por_vezes(self):
-        self.assertIn("display:none", self.regra_exata(".var-acoes"),
+        self.assertIn("display:none", self.regra_exata(".var-actions"),
                       "EDITAR e REMOVER nasceram a vista de novo, em todo cartao")
-        abertas = regras(".var-row[data-var-aberta='1'] .var-acoes")
+        abertas = regras(".var-row[data-var-aberta='1'] .var-actions")
         self.assertTrue(abertas and any("display:flex" in c for c in abertas),
                         "abrir o cartao nao mostra os botoes")
-        janela = funcao("abrirJanelaVariaveis")
-        for ancora in ("alternarGestao", "fecharGestao", "dataset.varGerir", "aria-expanded"):
+        janela = funcao("openVariablesWindow")
+        for ancora in ("toggleManagement", "closeManagement", "dataset.varGerir", "aria-expanded"):
             self.assertIn(ancora, janela, f"a janela perdeu {ancora}")
-        self.assertIn("fecharGestao();if(aberto)return", janela,
+        self.assertIn("closeManagement();if(aberto)return", janela,
                       "tocar no segundo cartao deixou os dois abertos")
-        self.assertIn("gradeMinhas.textContent='';linhasMinhas.length=0;gerirNo=null;gerirBotao=null;",
+        self.assertIn("gridMy.textContent='';rowMy.length=0;gerirNo=null;manageButton=null;",
                       janela, "um redraw ia deixar o estado de cartao aberto pointing to node morto")
 
     def test_o_texto_cortado_devolve_o_inteiro(self):
@@ -410,9 +410,9 @@ class CartoesCompactosTest(unittest.TestCase):
             self.assertIn("white-space:nowrap", corpo, f"{seletor} nao corta mais")
             for propriedade in ("overflow:hidden", "text-overflow:ellipsis"):
                 self.assertIn(propriedade, corpo, f"{seletor} corta sem {propriedade}")
-        self.assertIn("usoTxt.title=String(p.valor", funcao("abrirJanelaVariaveis"),
+        self.assertIn("usoTxt.title=String(p.valor", funcao("openVariablesWindow"),
                       "o texto cortado em reticencias nao tem o inteiro atras do toque longo")
-        self.assertIn("b.title='{'+p.nome", funcao("abrirJanelaVariaveis"),
+        self.assertIn("b.title='{'+p.nameText", funcao("openVariablesWindow"),
                       "o nome cortado perdeu a chave no toque longo")
 
     def test_o_botao_de_abrir_e_grande_o_suficiente(self):
@@ -424,30 +424,30 @@ class CartoesCompactosTest(unittest.TestCase):
                                     f".var-gestor com {m.group(1)}rem de {propriedade} e dedo errado")
 
     def test_a_ficha_cabe_numa_linha(self):
-        self.assertIn("display:grid", regra(".var-nova"), "a ficha de criar voltou a empilhar")
-        self.assertIn("repeat(auto-fit", regra_vencedora(".var-nova", "grid-template-columns"),
+        self.assertIn("display:grid", regra(".var-new"), "a ficha de criar voltou a empilhar")
+        self.assertIn("repeat(auto-fit", regra_vencedora(".var-new", "grid-template-columns"),
                       "sem auto-fit a ficha nao deita numa linha quando ha espaco")
-        self.assertIn("height:5.4rem", regra(".var-valor"),
+        self.assertIn("height:5.4rem", regra(".var-value"),
                       "a caixa de texto voltou a ser bloco alto dentro da ficha")
-        self.assertNotIn("min-height:9", regra(".var-valor"), ".var-valor inchou de novo")
+        self.assertNotIn("min-height:9", regra(".var-value"), ".var-value inchou de novo")
 
     def test_a_nota_do_texto_so_aparece_quem_usa(self):
-        janela = funcao("abrirJanelaVariaveis")
-        self.assertIn("recadoValor.hidden=true;", janela, "a nota nasceu a vista de novo")
-        self.assertIn("campoValor.oninput", janela, "escrever uma chave nao chama a nota")
+        janela = funcao("openVariablesWindow")
+        self.assertIn("recadoValue.hidden=true;", janela, "a nota nasceu a vista de novo")
+        self.assertIn("valueField.oninput", janela, "escrever uma chave nao chama a nota")
         self.assertIn("\\x7B", janela,
                       "a nota passou a procurar a chave de variavel em outra coisa")
 
     def test_o_pe_da_janela_acompanha_a_aba_sem_engolir_o_contador(self):
-        janela = funcao("abrirJanelaVariaveis")
-        self.assertIn("RODAPE_MINHAS", janela, "a aba das criadas voltou a dizer que o valor chega do aviso")
-        ajustar = janela[janela.index("function ajustarRodape()"):]
+        janela = funcao("openVariablesWindow")
+        self.assertIn("MY_VARS_FOOTER", janela, "a aba das criadas voltou a dizer que o valor chega do aviso")
+        ajustar = janela[janela.index("function adjustFooter()"):]
         ajustar = ajustar[:ajustar.index("}") + 1]
-        self.assertIn("rodape.append(conta)", ajustar,
+        self.assertIn("footer.append(account)", ajustar,
                       "trocar a frase do pe' com textContent= apaga o contador de inseridas")
-        mostrar = janela[janela.index("function mostrarAba(id)"):]
+        mostrar = janela[janela.index("function showTab(id)"):]
         mostrar = mostrar[:mostrar.index("filtrar()") + len("filtrar()")]
-        self.assertIn("ajustarRodape()", mostrar, "trocar de aba nao trocou a frase do pe'")
+        self.assertIn("adjustFooter()", mostrar, "trocar de aba nao trocou a frase do pe'")
 
     def blocos_de_estilo(self):
         """Todo CSS do app: <style> das telas + os parciais que tools/gerar_avulsas.py injeta.
@@ -507,9 +507,9 @@ class CartoesCompactosTest(unittest.TestCase):
                             re.findall(r"#[0-9a-fA-F]{6}\b", arquivo.read_text(encoding="utf-8")))
         conhecidos = {h for h, n in contador.items() if n >= 3}
         self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
-        for seletor in (".var-minhas", ".var-row", ".var-row[data-var-aberta='1']", ".var-topo",
-                        ".var-gestor", ".var-acoes", ".var-nova", ".var-uso", ".var-total",
-                        ".var-botoes", ".var-row .var-item", ".var-row .var-item strong"):
+        for seletor in (".var-my", ".var-row", ".var-row[data-var-aberta='1']", ".var-top",
+                        ".var-gestor", ".var-actions", ".var-new", ".var-uso", ".var-total",
+                        ".var-buttons", ".var-row .var-item", ".var-row .var-item strong"):
             achadas = regras(seletor)
             self.assertTrue(achadas, f"sumiu a regra de estilo {seletor}")
             for hex_ in re.findall(r"#[0-9a-fA-F]{6}\b", "".join(achadas)):
@@ -527,21 +527,21 @@ class InserirEFechaTest(unittest.TestCase):
 
     def test_o_toque_no_cartao_fecha_o_aviso(self):
         # 1.1.95: os dois cartoes (nome do aviso e nome criado) passam pela mesma porta,
-        # inserirNoCampo. O item() do aviso so' chama ela -- se a porta sumir, some o fechar.
-        self.assertIn("inserirNoCampo(", funcao("item"), "o cartao do evento saiu da porta unica")
-        js = funcao("inserirNoCampo")
-        self.assertIn("inserirVariavel(alvo,", js, "o cartao precisa inserir no alvo")
-        i = js.index("inserirVariavel(alvo,")
+        # insertIntoField. O item() do aviso so' chama ela -- se a porta sumir, some o fechar.
+        self.assertIn("insertIntoField(", funcao("item"), "o cartao do evento saiu da porta unica")
+        js = funcao("insertIntoField")
+        self.assertIn("insertVariable(target,", js, "o cartao precisa inserir no target")
+        i = js.index("insertVariable(target,")
         j = js.index("fechar();", i)
         self.assertLess(i, j, "o fechar() vem antes da insercao: a janela fecha sem escrever nada")
-        self.assertIn("alvo", js[i:j], "tem que inserir no alvo e so depois fechar")
+        self.assertIn("target", js[i:j], "tem que inserir no target e so depois fechar")
 
-    def test_sem_alvo_o_aviso_continua_aberto(self):
+    def test_sem_target_o_aviso_continua_aberto(self):
         """Fechar em cima de um toque que nao inseriu nada deixaria a pessoa sem nada."""
-        js = funcao("inserirNoCampo").replace(" ", "")
-        sem_alvo = js[js.index("if(!alvo){"):js.index("inserirVariavel(alvo,")]
-        self.assertIn("return", sem_alvo, "sem alvo tem que sair antes do fechar()")
-        self.assertNotIn("fechar();", sem_alvo, "fechar sem inserir = toque que nao faz nada")
+        js = funcao("insertIntoField").replace(" ", "")
+        sem_target = js[js.index("if(!target){"):js.index("insertVariable(target,")]
+        self.assertIn("return", sem_target, "sem target tem que sair antes do fechar()")
+        self.assertNotIn("fechar();", sem_target, "fechar sem inserir = toque que nao faz nada")
 
 
 if __name__ == "__main__":

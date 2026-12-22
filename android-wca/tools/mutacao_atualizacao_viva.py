@@ -87,7 +87,7 @@ MUTACOES = [
     ('o eco pisa no toque de quem está gravando', EDITOR,
      'if(atual||seletor||seletorTarefa||catalogo||galeria||gravando||alternando){',
      'if(atual||seletor||seletorTarefa||catalogo||galeria){', 'dom'),
-    ('a linha que mudou não avisa nada', EDITOR, '@keyframes perfilVivo{0%{background:rgba(181,251,42,.18)}100%{background:transparent}}',
+    ('a linha que mudou não avisa nada', EDITOR, '@keyframes liveProfile{0%{background:rgba(181,251,42,.18)}100%{background:transparent}}',
      '', 'contrato'),
     ('a renovação aceita documento de outra versão', EDITOR,
      "if(!d||d.versao!==1||!Array.isArray(d.fluxos))return;\n if(atual||",

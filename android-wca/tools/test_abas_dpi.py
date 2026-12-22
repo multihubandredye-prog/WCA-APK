@@ -20,7 +20,7 @@ class AbasDpiTest(unittest.TestCase):
     def test_referencia_vem_da_densidade_do_aparelho(self):
         # A densidade usada aqui e a corrigida pelo EscalaTela (attachBaseContext).
         self.assertIn('val headerDensity = resources.displayMetrics.density', self.main)
-        self.assertIn('EscalaTela.aplicar(novo)', self.main)
+        self.assertIn('EscalaTela.apply(new)', self.main)
 
     def test_texto_das_abas_vem_de_uma_medida_unica(self):
         # Sem autosize: ele e binario por peca (PERFIS enorme, RECEBIMENTOS minusculo)

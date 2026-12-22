@@ -1,7 +1,7 @@
 import com.wca.independente.tarefas.AgendaPontual;
 import java.time.*;
 public class TesteAgendaPontual {
- static void igual(String esperado, Instant atual){if(!Instant.parse(esperado).equals(atual))throw new AssertionError(atual);}
+ static void igual(String esperado, Instant currentFlow){if(!Instant.parse(esperado).equals(currentFlow))throw new AssertionError(currentFlow);}
  static void invalido(Runnable r){try{r.run();throw new AssertionError("aceitou horário inválido");}catch(IllegalArgumentException ok){}}
  public static void main(String[] args){
   ZoneId br=ZoneId.of("America/Sao_Paulo"),ny=ZoneId.of("America/New_York");

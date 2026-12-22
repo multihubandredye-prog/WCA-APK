@@ -38,11 +38,11 @@ import java.util.concurrent.TimeUnit
  * ela o caminho continua sendo a notificação — nunca os dois juntos.
  */
 object JanelaFlash {
-    private val principal = Handler(Looper.getMainLooper())
+    private val main = Handler(Looper.getMainLooper())
     private val tempo = Handler(Looper.getMainLooper())
 
     private var gerenciador: WindowManager? = null
-    private var raiz: FrameLayout? = null
+    private var root: FrameLayout? = null
     private var parametros: WindowManager.LayoutParams? = null
     private var cartaoAtual: FlashEventos.Cartao? = null
     private var contador: TextView? = null
@@ -55,7 +55,7 @@ object JanelaFlash {
     fun disponivel(c: Context): Boolean =
         Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(c)
 
-    fun ativa(): Boolean = raiz != null
+    fun ativa(): Boolean = root != null
 
     /**
      * Abre o cartão. Devolve false quando não há permissão ou outra janela já
@@ -70,30 +70,30 @@ object JanelaFlash {
         } else {
             // O receptor chama de outra thread; views só podem nascer na principal.
             val espera = CountDownLatch(1)
-            principal.post { runCatching { montar() }; espera.countDown() }
+            main.post { runCatching { montar() }; espera.countDown() }
             runCatching { espera.await(2, TimeUnit.SECONDS) }
         }
         return aberta
     }
 
     /** Texto traduzido no idioma escolhido no aplicativo. */
-    private fun t(c: Context, texto: String): String = runCatching {
-        com.wca.independente.IdiomaWca.t(c, texto)
-    }.getOrDefault(texto)
+    private fun t(c: Context, text: String): String = runCatching {
+        com.wca.independente.IdiomaWca.t(c, text)
+    }.getOrDefault(text)
 
     /** Fecha o cartão na tela e libera o próximo da fila. */
     fun fechar(c: Context, avisando: Boolean = true) {
-        val tarefa = { fecharAgora(c.applicationContext, avisando) }
-        if (Looper.myLooper() == Looper.getMainLooper()) tarefa()
-        else principal.post { runCatching { tarefa() } }
+        val task = { fecharAgora(c.applicationContext, avisando) }
+        if (Looper.myLooper() == Looper.getMainLooper()) task()
+        else main.post { runCatching { task() } }
     }
 
     private fun fecharAgora(c: Context, avisando: Boolean) {
         geracao++
         tempo.removeCallbacksAndMessages(null)
         val wm = gerenciador
-        val vista = raiz
-        raiz = null
+        val vista = root
+        root = null
         parametros = null
         cartaoAtual = null
         contador = null
@@ -103,28 +103,28 @@ object JanelaFlash {
         runCatching {
             c.getSystemService(NotificationManager::class.java)?.cancel(FlashEventos.ID_AVISO)
         }
-        val aviso = aoFechar
+        val warning = aoFechar
         aoFechar = null
-        if (avisando && aviso != null) runCatching { aviso() }
+        if (avisando && warning != null) runCatching { warning() }
     }
 
     // ------------------------------------------------------------------ montagem
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun montarJanela(c: Context, cartao: FlashEventos.Cartao, aviso: () -> Unit): Boolean {
-        if (raiz != null) return false
+    private fun montarJanela(c: Context, cartao: FlashEventos.Cartao, warning: () -> Unit): Boolean {
+        if (root != null) return false
         val wm = c.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
         val dm = c.resources.displayMetrics
         val densidade = dm.density
         fun dp(v: Int) = (v * densidade).toInt()
 
-        val corFundo = runCatching { Color.parseColor(cartao.fundo) }.getOrDefault(0xFF0A1822.toInt())
-        val corTexto = runCatching { Color.parseColor(cartao.texto) }.getOrDefault(0xFFE8F6F5.toInt())
+        val corFundo = runCatching { Color.parseColor(cartao.background) }.getOrDefault(0xFF0A1822.toInt())
+        val corTexto = runCatching { Color.parseColor(cartao.text) }.getOrDefault(0xFFE8F6F5.toInt())
         val corDestaque = runCatching { Color.parseColor(cartao.cor) }.getOrDefault(0xFFB5FB2A.toInt())
 
         // Tamanho salvo (o mesmo que o usuário deixou no cartão anterior).
-        val largura = (dm.widthPixels * FlashEventos.largura(c)).toInt().coerceAtLeast(dp(190))
-        val altura = (dm.heightPixels * FlashEventos.altura(c)).toInt().coerceAtLeast(dp(150))
+        val width = (dm.widthPixels * FlashEventos.width(c)).toInt().coerceAtLeast(dp(190))
+        val height = (dm.heightPixels * FlashEventos.height(c)).toInt().coerceAtLeast(dp(150))
 
         val janela = FrameLayout(c).apply {
             background = GradientDrawable().apply {
@@ -136,8 +136,8 @@ object JanelaFlash {
         }
 
         // ---- cabeçalho: arrasta a janela
-        val titulo = TextView(c).apply {
-            text = cartao.titulo
+        val title = TextView(c).apply {
+            text = cartao.title
             textSize = 15f
             setTextColor(corDestaque)
             setTypeface(null, Typeface.BOLD)
@@ -177,12 +177,12 @@ object JanelaFlash {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(barraArrasto, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(titulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(rotuloContagem, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(botaoFechar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         val separador = android.view.View(c).apply { setBackgroundColor((corDestaque and 0x00FFFFFF) or 0x55000000) }
-        val cabecalho = LinearLayout(c).apply {
+        val header = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             addView(linhaCabecalho)
             addView(separador, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
@@ -191,19 +191,19 @@ object JanelaFlash {
         }
 
         // ---- corpo rolável
-        val corpo = LinearLayout(c).apply {
+        val body = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, dp(22))
         }
         // ---- prévia da mídia: a mesma miniatura da aba RECEBIMENTOS
         // (imagem, figurinha ou quadro do vídeo). Sem miniatura o cartão não
         // muda: só o evento sem mídia é que fica só com as linhas.
-        val previa = FlashEventos.miniatura(c, cartao.imagem)
-        if (previa != null) {
+        val preview = FlashEventos.miniatura(c, cartao.image)
+        if (preview != null) {
             // Quadradinho, não um painel: a prévia é só para reconhecer a mídia.
             val alturaPrevia = dp(96)
-            val imagem = android.widget.ImageView(c).apply {
-                setImageBitmap(previa)
+            val image = android.widget.ImageView(c).apply {
+                setImageBitmap(preview)
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                 background = GradientDrawable().apply {
                     setColor(0x22000000)
@@ -211,7 +211,7 @@ object JanelaFlash {
                 }
                 contentDescription = t(c, "Miniatura da mídia")
             }
-            val quadro = FrameLayout(c).apply { addView(imagem) }
+            val quadro = FrameLayout(c).apply { addView(image) }
             if (cartao.midia == "Video" || cartao.midia == "VideoNote") {
                 // Marca de vídeo: sem ela a prévia parece uma foto parada. O
                 // triângulo é desenhado (View), não é o caractere de play.
@@ -220,12 +220,12 @@ object JanelaFlash {
             }
             // 96dp de lado, alinhado à esquerda: antes ocupava a largura toda do
             // cartão e empurrava as linhas do evento para fora da tela.
-            corpo.addView(quadro, LinearLayout.LayoutParams(dp(96), alturaPrevia).apply { bottomMargin = dp(8) })
+            body.addView(quadro, LinearLayout.LayoutParams(dp(96), alturaPrevia).apply { bottomMargin = dp(8) })
         }
-        for ((rotulo, valor) in cartao.linhas) {
-            corpo.addView(TextView(c).apply {
+        for ((label, valor) in cartao.rows) {
+            body.addView(TextView(c).apply {
                 // rotulo vazio = texto livre da tarefa, sem prefixo
-                text = if (rotulo.isEmpty()) valor else "$rotulo: $valor"
+                text = if (label.isEmpty()) valor else "$rotulo: $valor"
                 textSize = 12.5f
                 setTextColor(corTexto)
                 setPadding(0, dp(2), 0, dp(2))
@@ -237,7 +237,7 @@ object JanelaFlash {
             val separadorJson = android.view.View(c).apply {
                 setBackgroundColor((corTexto and 0x00FFFFFF) or 0x33000000)
             }
-            corpo.addView(separadorJson, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
+            body.addView(separadorJson, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)).apply {
                 topMargin = dp(8); bottomMargin = dp(6)
             })
             val jsonDobrado = TextView(c).apply {
@@ -250,7 +250,7 @@ object JanelaFlash {
                 setTextIsSelectable(true)
                 typeface = Typeface.MONOSPACE
             }
-            corpo.addView(jsonDobrado)
+            body.addView(jsonDobrado)
 
             val acompanhar = TextView(c).apply {
                 text = t(c, "Copiar")
@@ -283,7 +283,7 @@ object JanelaFlash {
                 })
                 addView(acompanhar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             }
-            corpo.addView(acoesJson)
+            body.addView(acoesJson)
             verJson.setOnClickListener {
                 val abrir = jsonDobrado.visibility != android.view.View.VISIBLE
                 jsonDobrado.visibility = if (abrir) android.view.View.VISIBLE else android.view.View.GONE
@@ -293,30 +293,30 @@ object JanelaFlash {
                 runCatching {
                     val area = c.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     area.setPrimaryClip(android.content.ClipData.newPlainText("Flash WCA", cartao.json))
-                    com.wca.independente.AvisoCurto.mostrar(c, t(c, "JSON copiado"))
+                    com.wca.independente.AvisoCurto.show(c, t(c, "JSON copiado"))
                 }
                 // Copiar não fecha o cartão: o teste ainda pode querer ler na tela.
             }
         }
 
         val rolagem = ScrollView(c).apply {
-            addView(corpo)
+            addView(body)
             isFillViewport = true
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
 
-        val conteudo = LinearLayout(c).apply {
+        val content = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            addView(cabecalho)
+            addView(header)
             addView(rolagem)
         }
-        janela.addView(conteudo, FrameLayout.LayoutParams(
+        janela.addView(content, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
         // ---- modo global: desligar daqui mesmo (sem voltar às Configurações)
         if (FlashEventos.podeDesligar(cartao)) {
-            val desligar = TextView(c).apply {
+            val turnOff = TextView(c).apply {
                 text = t(c, "DESLIGAR")
                 textSize = 11.5f
                 setTextColor(corDestaque)
@@ -329,11 +329,11 @@ object JanelaFlash {
                 }
                 contentDescription = t(c, "Desligar o Flash de todo evento recebido")
             }
-            desligar.setOnClickListener {
+            turnOff.setOnClickListener {
                 // desligar() já fecha esta janela (limparFilaGlobal) e limpa a fila.
                 FlashEventos.desligarDoCartao(c)
             }
-            corpo.addView(desligar, LinearLayout.LayoutParams(
+            body.addView(turnOff, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(10) })
         }
@@ -348,11 +348,11 @@ object JanelaFlash {
         janela.addView(alca, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.BOTTOM or Gravity.END))
 
         // ---- parâmetros da janela
-        val tipo = if (Build.VERSION.SDK_INT >= 26)
+        val type = if (Build.VERSION.SDK_INT >= 26)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val p = WindowManager.LayoutParams(
-            largura, altura, tipo,
+            width, height, type,
             // NOT_FOCUSABLE: digitar no WhatsApp continua funcionando com o cartão na tela.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -361,16 +361,16 @@ object JanelaFlash {
         )
         p.gravity = Gravity.TOP or Gravity.START
         // Posição salva é o centro do cartão: sobrevive a mudança de tamanho.
-        p.x = ((dm.widthPixels * FlashEventos.posicaoX(c)) - largura / 2f).toInt()
-            .coerceIn(-largura / 3, dm.widthPixels - largura / 2)
-        p.y = ((dm.heightPixels * FlashEventos.posicaoY(c)) - altura / 2f).toInt()
-            .coerceIn(0, dm.heightPixels - altura / 3)
+        p.x = ((dm.widthPixels * FlashEventos.posicaoX(c)) - width / 2f).toInt()
+            .coerceIn(-width / 3, dm.widthPixels - width / 2)
+        p.y = ((dm.heightPixels * FlashEventos.posicaoY(c)) - height / 2f).toInt()
+            .coerceIn(0, dm.heightPixels - height / 3)
 
         gerenciador = wm
-        raiz = janela
+        root = janela
         parametros = p
         cartaoAtual = cartao
-        aoFechar = aviso
+        aoFechar = warning
 
         // ---- arrastar pelo cabeçalho
         var deslocX = 0f
@@ -400,7 +400,7 @@ object JanelaFlash {
                 else -> false
             }
         }
-        titulo.setOnTouchListener(arrastar)
+        title.setOnTouchListener(arrastar)
         barraArrasto.setOnTouchListener(arrastar)
 
         // ---- redimensionar pela alça (largura e altura)
@@ -454,7 +454,7 @@ object JanelaFlash {
             iniciarContagem(c, cartao.segundos)
             true
         }.getOrElse {
-            raiz = null
+            root = null
             parametros = null
             gerenciador = null
             cartaoAtual = null

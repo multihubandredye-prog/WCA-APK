@@ -28,8 +28,8 @@ object MidiasWca {
     // e se alguem subir em resources/media na raiz tambem pega.
     private val RAIZES = listOf("android-wca/resources/media", "resources/media")
     private const val ARVORE = "https://api.github.com/repos/$DONO/git/trees/main?recursive=1"
-    private fun reservaDe(raiz: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/lista.txt"
-    private fun cruDe(raiz: String, relativo: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/$relativo"
+    private fun reservaDe(root: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/lista.txt"
+    private fun cruDe(root: String, relativo: String) = "https://raw.githubusercontent.com/$DONO/main/$raiz/$relativo"
     // O GitHub RECUSA chamada sem User-Agent -- era isso que derrubava o download.
     private const val AGENTE = "WCA-App"
 
@@ -58,18 +58,18 @@ object MidiasWca {
             val arvore = JSONObject(txt).optJSONArray("tree") ?: JSONArray()
             (0 until arvore.length()).mapNotNull { i ->
                 val o = arvore.optJSONObject(i) ?: return@mapNotNull null
-                val caminho = o.optString("path")
+                val path = o.optString("path")
                 if (o.optString("type") != "blob") return@mapNotNull null
-                val raiz = RAIZES.firstOrNull { caminho.startsWith("$it/") } ?: return@mapNotNull null
-                val relativo = caminho.removePrefix("$raiz/")
+                val root = RAIZES.firstOrNull { path.startsWith("$it/") } ?: return@mapNotNull null
+                val relativo = path.removePrefix("$raiz/")
                 if (util(relativo)) null else relativo to o.optString("sha")
             }.distinctBy { it.first }
         }.getOrDefault(emptyList())
         if (daArvore.isNotEmpty()) return daArvore
         return runCatching {
-            val txt = RAIZES.firstNotNullOfOrNull { raiz ->
+            val txt = RAIZES.firstNotNullOfOrNull { root ->
                 runCatching {
-                    val c = http(reservaDe(raiz))
+                    val c = http(reservaDe(root))
                     try { c.inputStream.bufferedReader().use { it.readText() } } finally { c.disconnect() }
                 }.getOrNull()
             } ?: ""
@@ -81,7 +81,7 @@ object MidiasWca {
     private fun mapaShas(context: Context): MutableMap<String, String> {
         val m = mutableMapOf<String, String>()
         runCatching {
-            val f = File(dir(context), ".midias.json")
+            val f = File(dir(context), ".medias.json")
             if (f.isFile) {
                 val o = JSONObject(f.readText())
                 for (k in o.keys()) m[k] = o.optString(k)
@@ -94,7 +94,7 @@ object MidiasWca {
         runCatching {
             val o = JSONObject()
             for ((k, v) in mapa) o.put(k, v)
-            File(dir(context), ".midias.json").writeText(o.toString())
+            File(dir(context), ".medias.json").writeText(o.toString())
         }
     }
 
@@ -102,30 +102,30 @@ object MidiasWca {
      * Baixa TODAS as midias para `filesDir/media` (mesmas subpastas) e devolve
      * quantas estao prontas no fim (-1 = nao deu nem para listar). O que ja'
      * baixamos na versao certa e' pulado; midia trocada no repositorio baixa
-     * de novo sozinha. [forcar] refaz tudo (o botao Baixar midia do menu).
+     * de novo sozinha. [forcar] refaz tudo (o botao "Baixar midia" do menu).
      * [progresso] recebe o texto pronto e a porcentagem. Rodar FORA da tela.
      */
     fun baixarTudo(context: Context, forcar: Boolean = false, progresso: ((String, Int) -> Unit)? = null): Int {
-        val lista = listar()
-        if (lista.isEmpty()) return -1
-        val alvo = dir(context)
-        if (!alvo.isDirectory && !alvo.mkdirs()) return -1
+        val list = listar()
+        if (list.isEmpty()) return -1
+        val target = dir(context)
+        if (!target.isDirectory && !target.mkdirs()) return -1
         val shas = mapaShas(context)
         var prontos = 0
         var indice = 0
-        for ((relativo, sha) in lista) {
+        for ((relativo, sha) in list) {
             indice++
             if (!caminhoSeguro(relativo)) continue
-            val f = File(alvo, relativo)
+            val f = File(target, relativo)
             f.parentFile?.mkdirs()
             if (!forcar && f.isFile && f.length() > 0 && (sha.isEmpty() || shas[relativo] == sha)) { prontos++; continue }
             progresso?.invoke(
-                IdiomaWca.t(context, "Baixando {a} de {b}").replace("{a}", "$indice").replace("{b}", "${lista.size}"),
-                indice * 100 / lista.size)
-            val ok = RAIZES.any { raiz ->
+                IdiomaWca.t(context, "Baixando {a} de {b}").replace("{a}", "$indice").replace("{b}", "${list.size}"),
+                indice * 100 / list.size)
+            val ok = RAIZES.any { root ->
                 runCatching {
-                    val c = http(cruDe(raiz, relativo))
-                    val parte = File(alvo, "$relativo.part")
+                    val c = http(cruDe(root, relativo))
+                    val parte = File(target, "$relativo.part")
                     try {
                         c.inputStream.use { ent -> parte.outputStream().use { sai -> ent.copyTo(sai) } }
                     } finally { c.disconnect() }
@@ -144,7 +144,7 @@ object MidiasWca {
     }
 
     /** A midia ja' baixada ("images/robot-ok.gif", "audio/click-sound.mp3"...), ou null. */
-    fun arquivo(context: Context, relativo: String): File? {
+    fun file(context: Context, relativo: String): File? {
         if (!caminhoSeguro(relativo)) return null
         val f = File(dir(context), relativo)
         return if (f.isFile && f.length() > 0) f else null

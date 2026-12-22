@@ -47,27 +47,27 @@ object NotificacaoAtualizacao {
         return true
     }
 
-    fun mostrar(context: Context, titulo: String, texto: String) {
+    fun show(context: Context, title: String, text: String) {
         if (!permitido(context)) return
         canalCriado(context)
         val abrir = Intent(context, MainActivity::class.java)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra(MainActivity.EXTRA_ABRIR_ATUALIZACOES, true)
-        val destino = PendingIntent.getActivity(context, AVISO, abrir, sinalizador())
+        val target = PendingIntent.getActivity(context, AVISO, abrir, sinalizador())
         val construtor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(context, CANAL) else @Suppress("DEPRECATION") Notification.Builder(context)
         val n = construtor
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(titulo)
-            .setContentText(texto)
-            .setStyle(@Suppress("DEPRECATION") Notification.BigTextStyle().bigText(texto))
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(@Suppress("DEPRECATION") Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setContentIntent(destino)
+            .setContentIntent(target)
             .build()
         runCatching { manager(context).notify(AVISO, n) }
     }
 
-    fun cancelar(context: Context) {
+    fun cancel(context: Context) {
         runCatching { manager(context).cancel(AVISO) }
         val alarme = context.getSystemService(AlarmManager::class.java) ?: return
         runCatching {
@@ -80,12 +80,12 @@ object NotificacaoAtualizacao {
     fun agendar(context: Context) {
         val alarme = context.getSystemService(AlarmManager::class.java) ?: return
         val quando = System.currentTimeMillis() + INTERVALO_MS
-        val destino = PendingIntent.getBroadcast(context, ALARME,
+        val target = PendingIntent.getBroadcast(context, ALARME,
             Intent(context, AtualizacaoReceiver::class.java), sinalizador())
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-                alarme.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, destino)
-            else alarme.set(AlarmManager.RTC_WAKEUP, quando, destino)
+                alarme.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quando, target)
+            else alarme.set(AlarmManager.RTC_WAKEUP, quando, target)
         }
     }
 

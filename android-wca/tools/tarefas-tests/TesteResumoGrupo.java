@@ -26,9 +26,9 @@ public class TesteResumoGrupo {
     }
 
     /** Gatilho de notificacao com a chave de resumo decidida pelo chamada. */
-    static Gatilho g(boolean semGrupo) {
+    static Gatilho g(boolean noGroup) {
         return new MotorFluxo.Gatilho(TipoEvento.NOTIFICACAO, Comparacao.IGUAL, "", List.of(),
-            0, "", "", List.of(), "", "", "AMBOS", true, semGrupo);
+            0, "", "", List.of(), "", "", "AMBOS", true, noGroup);
     }
 
     static Map<String, String> aviso(String titulo, String texto, String grupo) {
@@ -62,8 +62,8 @@ public class TesteResumoGrupo {
         // resto dos filtros, para o editor poder guardar o que estava marcado.
         Gatilho deTexto = new MotorFluxo.Gatilho(TipoEvento.TEXTO, Comparacao.IGUAL, "oi", List.of(),
             0, "", "", List.of(), "", "", "AMBOS", true, true);
-        check(!deTexto.notificacaoSemGrupo, "fora do gatilho de notificacao a chave e' zerada");
-        check(deTexto.notificacaoApp.isEmpty() && deTexto.notificacaoCampo.equals("AMBOS")
+        check(!deTexto.notificationNoGroup, "fora do gatilho de notificacao a chave e' zerada");
+        check(deTexto.notificacaoApp.isEmpty() && deTexto.notificationField.equals("AMBOS")
               && deTexto.notificacaoNovos,
               "os filtros vizinhos mantem o contrato de 15/12 (novos=true fora do gatilho)");
 
@@ -95,9 +95,9 @@ public class TesteResumoGrupo {
         check(MotorFluxo.pareceResumo(true, "Grupo", "8 neue Nachrichten"), "alemao");
         check(MotorFluxo.pareceResumo(true, "Grupo", "2 nouveaux messages"), "frances");
         check(MotorFluxo.pareceResumo(true, "Grupo", "+99 mais"), "o contador estourado");
-        check(MotorFluxo.pareceResumo(true, "Grupo", "Conteúdo oculto"), "resumo com o conteudo escondido");
+        check(MotorFluxo.pareceResumo(true, "Grupo", "Conteúdo oculto"), "resumo com o content escondido");
         check(!MotorFluxo.pareceResumo(true, "Grupo", ""),
-              "sem texto, um titulo que nao e' contagem nao vira resumo (o nome do chat fica de pe)");
+              "sem texto, um titulo que nao e' contagem nao vira resumo (o nameText do chat fica de pe)");
         check(!MotorFluxo.pareceResumo(true, "Divulgação 02", "…"),
               "so' reticencia nao prova nada: o seguro e' deixar o aviso passar");
         check(!MotorFluxo.pareceResumo(false, "Grupo", "7 novas mensagens"),

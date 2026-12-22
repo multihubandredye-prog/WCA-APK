@@ -34,7 +34,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
     private var ultimoBloqueio: String? = null
     private var ultimaTentativaAvatar = 0L
     private val avatarEmAndamento = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val custom = File(activity.filesDir, "foto-personalizada-wca")
+    private val custom = File(activity.filesDir, "photo-personalizada-wca")
     private val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; parent.addView(this) }
     private val density = activity.resources.displayMetrics.density
     private fun dp(value: Int) = (value * density).toInt()
@@ -51,13 +51,13 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         layoutParams = FrameLayout.LayoutParams(dp(30), dp(30), Gravity.BOTTOM or Gravity.END)
         background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xffb5fb2a.toInt()) }
         setImageResource(android.R.drawable.ic_menu_edit); setColorFilter(0xff071018.toInt()); setPadding(dp(7),dp(7),dp(7),dp(7))
-        contentDescription = IdiomaWca.t(activity, "Editar foto de perfil"); isClickable = true; isFocusable = true; setOnClickListener { editar() }
+        contentDescription = IdiomaWca.t(activity, "Editar foto de perfil"); isClickable = true; isFocusable = true; setOnClickListener { edit() }
         elevation = dp(4).toFloat()
     }
     /*
      * A coroa + o nome dourado (BoasVindasPremium) sairam do cartao: eram o terceiro
      * e o quarto aviso de "esta conta e' Premium", junto com o selo do avatar e a
-     * linha PREMIUM ATIVO logo abaixo. Ficaram dois: o selo e a validade.
+     * linha "PREMIUM ATIVO" logo abaixo. Ficaram dois: o selo e a validade.
      */
     /** "MODO TESTE · Teste" repetia a palavra (pedido de 21/12): se o nome apos
      *  o " · " ja' aparece antes dele, a frase fica so' com o inicio. A frase e'
@@ -68,8 +68,8 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         if (i < 0) return frase
         val inicio = frase.substring(0, i)
         val resto = frase.substring(i + 3)
-        val nome = resto.substringBefore('\n').trim()
-        if (nome.isEmpty() || !inicio.contains(nome, true)) return frase
+        val nameText = resto.substringBefore('\n').trim()
+        if (nameText.isEmpty() || !inicio.contains(nameText, true)) return frase
         return if (resto.contains('\n')) inicio + "\n" + resto.substringAfter('\n') else inicio
     }
     private val label = TextView(activity).apply { gravity = Gravity.CENTER; Responsivo.tamanho(this, 17f)
@@ -122,12 +122,12 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         render()
     }
     private fun ui(block: () -> Unit) = activity.runOnUiThread { if (!activity.isDestroyed && !activity.isFinishing) block() }
-    private fun state(): LicencaLocal.State? = runCatching { LicencaLocal.atual(activity) }.getOrNull()
+    private fun state(): LicencaLocal.State? = runCatching { LicencaLocal.current(activity) }.getOrNull()
     fun render() {
         val license = state()
         ultimaLicenca = license
         ultimoBloqueio = ControleLicenca.motivo(activity.applicationContext)
-        val active = license != null && license.tipo == "premium" && !license.expired && ultimoBloqueio == null
+        val active = license != null && license.type == "premium" && !license.expired && ultimoBloqueio == null
         photoWrap.visibility = if (active) View.VISIBLE else View.GONE
         atualizarValidade(license)
         if (active) {
@@ -155,33 +155,33 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         // Prazo CONTADO POR DIA DE CALENDARIO: o dia da instalacao e o dia 1.
         // Antes era ChronoUnit.DAYS.between(hoje, expiracao), que num teste de 7
         // dias mostrado no mesmo dia da instalacao exibia "6 dias restantes".
-        val dias = license?.let { prazoEmDias(hoje, it.expiracao) } ?: 0
+        val days = license?.let { prazoEmDias(hoje, it.expiracao) } ?: 0
         val data = license?.expiracao?.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu")).orEmpty()
-        val valido = license != null && !license.expired && ultimoBloqueio?.contains("cancelada", true) != true
-        val alerta = valido && dias in 0L..5L
+        val valid = license != null && !license.expired && ultimoBloqueio?.contains("cancelada", true) != true
+        val alerta = valid && days in 0L..5L
         // Sempre com o mesmo formato, para o leitor de tela nao ouvir so o numero.
         // Ultimo dia: "1 dia restante". Depois dele a licenca ja venceu e a tela
         // mostra a data em ASSINATURA EXPIRADA, sem prometer "0 dias".
         val sufixo = when {
-            dias <= 0L -> "—"
-            dias == 1L -> IdiomaWca.t(activity, "1 dia restante")
+            days <= 0L -> "—"
+            days == 1L -> IdiomaWca.t(activity, "1 dia restante")
             else -> "$dias " + IdiomaWca.t(activity, "dias restantes")
         }
         label.text = semRepetir(when {
             license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"
-            ultimoBloqueio?.contains("cancelada", true) == true -> "ASSINATURA CANCELADA · ${license.nome}\nRenove para continuar"
-            license.expired -> "ASSINATURA EXPIRADA · ${license.nome}\nVenceu em $data"
-            license.tipo == "premium" -> IdiomaWca.t(activity, "PREMIUM ATIVO")
-            else -> "MODO TESTE · ${license.nome}"
+            ultimoBloqueio?.contains("cancelada", true) == true -> "ASSINATURA CANCELADA · ${license.name}\nRenove para continuar"
+            license.expired -> "ASSINATURA EXPIRADA · ${license.name}\nVenceu em $data"
+            license.type == "premium" -> IdiomaWca.t(activity, "PREMIUM ATIVO")
+            else -> "MODO TESTE · ${license.name}"
         })
-        linhaValidade.visibility = if (valido) View.VISIBLE else View.GONE
+        linhaValidade.visibility = if (valid) View.VISIBLE else View.GONE
         // Sem o " · " no fim: desde a pilha do print do Redmi a data e os dias
         // sao duas linhas, nao duas metades da mesma frase.
         dataValidade.text = IdiomaWca.t(activity, "Válido até") + " $data"
         diasValidade.text = sufixo
         // Cor por estado: laranja SO no modo teste. Premium perto de vencer continua
         // verde; quem avisa e o destaque vermelho dos dias restantes (abaixo).
-        val emTeste = license != null && license.tipo == "teste" && valido
+        val emTeste = license != null && license.type == "teste" && valid
         val cor = if (emTeste) laranja else verde
         // O nome era verde-limao e a validade logo abaixo repetia a mesma cor: dois
         // textos brigando pelo mesmo destaque. O nome fica discreto (texto padrao
@@ -194,7 +194,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         diasValidade.setTypeface(null, if (alerta) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         // No teste o botao tambem aparece: e a hora de virar Premium. A contagem
         // de dias ja' e' dita no topo do cartao; o botao nao' repete (pedido de 21/12).
-        botaoRenovar.visibility = if (license != null && license.tipo in listOf("premium", "teste") && dias <= 5L) View.VISIBLE else View.GONE
+        botaoRenovar.visibility = if (license != null && license.type in listOf("premium", "teste") && days <= 5L) View.VISIBLE else View.GONE
         botaoRenovar.modoTeste(emTeste)
         if (alerta && IdiomaWca.animacoes(activity)) {
             if (pulso == null) pulso = android.animation.ObjectAnimator.ofPropertyValuesHolder(diasValidade,
@@ -227,7 +227,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             buscarAvatar(true, false)
         }
     }
-    private fun ativoAgora(): Boolean { val l = state(); return l != null && l.tipo == "premium" && !l.expired && ControleLicenca.motivo(activity.applicationContext) == null }
+    private fun ativoAgora(): Boolean { val l = state(); return l != null && l.type == "premium" && !l.expired && ControleLicenca.motivo(activity.applicationContext) == null }
     fun atualizarAutomatico() {
         if (state() != ultimaLicenca || ControleLicenca.motivo(activity.applicationContext) != ultimoBloqueio) render()
         else if (ultimaDataExibida != LocalDate.now()) {
@@ -241,15 +241,15 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             buscarAvatar(true, false)
         }
     }
-    private fun aviso(text: String) { AvisoCurto.mostrar(activity, IdiomaWca.t(activity, text)) }
+    private fun warning(text: String) { AvisoCurto.show(activity, IdiomaWca.t(activity, text)) }
     private fun buscarAvatar(force: Boolean, feedback: Boolean) {
-        if (!avatarEmAndamento.compareAndSet(false, true)) { if (feedback) aviso("A atualização da foto já está em andamento."); return }
+        if (!avatarEmAndamento.compareAndSet(false, true)) { if (feedback) warning("A atualização da foto já está em andamento."); return }
         worker.execute {
             var delegado = false
             try {
                 val arr = ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext, "GET", "/devices"))
                 val dev = RegistroDispositivos.principalNaApi(activity.applicationContext, arr)
-                if (dev == null) { if (feedback) ui { aviso("Nenhuma conexão disponível para atualizar a foto.") }; return@execute }
+                if (dev == null) { if (feedback) ui { warning("Nenhuma conexão disponível para atualizar a foto.") }; return@execute }
                 delegado = true
                 ui {
                     if (!custom.exists() && ativoAgora()) {
@@ -258,11 +258,11 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
                         if (photo.tag != key) { photo.tag = key; photo.setImageDrawable(null); mostrarAvatarSalvo(phone, key) }
                         avatar(dev.optString("id"), dev.optString("jid"), photo, force) { ok ->
                             avatarEmAndamento.set(false)
-                            if (feedback) aviso(if (ok) "Foto atualizada." else "Não foi possível atualizar a foto. A imagem anterior foi mantida.")
+                            if (feedback) warning(if (ok) "Foto atualizada." else "Não foi possível atualizar a foto. A imagem anterior foi mantida.")
                         }
                     } else avatarEmAndamento.set(false)
                 }
-            } catch (_: Exception) { if (feedback) ui { aviso("Não foi possível consultar a API para atualizar a foto.") } }
+            } catch (_: Exception) { if (feedback) ui { warning("Não foi possível consultar a API para atualizar a foto.") } }
             finally { if (!delegado) avatarEmAndamento.set(false) }
         }
     }
@@ -277,7 +277,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         }
         return dialog to card
     }
-    private fun editar() {
+    private fun edit() {
         val (dialog, card) = modal("EDITAR FOTO DE PERFIL", "Altere a imagem personalizada, atualize a foto atual ou resete para o padrão do sistema.")
         card.addView(ImageView(activity).apply {
             layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { gravity = Gravity.END }
@@ -296,8 +296,8 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         val (dialog, card) = modal("Atualizar foto?", "Se a foto do WhatsApp tiver mudado, a nova imagem será carregada. Se continuar a mesma, nada será alterado.")
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "SIM"); setOnClickListener {
             dialog.dismiss()
-            if (custom.isFile) aviso("Sua foto personalizada está em uso e não será substituída.")
-            else { aviso("Atualizando sua foto…"); buscarAvatar(true, true) }
+            if (custom.isFile) warning("Sua foto personalizada está em uso e não será substituída.")
+            else { warning("Atualizando sua foto…"); buscarAvatar(true, true) }
         } })
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "NÃO"); setOnClickListener { dialog.dismiss() } }); dialog.show()
     }
@@ -305,7 +305,7 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         val (dialog, card) = modal("Resetar foto?", "A imagem personalizada será removida e o avatar do WhatsApp será usado novamente.")
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "SIM"); setOnClickListener {
             dialog.dismiss()
-            if (custom.exists() && !custom.delete()) { aviso("Não foi possível remover a foto personalizada."); return@setOnClickListener }
+            if (custom.exists() && !custom.delete()) { warning("Não foi possível remover a foto personalizada."); return@setOnClickListener }
             photo.tag = null; photo.setImageDrawable(null); render(); buscarAvatar(true, true)
         } })
         card.addView(Button(activity).apply { text = IdiomaWca.t(activity, "NÃO"); setOnClickListener { dialog.dismiss() } }); dialog.show()

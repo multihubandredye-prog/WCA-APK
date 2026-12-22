@@ -13,7 +13,7 @@ API nao resolvia: o receptor ficava surdo para sempre, sem nenhuma mensagem na
 tela (a tela tambem so' mostrava "Nenhum evento recebido.").
 
 Estes testes travam os tres pontos: leitura nunca lanca, recusa nunca e' muda, e
-o contrato JSON entre o resumo() do Kotlin e a nota desenhada no HTML.
+o contrato JSON entre o summary() do Kotlin e a nota desenhada no HTML.
 """
 import json
 import re
@@ -68,7 +68,7 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
         # 11/12, 10:54: com a fita, o aviso novo e' sempre ACRESCENTADO -- ele nao pode ser
         # recusado nem por tamanho nem por "nao cabe". A poda continua existindo, mas sai
         # do caminho de cada POST: so' roda quando a fita passa do teto de bytes.
-        self.assertIn('acrescentar(context, fita(context), linha + "\\n")', adicionar,
+        self.assertIn('acrescentar(context, fita(context), row + "\\n")', adicionar,
                       'adicionar() voltou a nao aceitar o aviso chegada')
         self.assertIn('if (bytesFita > SLACK_BYTES) compactar(context)', adicionar,
                       'sumiu o corte por bytes (o que garantia lugar para a novidade)')
@@ -85,7 +85,7 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
         ler = corpo_funcao(HIST, 'private fun ler(context: Context): JSONArray')
         self.assertIn('motivoAjuste = if (corte == "bytes") "trimmed-bytes" else "trimmed-rows"', ler,
                       'com motivo herdado da quarentena, a tela mentiria sobre o corte')
-        self.assertIn('corte = \"linhas\"', ler)
+        self.assertIn('corte = \"rows\"', ler)
         # a leitura roda a cada POST: nao pode serializar/copiar o arquivo inteiro de graca.
         # 10/12, 19:56: com o teto de bytes acima dos 5.000 eventos, o corte por tamanho nao
         # e' mais o que manda -- entao ele so' roda depois da folga (SLACK_BYTES), e a
@@ -97,7 +97,7 @@ class HistoricoNuncaLancaTest(unittest.TestCase):
     def test_o_arquivo_estragado_e_preservado(self):
         arquivar = corpo_funcao(HIST, 'private fun arquivar(context: Context, origem: File')
         self.assertIn('historico-inservivel-', arquivar)
-        self.assertIn('renameTo(destino)', arquivar, 'sem quarentena, o motivo se perde')
+        self.assertIn('renameTo(target)', arquivar, 'sem quarentena, o motivo se perde')
         self.assertIn('IdiomaWca.t(context', arquivar, 'frase fora do catalogo de idiomas')
 
     def test_o_recibo_tambem_nao_pode_ser_recusado_por_tamanho(self):
@@ -130,16 +130,16 @@ class MedidorDeChegadaTest(unittest.TestCase):
         self.assertIn('recusou(if (motivo.isEmpty()) e.javaClass.simpleName else motivo)', receber)
 
     def test_resumo_entrega_o_que_a_tela_le(self):
-        resumo = corpo_funcao(SERV, 'fun resumo(): JSONObject')
+        resumo = corpo_funcao(SERV, 'fun summary(): JSONObject')
         por_kotlin = set(re.findall(r'\.put\("([a-z_]+)"', resumo))
         chaves_usadas = set(re.findall(r'\br\.([a-z_]+)', funcao_js(HTML, 'notaReceptor')))
         self.assertTrue(chaves_usadas, 'a tela nao le nenhuma chave do resumo')
         faltando = sorted(chaves_usadas - por_kotlin)
-        self.assertEqual([], faltando, 'resumo() nao devolve: %s' % ', '.join(faltando))
+        self.assertEqual([], faltando, 'summary() nao devolve: %s' % ', '.join(faltando))
 
     def test_a_ponte_expoem_resumo_para_a_pagina(self):
-        self.assertIn('@JavascriptInterface fun resumo(): String', TELA)
-        self.assertIn('ServidorReceiver.resumo()', TELA)
+        self.assertIn('@JavascriptInterface fun summary(): String', TELA)
+        self.assertIn('ServidorReceiver.summary()', TELA)
 
 
 class NotaNaTelaTest(unittest.TestCase):
@@ -163,10 +163,10 @@ class NotaNaTelaTest(unittest.TestCase):
             "const tr = (x) => String(x);",
             'global.window = { ReceiverBridge: { resumo: () => JSON.stringify({'
             'aceitos: 0, descartados: 0, recusados: 12, motivos: {"Histórico indisponível ou excede o limite.": 12},'
-            'escutando: true, porta: 41233, ajuste: "registros antigos removidos do histórico (json-corrupt)" }) } };',
+            'escutando: true, port: 41233, ajuste: "registros antigos removidos do histórico (json-corrupt)" }) } };',
             funcao_js(HTML, 'notaReceptor'),
             "const t = notaReceptor();",
-            "if(!t.includes('41233')) throw new Error('porta ausente: ' + t);",
+            "if(!t.includes('41233')) throw new Error('port ausente: ' + t);",
             "if(!t.includes('recusados: 12')) throw new Error('contagem de recusa ausente: ' + t);",
             "if(!t.includes('excede o limite')) throw new Error('motivo da recusa ausente: ' + t);",
             "if(!t.includes('json-corrupt')) throw new Error('auto-cura nao informada: ' + t);",
@@ -180,7 +180,7 @@ class NotaNaTelaTest(unittest.TestCase):
         js = '\n'.join([
             "const tr = (x) => String(x);",
             'global.window = { ReceiverBridge: { resumo: () => JSON.stringify({'
-            'aceitos: 0, descartados: 0, recusados: 0, motivos: {}, escutando: true, porta: 40211, ajuste: "" }) } };',
+            'aceitos: 0, descartados: 0, recusados: 0, motivos: {}, escutando: true, port: 40211, ajuste: "" }) } };',
             funcao_js(HTML, 'notaReceptor'),
             "const t = notaReceptor();",
             "if(!t.includes('Nenhum aviso chegou da API')) throw new Error('falta o caso API muda: ' + t);",

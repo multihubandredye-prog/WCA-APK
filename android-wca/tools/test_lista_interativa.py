@@ -56,22 +56,22 @@ class ContratoDaLista(unittest.TestCase):
         self.assertIn("MotorFluxo.TipoAcao.LISTA_INTERATIVA ->", self.despachante)
 
     def test_campos_do_payload(self):
-        for campo in ('body.put("description",acao.conteudo)',
-                      'body.put("button_text",rotulo)',
-                      'body.put("sections",JSONArray().put(JSONObject().put("rows",linhas)))',
-                      'if(acao.tituloBotoes.isNotEmpty()) body.put("title",acao.tituloBotoes)',
-                      'if(acao.rodapeBotoes.isNotEmpty()) body.put("footer",acao.rodapeBotoes)'):
+        for campo in ('body.put("description",action.content)',
+                      'body.put("button_text",label)',
+                      'body.put("sections",JSONArray().put(JSONObject().put("rows",rows)))',
+                      'if(action.buttonsTitle.isNotEmpty()) body.put("title",action.buttonsTitle)',
+                      'if(action.footerButtons.isNotEmpty()) body.put("footer",action.footerButtons)'):
             self.assertIn(campo, self.montar)
 
     def test_linhas_com_titulo_descricao_e_id(self):
-        self.assertIn('val item=JSONObject().put("title",titulo)', self.montar)
+        self.assertIn('val item=JSONObject().put("title",title)', self.montar)
         self.assertIn('if(descricao.isNotEmpty()) item.put("description",descricao)', self.montar)
         self.assertIn('if(id.isNotEmpty()) item.put("row_id",id)', self.montar)
 
     def test_paginacao(self):
         self.assertIn('body.put("paginate",true)', self.montar)
         self.assertIn('body.put("page_size",MotorFluxo.LINHAS_POR_PAGINA)', self.montar)
-        self.assertIn('body.put("pagination_label",rotuloPagina)', self.montar)
+        self.assertIn('body.put("pagination_label",pageLabel)', self.montar)
         # 9 linhas por pagina: uma das 10 vagas fica para "Ver mais".
         self.assertIn("LINHAS_POR_PAGINA = 9", ler(TAREFAS / "MotorFluxo.java"))
 
@@ -106,14 +106,14 @@ class ContratoDoPix(unittest.TestCase):
     def test_payload(self):
         despachante = ler(TAREFAS / "DespachanteFluxos.kt")
         self.assertIn('"/send/pix-card"', despachante)
-        self.assertIn('body.put("pix_key",acao.conteudo)', despachante)
+        self.assertIn('body.put("pix_key",action.content)', despachante)
         # A mensagem que acompanha nao e' a chave: vai em `body`.
-        self.assertIn('val mensagem=acao.tarefaTexto?.mensagem.orEmpty()', despachante)
+        self.assertIn('val mensagem=action.taskText?.mensagem.orEmpty()', despachante)
 
     def test_chave_e_imagem_obrigatorias(self):
         motor = ler(TAREFAS / "MotorFluxo.java")
-        trecho = motor[motor.index("} else if (tipo == TipoAcao.PIX_CARD)"):]
-        trecho = trecho[:trecho.index("} else if (tipo == TipoAcao.GRUPO_SAIR)")]
+        trecho = motor[motor.index("} else if (type == TipoAcao.PIX_CARD)"):]
+        trecho = trecho[:trecho.index("} else if (type == TipoAcao.GRUPO_SAIR)")]
         self.assertIn('"Informe a chave Pix (até 200 caracteres)"', trecho)
         self.assertIn('"O cartão Pix precisa de uma imagem"', trecho)
 
@@ -132,16 +132,16 @@ class ValidacaoNoRascunho(unittest.TestCase):
 
     def test_motor_valida_lista(self):
         motor = ler(TAREFAS / "MotorFluxo.java")
-        trecho = motor[motor.index("} else if (tipo == TipoAcao.LISTA_INTERATIVA)"):]
-        trecho = trecho[:trecho.index("} else if (tipo == TipoAcao.PIX_CARD)")]
+        trecho = motor[motor.index("} else if (type == TipoAcao.LISTA_INTERATIVA)"):]
+        trecho = trecho[:trecho.index("} else if (type == TipoAcao.PIX_CARD)")]
         self.assertIn("linhasReais", trecho)
-        self.assertIn("paginaLista(opcoes)", trecho)
-        self.assertIn("idsLinha.add(id)", trecho)
+        self.assertIn("paginaLista(options)", trecho)
+        self.assertIn("idsRow.add(id)", trecho)
 
     def test_helper_de_paginacao(self):
         motor = ler(TAREFAS / "MotorFluxo.java")
         corpo = corpo_da_funcao(motor, "public static boolean paginaLista(")
-        self.assertIn('"1".equals(partes[1].trim())', corpo)
+        self.assertIn('"1".equals(parts[1].trim())', corpo)
 
 
 class NasDuasAbas(unittest.TestCase):
@@ -152,53 +152,53 @@ class NasDuasAbas(unittest.TestCase):
 
     def test_tiles(self):
         for tipo, titulo in (("LISTA_INTERATIVA", "Lista de opções"), ("PIX_CARD", "Cartão Pix")):
-            entrada = f"opcao('{titulo}',"
+            entrada = f"option('{titulo}',"
             self.assertIn(entrada, self.editor)
             self.assertIn(entrada, self.avulsa)
-            # Sem cercar por window.abaAvulsa: a aba ENVIOS recebe o mesmo tile.
-            self.assertNotIn("if(!window.abaAvulsa)" + entrada, self.editor)
+            # Sem cercar por window.standaloneTab: a aba ENVIOS recebe o mesmo tile.
+            self.assertNotIn("if(!window.standaloneTab)" + entrada, self.editor)
 
     def test_tipos_conhecidos(self):
-        for chave in ("const TIPOS_CONHECIDOS=", "const TIPOS_DE_TAREFA=",
-                      "const TIPOS_TAREFA_RESUMO="):
+        for chave in ("const KNOWN_TYPES=", "const TASK_TYPES=",
+                      "const TASK_SUMMARY_TYPES="):
             trecho = self.editor[self.editor.index(chave):]
             trecho = trecho[:trecho.index("];")]
             for tipo in ("LISTA_INTERATIVA", "PIX_CARD"):
                 self.assertIn(f"'{tipo}'", trecho, chave)
 
     def test_painel_da_lista(self):
-        trecho = self.editor[self.editor.index("} else if(a.tipo==='LISTA_INTERATIVA'){"):]
-        trecho = trecho[:trecho.index("} else if(a.tipo==='PIX_CARD'){")]
+        trecho = self.editor[self.editor.index("} else if(a.type==='LISTA_INTERATIVA'){"):]
+        trecho = trecho[:trecho.index("} else if(a.type==='PIX_CARD'){")]
         self.assertIn("Texto da mensagem da lista", trecho)
         self.assertIn("+ ADICIONAR LINHA", trecho)
         self.assertIn("Paginação", trecho)
-        self.assertNotIn("escolherMidia", trecho)
+        self.assertNotIn("chooseMedia", trecho)
         self.assertNotIn("Imagem do cabeçalho", trecho)
         self.assertIn("Enviar lista para", trecho)
         # O botao que abre a lista ocupa opcoes[0]; as linhas vem depois.
-        self.assertIn("escreverBotao", trecho)
+        self.assertIn("writeButton", trecho)
 
     def test_painel_do_pix(self):
-        trecho = self.editor[self.editor.index("} else if(a.tipo==='PIX_CARD'){"):]
-        trecho = trecho[:trecho.index("} else if(a.tipo==='LINK')")]
+        trecho = self.editor[self.editor.index("} else if(a.type==='PIX_CARD'){"):]
+        trecho = trecho[:trecho.index("} else if(a.type==='LINK')")]
         self.assertIn("Chave Pix", trecho)
         self.assertIn("Mensagem que acompanha", trecho)
         self.assertIn("Imagem do cartão", trecho)
-        self.assertIn("escolherMidia('IMAGEM')", trecho)
+        self.assertIn("chooseMedia('IMAGEM')", trecho)
 
     def test_aba_avulsa_manda_os_campos(self):
         self.assertIn("'BOTOES_INTERATIVOS','PIX_CARD'", self.extras)
         # No Pix a mensagem que acompanha a chave vai separada.
-        self.assertIn("mensagem:String((a.tarefaTexto||{}).mensagem||'')", self.extras)
-        # A imagem escolhida na galeria vai para midiaBotoes, nao para o texto.
-        # A lista nao tem imagem: a galeria dela nao entra em midiaBotoes.
-        self.assertIn("a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD'", self.extras)
+        self.assertIn("mensagem:String((a.taskText||{}).mensagem||'')", self.extras)
+        # A imagem escolhida na galeria vai para mediaButtons, nao para o texto.
+        # A lista nao tem imagem: a galeria dela nao entra em mediaButtons.
+        self.assertIn("a.type==='BOTOES_INTERATIVOS'||a.type==='PIX_CARD'", self.extras)
 
     def test_leitor_aceita_os_dois(self):
         leitor = ler(TAREFAS / "LeitorFluxos.kt")
         self.assertIn('"LISTA_INTERATIVA","PIX_CARD"', leitor)
-        # No Pix o conteudo e' a chave; a mensagem vem de tarefaTexto.mensagem.
-        self.assertIn('if (a.getString("tipo")=="PIX_CARD") t.optString("mensagem","")', leitor)
+        # No Pix o conteudo e' a chave; a mensagem vem de taskText.mensagem.
+        self.assertIn('if (a.getString("type")=="PIX_CARD") t.optString("mensagem","")', leitor)
 
 
 class EnvioAvulso(unittest.TestCase):
@@ -251,7 +251,7 @@ class TarefaAvulsaDoPrint(unittest.TestCase):
     def test_leitor_da_aba_aceita_31_opcoes(self):
         # 1 botao + 30 linhas: o teto antigo de 12 barrava a lista antes do envio.
         avulso = ler(TAREFAS / "ExecutorAvulso.kt")
-        self.assertIn("require(opcoes.length()<=31)", avulso)
+        self.assertIn("require(options.length()<=31)", avulso)
         self.assertNotIn("require(opcoes.length()<=12)", avulso)
 
 
@@ -262,37 +262,37 @@ class FormularioDaLista(unittest.TestCase):
         self.editor = ler(ASSETS / "tarefas-editor.html")
 
     def test_paginacao_e_um_botao_so(self):
-        trecho = self.editor[self.editor.index("const chavePagina=el('button'"):]
+        trecho = self.editor[self.editor.index("const keyPage=el('button'"):]
         trecho = trecho[:trecho.index("Até 30 linhas")]
         # O rotulo da paginacao so' aparece quando ela esta' ligada.
-        self.assertIn("if(pagina)box.append(campoPagina)", trecho)
-        self.assertIn("'opcao-box-rotulo'", trecho)
-        self.assertIn("'opcao-box-estado'", trecho)
+        self.assertIn("if(pagina)box.append(fieldPage)", trecho)
+        self.assertIn("'option-box-label'", trecho)
+        self.assertIn("'option-box-state'", trecho)
 
     def test_linha_com_remover_no_topo(self):
-        trecho = self.editor[self.editor.index("const listaOp=el('div',undefined,'poll-options');"):]
-        trecho = trecho[:trecho.index("desenharOp();")]
+        trecho = self.editor[self.editor.index("const listOp=el('div',undefined,'poll-options');"):]
+        trecho = trecho[:trecho.index("renderOp();")]
         # Cada linha tem o proprio cartao, com o x ao lado do numero.
-        self.assertIn("'poll-option-topo'", trecho)
-        self.assertIn("campoT.placeholder=tr('Obrigatório')", trecho)
-        self.assertIn(".poll-option-topo{", self.editor)
+        self.assertIn("'poll-option-top'", trecho)
+        self.assertIn("fieldT.placeholder=tr('Obrigatório')", trecho)
+        self.assertIn(".poll-option-top{", self.editor)
 
     def test_aviso_aponta_para_o_campo(self):
-        trecho = self.editor[self.editor.index("if(a.tipo==='LISTA_INTERATIVA'){const ops="):]
-        trecho = trecho[:trecho.index("if(a.tipo==='BOTOES_INTERATIVOS'){const ops=")]
+        trecho = self.editor[self.editor.index("if(a.type==='LISTA_INTERATIVA'){const ops="):]
+        trecho = trecho[:trecho.index("if(a.type==='BOTOES_INTERATIVOS'){")]
         self.assertIn("Preencha o título da linha ", trecho)
-        self.assertIn("erroCampo('Informe o texto do botão que abre a lista.',a,'opcoes',e,a)", trecho)
-        self.assertIn("erroCampo('A lista precisa de ao menos uma linha.',a,'opcoes',e,a)", trecho)
-        pix = self.editor[self.editor.index("if(a.tipo==='PIX_CARD'){if("):]
-        pix = pix[:pix.index("if(a.tipo==='BOTOES_INTERATIVOS'){const ops=")]
-        self.assertIn("erroCampo('Informe a chave Pix.',a,'conteudo',e,a)", pix)
-        self.assertIn("erroCampo('O cartão Pix precisa de uma imagem.',a,'midiaBotoes',e,a)", pix)
+        self.assertIn("errorField('Informe o texto do botão que abre a lista.',a,'options',e,a)", trecho)
+        self.assertIn("errorField('A lista precisa de ao menos uma linha.',a,'options',e,a)", trecho)
+        pix = self.editor[self.editor.index("if(a.type==='PIX_CARD'){if("):]
+        pix = pix[:pix.index("if(a.type==='BOTOES_INTERATIVOS'){")]
+        self.assertIn("errorField('Informe a chave Pix.',a,'content',e,a)", pix)
+        self.assertIn("errorField('O cartão Pix precisa de uma imagem.',a,'mediaButtons',e,a)", pix)
 
     def test_galeria_do_cabecalho_so_nos_tipos_que_tem_imagem(self):
         # Sem este ramo a foto escolhida caia em `conteudo` e trocava o texto.
         # A lista fica de fora: ela nao tem imagem de cabecalho.
-        self.assertIn("if(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD'){if(itens.length)a.midiaBotoes=String(itens[0])", self.editor)
-        self.assertNotIn("a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='LISTA_INTERATIVA'||a.tipo==='PIX_CARD')", self.editor)
+        self.assertIn("if(a.type==='BOTOES_INTERATIVOS'||a.type==='PIX_CARD'){if(items.length)a.mediaButtons=String(items[0])", self.editor)
+        self.assertNotIn("a.type==='BOTOES_INTERATIVOS'||a.type==='LISTA_INTERATIVA'||a.type==='PIX_CARD')", self.editor)
 
 
 class ListaSemImagem(unittest.TestCase):
@@ -307,8 +307,8 @@ class ListaSemImagem(unittest.TestCase):
 
     def test_aba_avulsa_nao_manda_imagem_na_lista(self):
         extras = ler(RAIZ / "tools/assets/avulso-extra.js")
-        self.assertIn("['BOTOES_INTERATIVOS','PIX_CARD'].indexOf(a.tipo)>=0", extras)
-        self.assertIn("a&&(a.tipo==='BOTOES_INTERATIVOS'||a.tipo==='PIX_CARD')", extras)
+        self.assertIn("['BOTOES_INTERATIVOS','PIX_CARD'].indexOf(a.type)>=0", extras)
+        self.assertIn("a&&(a.type==='BOTOES_INTERATIVOS'||a.type==='PIX_CARD')", extras)
         self.assertNotIn("LISTA_INTERATIVA','PIX_CARD'", extras)
 
     def test_cartao_pix_continua_com_imagem(self):

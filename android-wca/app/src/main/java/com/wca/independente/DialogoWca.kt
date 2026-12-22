@@ -24,17 +24,17 @@ import java.io.ByteArrayOutputStream
 /** Diálogos locais em HTML/CSS. Não carrega conteúdo remoto nem permite navegação. */
 class DialogoWca {
     class Builder(private val activity: Activity) {
-        private var titulo = ""
+        private var title = ""
         private var mensagem = ""
-        private var conteudo: View? = null
+        private var content: View? = null
         private var positivo: Pair<String, ((DialogInterface, Int) -> Unit)?>? = null
         private var negativo: Pair<String, ((DialogInterface, Int) -> Unit)?>? = null
         // Uma regra so' em todo o aplicativo: IdiomaWca.t ja' traduz a frase inteira
         // e, quando existe valor variavel no fim ("Atualizar para 1.0.99"), traduz o
         // comeco fixo e mantem o valor. Duplicar isso aqui criava duas regras.
-        fun setTitle(text: CharSequence): Builder { titulo = IdiomaWca.t(activity, text.toString()); return this }
+        fun setTitle(text: CharSequence): Builder { title = IdiomaWca.t(activity, text.toString()); return this }
         fun setMessage(text: CharSequence): Builder { mensagem = IdiomaWca.t(activity, text.toString()); return this }
-        fun setView(view: View): Builder { conteudo = view; return this }
+        fun setView(view: View): Builder { content = view; return this }
         fun setPositiveButton(text: String, click: ((DialogInterface, Int) -> Unit)?): Builder { positivo = IdiomaWca.t(activity, text) to click; return this }
         fun setNegativeButton(text: String, click: ((DialogInterface, Int) -> Unit)?): Builder { negativo = IdiomaWca.t(activity, text) to click; return this }
         private fun esc(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
@@ -63,7 +63,7 @@ class DialogoWca {
                 is ViewGroup -> (0 until view.childCount).joinToString("") { render(view.getChildAt(it)) }
                 else -> ""
             }
-            val fields = conteudo?.let { render(it) }.orEmpty()
+            val fields = content?.let { render(it) }.orEmpty()
             val web = WebView(activity)
             val dialog = object : DialogoAnimado(activity) {
                 override fun aoFechar() { web.removeJavascriptInterface("WcaDialog"); web.destroy() }
@@ -71,7 +71,7 @@ class DialogoWca {
             web.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             web.setBackgroundColor(android.graphics.Color.TRANSPARENT)
             web.settings.javaScriptEnabled = true
-            WebViewEscala.dialogo(web)
+            WebViewEscala.dialog(web)
             web.settings.allowFileAccess = false; web.settings.allowContentAccess = false; web.settings.blockNetworkLoads = true
             web.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
@@ -107,7 +107,7 @@ body{font-size:2.222222rem}
                 .plan.selected{background:#243b17;border-color:#b5fb2a}.actions{display:flex;gap:1.388889rem;margin-top:1.666667rem}.action{flex:1}.secondary{color:#bac9cb;background:#0b2028}.qr{display:block;max-width:100%;width:38.888889rem;margin:1.666667rem auto}
 
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
-</style></head><body><div class="frame"><main><h2>${esc(titulo)}</h2><p>${esc(mensagem)}</p>$fields<div class="actions">$buttons</div></main></div>
+</style></head><body><div class="frame"><main><h2>${esc(title)}</h2><p>${esc(mensagem)}</p>$fields<div class="actions">$buttons</div></main></div>
             <script>document.body.addEventListener('click',function(e){if(!e.target.closest('.frame'))WcaDialog.fechar()});function choose(b){let g=b.parentElement;g.querySelectorAll('.plan').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');g.dataset.value=b.dataset.value}
             function send(w){let v={};document.querySelectorAll('textarea[id]').forEach(x=>v[x.id]=x.value);document.querySelectorAll('.plans[id]').forEach(x=>v[x.id]=Number(x.dataset.value));WcaDialog.action(w,JSON.stringify(v))}</script></body></html>"""
             dialog.setContentView(web); dialog.window?.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
@@ -120,7 +120,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
                 val height = (display.heightPixels * 0.80f).toInt()
                 dialog.window?.setLayout(width, height)
             }
-            web.loadDataWithBaseURL("https://dialogo.wca.invalid/", MolduraDialogo.aplicar(html, activity), "text/html", "UTF-8", null)
+            web.loadDataWithBaseURL("https://dialog.wca.invalid/", MolduraDialogo.apply(html, activity), "text/html", "UTF-8", null)
             return dialog
         }
         fun show(): Dialog = create().also { it.show() }

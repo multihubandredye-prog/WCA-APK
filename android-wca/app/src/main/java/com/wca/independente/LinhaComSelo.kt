@@ -11,13 +11,13 @@ class LinhaComSelo(context: Context) : LinearLayout(context) {
     init { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (childCount >= 2) {
-            val texto = getChildAt(0) as? TextView
+            val text = getChildAt(0) as? TextView
             val selo = getChildAt(1)
-            if (texto != null && selo.visibility != View.GONE) {
+            if (text != null && selo.visibility != View.GONE) {
                 measureChild(selo, widthMeasureSpec, heightMeasureSpec)
                 val limite = if (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED) Int.MAX_VALUE
                     else (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight - selo.measuredWidth).coerceAtLeast(0)
-                if (texto.maxWidth != limite) texto.maxWidth = limite
+                if (text.maxWidth != limite) text.maxWidth = limite
             }
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

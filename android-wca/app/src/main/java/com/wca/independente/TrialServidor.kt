@@ -45,27 +45,27 @@ object TrialServidor {
             .joinToString("-").replace(Regex("[^A-Za-z0-9._-]"), "_")
     }
 
-    private fun chamar(metodo: String, caminho: String, corpo: JSONObject? = null): JSONObject? {
-        val conexao = runCatching { URL(BASE + caminho).openConnection() as HttpURLConnection }
+    private fun chamar(metodo: String, path: String, body: JSONObject? = null): JSONObject? {
+        val conexao = runCatching { URL(BASE + path).openConnection() as HttpURLConnection }
             .getOrNull() ?: return null
         return try {
             conexao.connectTimeout = 8000
             conexao.readTimeout = 12000
             conexao.instanceFollowRedirects = false
             conexao.setRequestProperty("Accept", "application/json")
-            if (corpo == null) {
+            if (body == null) {
                 conexao.useCaches = false
                 conexao.setRequestProperty("Cache-Control", "no-cache")
             } else {
                 conexao.requestMethod = "POST"
                 conexao.doOutput = true
                 conexao.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                conexao.outputStream.use { it.write(corpo.toString().toByteArray(Charsets.UTF_8)) }
+                conexao.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             }
             val codigo = conexao.responseCode
             val fluxo = if (codigo in 200..299) conexao.inputStream else conexao.errorStream
-            val texto = fluxo?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (texto.length > 200_000) null else runCatching { JSONObject(texto) }.getOrNull()
+            val text = fluxo?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (text.length > 200_000) null else runCatching { JSONObject(text) }.getOrNull()
         } catch (e: Exception) {
             null
         } finally {
@@ -74,8 +74,8 @@ object TrialServidor {
     }
 
     private fun ler(data: JSONObject): Resultado {
-        fun data(campo: String): LocalDate? =
-            runCatching { LocalDate.parse(data.optString(campo)) }.getOrNull()
+        fun data(field: String): LocalDate? =
+            runCatching { LocalDate.parse(data.optString(field)) }.getOrNull()
         return Resultado(
             status = data.optString("status"),
             inicio = data("inicio"),
@@ -91,11 +91,11 @@ object TrialServidor {
      * e nenhum teste é consumido.
      */
     @Synchronized
-    fun iniciar(context: Context, phone: String = ""): Resultado? {
+    fun start(context: Context, phone: String = ""): Resultado? {
         val id = idAparelho(context)
-        val corpo = JSONObject().put("android_id", id)
-        if (phone.isNotBlank()) corpo.put("phone", phone.filter { it.isDigit() })
-        val data = chamar("POST", "/api/trial", corpo) ?: return null
+        val body = JSONObject().put("android_id", id)
+        if (phone.isNotBlank()) body.put("phone", phone.filter { it.isDigit() })
+        val data = chamar("POST", "/api/trial", body) ?: return null
         if (!data.optBoolean("success", false)) return null
         return ler(data)
     }
@@ -106,17 +106,17 @@ object TrialServidor {
      * por causa desta rotina. Devolve true quando o estado mudou.
      */
     fun sincronizar(context: Context, phone: String = "", aoMudar: () -> Unit = {}): Boolean {
-        val licenca = runCatching { LicencaLocal.atual(context) }.getOrNull() ?: return false
+        val licenca = runCatching { LicencaLocal.current(context) }.getOrNull() ?: return false
         // Licenca importada de arquivo nao e sobrescrita pelo teste local: quem trouxe
         // um arquivo de licenca tem o prazo dele, nao um teste de 7 dias.
-        if (licenca.tipo != "teste" || licenca.origem == "Arquivo selecionado") return false
-        val resposta = if (licenca.origem == "Teste servidor") consultar(context, phone) else iniciar(context, phone)
+        if (licenca.type != "teste" || licenca.origem == "Arquivo selecionado") return false
+        val resposta = if (licenca.origem == "Teste servidor") consultar(context, phone) else start(context, phone)
         val servidor = resposta ?: return false
         if (servidor.premium) return false
         val data = servidor.expiracao ?: return false
         if (licenca.origem == "Teste servidor" && licenca.expiracao == data) return false
         runCatching {
-            LicencaLocal.salvarTesteServidor(context, licenca.nome, data)
+            LicencaLocal.salvarTesteServidor(context, licenca.name, data)
             aoMudar()
         }
         return true
@@ -126,9 +126,9 @@ object TrialServidor {
     @Synchronized
     fun consultar(context: Context, phone: String = ""): Resultado? {
         val id = idAparelho(context)
-        var caminho = "/api/trial?android_id=" + java.net.URLEncoder.encode(id, "UTF-8")
-        if (phone.isNotBlank()) caminho += "&phone=" + phone.filter { it.isDigit() }
-        val data = chamar("GET", caminho) ?: return null
+        var path = "/api/trial?android_id=" + java.net.URLEncoder.encode(id, "UTF-8")
+        if (phone.isNotBlank()) path += "&phone=" + phone.filter { it.isDigit() }
+        val data = chamar("GET", path) ?: return null
         if (!data.optBoolean("success", false)) return null
         return ler(data)
     }

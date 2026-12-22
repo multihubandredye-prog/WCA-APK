@@ -27,7 +27,7 @@ class EscalaDpiTest(unittest.TestCase):
 
     def test_aplicada_no_contexto_da_atividade(self):
         self.assertIn('override fun attachBaseContext', self.main)
-        self.assertIn('EscalaTela.aplicar(novo)', self.main)
+        self.assertIn('EscalaTela.apply(new)', self.main)
         self.assertIn('createConfigurationContext', self.escala)
 
     def test_densidade_vem_da_largura_da_tela(self):
@@ -95,13 +95,13 @@ class EscalaDpiTest(unittest.TestCase):
 
     def test_configuration_e_copiado_nao_mutado(self):
         """Mutar o Configuration do sistema leva o idioma embora."""
-        i = self.escala.index('fun aplicar(')
+        i = self.escala.index('fun apply(')
         corpo = self.escala[i:i + 1500]
         self.assertIn('Configuration(base.resources.configuration)', corpo)
         # nada de applyOverrideConfiguration: quebra atualizacao de orientacao
         main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text(encoding='utf-8')
         self.assertNotIn('applyOverrideConfiguration', main)
-        self.assertIn('EscalaTela.aplicar(novo)', main)
+        self.assertIn('EscalaTela.apply(new)', main)
 
     def test_font_scale_tem_um_unico_dono(self):
         """So' a EscalaTela mexe no fontScale, para nao existir duas regras."""

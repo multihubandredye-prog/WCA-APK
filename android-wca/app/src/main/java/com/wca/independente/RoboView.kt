@@ -42,8 +42,8 @@ class RoboView(context: Context) : FrameLayout(context) {
         video.aoTamanho = { w, h ->
             val lp = layoutParams
             if (lp != null) {
-                val alvo = (lp.height.toFloat() * w / h).toInt().coerceAtMost((88 * resources.displayMetrics.density).toInt())
-                if (lp.width != alvo) { lp.width = alvo; layoutParams = lp }
+                val target = (lp.height.toFloat() * w / h).toInt().coerceAtMost((88 * resources.displayMetrics.density).toInt())
+                if (lp.width != target) { lp.width = target; layoutParams = lp }
             }
         }
     }
@@ -58,7 +58,7 @@ class RoboView(context: Context) : FrameLayout(context) {
      * destroi e recria a SurfaceTexture) e um reprodutor novo nasce amarrado a
      * ela. O botao de voltar do segundo plano usa esta mesma porta.
      */
-    fun carregar(arquivo: File?) {
+    fun load(file: File?) {
         video.soltar()
         gif.filme = null
         gif.visibility = GONE
@@ -66,14 +66,14 @@ class RoboView(context: Context) : FrameLayout(context) {
         if (video.parent === this) removeView(video)
         addView(video, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         when {
-            arquivo == null -> {}
-            arquivo.name.endsWith(".mp4") -> {
+            file == null -> {}
+            file.name.endsWith(".mp4") -> {
                 video.visibility = VISIBLE
-                video.carregar(arquivo)
+                video.load(file)
             }
             else -> {
                 gif.visibility = VISIBLE
-                gif.carregar(arquivo)
+                gif.load(file)
             }
         }
     }
@@ -97,7 +97,7 @@ class RoboView(context: Context) : FrameLayout(context) {
     /** O video: mudo, em loop, e parado quando o cartao some. */
     private class RoboVideo(context: Context) : TextureView(context), TextureView.SurfaceTextureListener {
         private var mp: MediaPlayer? = null
-        private var arquivo: File? = null
+        private var file: File? = null
         var aoTamanho: ((Int, Int) -> Unit)? = null
 
         init {
@@ -110,14 +110,14 @@ class RoboView(context: Context) : FrameLayout(context) {
         /** O reprodutor existe e esta' tocando? */
         fun estaTocando(): Boolean = mp?.isPlaying == true
 
-        fun carregar(f: File) {
+        fun load(f: File) {
             soltar()
-            arquivo = f
+            file = f
             if (isAvailable) surfaceTexture?.let { preparar(it) }
         }
 
         private fun preparar(st: SurfaceTexture) {
-            val f = arquivo ?: return
+            val f = file ?: return
             mp = runCatching {
                 MediaPlayer().apply {
                     setSurface(Surface(st))
@@ -135,7 +135,7 @@ class RoboView(context: Context) : FrameLayout(context) {
         fun continuar() {
             // Cura sozinha (19/12): se o reprodutor morreu, volta a preparar na
             // hora de tocar de novo -- roda a cada veredito do diagrama.
-            if (mp == null && arquivo != null && isAvailable) {
+            if (mp == null && file != null && isAvailable) {
                 surfaceTexture?.let { preparar(it) }
             }
             runCatching { mp?.start() }
@@ -157,8 +157,8 @@ class RoboView(context: Context) : FrameLayout(context) {
         var filme: Movie? = null
         private val inicio = SystemClock.uptimeMillis()
 
-        fun carregar(arquivo: File) {
-            filme = runCatching { arquivo.inputStream().use { Movie.decodeStream(it) } }.getOrNull()
+        fun load(file: File) {
+            filme = runCatching { file.inputStream().use { Movie.decodeStream(it) } }.getOrNull()
             invalidate()
         }
 

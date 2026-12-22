@@ -42,13 +42,13 @@ public final class InterpretadorEvento {
      * auto-atendimento recusou antes de tocar.
      */
     private static Optional<MotorFluxo.Evento> lerChamada(JSONObject body, JSONObject p, String nomeEvento) {
-        String conta=body.optString("DeviceID", "").split("@",2)[0].split(":",2)[0];
-        if (!conta.matches("[0-9]{5,20}")) return Optional.empty();
+        String account=body.optString("DeviceID", "").split("@",2)[0].split(":",2)[0];
+        if (!account.matches("[0-9]{5,20}")) return Optional.empty();
         boolean encerrada="call.terminate".equals(nomeEvento);
         // Oferta: From. Fim: TerminatedBy (e' o JID do parceiro, nao "eu/eles").
         String autor=(encerrada ? p.optString("TerminatedBy", "") : p.optString("From", "")).trim();
-        String grupo=p.optString("GroupJID", "").trim();
-        boolean isGrupo=!grupo.isEmpty() && grupo.endsWith("@g.us");
+        String group=p.optString("GroupJID", "").trim();
+        boolean isGrupo=!group.isEmpty() && group.endsWith("@g.us");
         // A API devolve o numero sem sufixo quando nao resolveu o LID: completa com o
         // sufixo de conta normal, que e' o que a conversa do WhatsApp usa.
         String digitos=MotorFluxo.soDigitos(autor);
@@ -56,8 +56,8 @@ public final class InterpretadorEvento {
             if (!digitos.matches("[0-9]{5,20}")) return Optional.empty();
             autor=digitos+"@s.whatsapp.net";
         }
-        if (isGrupo && !grupo.matches("[0-9]{5,25}@g\\.us")) isGrupo=false;
-        String conversa=isGrupo ? grupo : autor;
+        if (isGrupo && !group.matches("[0-9]{5,25}@g\\.us")) isGrupo=false;
+        String conversa=isGrupo ? group : autor;
         String id=p.optString("CallID", "").trim();
         if (id.isEmpty()) id=p.optString("ID", "").trim();
         if (!id.matches("[0-9A-Za-z._-]{1,200}")) return Optional.empty();
@@ -73,7 +73,7 @@ public final class InterpretadorEvento {
         if (instante<=0L) { try { instante=java.time.Instant.parse(p.optString("Timestamp", "")).toEpochMilli(); } catch(Exception ignorado) {} }
         if (instante<=0L && p.opt("Timestamp") instanceof Number) instante=((Number)p.opt("Timestamp")).longValue()*1000L;
         if (instante<=0L) instante=System.currentTimeMillis();
-        return Optional.of(new MotorFluxo.Evento(conta, conversa, autor, id,
+        return Optional.of(new MotorFluxo.Evento(account, conversa, autor, id,
             isGrupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL,
             encerrada ? MotorFluxo.TipoEvento.CHAMADA_ENCERRADA : MotorFluxo.TipoEvento.CHAMADA,
             false, "", List.of(), "", instante, "", tipoChamada, recusada, motivo));
@@ -89,12 +89,12 @@ public final class InterpretadorEvento {
         if (!(body.opt("Event") instanceof String) || !(body.opt("DeviceID") instanceof String)
             || !(p.opt("Type") instanceof String) || !(p.opt("ChatID") instanceof String)
             || !(p.opt("From") instanceof String) || !(p.opt("ID") instanceof String)) return Optional.empty();
-        String evento=body.optString("Event", ""), tipo=p.optString("Type", "");
+        String evento=body.optString("Event", ""), type=p.optString("Type", "");
         MotorFluxo.TipoEvento t;
-        if ("message.poll_vote".equals(evento) && "PollResponseMessage".equals(tipo)) t=MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE;
+        if ("message.poll_vote".equals(evento) && "PollResponseMessage".equals(type)) t=MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE;
         // O webhook novo entrega a resposta ao status como evento proprio (status.response);
         // o antigo mandava "message" com Type StatusResponseMessage. Os dois valem.
-        else if ("StatusResponseMessage".equals(tipo) && ("status.response".equals(evento) || "message".equals(evento))) {
+        else if ("StatusResponseMessage".equals(type) && ("status.response".equals(evento) || "message".equals(evento))) {
             if (!p.has("QuotedStatusID") || p.optString("QuotedStatusID", "").trim().isEmpty()) return Optional.empty();
             t=MotorFluxo.TipoEvento.RESPONDIDA_STATUS;
         }
@@ -104,11 +104,11 @@ public final class InterpretadorEvento {
             // A API anterior mandava "Unknown" (o corpo do protocolo nao tem
             // campo de conteudo); os dois nomes valem, para quem ainda estiver
             // com a versao antiga da API instalada.
-            if (!"RevokedMessage".equals(tipo) && !"Unknown".equals(tipo)) return Optional.empty();
+            if (!"RevokedMessage".equals(type) && !"Unknown".equals(type)) return Optional.empty();
             t=MotorFluxo.TipoEvento.APAGADA;
         }
         else if ("message".equals(evento) || "message_group".equals(evento) || "link_message".equals(evento) || "link_message_group".equals(evento) || "poll_message".equals(evento)) {
-            switch (tipo) {
+            switch (type) {
                 case "Message": t=MotorFluxo.TipoEvento.TEXTO; break;
                 case "LinkMessage": t=MotorFluxo.TipoEvento.LINK; break;
                 case "QuoteMessage": t=tipoResposta(p); break;
@@ -139,31 +139,31 @@ public final class InterpretadorEvento {
                 default: return Optional.empty();
             }
         } else return Optional.empty();
-        String conta=body.optString("DeviceID", "").split("@",2)[0].split(":",2)[0];
+        String account=body.optString("DeviceID", "").split("@",2)[0].split(":",2)[0];
         String chat=p.optString("ChatID", ""), autor=p.optString("From", ""), id=p.optString("ID", "");
-        boolean grupo=p.optBoolean("IsGroup");
-        if (!conta.matches("[0-9]{5,20}") || chat.trim().isEmpty() || autor.trim().isEmpty() || id.trim().isEmpty()) return Optional.empty();
+        boolean group=p.optBoolean("IsGroup");
+        if (!account.matches("[0-9]{5,20}") || chat.trim().isEmpty() || autor.trim().isEmpty() || id.trim().isEmpty()) return Optional.empty();
         if (!(autor.endsWith("@s.whatsapp.net") || autor.endsWith("@lid"))) return Optional.empty();
-        if (grupo != chat.endsWith("@g.us")) return Optional.empty();
-        if (!grupo && !(chat.endsWith("@s.whatsapp.net") || chat.endsWith("@lid"))) return Optional.empty();
+        if (group != chat.endsWith("@g.us")) return Optional.empty();
+        if (!group && !(chat.endsWith("@s.whatsapp.net") || chat.endsWith("@lid"))) return Optional.empty();
         List<String> votos = new ArrayList<>(); String original="";
         // A API manda junto do voto a pergunta, o titulo e TODAS as opcoes da
         // enquete (PollQuestion/PollOptions). Sao opcionais: API antiga ou voto
         // sem o dado em cache nao invalida o evento -- o gatilho so' compara
         // quando esses campos vem preenchidos.
-        String enquetePergunta="", enqueteTitulo=""; List<String> enqueteOpcoes=new ArrayList<>();
+        String enquetePergunta="", pollTitle=""; List<String> pollOptions=new ArrayList<>();
         if (t==MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE) {
             original=p.optString("OriginalMessageID", ""); JSONArray arr=p.optJSONArray("PollVotes");
             if (original.trim().isEmpty() || arr==null || arr.length()==0 || arr.length()>20) return Optional.empty();
             for (int i=0;i<arr.length();i++) { Object v=arr.opt(i); if (!(v instanceof String) || ((String)v).trim().isEmpty()) return Optional.empty(); votos.add((String)v); }
             enquetePergunta=p.optString("PollQuestion", "").trim();
-            enqueteTitulo=p.optString("PollTitle", "").trim();
-            JSONArray opcoes=p.optJSONArray("PollOptions");
-            if (opcoes!=null && opcoes.length()<=20) for (int i=0;i<opcoes.length();i++) {
-                Object o=opcoes.opt(i); if (o instanceof String && !((String)o).trim().isEmpty()) enqueteOpcoes.add(((String)o).trim());
+            pollTitle=p.optString("PollTitle", "").trim();
+            JSONArray options=p.optJSONArray("PollOptions");
+            if (options!=null && options.length()<=20) for (int i=0;i<options.length();i++) {
+                Object o=options.opt(i); if (o instanceof String && !((String)o).trim().isEmpty()) pollOptions.add(((String)o).trim());
             }
             if (enquetePergunta.length()>300) return Optional.empty();
-            if (enqueteTitulo.length()>100) return Optional.empty();
+            if (pollTitle.length()>100) return Optional.empty();
         }
         // A extensão informa o filtro de formato; valor desconhecido ou não confiável jamais aciona.
         // Imagens JPEG reais chegam como .jpeg; .jpg indica a suposição da API quando o tipo é vazio.
@@ -202,7 +202,7 @@ public final class InterpretadorEvento {
         // Botao: o ID e o texto exibido chegam em InteractiveReply. O evento leva
         // os dois no campo de texto, separados por quebra de linha, para o gatilho
         // casar por qualquer um deles (o que o cliente devolver).
-        String corpo=p.optString("Body", ""), botaoSelecionado="";
+        String body=p.optString("Body", ""), botaoSelecionado="";
         // Resposta de carrossel nunca vira BOTAO: o gatilho de cartao tem numero,
         // e tratar o clique como botao comum acionaria os perfis errados.
         if (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) {
@@ -241,9 +241,9 @@ public final class InterpretadorEvento {
         // Mensagem apagada vale para qualquer pessoa: o IsFromMe do aviso é de quem apagou,
         // então o gatilho nunca é descartado por "mensagem própria".
         boolean proprio = t == MotorFluxo.TipoEvento.APAGADA ? false : p.optBoolean("IsFromMe");
-        return Optional.of(new MotorFluxo.Evento(conta, chat, autor, id,
-            grupo ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
-            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : corpo, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido,
-            enquetePergunta, enqueteTitulo, enqueteOpcoes));
+        return Optional.of(new MotorFluxo.Evento(account, chat, autor, id,
+            group ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
+            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : body, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido,
+            enquetePergunta, pollTitle, pollOptions));
     }
 }

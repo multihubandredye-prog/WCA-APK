@@ -17,16 +17,16 @@ body>.card{animation:wcaBordaDupla 6s linear infinite!important}
 """ + "</sty" + "le>"
     private val entrada = "<scr" + "ipt>" + """
 document.addEventListener('DOMContentLoaded',function(){
- const caixa=document.querySelector('body > .border,body > .frame,body > .card');if(!caixa)return;if(!window.wcaAnimacoes){caixa.style.opacity='1';caixa.style.transform='none';return;}
- caixa.style.opacity='0';caixa.style.transform='scale(.55)';
+ const box=document.querySelector('body > .border,body > .frame,body > .card');if(!box)return;if(!window.wcaAnimacoes){box.style.opacity='1';box.style.transform='none';return;}
+ box.style.opacity='0';box.style.transform='scale(.55)';
  requestAnimationFrame(()=>requestAnimationFrame(()=>{let inicio=null;
- function quadro(agora){if(inicio===null)inicio=agora;let t=Math.min(1,(agora-inicio)/480),ease=1-Math.pow(1-t,3);
- caixa.style.opacity=String(ease);caixa.style.transform='scale('+(0.55+0.45*ease)+')';
- if(t<1)requestAnimationFrame(quadro);else{caixa.style.opacity='1';caixa.style.transform='none'}}
+ function quadro(now){if(inicio===null)inicio=now;let t=Math.min(1,(now-inicio)/480),ease=1-Math.pow(1-t,3);
+ box.style.opacity=String(ease);box.style.transform='scale('+(0.55+0.45*ease)+')';
+ if(t<1)requestAnimationFrame(quadro);else{box.style.opacity='1';box.style.transform='none'}}
  requestAnimationFrame(quadro)}));
 });
 """ + "</scr" + "ipt>"
-    fun aplicar(html: String, context: android.content.Context): String {
+    fun apply(html: String, context: android.content.Context): String {
         val habilitado = IdiomaWca.animacoes(context)
         val flag = "<scr" + "ipt>window.wcaAnimacoes=" + habilitado + ";window.wcaDuracao=" + (if (habilitado) "320" else "0") + ";</scr" + "ipt>"
         // Desliga somente entrada/saída, não a animação contínua da borda.

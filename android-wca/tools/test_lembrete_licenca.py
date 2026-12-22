@@ -15,7 +15,7 @@ class LembreteLicencaTest(unittest.TestCase):
     def test_comeca_com_cinco_dias(self):
         s = self.ler('LembreteLicenca.kt')
         self.assertIn('DIAS_DE_AVISO = 5L', s)
-        self.assertIn('dias > DIAS_DE_AVISO', s)
+        self.assertIn('days > DIAS_DE_AVISO', s)
 
     def test_repete_a_cada_tres_horas(self):
         # Pedido de 21/12: o lembrete de renovacao passa a cada 3 horas (era 2).
@@ -56,8 +56,8 @@ class LembreteLicencaTest(unittest.TestCase):
 
     def test_cancela_quando_nao_ha_mais_o_que_avisar(self):
         s = self.ler('LembreteLicenca.kt')
-        self.assertIn('fun cancelar(', s)
-        self.assertIn('return cancelar(context)', s)
+        self.assertIn('fun cancel(', s)
+        self.assertIn('return cancel(context)', s)
         self.assertIn('aoRenovar', s)
 
     def test_nao_usa_androidx(self):

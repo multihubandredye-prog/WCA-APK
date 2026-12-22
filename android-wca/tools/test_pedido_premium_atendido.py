@@ -16,7 +16,7 @@ APP = pathlib.Path(__file__).resolve().parents[1]
 FONTE = (APP / 'app/src/main/java/com/wca/independente/PremiumOnline.kt').read_text()
 
 
-def pendente(data):
+def pending(data):
     """Mesma decisão de PremiumOnline.pedidoPendente."""
     if ja_atendido(data):
         return None
@@ -80,23 +80,23 @@ class PedidoJaAtendidoTest(unittest.TestCase):
         return dados
 
     def test_pedido_pago_deixa_de_ser_pendente(self):
-        self.assertIsNone(pendente(self.resposta_real(com_pagamento=True)))
+        self.assertIsNone(pending(self.resposta_real(com_pagamento=True)))
 
     def test_pedido_sem_pagamento_continua_pendente(self):
         # nada de esconder pedido em aberto: só some quando há pagamento
-        self.assertIsNotNone(pendente(self.resposta_real(com_pagamento=False)))
+        self.assertIsNotNone(pending(self.resposta_real(com_pagamento=False)))
 
     def test_pagamento_anterior_ao_pedido_nao_conta(self):
         dados = self.resposta_real(com_pagamento=True)
         dados['payments'] = [
             {'date': '2026-11-17T18:53:57.785Z', 'plan': 'premium', 'amount': 'R$ 35,00'}]
-        self.assertIsNotNone(pendente(dados))
+        self.assertIsNotNone(pending(dados))
 
     def test_pagamento_do_mesmo_instante_conta(self):
         dados = self.resposta_real(com_pagamento=True)
         dados['pendingRequests'][0]['lastRequestAt'] = '2026-12-07T11:18:18.854Z'
         dados['pendingRequest']['lastRequestAt'] = '2026-12-07T11:18:18.854Z'
-        self.assertIsNone(pendente(dados))
+        self.assertIsNone(pending(dados))
 
     def test_plano_e_valor_iguais_com_pagamento_contam(self):
         # o painel grava o plano/valor do pedido no pagamento; data ilegível não
@@ -106,13 +106,13 @@ class PedidoJaAtendidoTest(unittest.TestCase):
         dados['pendingRequest']['lastRequestAt'] = 'sem data'
         dados['payments'][-1]['plan'] = '1 mês'
         dados['payments'][-1]['amount'] = 'R$ 35,00'
-        self.assertIsNone(pendente(dados))
+        self.assertIsNone(pending(dados))
 
     def test_conta_ainda_nao_ativada_nao_esconde_pedido(self):
         # status pending_activation = o pedido é a única coisa que o usuário tem
         dados = self.resposta_real(com_pagamento=True)
         dados['status'] = 'pending_activation'
-        self.assertIsNotNone(pendente(dados))
+        self.assertIsNotNone(pending(dados))
 
     def test_regra_esta_no_codigo_do_app(self):
         # contrato: a consulta usa jaAtendido() antes de devolver o pedido

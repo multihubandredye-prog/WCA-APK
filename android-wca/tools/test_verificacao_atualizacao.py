@@ -105,7 +105,7 @@ class VerificacaoNaoMenteTest(unittest.TestCase):
 
     def test_notificacao_nao_e_cancelada_por_falha(self):
         trecho = ATUALIZACOES[ATUALIZACOES.index('fun avisarSeNovo('):]
-        trecho = trecho[:trecho.index('NotificacaoAtualizacao.cancelar')]
+        trecho = trecho[:trecho.index('NotificacaoAtualizacao.cancel')]
         self.assertIn('if (n.falhou) return', trecho)
 
     def test_release_publicada_e_reconhecida_pela_regra_do_app(self):

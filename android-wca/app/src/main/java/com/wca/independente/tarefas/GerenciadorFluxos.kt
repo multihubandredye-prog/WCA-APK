@@ -43,7 +43,7 @@ object GerenciadorFluxos {
         return intervaloMs-(SystemClock.elapsedRealtime()-ultima)
     }
 
-    private fun marcado(conversa: String) {
+    private fun marked(conversa: String) {
         // A agenda do usuario passa por dezenas de conversas: o mapa nao pode crescer sem teto.
         if(ultimaAcaoPorConversa.size>512) ultimaAcaoPorConversa.clear()
         ultimaAcaoPorConversa[conversa]=SystemClock.elapsedRealtime()
@@ -70,7 +70,7 @@ object GerenciadorFluxos {
 
     /** algum perfil ligado aceita mensagem enviada por mim? */
     private fun aceitaPropria(c: Context): Boolean = try {
-        LeitorFluxos.lerComCache(c).any { it.fluxo.ativo && it.fluxo.incluirProprias && it.textoSomente() }
+        LeitorFluxos.lerComCache(c).any { it.fluxo.active && it.fluxo.incluirProprias && it.textoSomente() }
     } catch (_: Exception) { true }
 
     private fun banco(c: Context): BancoTarefas = banco ?: synchronized(this) {
@@ -80,7 +80,7 @@ object GerenciadorFluxos {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
         if (!EXECUCAO_LIBERADA) { informar("INDISPONIVEL");return }
         if (licencaTrava(context)) { informar("LICENCA_VENCIDA");return }
-        val body=recebido.optJSONObject("dados")?.optJSONObject("body") ?: run { informar("EVENTO_INVALIDO");return }
+        val body=recebido.optJSONObject("payload")?.optJSONObject("body") ?: run { informar("EVENTO_INVALIDO");return }
         val p=body.optJSONObject("Payload") ?: run { informar("EVENTO_INVALIDO");return }
         val eventoRecebido=body.optString("Event")
         // Chamada tem evento proprio e o carimho vem no corpo do evento, nao no Payload
@@ -104,16 +104,16 @@ object GerenciadorFluxos {
     }
     internal interface Transporte {
         fun verificar(c: Context, config: LeitorFluxos.Config)
-        fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, acao: MotorFluxo.Acao, conferirConta: Boolean = false): String
+        fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, action: MotorFluxo.Acao, conferirConta: Boolean = false): String
         /** Consulta (031/032): le a API e devolve JSON, sem chat. Os transportes de teste
          *  que nunca consultam herdam esta versao. */
-        fun consultar(c: Context, dispositivo: String, acao: MotorFluxo.Acao, aoMudar: (String) -> Unit = {}): String =
+        fun consultar(c: Context, dispositivo: String, action: MotorFluxo.Acao, aoMudar: (String) -> Unit = {}): String =
             error("Consulta não suportada por este transporte.")
     }
     private val real = object : Transporte {
         override fun verificar(c: Context, config: LeitorFluxos.Config) = DespachanteFluxos.verificarConta(c,config)
-        override fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, acao: MotorFluxo.Acao, conferirConta: Boolean) = DespachanteFluxos.enviar(c,config,chat,acao,conferirConta)
-        override fun consultar(c: Context, dispositivo: String, acao: MotorFluxo.Acao, aoMudar: (String) -> Unit) = DespachanteFluxos.consultar(c,dispositivo,acao,aoMudar)
+        override fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, action: MotorFluxo.Acao, conferirConta: Boolean) = DespachanteFluxos.enviar(c,config,chat,action,conferirConta)
+        override fun consultar(c: Context, dispositivo: String, action: MotorFluxo.Acao, aoMudar: (String) -> Unit) = DespachanteFluxos.consultar(c,dispositivo,action,aoMudar)
     }
     /**
      * [registro] é o evento cru do receiver (o mesmo do histórico). O Flash usa
@@ -122,7 +122,7 @@ object GerenciadorFluxos {
      */
     @Synchronized internal fun processar(c: Context,e: MotorFluxo.Evento,transporte: Transporte = real,intervaloMs: Long = 2000L,diagnostico: (String)->Unit = {},registro: JSONObject? = null,reexecucao: Boolean = false) {
         fun informar(codigo:String) { runCatching { diagnostico(codigo) } }
-        if (e.tipo !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
+        if (e.type !in setOf(MotorFluxo.TipoEvento.TEXTO,MotorFluxo.TipoEvento.IMAGEM,MotorFluxo.TipoEvento.AUDIO,MotorFluxo.TipoEvento.VIDEO,MotorFluxo.TipoEvento.DOCUMENTO,MotorFluxo.TipoEvento.FIGURINHA,MotorFluxo.TipoEvento.ENQUETE,MotorFluxo.TipoEvento.LINK,MotorFluxo.TipoEvento.RESPONDIDA_ENQUETE,MotorFluxo.TipoEvento.LOCALIZACAO,MotorFluxo.TipoEvento.APAGADA,MotorFluxo.TipoEvento.RESPONDIDA_STATUS,MotorFluxo.TipoEvento.BOTAO,MotorFluxo.TipoEvento.CARROSSEL,
             // Chamada: o interpretador entrega a oferta como CHAMADA e o fim como
             // CHAMADA_ENCERRADA ("recusada" e' um filtro do gatilho, nao um tipo de evento).
             MotorFluxo.TipoEvento.CHAMADA,MotorFluxo.TipoEvento.CHAMADA_ENCERRADA)) { informar("EVENTO_NAO_APLICAVEL");return }
@@ -137,22 +137,22 @@ object GerenciadorFluxos {
             // repetida da API -- por isso ela passa da reserva de 24h.
             if (!reexecucao && !dbh.registrarEvento(db,e,now)) { db.setTransactionSuccessful();informar("DUPLICADO"); return }
             val ultimaAtividade=dbh.registrarAtividade(db,e)
-            fun permiteBoas(f: LeitorFluxos.Config): Boolean = !f.fluxo.temBoasVindas() || ultimaAtividade==null || (e.instante>ultimaAtividade && e.instante-ultimaAtividade>=f.horasInatividade*3_600_000L)
+            fun permiteBoas(f: LeitorFluxos.Config): Boolean = !f.fluxo.temBoasVindas() || ultimaAtividade==null || (e.instante>ultimaAtividade && e.instante-ultimaAtividade>=f.inactivityHours*3_600_000L)
             if (e.enviadoPorMim) { val motivo=dbh.motivoEco(db,e);if(motivo!=null) { db.setTransactionSuccessful();informar(motivo); return } }
             var session=dbh.sessao(db,e)
-            if (session!=null && session.estado=="AGUARDANDO" && now-session.atualizado>24*60*60_000L) { dbh.remover(db,e);session=null }
+            if (session!=null && session.state=="AGUARDANDO" && now-session.atualizado>24*60*60_000L) { dbh.remove(db,e);session=null }
             // Um erro anterior não deve impedir para sempre novas mensagens. Não
             // reproduzimos a ocorrência anterior; reservas de envio incerto e IDs
             // próprios continuam protegidos separadamente contra ciclos.
-            if (session!=null && session.estado=="BLOQUEADO") { dbh.remover(db,e);session=null }
+            if (session!=null && session.state=="BLOQUEADO") { dbh.remove(db,e);session=null }
             if (session!=null) {
-                if (session.estado!="AGUARDANDO") { db.setTransactionSuccessful();informar("CONVERSA_BLOQUEADA");return }
+                if (session.state!="AGUARDANDO") { db.setTransactionSuccessful();informar("CONVERSA_BLOQUEADA");return }
                 val sessaoAtual=session
-                cfg=configs.firstOrNull { it.fluxo.id==sessaoAtual.fluxo && it.fluxo.ativo && it.textoSomente() && it.revisao==sessaoAtual.revisao }
+                cfg=configs.firstOrNull { it.fluxo.id==sessaoAtual.fluxo && it.fluxo.active && it.textoSomente() && it.revisao==sessaoAtual.revisao }
                 // Uma sessão aguardando não tem envio incerto. Se o perfil foi editado,
                 // removê-la permite avaliar o evento contra a configuração atual.
                 // EXECUTANDO/BLOQUEADO jamais são liberados por esta regra.
-                if (cfg==null) { dbh.remover(db,e);session=null }
+                if (cfg==null) { dbh.remove(db,e);session=null }
             }
             if (session!=null) {
                 val vigente=cfg!!
@@ -163,7 +163,7 @@ object GerenciadorFluxos {
                 // reinicia, como sempre reiniciou.
                 val semFreio=vigente.intervaloRepeticaoMin<=0||now-session.atualizado>=vigente.intervaloRepeticaoMin*60_000L
                 decisao=if(vigente.fluxo.repetirGatilho&&semFreio) MotorFluxo.avaliar(vigente.fluxo,e,null,null,permiteBoas(vigente)).orElse(null) else null
-                if(decisao==null) decisao=MotorFluxo.avaliar(vigente.fluxo,e,session.etapa,session.enquete).orElse(null)
+                if(decisao==null) decisao=MotorFluxo.avaliar(vigente.fluxo,e,session.step,session.enquete).orElse(null)
             } else {
                 val matches=configs.filter { it.textoSomente() && it.horarioPermite(e.instante) && it.origemPermite(e) }.mapNotNull { f -> MotorFluxo.avaliar(f.fluxo,e,null,null,permiteBoas(f)).orElse(null)?.let { f to it } }
                 if (matches.size==1) { cfg=matches[0].first;decisao=matches[0].second } else if(matches.size>1) { db.setTransactionSuccessful();informar("PERFIS_CONFLITANTES");return }
@@ -172,21 +172,21 @@ object GerenciadorFluxos {
             // O tempo de espera do perfil: casou, marca para rodar depois e devolve a thread
             // para as outras conversas. A sessao nao e' gravada nesta passada (gravada, a
             // reexecucao se veria como conversa em atendimento e caia em CONVERSA_BLOQUEADA).
-            if (!reexecucao && config!=null && next!=null && config.atrasoSegundos>0) {
+            if (!reexecucao && config!=null && next!=null && config.delaySeconds>0) {
                 db.setTransactionSuccessful(); informar("ADIADO")
-                adiar(config.atrasoSegundos*1000L) {
+                adiar(config.delaySeconds*1000L) {
                     try { fila.execute { runCatching { processar(c,e,transporte,intervaloMs,diagnostico,registro,true) }
                         .onFailure { runCatching { diagnostico("ERRO_PROCESSAMENTO") } } } }
                     catch (_: java.util.concurrent.RejectedExecutionException) { runCatching { diagnostico("FILA_CHEIA") } }
                 }
                 return
             }
-            if (config!=null && next!=null) dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,"","EXECUTANDO")
+            if (config!=null && next!=null) dbh.save(db,e,config.fluxo.id,config.revisao,next.step,"","EXECUTANDO")
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
         val config=cfg ?: run { informar("SEM_PERFIL_CORRESPONDENTE");return }; val next=decisao ?: run { informar("AGUARDANDO_OPCAO");return }
-        if(next.acoes.isEmpty() && !(next.mostrarMenu && next.opcoes.isNotEmpty())) { informar("SEM_TAREFA_DE_ENVIO") }
-        val mostraMenu=next.mostrarMenu && next.opcoes.isNotEmpty()
+        if(next.actions.isEmpty() && !(next.showMenu && next.options.isNotEmpty())) { informar("SEM_TAREFA_DE_ENVIO") }
+        val mostraMenu=next.showMenu && next.options.isNotEmpty()
         var ignorouChamadaDeGrupo=false   // "Encerrar chamada" em call.offer de grupo
         var algumEnvio=false             // houve tarefa que chegou a ser tratada?
         var fase="VERIFICACAO"
@@ -194,27 +194,27 @@ object GerenciadorFluxos {
             transporte.verificar(c,config)
             var enquete=""
             fun enviarMenu() {
-                if (next.mostrarMenu && next.opcoes.isNotEmpty() && enquete.isEmpty()) {
-                val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
-                check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
+                if (next.showMenu && next.options.isNotEmpty() && enquete.isEmpty()) {
+                val currentFlow=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.active && it.textoSomente() && it.revisao==config.revisao }
+                check(currentFlow!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
                 // Um menu por grupo de resposta do card, com o nome do card na frente -- o texto
                 // vem do MotorFluxo (e' o que a guarda JVM mede), para a tela e o envio dizerem a
                 // mesma coisa. Cada menu e' um envio separado, com a espera e o registro de sempre.
                 for (menu in next.textosMenu()) {
                 val espera=esperaDe(e.conversa,intervaloMs);if(espera>0) Thread.sleep(espera)
-                dbh.reservarEnvio(db,e.conta,e.conversa)
+                dbh.reservarEnvio(db,e.account,e.conversa)
                 fase="ENVIO"
-                val idMenu=transporte.enviar(c,config,e.conversa,MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO,menu,emptyList()),conferirConta=false);marcado(e.conversa)
-                dbh.confirmarEnvio(db,e.conta,e.conversa,idMenu)
-                dbh.guardarEnvioPerfil(db,e.conta,e.conversa,config.fluxo.id,idMenu)
+                val idMenu=transporte.enviar(c,config,e.conversa,MotorFluxo.Acao(MotorFluxo.TipoAcao.TEXTO,menu,emptyList()),conferirConta=false);marked(e.conversa)
+                dbh.confirmarEnvio(db,e.account,e.conversa,idMenu)
+                dbh.guardarEnvioPerfil(db,e.account,e.conversa,config.fluxo.id,idMenu)
                 }
             }
             }
             // Diagnostico do fim do caminho: um perfil so' de Flash nao "confirma envio".
-            var soFlash = next.acoes.isNotEmpty()
+            var soFlash = next.actions.isNotEmpty()
             // Houve so tarefas de ligar/desligar perfil? Sem elas o sucesso nao pode ser
             // anunciado como "ENVIO_CONFIRMADO": nada foi enviado no WhatsApp.
-            var soPerfil = next.acoes.isNotEmpty()
+            var soPerfil = next.actions.isNotEmpty()
             var houvePerfil = false       // alguma tarefa de perfil rodou ate' o fim
             var mudouPerfil = false       // e o estado de pelo menos um perfil mudou de fato
             // Variaveis do evento dentro do texto das tarefas ({name}, {number}, {time}...):
@@ -225,104 +225,104 @@ object GerenciadorFluxos {
             // midia); sem ele -- tarefa agendada, transporte de teste -- nao ha o que
             // trocar e a tarefa sai intacta.
             val variaveisDoEvento = registro?.optJSONObject("variaveis")
-            val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte { chave ->
-                if (variaveisDoEvento.has(chave)) variaveisDoEvento.optString(chave, "") else null
+            val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte { key ->
+                if (variaveisDoEvento.has(key)) variaveisDoEvento.optString(key, "") else null
             }
             // Aviso de chamada nao traz nome (so' o numero). Sem a agenda como reserva,
             // "{name}" sairia vazio na ligacao -- o que o usuario testou em 10/12, 14:04.
-            val fonte = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->
-                runCatching { AgendaContatos.nome(c, numero) }.getOrDefault("")
+            val source = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->
+                runCatching { AgendaContatos.nameText(c, numero) }.getOrDefault("")
             }
             // 1.1.95: a variavel que a pessoa criou, com o texto dela, guardada no aparelho. E'
             // lida UMA vez antes do laco de tarefas (o mesmo cuidado do recibo de envio) e vem
             // null para quem nunca criou nada -- ai a tarefa passa pelo motor exatamente como
             // passava antes. Nome que o aviso traz continua sendo do aviso: a fonte consulta o
             // evento antes de responder.
-            val proprias = VariaveisDoAparelho.fonte(c, fonte)
-            for ((indice,acao) in next.acoes.withIndex()) {
+            val proprias = VariaveisDoAparelho.source(c, source)
+            for ((indice,action) in next.actions.withIndex()) {
                 if (indice==next.posicaoMenu) enviarMenu()
-                if (acao.tipo!=MotorFluxo.TipoAcao.FLASH) soFlash=false
-                if (acao.tipo!=MotorFluxo.TipoAcao.GERENCIAR_PERFIL) soPerfil=false
+                if (action.type!=MotorFluxo.TipoAcao.FLASH) soFlash=false
+                if (action.type!=MotorFluxo.TipoAcao.GERENCIAR_PERFIL) soPerfil=false
                 // 10/12, o pedido do usuario: "Encerrar chamada" so vale em chamada
                 // individual. A oferta de um grupo pertence ao grupo -- a API derruba
                 // pelo CallID (pending_calls.go: target = groupJID), entao um "sim"
                 // ali jogaria fora a chamada do grupo inteiro, que nao era o alvo.
                 // A tarefa e' saltada sem POST, sem reserva e sem erro: as outras
                 // tarefas do perfil seguem rodando normalmente.
-                if (acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA && e.origem==MotorFluxo.Origem.GRUPO) {
+                if (action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA && e.origem==MotorFluxo.Origem.GRUPO) {
                     ignorouChamadaDeGrupo=true; continue
                 }
                 algumEnvio=true
-                val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
-                check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
+                val currentFlow=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.active && it.textoSomente() && it.revisao==config.revisao }
+                check(currentFlow!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Fluxo alterado ou WCA pausado." }
                 val espera=esperaDe(e.conversa,intervaloMs);if(espera>0) Thread.sleep(espera)
                 // Apagar status nunca age na conversa do evento: o destino e o proprio status.
-                val ehStatus=acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || acao.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || acao.publicaStatus()
+                val ehStatus=action.type==MotorFluxo.TipoAcao.APAGAR_STATUS || action.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID || action.publicaStatus()
                 // Consultas (031/032) nao tem destinatario nem reserva de envio: leem a API
                 // uma vez e guardam o JSON no resultado da tarefa.
                 // Flash de teste: nao tem destinatario, nao reserva envio e nao passa
                 // pelo transporte. Sem este ramo o destino cairia na conversa do evento
                 // e o flash seria tratado como mensagem a enviar.
-                val flash=acao.tipo==MotorFluxo.TipoAcao.FLASH
-                val consulta=acao.consulta() && !flash
+                val flash=action.type==MotorFluxo.TipoAcao.FLASH
+                val query=action.query() && !flash
                 // Gerenciar perfil: nao escolhe conversa, nao envia nada e nao reserva
                 // envio -- mexe no estado dos perfis gravados no aparelho.
-                val gerencia=acao.gerenciaPerfil()
+                val gerencia=action.gerenciaPerfil()
                 // Chamada: a API nao disca em grupo, entao o alvo e' quem ligou (ou quem
                 // mandou a mensagem que acionou o perfil), nunca o JID do grupo.
-                val alvosChamada=listOf(if (e.remetente.isNotBlank()) e.remetente else e.conversa)
-                val destinos=if(flash || gerencia) listOf("") else if(ehStatus) listOf("status@broadcast") else if(consulta) listOf("")
-                    else if(acao.tipo==MotorFluxo.TipoAcao.CHAMADA||acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) alvosChamada
-                    else (acao.tarefaTexto?.resolver(e.conversa) ?: listOf(e.conversa))
+                val callTargets=listOf(if (e.remetente.isNotBlank()) e.remetente else e.conversa)
+                val target=if(flash || gerencia) listOf("") else if(ehStatus) listOf("status@broadcast") else if(query) listOf("")
+                    else if(action.type==MotorFluxo.TipoAcao.CHAMADA||action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) callTargets
+                    else (action.taskText?.resolver(e.conversa) ?: listOf(e.conversa))
                 val enviada=VariaveisEvento.preencher(when {
-                    acao.tipo==MotorFluxo.TipoAcao.APAGAR -> {
+                    action.type==MotorFluxo.TipoAcao.APAGAR -> {
                         // As tres opcoes do editor: a mensagem do evento, a ultima enviada pelo
                         // proprio perfil nesta conversa, ou um identificador informado.
-                        require(destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Exclusão exige a conversa do evento." }
-                        val alvo=acao.alvoExclusao()
-                        val id=when(alvo) {
+                        require(target.size==1 && target[0]==FiltroOrigens.normalizar(e.conversa)) { "Exclusão exige a conversa do evento." }
+                        val target=action.alvoExclusao()
+                        val id=when(target) {
                             "EVENTO" -> e.id
-                            "PROPRIA" -> dbh.ultimoEnvioPerfil(db,e.conta,e.conversa,config.fluxo.id)
+                            "PROPRIA" -> dbh.ultimoEnvioPerfil(db,e.account,e.conversa,config.fluxo.id)
                                 ?: error("Este perfil ainda não enviou mensagem nesta conversa. Use uma mensagem recebida ou informe o identificador.")
-                            else -> acao.idExclusao()
+                            else -> action.idExclusao()
                         }
                         require(id.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da mensagem inválido." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id,acao.imagem,0,null,null,acao.alvos,
-                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
-                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                        MotorFluxo.Acao(action.type,action.content,action.options,action.taskText,id,action.image,0,null,null,action.target,
+                            action.buttonsImage,action.buttonsTitle,action.footerButtons,action.pixTitular,action.pixKeyType,
+                            action.mencoes,action.carrosselImagens,action.carouselButton,action.carrosselTitulos)
                     }
-                    acao.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA -> {
+                    action.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA -> {
                         // Encerrar a chamada que acionou o perfil: o CallID vem no evento,
                         // entregue em respostaId como no ramo do APAGAR acima. Fora de uma
                         // chamada recebida nao ha o que derrubar -- em "chamada encerrada" a
                         // conversa ja caiu, e em recusada automatica a API ja derrubou.
-                        require(e.tipo==MotorFluxo.TipoEvento.CHAMADA) { "Encerrar chamada só age num perfil acionado por chamada recebida." }
+                        require(e.type==MotorFluxo.TipoEvento.CHAMADA) { "Encerrar chamada só age num perfil acionado por chamada recebida." }
                         require(e.id.matches(Regex("[0-9A-Za-z._-]{1,200}"))) { "Identificador da chamada indisponível." }
                         // O CallID vai em `conteudo`, como faz MARCAR_LIDA logo abaixo: o
                         // construtor que recebe respostaId e' reservado a citacao.
-                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",acao.imagem,0,null,null,acao.alvos,
-                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
-                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                        MotorFluxo.Acao(action.type,e.id,action.options,action.taskText,"",action.image,0,null,null,action.target,
+                            action.buttonsImage,action.buttonsTitle,action.footerButtons,action.pixTitular,action.pixKeyType,
+                            action.mencoes,action.carrosselImagens,action.carouselButton,action.carrosselTitulos)
                     }
-                    acao.tipo==MotorFluxo.TipoAcao.RESPONDER_STATUS -> {
+                    action.type==MotorFluxo.TipoAcao.RESPONDER_STATUS -> {
                         // A citacao e o proprio status respondido, que chegou no evento; sem ele
                         // nada e enviado. O identificador do rascunho e so um recurso de teste.
-                        val idStatusResposta=if (e.statusRespondido.isNotBlank()) e.statusRespondido else acao.idStatusInformado()
+                        val idStatusResposta=if (e.statusRespondido.isNotBlank()) e.statusRespondido else action.idStatusInformado()
                         require(idStatusResposta.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Status respondido indisponível." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,idStatusResposta,null,0,null,acao.idStatus,acao.alvos,
-                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
-                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                        MotorFluxo.Acao(action.type,action.content,action.options,action.taskText,idStatusResposta,null,0,null,action.idStatus,action.target,
+                            action.buttonsImage,action.buttonsTitle,action.footerButtons,action.pixTitular,action.pixKeyType,
+                            action.mencoes,action.carrosselImagens,action.carouselButton,action.carrosselTitulos)
                     }
-                    acao.tipo==MotorFluxo.TipoAcao.MARCAR_LIDA && acao.conteudo.isBlank() -> {
+                    action.type==MotorFluxo.TipoAcao.MARCAR_LIDA && action.content.isBlank() -> {
                         // Sem identificador na tarefa, vale a mensagem que acionou o perfil.
                         // O ID vai em `conteudo` (o construtor com respostaId exigiria
                         // citação e recusaria a acao). Sem evento, o erro e' explicito.
                         require(e.id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Esta tarefa precisa da mensagem recebida que acionou o perfil para saber o que marcar como lido. Informe o identificador na tarefa." }
-                        MotorFluxo.Acao(acao.tipo,e.id,acao.opcoes,acao.tarefaTexto,"",null,0,null,null,acao.alvos,
-                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
-                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                        MotorFluxo.Acao(action.type,e.id,action.options,action.taskText,"",null,0,null,null,action.target,
+                            action.buttonsImage,action.buttonsTitle,action.footerButtons,action.pixTitular,action.pixKeyType,
+                            action.mencoes,action.carrosselImagens,action.carouselButton,action.carrosselTitulos)
                     }
-                    acao.tarefaTexto?.citarMensagem==true -> {
+                    action.taskText?.citarMensagem==true -> {
                         // Dois caminhos, um identificador.Automatico: a mensagem que
                         // acionou o perfil (so' vale na conversa do evento, senao a
                         // citacao apontaria para uma mensagem que nao existe no chat).
@@ -330,34 +330,34 @@ object GerenciadorFluxos {
                         // perfil de horario e em destinatarios escolhidos -- o WhatsApp
                         // recusa se o ID nao for desta conversa, e o erro aparece no
                         // diagnostico do envio.
-                        val idManual = acao.tarefaTexto!!.idCitar
+                        val idManual = action.taskText!!.idCitar
                         val id = if (idManual.isNotBlank()) idManual else e.id
-                        if (idManual.isBlank()) require(destinos.size==1 && destinos[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
+                        if (idManual.isBlank()) require(target.size==1 && target[0]==FiltroOrigens.normalizar(e.conversa)) { "Mensagem para citação indisponível." }
                         require(id.matches(Regex("[0-9A-Za-z._-]{3,200}"))) { "Mensagem para citação indisponível." }
-                        MotorFluxo.Acao(acao.tipo,acao.conteudo,acao.opcoes,acao.tarefaTexto,id,acao.imagem,0,null,null,acao.alvos,
-                            acao.imagemBotoes,acao.tituloBotoes,acao.rodapeBotoes,acao.pixTitular,acao.pixTipoChave,
-                            acao.mencoes,acao.carrosselImagens,acao.carrosselBotao,acao.carrosselTitulos)
+                        MotorFluxo.Acao(action.type,action.content,action.options,action.taskText,id,action.image,0,null,null,action.target,
+                            action.buttonsImage,action.buttonsTitle,action.footerButtons,action.pixTitular,action.pixKeyType,
+                            action.mencoes,action.carrosselImagens,action.carouselButton,action.carrosselTitulos)
                     }
-                    else -> acao
-                }, fonte, proprias)
-                for (destino in destinos) {
-                    val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.ativo && it.textoSomente() && it.revisao==config.revisao }
+                    else -> action
+                }, source, proprias)
+                for (target in target) {
+                    val current=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==config.fluxo.id && it.fluxo.active && it.textoSomente() && it.revisao==config.revisao }
                     check(current!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false)) { "Perfil alterado ou pausado." }
                     val intervalo=esperaDe(e.conversa,intervaloMs);if(intervalo>0) Thread.sleep(intervalo)
                     if (gerencia) {
                         // "PROPRIO" e o perfil que esta rodando a tarefa. Guardar o id real no
                         // rascunho quebraria um perfil duplicado: apontaria para o original.
                         fase="PERFIL"
-                        val alvosPedidos = acao.opcoes.map { Pair(acao.perfilDoAlvo(it), acao.modoDoAlvo(it)) }
-                        val alvos = alvosPedidos.map { (id, _) -> if (id == "PROPRIO") config.fluxo.id else id }.distinct()
-                        val modoDe = HashMap<String, String>()
-                        alvosPedidos.forEach { (id, m) -> modoDe[if (id == "PROPRIO") config.fluxo.id else id] = m }
-                        val trocados = ArmazenamentoFluxos.trocarAtivos(c, alvos.map { Pair(it, modoDe[it] ?: acao.conteudo) })
+                        val alvosPedidos = action.options.map { Pair(action.perfilDoAlvo(it), action.modoDoAlvo(it)) }
+                        val target = alvosPedidos.map { (id, _) -> if (id == "PROPRIO") config.fluxo.id else id }.distinct()
+                        val mode = HashMap<String, String>()
+                        alvosPedidos.forEach { (id, m) -> mode[if (id == "PROPRIO") config.fluxo.id else id] = m }
+                        val trocados = ArmazenamentoFluxos.trocarAtivos(c, target.map { Pair(it, mode[it] ?: action.content) })
                         // Perfil que nao esta na lista nao pode virar sucesso silencioso.
                         require(trocados.faltando.isEmpty()) { "Perfil não encontrado: " + trocados.faltando.joinToString(", ") }
                         // Sem confirmacao do aparelho nao ha o que anunciar: a falha sobe para
                         // o diagnostico (PERFIL_NAO_CONFIRMADO), como em todo envio nao confirmado.
-                        require(trocados.confirmados.size == alvos.size) { "O aparelho não confirmou o estado dos perfis." }
+                        require(trocados.confirmados.size == target.size) { "O aparelho não confirmou o estado dos perfis." }
                         houvePerfil = true
                         mudouPerfil = trocados.mudados.isNotEmpty()
                         // Perfil desligado nao deve continuar acordado na agenda do sistema.
@@ -369,20 +369,20 @@ object GerenciadorFluxos {
                     } else if (flash) {
                         // O cartao e' montado e enfileirado na hora; o perfil continua o
                         // caminho normalmente (as outras tarefas da etapa seguem valendo).
-                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.conteudo,enviada.alvos,registro,enviada.flashTitulo,enviada.flashTexto) }
-                    } else if (consulta) {
+                        runCatching { com.wca.independente.flash.FlashEventos.mostrarDoEvento(c,e,enviada.content,enviada.target,registro,enviada.flashTitle,enviada.flashText) }
+                    } else if (query) {
                         // Mesmo caminho do "enviar", mas sem chat: o resultado e o JSON.
                         // Perfil nao tem onde guardar o JSON: a consulta roda e o resultado
                         // fica no diagnostico, sem reserva de envio e sem marcar mensagem.
                         fase="ENVIO"
                         // Consulta nao envia nada: uma falha aqui (ex.: tarefa sem a mensagem
                         // de origem) fica registrada, mas nao bloqueia o perfil.
-                        runCatching { transporte.consultar(c,config.dispositivo,enviada) };marcado(e.conversa)
-                    } else if (enviada.tipo==MotorFluxo.TipoAcao.APAGAR || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.tipo==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
+                        runCatching { transporte.consultar(c,config.dispositivo,enviada) };marked(e.conversa)
+                    } else if (enviada.type==MotorFluxo.TipoAcao.APAGAR || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS || enviada.type==MotorFluxo.TipoAcao.APAGAR_STATUS_ID) {
                         // Apagar não cria mensagem: nenhuma reserva de envio é criada.
                         fase="EXCLUSAO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
-                    } else if (enviada.tipo==MotorFluxo.TipoAcao.CHAMADA || enviada.tipo==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) {
+                        transporte.enviar(c,config,target,enviada,conferirConta=false);marked(target)
+                    } else if (enviada.type==MotorFluxo.TipoAcao.CHAMADA || enviada.type==MotorFluxo.TipoAcao.ENCERRAR_CHAMADA) {
                         // Chamada e "encerrar chamada" nao produzem mensagem: o call_id
                         // devolvido pela API nao e' citavel nem serve como "ultima enviada",
                         // entao nada e registrado (mesma regra de quem publica status).
@@ -395,29 +395,29 @@ object GerenciadorFluxos {
                         // anterior neste destino sem confirmacao." antes de enviar. Por isso a
                         // tarefa funcionou so na primeira chamada (10/12, print 10:16).
                         fase="ENVIO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
+                        transporte.enviar(c,config,target,enviada,conferirConta=false);marked(target)
                     } else if (enviada.publicaStatus()) {
                         // Status sobe para status@broadcast: nao ha conversa nem destinatario
                         // para registrar, e o message_id nao serve como ultima mensagem.
                         fase="ENVIO"
-                        transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
+                        transporte.enviar(c,config,target,enviada,conferirConta=false);marked(target)
                     } else {
-                        dbh.reservarEnvio(db,e.conta,destino)
+                        dbh.reservarEnvio(db,e.account,target)
                         fase="ENVIO"
-                        val id=transporte.enviar(c,config,destino,enviada,conferirConta=false);marcado(destino)
+                        val id=transporte.enviar(c,config,target,enviada,conferirConta=false);marked(target)
                         // confirmacao exige identificador; sem ele a reserva do destino tem de
                         // ser solta na hora, senao o proximo evento deste numero esbarra em
                         // "Envio anterior neste destino sem confirmacao." por dez minutos.
-                        if (id.isBlank()) { dbh.liberarReserva(db,e.conta,destino); error("A API não confirmou o envio.") }
-                        dbh.confirmarEnvio(db,e.conta,destino,id)
-                        dbh.guardarEnvioPerfil(db,e.conta,destino,config.fluxo.id,id)
-                        if (acao.tipo==MotorFluxo.TipoAcao.ENQUETE) { check(enquete.isEmpty() && id.isNotBlank()) { "Enquete não confirmada." };enquete=id }
+                        if (id.isBlank()) { dbh.liberarReserva(db,e.account,target); error("A API não confirmou o envio.") }
+                        dbh.confirmarEnvio(db,e.account,target,id)
+                        dbh.guardarEnvioPerfil(db,e.account,target,config.fluxo.id,id)
+                        if (action.type==MotorFluxo.TipoAcao.ENQUETE) { check(enquete.isEmpty() && id.isNotBlank()) { "Enquete não confirmada." };enquete=id }
                     }
                 }
             }
-            if(next.posicaoMenu==next.acoes.size) enviarMenu()
-            if (next.encerrado) dbh.remover(db,e) else dbh.guardar(db,e,config.fluxo.id,config.revisao,next.etapa,enquete,"AGUARDANDO")
-            informar(if(next.acoes.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else if(soPerfil && houvePerfil && mudouPerfil) "PERFIS_ALTERADOS" else if(soPerfil && houvePerfil) "PERFIS_JA_IGUAIS" else "ENVIO_CONFIRMADO")
+            if(next.posicaoMenu==next.actions.size) enviarMenu()
+            if (next.encerrado) dbh.remove(db,e) else dbh.save(db,e,config.fluxo.id,config.revisao,next.step,enquete,"AGUARDANDO")
+            informar(if(next.actions.isEmpty() && !mostraMenu) "SEM_TAREFA_DE_ENVIO" else if(ignorouChamadaDeGrupo && !algumEnvio) "CHAMADA_DE_GRUPO_IGNORADA" else if(soFlash) "FLASH_EXIBIDO" else if(soPerfil && houvePerfil && mudouPerfil) "PERFIS_ALTERADOS" else if(soPerfil && houvePerfil) "PERFIS_JA_IGUAIS" else "ENVIO_CONFIRMADO")
         } catch (_: Exception) { dbh.bloquear(e);informar(when(fase) { "ENVIO" -> "ENVIO_NAO_CONFIRMADO"; "EXCLUSAO" -> "EXCLUSAO_NAO_CONFIRMADA"; "PERFIL" -> "PERFIS_NAO_ALTERADOS"; else -> "FALHA_PREPARACAO" }) }
     }
     /**
@@ -435,7 +435,7 @@ object GerenciadorFluxos {
      * certo fica marcado e o motivo vai para o diagnostico.
      */
     @Synchronized internal fun processarAgendado(c:Context,id:String,rev:String,quando:Long,transporte:Transporte=real,intervaloMs:Long=2000L) {
-        val cfg=AgendaAndroid.valido(c,id,rev,quando,System.currentTimeMillis()) ?: return
+        val cfg=AgendaAndroid.valid(c,id,rev,quando,System.currentTimeMillis()) ?: return
         val dbh=banco(c);val db=dbh.writableDatabase
         if (!dbh.reservarOcorrencia(id,rev,quando)) return
         executarOcorrencia(c,cfg,quando,transporte,intervaloMs,dbh,db)
@@ -470,7 +470,7 @@ object GerenciadorFluxos {
         val quando = campos["carimbo"]?.toLongOrNull()?.takeIf { it > 0 } ?: System.currentTimeMillis()
         val pacote = campos["pacote"].orEmpty()
         val queCasa = LeitorFluxos.lerComCache(c).filter {
-            it.fluxo.ativo && it.textoSomente() && it.horarioPermite(quando) &&
+            it.fluxo.active && it.textoSomente() && it.horarioPermite(quando) &&
                 it.fluxo.gatilhos.any { g -> MotorFluxo.notificacaoCasa(g, pacote, campos) }
         }
         if (queCasa.isEmpty()) { informar("SEM_PERFIL_CORRESPONDENTE"); return }
@@ -478,45 +478,45 @@ object GerenciadorFluxos {
         val db = dbh.writableDatabase
         // As variaveis do evento: {notif_title}, {notif_app}... Nome que o WCA nao
         // conhece fica intacto no texto, como em todo o resto do parser.
-        val fonte = VariaveisEvento.Fonte { chave -> NotificacoesApp.VARIAVEIS[chave]?.let { campos[it] } }
+        val source = VariaveisEvento.Fonte { key -> NotificacoesApp.VARIAVEIS[key]?.let { campos[it] } }
         for (cfg in queCasa) {
             if (!runCatching { dbh.reservarOcorrencia(cfg.fluxo.id, cfg.revisao, quando) }.getOrDefault(false)) { informar("DUPLICADO"); continue }
             // O resumo da execucao acompanha o aviso na trilha do cartao: sem isso a
             // pessoa nao sabe se o perfil casou e nao fez nada, ou se nem casou.
-            if (cfg.atrasoSegundos > 0) {
+            if (cfg.delaySeconds > 0) {
                 // Mesmo trato do caminho de mensagem: a ocorrencia ja' esta' reservada no
                 // banco (reservarOcorrencia), entao adiar nao pode rodar duas vezes. Val
                 // proprio da volta: a espera roda depois do laco, e o perfil dela e' o
                 // desta volta -- nao o ultimo que o laco viu.
                 val adiada = cfg
                 informar("ADIADO")
-                adiar(adiada.atrasoSegundos*1000L) {
-                    try { fila.execute { rodarOcorrencia(c, adiada, quando, campos, fonte, dbh) { codigo -> runCatching { diagnostico(codigo) } } } }
+                adiar(adiada.delaySeconds*1000L) {
+                    try { fila.execute { rodarOcorrencia(c, adiada, quando, campos, source, dbh) { codigo -> runCatching { diagnostico(codigo) } } } }
                     catch (_: java.util.concurrent.RejectedExecutionException) { runCatching { diagnostico("FILA_CHEIA") } }
                 }
                 continue
             }
             // sem referencia de funcao local: a mesma coisa, escrita como lambda,
             // vale para qualquer versao do compilador
-            rodarOcorrencia(c, cfg, quando, campos, fonte, dbh) { codigo -> runCatching { diagnostico(codigo) } }
+            rodarOcorrencia(c, cfg, quando, campos, source, dbh) { codigo -> runCatching { diagnostico(codigo) } }
         }
     }
 
     /** Roda um perfil casado com o aviso e devolve o resumo para a trilha do cartao. */
     @Synchronized internal fun rodarOcorrencia(c: Context, cfg: LeitorFluxos.Config, quando: Long,
-                                               campos: Map<String, String>, fonte: VariaveisEvento.Fonte?,
+                                               campos: Map<String, String>, source: VariaveisEvento.Fonte?,
                                                dbh: BancoTarefas, informar: (String) -> Unit) {
-        val resumo = mutableListOf<String>()
-        executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, fonte, campos) { linha -> resumo.add(linha) }
-        val fim = resumo.firstOrNull { it.startsWith("FIM") } ?: "SEM_EXECUCAO"
-        informar(if (resumo.any { it.startsWith("OK") }) "EXECUTOU|$fim" else "NADA_FEITO|$fim")
+        val summary = mutableListOf<String>()
+        executarOcorrencia(c, cfg, quando, real, 2000L, dbh, dbh.writableDatabase, source, campos) { row -> summary.add(row) }
+        val fim = summary.firstOrNull { it.startsWith("FIM") } ?: "SEM_EXECUCAO"
+        informar(if (summary.any { it.startsWith("OK") }) "EXECUTOU|$fim" else "NADA_FEITO|$fim")
     }
 
     /** Entrega `bloco` na fila do motor depois de `ms`, sem segurar ninguem ate la. */
-    private fun adiar(ms: Long, bloco: () -> Unit) {
+    private fun adiar(ms: Long, block: () -> Unit) {
         // Runnable explicito: schedule() tem tambem a versao Callable e o compilador
         // nao decidiria sozinho.
-        try { atrasos.schedule(Runnable { try { bloco() } catch (_: Exception) { } }, ms, TimeUnit.MILLISECONDS) }
+        try { atrasos.schedule(Runnable { try { block() } catch (_: Exception) { } }, ms, TimeUnit.MILLISECONDS) }
         catch (_: java.util.concurrent.RejectedExecutionException) { }
     }
 
@@ -536,54 +536,54 @@ object GerenciadorFluxos {
         try {
             check(!c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
             transporte.verificar(c,cfg)
-            val etapa=cfg.fluxo.etapas[cfg.fluxo.inicio] ?: error("Etapa ausente")
-            check(etapa.opcoes.isEmpty() && etapa.acoes.isNotEmpty())
+            val step=cfg.fluxo.etapas[cfg.fluxo.inicio] ?: error("Etapa ausente")
+            check(step.options.isEmpty() && step.actions.isNotEmpty())
             // 16/12: FLASH nao e' envio. A agenda filtra por OrdemAgenda.agendavel, que
             // devolve false para o flash, entao um perfil cujo unico trabalho e' mostrar o
             // aviso na tela abortava aqui -- e o chamador engolia a excecao. A tarefa de
             // tela continua fora da fila de destinos, mas agora roda.
-            val tela=etapa.acoes.withIndex().filter { it.value.tipo==MotorFluxo.TipoAcao.FLASH }.map { it.index to it.value }
-            val acoes=etapa.acoes.filter { OrdemAgenda.agendavel(it) }
-            check(acoes.isNotEmpty() || tela.isNotEmpty()) { "Nenhuma tarefa de envio no perfil." }
-            val feito=dbh.destinosFeitos(id,rev,quando)
+            val tela=step.actions.withIndex().filter { it.value.type==MotorFluxo.TipoAcao.FLASH }.map { it.index to it.value }
+            val actions=step.actions.filter { OrdemAgenda.agendavel(it) }
+            check(actions.isNotEmpty() || tela.isNotEmpty()) { "Nenhuma tarefa de envio no perfil." }
+            val done=dbh.destinosFeitos(id,rev,quando)
             // Grupo por grupo: cada destino recebe TODAS as acoes antes do proximo.
-            val fila=OrdemAgenda.montar(etapa.acoes,feito)
-            if (acoes.isNotEmpty()) check(OrdemAgenda.destinos(etapa.acoes).isNotEmpty()) { "Destinatário ausente" }
+            val fila=OrdemAgenda.montar(step.actions,done)
+            if (actions.isNotEmpty()) check(OrdemAgenda.target(step.actions).isNotEmpty()) { "Destinatário ausente" }
             // 1.1.95: a ocorrencia agendada nao tem aviso acionando, mas a variavel criada pela
             // pessoa tem texto proprio e troca igual (decisao do usuario para a 1.1.95). Lida uma
             // vez fora do laco, como no caminho do evento: ler preferencia a cada tarefa e caro.
-            val proprias=VariaveisDoAparelho.fonte(c, null)
+            val proprias=VariaveisDoAparelho.source(c, null)
             // As tarefas de tela vem primeiro: e' o que a pessoa ve quando o aviso chega.
             // Saem pela mesma contabilidade da fila (marcarDestinoFeito com destino vazio,
             // que e' como o caminho de mensagem trata o flash), entao a retomada nao repete.
-            for((posicao,acao) in tela){
-                if (feito.contains("$posicao|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
-                val preenchida=VariaveisEvento.preencher(acao, fonteEvento, proprias)
-                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.conteudo, preenchida.alvos, preenchida.flashTitulo, preenchida.flashTexto) }
+            for((position,action) in tela){
+                if (done.contains("$posicao|")) continue   // Int + String nao existe em Kotlin (a build 1.1.114 caiu aqui)
+                val preenchida=VariaveisEvento.preencher(action, fonteEvento, proprias)
+                runCatching { com.wca.independente.flash.FlashEventos.mostrarDoAviso(c, notificacao, preenchida.content, preenchida.target, preenchida.flashTitle, preenchida.flashText) }
                     .onSuccess {
                         // Destino vazio e' como o caminho de mensagem marca o flash: a retomada
                         // de uma ocorrencia cortada nao mostra o mesmo cartao duas vezes.
-                        runCatching { dbh.marcarDestinoFeito(id, rev, quando, posicao, "", "") }
+                        runCatching { dbh.marcarDestinoFeito(id, rev, quando, position, "", "") }
                         avisar("OK|$posicao|"); enviados++
                     }
                     .onFailure { falhas["$posicao|"]=it.message ?: it.javaClass.simpleName; avisar("FALHA|$posicao|") }
             }
             for(item in fila) {
-                val destino=item.destino; val posicao=item.posicao; val acao=item.acao
-                val atual=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.ativo && it.textoSomente() && it.revisao==rev }
-                check(atual!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
-                val espera=esperaDe(destino,intervaloMs);if(espera>0)Thread.sleep(espera)
+                val target=item.target; val position=item.position; val action=item.action
+                val currentFlow=LeitorFluxos.lerComCache(c).firstOrNull { it.fluxo.id==id && it.fluxo.active && it.textoSomente() && it.revisao==rev }
+                check(currentFlow!=null && !c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
+                val espera=esperaDe(target,intervaloMs);if(espera>0)Thread.sleep(espera)
                 try {
-                    dbh.reservarEnvio(db,cfg.fluxo.conta,destino)
-                    val msg=transporte.enviar(c,cfg,destino,VariaveisEvento.preencher(acao, fonteEvento, proprias),conferirConta=false);marcado(destino)
-                    dbh.confirmarEnvio(db,cfg.fluxo.conta,destino,msg)
-                    dbh.marcarDestinoFeito(id,rev,quando,posicao,destino,msg)
-                    if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.conta,destino,cfg.fluxo.id,msg)
+                    dbh.reservarEnvio(db,cfg.fluxo.account,target)
+                    val msg=transporte.enviar(c,cfg,target,VariaveisEvento.preencher(action, fonteEvento, proprias),conferirConta=false);marked(target)
+                    dbh.confirmarEnvio(db,cfg.fluxo.account,target,msg)
+                    dbh.marcarDestinoFeito(id,rev,quando,position,target,msg)
+                    if(msg.isNotBlank()) dbh.guardarEnvioPerfil(db,cfg.fluxo.account,target,cfg.fluxo.id,msg)
                     enviados++
                     avisar("OK|$posicao|$destino")
                 } catch(e:Exception) {
                     // Um destino com problema nao derruba os outros nem a ocorrencia.
-                    runCatching { dbh.liberarReserva(db,cfg.fluxo.conta,destino) }
+                    runCatching { dbh.liberarReserva(db,cfg.fluxo.account,target) }
                     falhas["$posicao|$destino"]=e.message ?: e.javaClass.simpleName
                     avisar("FALHA|$posicao|$destino|${e.message ?: e.javaClass.simpleName}")
                 }

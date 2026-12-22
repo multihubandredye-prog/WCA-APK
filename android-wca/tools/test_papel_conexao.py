@@ -12,7 +12,7 @@ class PapelConexaoTest(unittest.TestCase):
         self.assertIn('val nameRow = LinhaComSelo(activity)', s)
         self.assertIn('val numberRow = LinhaComSelo(activity)', s)
         self.assertIn('selo.measuredWidth', line)
-        self.assertIn('texto.maxWidth = limite', line)
+        self.assertIn('text.maxWidth = limite', line)
         self.assertIn('TruncateAt.END', s)
     def test_registro_preserva_primeiro_e_promove_so_quando_removido(self):
         s=(BASE/'RegistroDispositivos.kt').read_text()

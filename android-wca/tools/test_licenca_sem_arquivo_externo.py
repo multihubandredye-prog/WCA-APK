@@ -18,7 +18,7 @@ class LicencaSemArquivoExternoTest(unittest.TestCase):
         self.assertNotIn('/storage/emulated', self.licenca)
 
     def test_usa_apenas_o_estado_do_proprio_aplicativo(self):
-        corpo = self.licenca[self.licenca.index('fun atual('):]
+        corpo = self.licenca[self.licenca.index('fun current('):]
         self.assertIn('filesDir', self.licenca)
         self.assertIn('stored != null', corpo)
 

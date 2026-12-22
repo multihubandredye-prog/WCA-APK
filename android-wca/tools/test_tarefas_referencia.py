@@ -25,7 +25,7 @@ def ler(caminho):
     return Path(caminho).read_text(encoding="utf-8")
 
 
-def bloco(fonte, inicio, fim):
+def block(fonte, inicio, fim):
     """Trecho entre dois marcadores (o de inicio entra)."""
     return fonte[fonte.index(inicio):fonte.index(fim, fonte.index(inicio))]
 
@@ -38,13 +38,13 @@ class ContratoDaMencaoFantasma(unittest.TestCase):
         self.motor = ler(TAREFAS / "MotorFluxo.java")
 
     def test_rota_e_campo_da_api(self):
-        trecho = bloco(self.despachante, "MotorFluxo.TipoAcao.MENCAO_FANTASMA ->",
+        trecho = block(self.despachante, "MotorFluxo.TipoAcao.MENCAO_FANTASMA ->",
                        "MotorFluxo.TipoAcao.CARROSSEL ->")
         self.assertIn('"/send/message"', trecho)
-        self.assertIn('body.put("message", acao.conteudo)', trecho)
-        self.assertIn('body.put("mentions", JSONArray(acao.mencoes))', trecho)
+        self.assertIn('body.put("message", action.content)', trecho)
+        self.assertIn('body.put("mentions", JSONArray(action.mencoes))', trecho)
         # Sem alvo nao ha' mencao: o envio precisa parar aqui, nao sair como texto.
-        self.assertIn("acao.mencoes.isNotEmpty()", trecho)
+        self.assertIn("action.mencoes.isNotEmpty()", trecho)
 
     def test_api_aceita_everyone_e_numero(self):
         # A API expande "@everyone" e exige formato internacional nos numeros.
@@ -54,12 +54,12 @@ class ContratoDaMencaoFantasma(unittest.TestCase):
         self.assertIn("Mentions", texto_send)
 
     def test_motor_valida_os_alvos(self):
-        trecho = self.motor[self.motor.index("} else if (tipo == TipoAcao.MENCAO_FANTASMA)"):]
-        trecho = trecho[:trecho.index("} else if (tipo == TipoAcao.CARROSSEL)")]
+        trecho = self.motor[self.motor.index("} else if (type == TipoAcao.MENCAO_FANTASMA)"):]
+        trecho = trecho[:trecho.index("} else if (type == TipoAcao.CARROSSEL)")]
         self.assertIn('"Escreva a mensagem da menção"', trecho)
         self.assertIn('"Escolha quem será mencionado (ou @everyone)"', trecho)
         # O formato de cada alvo e' conferido no construtor, onde a lista entra.
-        construtor = bloco(self.motor, "public final String pixTitular, pixTipoChave;", "this.tarefaLocalizacao=")
+        construtor = block(self.motor, "public final String pixTitular, pixKeyType;", "this.tarefaLocalizacao=")
         self.assertIn('m.equals("@everyone")', construtor)
         self.assertIn("[0-9]{5,20}", construtor)
 
@@ -71,27 +71,27 @@ class ContratoDoCartaoPix(unittest.TestCase):
         self.despachante = ler(TAREFAS / "DespachanteFluxos.kt")
 
     def test_rota_e_imagem_continuam(self):
-        trecho = bloco(self.despachante, "MotorFluxo.TipoAcao.PIX_CARD ->",
+        trecho = block(self.despachante, "MotorFluxo.TipoAcao.PIX_CARD ->",
                        "MotorFluxo.TipoAcao.MENCAO_FANTASMA ->")
         self.assertIn('"/send/pix-card"', trecho)
         self.assertIn("anexarImagemCabecalho", trecho)
-        self.assertIn('body.put("pix_key",acao.conteudo)', trecho)
+        self.assertIn('body.put("pix_key",action.content)', trecho)
         # A imagem continua obrigatoria do lado da API.
         self.assertIn('json:"image_url"', ler(API / "domains/send/pix_card.go"))
 
     def test_titular_e_tipo_da_chave_vao_no_corpo(self):
-        trecho = bloco(self.despachante, "MotorFluxo.TipoAcao.PIX_CARD ->",
+        trecho = block(self.despachante, "MotorFluxo.TipoAcao.PIX_CARD ->",
                        "MotorFluxo.TipoAcao.MENCAO_FANTASMA ->")
-        self.assertIn("acao.pixTitular", trecho)
-        self.assertIn("acao.pixTipoChave", trecho)
+        self.assertIn("action.pixTitular", trecho)
+        self.assertIn("action.pixKeyType", trecho)
         # Sao apresentacao: entram no `body`, nunca na chave que o botao copia.
-        self.assertIn('body.put("body",corpo)', trecho)
+        self.assertIn('body.put("body",body)', trecho)
         self.assertNotIn('pix_key",apresentacao', trecho)
 
     def test_campos_so_existem_no_pix(self):
         motor = ler(TAREFAS / "MotorFluxo.java")
-        self.assertIn("public final String pixTitular, pixTipoChave;", motor)
-        self.assertIn("tipo==TipoAcao.PIX_CARD && pixTitular!=null", motor)
+        self.assertIn("public final String pixTitular, pixKeyType;", motor)
+        self.assertIn("type==TipoAcao.PIX_CARD && pixTitular!=null", motor)
         self.assertIn("Titular ou tipo da chave longo demais", motor)
 
 
@@ -102,12 +102,12 @@ class ContratoDoCarrossel(unittest.TestCase):
         self.despachante = ler(TAREFAS / "DespachanteFluxos.kt")
 
     def test_payload_json(self):
-        trecho = bloco(self.despachante, "MotorFluxo.TipoAcao.CARROSSEL ->", "else -> error(")
+        trecho = block(self.despachante, "MotorFluxo.TipoAcao.CARROSSEL ->", "else -> error(")
         self.assertIn('"/send/carousel"', trecho)
-        self.assertIn('body.put("body", acao.conteudo)', trecho)
-        self.assertIn('body.put("image_paths", caminhos.joinToString(","))', trecho)
-        self.assertIn('body.put("button_text", acao.carrosselBotao)', trecho)
-        self.assertIn('body.put("card_titles", JSONArray(acao.carrosselTitulos))', trecho)
+        self.assertIn('body.put("body", action.content)', trecho)
+        self.assertIn('body.put("image_paths", paths.joinToString(","))', trecho)
+        self.assertIn('body.put("button_text", action.carouselButton)', trecho)
+        self.assertIn('body.put("card_titles", JSONArray(action.carrosselTitulos))', trecho)
 
     def test_galeria_do_app_sobe_em_multipart(self):
         # A API so' abre arquivo do celular; token da galeria vira upload.
@@ -122,8 +122,8 @@ class ContratoDoCarrossel(unittest.TestCase):
         # O /send/carousel em JSON so' abre caminho do celular (filepath.IsAbs);
         # nao ha' download de link nessa rota, entao URL e' recusada antes de sair.
         motor = ler(TAREFAS / "MotorFluxo.java")
-        trecho = motor[motor.index("tipo == TipoAcao.CARROSSEL"):]
-        trecho = trecho[:trecho.index("tipo == TipoAcao.GRUPO_SAIR")]
+        trecho = motor[motor.index("type == TipoAcao.CARROSSEL"):]
+        trecho = trecho[:trecho.index("type == TipoAcao.GRUPO_SAIR")]
         self.assertNotIn("https?", trecho)
         self.assertIn("um caminho do celular", trecho)
         api = ler(API / "usecase/send_carousel.go")
@@ -146,12 +146,12 @@ class NasDuasAbasE_noLeitor(unittest.TestCase):
 
     def test_tiles(self):
         for titulo in ("Menção fantasma", "Carrossel de imagens"):
-            self.assertIn(f"opcao('{titulo}',", self.editor)
-            self.assertIn(f"opcao('{titulo}',", self.avulsa)
+            self.assertIn(f"option('{titulo}',", self.editor)
+            self.assertIn(f"option('{titulo}',", self.avulsa)
 
     def test_listas_de_tipos(self):
-        for chave in ("const TIPOS_CONHECIDOS=", "const TIPOS_DE_TAREFA=",
-                      "const TIPOS_TAREFA_RESUMO="):
+        for chave in ("const KNOWN_TYPES=", "const TASK_TYPES=",
+                      "const TASK_SUMMARY_TYPES="):
             trecho = self.editor[self.editor.index(chave):]
             trecho = trecho[:trecho.index("];") if "];" in trecho[:4000] else trecho.index(");") if ");" in trecho[:4000] else 4000]
             for tipo in ("MENCAO_FANTASMA", "CARROSSEL"):
@@ -160,7 +160,7 @@ class NasDuasAbasE_noLeitor(unittest.TestCase):
     def test_aba_avulsa_manda_os_campos(self):
         self.assertIn("mencoes:", self.extras)
         self.assertIn("pixTitular:String(a.pixTitular||'')", self.extras)
-        self.assertIn("pixTipoChave:String(a.pixTipoChave||'')", self.extras)
+        self.assertIn("pixKeyType:String(a.pixKeyType||'')", self.extras)
         self.assertIn("carrosselImagens:String(a.carrosselImagens||'')", self.extras)
         self.assertIn("carrosselTitulos:", self.extras)
 
@@ -171,20 +171,20 @@ class NasDuasAbasE_noLeitor(unittest.TestCase):
         self.assertIn("fun lerPix(", self.leitor)
 
     def test_rascunho_valida_os_campos(self):
-        self.assertIn('texto(a, "pixTitular", 60, false)', self.armazenamento)
-        self.assertIn('texto(a, "carrosselImagens", 4000, false)', self.armazenamento)
+        self.assertIn('text(a, "pixTitular", 60, false)', self.armazenamento)
+        self.assertIn('text(a, "carrosselImagens", 4000, false)', self.armazenamento)
         self.assertIn("O carrossel precisa de 2 a 10 imagens.", self.armazenamento)
 
 
 class DocumentadoETraduzido(unittest.TestCase):
     def setUp(self):
-        self.guia = ler(ASSETS / "ajuda-wca.html")
+        self.guia = ler(ASSETS / "help-wca.html")
 
     def test_guia_tem_secoes(self):
         for titulo in ("Menção fantasma", "Carrossel de imagens"):
             self.assertIn(f"<summary>{titulo}<", self.guia)
         # O cartao Pix agora explica os dois campos novos.
-        trecho = bloco(self.guia, "<summary>Cartão Pix<", "</details>")
+        trecho = block(self.guia, "<summary>Cartão Pix<", "</details>")
         self.assertIn("Nome do titular", trecho)
         self.assertIn("Tipo da chave", trecho)
 

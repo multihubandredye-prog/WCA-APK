@@ -7,7 +7,7 @@ O app já tinha a raiz de escala (EscalaTela, densidade pela largura da tela) e
 o zoom neutro dos WebViews (WebViewEscala). O controle entra nas DUAS pontas,
 porque as telas HTML medem em vw/rem e por isso não seguem a densidade:
 
-- EscalaTela: `escalaUsuario` multiplicando a densidade em `aplicar()`;
+- EscalaTela: `escalaUsuario` multiplicando a densidade em `apply()`;
 - WebViewEscala: o mesmo fator multiplicando o textZoom;
 - ConfiguracoesApp: linha "Tamanho da interface" com [−] [%] [+] em toque
   único (cada toque reescala a JANELA ABERTA no lugar, sem fechar);
@@ -42,7 +42,7 @@ class RaizDeEscalaTest(unittest.TestCase):
 
     def test_fator_do_usuario_na_densidade(self):
         self.assertIn('val usuario = escalaUsuario(base)', self.escala)
-        self.assertIn('val alvo = densidadeFinal(base, fator, usuario)', self.escala)
+        self.assertIn('val target = densidadeFinal(base, fator, usuario)', self.escala)
         self.assertIn('ESCALA_USUARIO_MIN = 0.8f', self.escala)
         self.assertIn('ESCALA_USUARIO_MAX = 1.4f', self.escala)
 
@@ -62,7 +62,7 @@ class RaizDeEscalaTest(unittest.TestCase):
         self.assertIn('CHAVE_DPI_BASE', self.escala)
         self.assertIn('fun dpiBase(', self.escala)
         self.assertIn('fun aplicarAoVivo(activity: Activity)', self.escala)
-        self.assertIn('val alvo = densidadeFinal(base, fator, usuario)', self.escala,
+        self.assertIn('val target = densidadeFinal(base, fator, usuario)', self.escala,
                       'aplicar mede a partir da base crua')
 
 
@@ -87,11 +87,11 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
 
     def test_linha_na_tela_de_configuracoes(self):
         self.assertIn('t("Tamanho da interface")', self.conf)
-        self.assertIn('EscalaTela.definirEscalaUsuario(activity, novo)', self.conf)
+        self.assertIn('EscalaTela.definirEscalaUsuario(activity, new)', self.conf)
         # 20/12 (tarde): cada toque reescala a JANELA ABERTA no lugar -- nada de
         # fechar/recriar/reabrir (o usuario nao quer a janela sumindo).
         self.assertIn('EscalaTela.aplicarAoVivo(activity)', self.conf)
-        self.assertIn('dialog.setContentView(conteudo())', self.conf)
+        self.assertIn('dialog.setContentView(content())', self.conf)
         self.assertNotIn('reabrirDepois', self.conf, 'a janela nao fecha mais ao mudar o tamanho')
         self.assertNotIn('fun aoRecriar', self.conf)
 
@@ -99,10 +99,10 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
         # O recreate so' acontece quando o usuario FECHA a janela (a tela de tras
         # acompanha a escala nova); enquanto mexe no tamanho, ela fica aberta.
         self.assertNotIn('ConfiguracoesApp.aoRecriar(this)', self.main, 'sem reabertura pos-recreate')
-        corpo = self.conf.split('fun aplicarEscala(novo: Float) {')[1].split('\n        }')[0]
+        corpo = self.conf.split('fun aplicarEscala(new: Float) {')[1].split('\n        }')[0]
         self.assertNotIn('dialog.dismiss()', corpo, 'mudar o tamanho nao pode fechar a janela')
         self.assertIn('aplicarAoVivo', corpo)
-        self.assertIn('setContentView(conteudo())', corpo)
+        self.assertIn('setContentView(content())', corpo)
 
     def test_limites_no_botao(self):
         self.assertIn('.coerceIn(EscalaTela.ESCALA_USUARIO_MIN, EscalaTela.ESCALA_USUARIO_MAX)', self.conf)
@@ -110,7 +110,7 @@ class ControleNasConfiguracoesTest(unittest.TestCase):
     def test_passo_de_cinco_por_cento(self):
         # 17/12: era 10% e, por erro (o passo era somado direto ao valor), o
         # tamanho SALTAVA entre 80% e 140% sem passar por 100%. Passo = 5%.
-        self.assertIn('(Math.round(atual * 20) + passo) / 20f', self.conf)
+        self.assertIn('(Math.round(current * 20) + passo) / 20f', self.conf)
 
     def test_redefinir_para_100(self):
         # Um toque no número volta tudo ao padrao (104 real = "100%" na tela).

@@ -43,15 +43,15 @@ class TiposNovos(unittest.TestCase):
             self.assertNotIn("LISTAR_GRUPOS", fonte)
 
     def test_consulta_nao_usa_destinatario_nem_status(self):
-        trecho = EXECUCAO[EXECUCAO.index("public boolean consulta()"):]
+        trecho = EXECUCAO[EXECUCAO.index("public boolean query()"):]
         trecho = trecho[:600]
         self.assertIn("Tipo.OBTER_AVATAR", trecho)
         self.assertIn("Tipo.ADICIONAR_AVATAR_AGENDA", trecho)
         self.assertIn("Tipo.REMOVER_AVATAR_AGENDA", trecho)
         destinatarios = EXECUCAO[EXECUCAO.index("public boolean usaDestinatarios()"):]
-        self.assertIn("!consulta()", destinatarios[:300])
+        self.assertIn("!query()", destinatarios[:300])
         status = EXECUCAO[EXECUCAO.index("public boolean noStatus()"):]
-        self.assertIn("consulta()", status[:300])
+        self.assertIn("query()", status[:300])
 
 
 class ChamadasDaApi(unittest.TestCase):
@@ -67,7 +67,7 @@ class ChamadasDaApi(unittest.TestCase):
         # 031: %lid true -> @lid; false -> @s.whatsapp.net (aqui o numero sem sufixo)
         trecho = DESPACHANTE[DESPACHANTE.index("internal fun consultar"):]
         trecho = trecho[:2600]
-        self.assertIn('if(acao.opcoes.contains("LID")) "$numero@lid" else numero', trecho)
+        self.assertIn('if(action.options.contains("LID")) "$numero@lid" else numero', trecho)
 
     def test_avatar_salva_em_download_quando_pedido(self):
         # 031: save_to_download=true -> Download/avatar-<numero>.jpg
@@ -86,11 +86,11 @@ class ChamadasDaApi(unittest.TestCase):
         self.assertIn("somenteSemFoto", AGENDA)
         self.assertIn("jaTemFoto(resolver, contato.id)", AGENDA)
         trecho = DESPACHANTE[DESPACHANTE.index("internal fun consultar"):]
-        self.assertIn('AgendaContatos.atualizar(c, dispositivo, acao.conteudo == "SO_SEM_FOTO"', trecho)
+        self.assertIn('AgendaContatos.update(c, dispositivo, action.content == "SO_SEM_FOTO"', trecho)
 
     def test_remover_apaga_as_fotos_da_agenda(self):
         trecho = DESPACHANTE[DESPACHANTE.index("internal fun consultar"):]
-        self.assertIn("AgendaContatos.remover(c", trecho)
+        self.assertIn("AgendaContatos.remove(c", trecho)
         self.assertIn("resolver.delete(", AGENDA)
 
     def test_numero_gera_as_variacoes_com_e_sem_o_nono_digito(self):
@@ -108,9 +108,9 @@ class ChamadasDaApi(unittest.TestCase):
 
 class MotorEArmazenamento(unittest.TestCase):
     def test_acao_valida_numero_e_modo_da_agenda(self):
-        self.assertIn('conteudo.matches("[0-9]{5,20}")', MOTOR)
+        self.assertIn('content.matches("[0-9]{5,20}")', MOTOR)
         trecho = MOTOR[MOTOR.index("// 029: conteudo vazio"):]
-        self.assertIn('conteudo.equals("SO_SEM_FOTO")', trecho[:400])
+        self.assertIn('content.equals("SO_SEM_FOTO")', trecho[:400])
 
     def test_armazenamento_aceita_as_acoes_sem_texto_de_envio(self):
         trecho = ARMAZEM[ARMAZEM.index("tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR"):]
@@ -124,17 +124,17 @@ class MotorEArmazenamento(unittest.TestCase):
         self.assertIn('"OBTER_AVATAR","ADICIONAR_AVATAR_AGENDA","REMOVER_AVATAR_AGENDA"', trecho[:500])
 
     def test_perfil_aceita_perfil_so_de_consulta(self):
-        self.assertIn("it.tipo==MotorFluxo.TipoAcao.OBTER_AVATAR", LEITOR)
-        self.assertIn("it.tipo==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA", LEITOR)
-        self.assertIn("it.tipo==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA", LEITOR)
+        self.assertIn("it.type==MotorFluxo.TipoAcao.OBTER_AVATAR", LEITOR)
+        self.assertIn("it.type==MotorFluxo.TipoAcao.ADICIONAR_AVATAR_AGENDA", LEITOR)
+        self.assertIn("it.type==MotorFluxo.TipoAcao.REMOVER_AVATAR_AGENDA", LEITOR)
 
 
 class Execucao(unittest.TestCase):
     def test_gerenciador_chama_a_consulta_uma_vez_sem_destino(self):
-        self.assertIn('if(consulta) listOf("")', GERENCIADOR)
+        self.assertIn('if(query) listOf("")', GERENCIADOR)
         self.assertIn("transporte.consultar(c,config.dispositivo,enviada)", GERENCIADOR)
         trecho = GERENCIADOR[GERENCIADOR.index("internal interface Transporte"):]
-        self.assertIn("fun consultar(c: Context, dispositivo: String, acao: MotorFluxo.Acao, aoMudar: (String) -> Unit = {}): String", trecho)
+        self.assertIn("fun consultar(c: Context, dispositivo: String, action: MotorFluxo.Acao, aoMudar: (String) -> Unit = {}): String", trecho)
 
     def test_transporte_de_teste_nao_quebra(self):
         trecho = GERENCIADOR[GERENCIADOR.index("internal interface Transporte"):]
@@ -145,7 +145,7 @@ class Execucao(unittest.TestCase):
         self.assertIn("DespachanteFluxos.consultar", trecho[:2600])
 
     def test_painel_desvia_antes_de_pedir_destinatario(self):
-        trecho = TELA[TELA.index("val soConsulta"):]
+        trecho = TELA[TELA.index("val soQuery"):]
         trecho = trecho[:2200]
         self.assertIn("ExecutorAvulso.consultar", trecho)
         self.assertIn("Consulta não se mistura com tarefas de envio", trecho)
@@ -154,20 +154,20 @@ class Execucao(unittest.TestCase):
 class Interface(unittest.TestCase):
     def test_uma_unica_entrada_para_avatares(self):
         # O usuario pediu uma tarefa so: contatos e grupos na MESMA lista.
-        self.assertIn("opcao('Obter avatares','avatar','OBTER_AVATAR'", EDITOR)
-        self.assertNotIn("opcao('Atualizar fotos da agenda'", EDITOR)
-        self.assertNotIn("opcao('Remover fotos da agenda'", EDITOR)
+        self.assertIn("option('Obter avatares','avatar','OBTER_AVATAR'", EDITOR)
+        self.assertNotIn("option('Atualizar fotos da agenda'", EDITOR)
+        self.assertNotIn("option('Remover fotos da agenda'", EDITOR)
 
     def test_rotulo_da_tarefa(self):
-        self.assertIn("a.tipo==='OBTER_AVATAR'?tr('Obter avatar')", EDITOR)
+        self.assertIn("a.type==='OBTER_AVATAR'?tr('Obter avatar')", EDITOR)
         # as tarefas antigas continuam abrindo (perfis ja salvos)
         self.assertIn("ADICIONAR_AVATAR_AGENDA", EDITOR)
         self.assertIn("REMOVER_AVATAR_AGENDA", EDITOR)
 
     def test_campo_do_numero_e_validacao(self):
-        self.assertIn("vincular(a,'conteudo',input(box,tr('Número (só dígitos, com DDI)'", EDITOR)
+        self.assertIn("bind(a,'content',input(box,tr('Número (só dígitos, com DDI)'", EDITOR)
         # o numero e opcional: com contatos/grupos escolhidos nao ha o que digitar
-        self.assertIn("a.tipo==='OBTER_AVATAR'&&String(a.conteudo||'').trim()&&!/^[0-9]{5,20}$/", EDITOR)
+        self.assertIn("a.type==='OBTER_AVATAR'&&String(a.content||'').trim()&&!/^[0-9]{5,20}$/", EDITOR)
 
     def test_escolha_do_modo_da_agenda(self):
         self.assertIn("['SO_SEM_FOTO',tr('Só os que estão sem foto')]", EDITOR)
@@ -179,18 +179,18 @@ class Interface(unittest.TestCase):
         self.assertIn("'REMOVER_AVATAR_AGENDA'", AVULSAS)
 
     def test_js_mostra_o_resultado_da_consulta(self):
-        self.assertIn("function envioConsultas(json,falhas,tipoUnico)", EXTRA)
+        self.assertIn("function sendQuery(json,falhas,tipoUnico)", EXTRA)
         # 1.0.80: o cartao passou a dizer "Resultado das tarefas" (o titulo da
         # tarefa aparece em cada bloco). O texto antigo sugeria que toda tarefa
         # era uma consulta.
         self.assertIn("Resultado das tarefas", EXTRA)
-        self.assertIn("function resumoConsulta(tipo,bruto)", EXTRA)
-        self.assertIn("consulta-avatar", EXTRA)
+        self.assertIn("function summaryQuery(type,bruto)", EXTRA)
+        self.assertIn("query-avatar", EXTRA)
         self.assertIn("Consulta não se mistura com tarefas de envio", EXTRA)
 
     def test_aba_avulsa_sem_destinatario_para_consulta(self):
-        self.assertIn("const consulta=TIPOS_CONSULTA", EXTRA)
-        self.assertIn("const TIPOS_CONSULTA=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...TIPOS_GRUPO]", EXTRA)
+        self.assertIn("const query=QUERY_TYPES", EXTRA)
+        self.assertIn("const QUERY_TYPES=['OBTER_AVATAR','ADICIONAR_AVATAR_AGENDA','REMOVER_AVATAR_AGENDA','CRIAR_GRUPO','GERENCIAR_ADMIN','PERFIL_NOME','MARCAR_LIDA','FIXAR_CONVERSA','MENSAGEM_TEMPORARIA',...GROUP_TYPES]", EXTRA)
 
 
 class Permissoes(unittest.TestCase):
@@ -211,32 +211,32 @@ class AvatarDeContatoEGrupo(unittest.TestCase):
     duas formas -- sem esconder a consulta por tras da lista de destinatarios."""
 
     def test_acao_aceita_alvos_e_numero_opcional(self):
-        self.assertIn("public final List<String> alvos;", EXECUCAO)
+        self.assertIn("public final List<String> target;", EXECUCAO)
         trecho = EXECUCAO[EXECUCAO.index("case OBTER_AVATAR:"):]
         trecho = trecho[:900]
-        self.assertIn("this.conteudo.isEmpty() && this.alvos.isEmpty()", trecho)
-        self.assertIn("requireJid(alvo)", trecho)
+        self.assertIn("this.content.isEmpty() && this.target.isEmpty()", trecho)
+        self.assertIn("requireJid(target)", trecho)
         self.assertIn("MAX_ALVOS_AVATAR", trecho)
 
     def test_motor_tambem_aceita_alvos(self):
-        self.assertIn("public final List<String> alvos;", MOTOR)
-        trecho = MOTOR[MOTOR.index("} else if (tipo == TipoAcao.OBTER_AVATAR) {"):]
-        self.assertIn("this.alvos.isEmpty()", trecho[:500])
+        self.assertIn("public final List<String> target;", MOTOR)
+        trecho = MOTOR[MOTOR.index("} else if (type == TipoAcao.OBTER_AVATAR) {"):]
+        self.assertIn("this.target.isEmpty()", trecho[:500])
 
     def test_consulta_por_lista_usa_o_mesmo_endpoint(self):
         trecho = DESPACHANTE[DESPACHANTE.index("MotorFluxo.TipoAcao.OBTER_AVATAR -> {"):]
         trecho = trecho[:4000]
-        self.assertIn("acao.alvos.forEach", trecho)
+        self.assertIn("action.target.forEach", trecho)
         self.assertIn('jid.endsWith("@g.us")', trecho)     # grupo vai inteiro
         self.assertIn('"/user/avatar?phone=$alvo&is_preview=false&is_community=false"', trecho)
-        self.assertIn('put("avatares", saidas)', trecho)   # varios alvos viram lista
+        self.assertIn('put("avatars", saidas)', trecho)   # varios alvos viram lista
 
     def test_executor_le_alvos_e_fecha_o_progresso(self):
-        self.assertIn('optJSONArray("alvos")', AVULSO)
+        self.assertIn('optJSONArray("target")', AVULSO)
         trecho = AVULSO[AVULSO.index("fun consultar"):]
         # Grupo existente roda uma vez por tarefa (a lista de grupos vai em alvos).
-        self.assertIn("acao.mexeEmGrupo()", trecho[:1800])
-        self.assertIn('"contato|${posicao + 1}/${alvos.size}|$jid|ok"', trecho[:6000])
+        self.assertIn("action.mexeEmGrupo()", trecho[:1800])
+        self.assertIn('"contato|${position + 1}/${target.size}|$jid|ok"', trecho[:6000])
 
     def test_armazenamento_valida_a_lista_do_avatar(self):
         trecho = ARMAZEM[ARMAZEM.index("tipoAcao == MotorFluxo.TipoAcao.OBTER_AVATAR"):]
@@ -244,21 +244,21 @@ class AvatarDeContatoEGrupo(unittest.TestCase):
         self.assertIn("Contato do avatar inválido", trecho[:1200])
 
     def test_editor_tem_o_seletor_de_contatos_e_grupos(self):
-        self.assertIn("function ajudaAvatarSelecao(box,a)", EDITOR)
-        self.assertIn("abrirSeletor(a.avatarSelecionados||[],['contatos','grupos'],100", EDITOR)
-        self.assertIn("a.avatarSelecionados=v;a.alvos=v.slice();", EDITOR)
+        self.assertIn("function helpAvatarSelection(box,a)", EDITOR)
+        self.assertIn("openSelector(a.selectedAvatars||[],['contacts','groups'],100", EDITOR)
+        self.assertIn("a.selectedAvatars=v;a.target=v.slice();", EDITOR)
         # validacao: o numero so e obrigatorio quando a lista esta vazia
-        self.assertIn("if(a.tipo==='OBTER_AVATAR'&&String(a.conteudo||'').trim()&&!/^[0-9]{5,20}$/", EDITOR)
+        self.assertIn("if(a.type==='OBTER_AVATAR'&&String(a.content||'').trim()&&!/^[0-9]{5,20}$/", EDITOR)
 
     def test_aba_envia_a_lista_sem_exigir_destinatario(self):
-        self.assertIn("avatarSelecionados||a.alvos||[]", EXTRA)
+        self.assertIn("selectedAvatars||a.target||[]", EXTRA)
         self.assertIn("Obter avatar: digite o número ou escolha contatos e grupos.", EXTRA)
-        self.assertIn("alvos:alvos", EXTRA)
+        self.assertIn("target:target", EXTRA)
 
     def test_resultado_mostra_uma_foto_por_alvo(self):
-        self.assertIn("Array.isArray(dados.avatares)", EXTRA)
+        self.assertIn("Array.isArray(datas.avatars)", EXTRA)
         self.assertIn("Array.isArray(r.extra)?r.extra:[r]", EXTRA)
-        self.assertIn("if(avatares.length===1&&comFoto.length===1)abrirAvatar(comFoto[0])", EXTRA)
+        self.assertIn("if(avatars.length===1&&photo.length===1)openAvatar(photo[0])", EXTRA)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ import java.time.format.DateTimeFormatter
 
 /** Leitura local equivalente ao estado exibido pela Central; não confirma autenticidade no servidor. */
 object LicencaLocal {
-    data class State(val tipo: String, val nome: String, val expiracao: LocalDate, val origem: String) {
+    data class State(val type: String, val name: String, val expiracao: LocalDate, val origem: String) {
         val expired: Boolean get() = expiracao.isBefore(LocalDate.now())
     }
     private val br = DateTimeFormatter.ofPattern("dd/MM/uuuu")
@@ -29,13 +29,13 @@ object LicencaLocal {
     private fun save(context: Context, state: State) {
         val atomic = AtomicFile(file(context)); val stream = atomic.startWrite()
         try {
-            stream.write(JSONObject().put("tipo", state.tipo).put("nome", state.nome).put("expiracao", state.expiracao.toString()).put("origem", state.origem).toString().toByteArray())
+            stream.write(JSONObject().put("type", state.type).put("nameText", state.name).put("expiracao", state.expiracao.toString()).put("origem", state.origem).toString().toByteArray())
             atomic.finishWrite(stream)
         } catch (e: Exception) { atomic.failWrite(stream); throw e }
     }
     /** Grava o prazo de teste vindo do servidor (chamado em segundo plano). */
-    @Synchronized fun salvarTesteServidor(context: Context, nome: String, expiracao: LocalDate): State {
-        val state = State("teste", nome.ifBlank { "Teste" }, expiracao, "Teste servidor")
+    @Synchronized fun salvarTesteServidor(context: Context, nameText: String, expiracao: LocalDate): State {
+        val state = State("teste", nameText.ifBlank { "Teste" }, expiracao, "Teste servidor")
         save(context, state); return state
     }
     @Synchronized fun salvarVerificada(context: Context, name: String, expiration: LocalDate): State {
@@ -46,14 +46,14 @@ object LicencaLocal {
         val state = parse(text, "Arquivo selecionado") ?: error("Arquivo de licença inválido ou sem data reconhecível.")
         save(context, state); return state
     }
-    @Synchronized fun atual(context: Context): State {
+    @Synchronized fun current(context: Context): State {
         // A licença é lida SOMENTE do estado gravado pelo próprio aplicativo. O WCA
         // não lê mais nenhum arquivo externo: quem não tem a Central no aparelho
         // precisa do mesmo comportamento de quem tem.
         val stored = runCatching {
-            val obj = JSONObject(file(context).readText()); val tipo = obj.getString("tipo")
-            check(tipo in listOf("teste", "premium"))
-            State(tipo, obj.getString("nome"), LocalDate.parse(obj.getString("expiracao")), obj.getString("origem"))
+            val obj = JSONObject(file(context).readText()); val type = obj.getString("type")
+            check(type in listOf("teste", "premium"))
+            State(type, obj.getString("nameText"), LocalDate.parse(obj.getString("expiracao")), obj.getString("origem"))
         }.getOrNull()
         if (stored != null) return stored
         check(!file(context).exists()) { "Arquivo de licença local inválido; verifique a licença da Central." }

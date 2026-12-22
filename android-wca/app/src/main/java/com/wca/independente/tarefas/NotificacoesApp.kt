@@ -85,12 +85,12 @@ object NotificacoesApp {
     }.getOrDefault(false)
 
     /** O carimbo do aviso em texto, nos tres formatos que a pessoa pode pedir. */
-    private fun hora(millis: Long, molde: String): String = runCatching {
+    private fun hour(millis: Long, molde: String): String = runCatching {
         java.text.SimpleDateFormat(molde, java.util.Locale.getDefault()).format(java.util.Date(millis))
     }.getOrDefault(millis.toString())
 
     /** Texto de um extra: nunca null, sempre cortado (vai para a tela e para o rascunho). */
-    private fun texto(extra: Any?, limite: Int): String {
+    private fun text(extra: Any?, limite: Int): String {
         if (extra == null) return ""
         val t = extra.toString().trim()
         return if (t.length > limite) t.substring(0, limite) else t
@@ -112,41 +112,41 @@ object NotificacoesApp {
             val pm = c.packageManager
             pm.getApplicationLabel(pm.getApplicationInfo(pacote, 0)).toString()
         }.getOrDefault(pacote)
-        val grande = texto(ex?.get(Notification.EXTRA_BIG_TEXT), 2000)
-        val curto = texto(ex?.get(Notification.EXTRA_TEXT), 2000)
+        val grande = text(ex?.get(Notification.EXTRA_BIG_TEXT), 2000)
+        val curto = text(ex?.get(Notification.EXTRA_TEXT), 2000)
         // EXTRA_INFO_LINE e' escondido no SDK (nao compila); o que existe publico e'
         // o texto de info do cartao -- e' a mesma linha curta que a pessoa ve.
-        val info = texto(ex?.get(Notification.EXTRA_INFO_TEXT), 600)
-        val linhas = runCatching {
+        val info = text(ex?.get(Notification.EXTRA_INFO_TEXT), 600)
+        val rows = runCatching {
             val pilha = ex?.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             if (pilha != null && pilha.isNotEmpty()) pilha.joinToString("\n") { it.toString() } else info
         }.getOrDefault(info)
-        val bruto = texto(ex?.get(Notification.EXTRA_TITLE), 400)
+        val bruto = text(ex?.get(Notification.EXTRA_TITLE), 400)
         // "Divulgação 02 (135 mensagens): ~Diego" -> titulo "Divulgação 02: ~Diego", contador "135"
         val particao = MotorFluxo.separarContagemDoTitulo(bruto)
-        val titulo = particao[0]
+        val title = particao[0]
         val naoLidas = particao[1]
-        val corpo = if (grande.isNotEmpty()) grande else curto
+        val body = if (grande.isNotEmpty()) grande else curto
         // 16/12, 18:08: a marca do Android sozinha nao diz que e' resumo. No aparelho com
         // agrupamento por conversa todo aviso de chat vem marcado, e a chave ligada comia
         // mensagem normal. A palavra final passou a ser do nucleo, que olha a contagem no
         // texto -- e e' la (MotorFluxo.pareceResumo) que isso pode ser medido na JVM.
-        val resumo = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }.getOrDefault(false), titulo, corpo)
+        val summary = MotorFluxo.pareceResumo(runCatching { sbn.isGroup }.getOrDefault(false), title, body)
         return mapOf(
-            "pacote" to pacote, "app" to texto(app, 120),
-            "titulo" to titulo, "nao_lidas" to naoLidas,
-            "texto" to corpo,
-            "subtexto" to texto(ex?.get(Notification.EXTRA_SUB_TEXT), 400),
-            "linhas" to texto(linhas, 1200),
-            "categoria" to texto(n.category, 60),
+            "pacote" to pacote, "app" to text(app, 120),
+            "titulo" to title, "nao_lidas" to naoLidas,
+            "texto" to body,
+            "subtexto" to text(ex?.get(Notification.EXTRA_SUB_TEXT), 400),
+            "linhas" to text(rows, 1200),
+            "categoria" to text(n.category, 60),
             "carimbo" to sbn.postTime.toString(),
-            "hora" to hora(sbn.postTime, "HH:mm:ss"), "data" to hora(sbn.postTime, "dd/MM/yyyy"),
-            "data_hora" to hora(sbn.postTime, "dd/MM/yyyy HH:mm:ss"),
+            "hora" to hour(sbn.postTime, "HH:mm:ss"), "data" to hour(sbn.postTime, "dd/MM/yyyy"),
+            "data_hora" to hour(sbn.postTime, "dd/MM/yyyy HH:mm:ss"),
             "tag" to (sbn.tag ?: ""), "id" to sbn.id.toString(),
             // A linha que junta os avisos do mesmo chat: a marca do Android (API 24, o
             // "Group Summary" do Tasker) e' so' a primeira metade. Sem ela nada e' resumo;
             // com ela, ainda precisa parecer uma contagem.
-            "grupo" to (if (resumo) "true" else "false"),
+            "grupo" to (if (summary) "true" else "false"),
         )
     }
 
@@ -172,17 +172,17 @@ object NotificacoesApp {
      * que muda o resumo, um download que anda). A chave é o que distingue a origem
      * (pacote + tag + id) e o valor é o conteúdo visto por último ali.
      */
-    fun nova(campos: Map<String, String>): Boolean = synchronized(vistas) {
-        val chave = (campos["pacote"] ?: "") + "|" + (campos["tag"] ?: "") + "|" + (campos["id"] ?: "")
-        val conteudo = (campos["titulo"] ?: "") +            (campos["texto"] ?: "") + "|" + (campos["subtexto"] ?: "") + "|" + (campos["linhas"] ?: "")
-        val visto = vistas[chave]
-        vistas[chave] = conteudo
+    fun new(campos: Map<String, String>): Boolean = synchronized(vistas) {
+        val key = (campos["pacote"] ?: "") + "|" + (campos["tag"] ?: "") + "|" + (campos["id"] ?: "")
+        val content = (campos["title"] ?: "") +            (campos["text"] ?: "") + "|" + (campos["subtexto"] ?: "") + "|" + (campos["rows"] ?: "")
+        val visto = vistas[key]
+        vistas[key] = content
         if (vistas.size > MEMORIA) {
             // LinkedHashMap comum: corta as mais antigas pela ordem de insercao.
             val velhas = vistas.keys.take(vistas.size - MEMORIA).toList()
             for (k in velhas) vistas.remove(k)
         }
-        conteudo != visto
+        content != visto
     }
 
     /** O ServicoNotificacoes esta' conectado agora? (o Android manda conectar/Desconectar). */
@@ -221,39 +221,39 @@ object NotificacoesApp {
      * tempo de espera: a chegada grava "ADIADO" e o resultado real chega segundos depois --
      * duas linhas para um aviso só fariam a trilha parecer lista de erros.
      */
-    fun registrarAviso(c: Context, campos: Map<String, String>, resultado: String, substituir: Boolean = false) = runCatching {
-        val linha = JSONObject()
+    fun registerWarning(c: Context, campos: Map<String, String>, resultado: String, substituir: Boolean = false) = runCatching {
+        val row = JSONObject()
             .put("pacote", campos["pacote"] ?: "")
-            .put("app", texto(campos["app"] ?: "", 60))
-            .put("titulo", texto(campos["titulo"] ?: "", 90))
+            .put("app", text(campos["app"] ?: "", 60))
+            .put("title", text(campos["title"] ?: "", 90))
             .put("quando", campos["carimbo"]?.toLongOrNull() ?: System.currentTimeMillis())
-            .put("novo", campos["nova"] ?: "true")
-            .put("grupo", campos["grupo"] ?: "false")
+            .put("new", campos["new"] ?: "true")
+            .put("group", campos["group"] ?: "false")
             .put("resultado", resultado)
-        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("avisos", "[]") ?: "[]") }.getOrDefault(JSONArray())
+        val antigos = runCatching { JSONArray(prefsAvisos(c).getString("warnings", "[]") ?: "[]") }.getOrDefault(JSONArray())
         if (substituir) {
             for (i in 0 until antigos.length()) {
                 val x = antigos.optJSONObject(i) ?: continue
-                if (x.optString("pacote") == linha.optString("pacote") &&
-                    x.optLong("quando") == linha.optLong("quando")) {
+                if (x.optString("pacote") == row.optString("pacote") &&
+                    x.optLong("quando") == row.optLong("quando")) {
                     x.put("resultado", resultado)
-                    prefsAvisos(c).edit().putString("avisos", antigos.toString()).apply()
+                    prefsAvisos(c).edit().putString("warnings", antigos.toString()).apply()
                     return@runCatching
                 }
             }
         }
-        val saida = JSONArray().put(linha)
+        val saida = JSONArray().put(row)
         for (i in 0 until minOf(antigos.length(), TRILHA - 1)) saida.put(antigos.get(i))
-        prefsAvisos(c).edit().putString("avisos", saida.toString()).apply()
+        prefsAvisos(c).edit().putString("warnings", saida.toString()).apply()
     }.getOrDefault(Unit)
 
     /** A trilha, do mais novo para o mais velho, em JSON. */
     fun avisosRecentes(c: Context): String = runCatching {
-        prefsAvisos(c).getString("avisos", "[]") ?: "[]"
+        prefsAvisos(c).getString("warnings", "[]") ?: "[]"
     }.getOrDefault("[]")
 
     fun limparAvisos(c: Context) = runCatching {
-        prefsAvisos(c).edit().remove("avisos").apply()
+        prefsAvisos(c).edit().remove("warnings").apply()
     }.getOrDefault(Unit)
 
     @Volatile private var listaCache: String? = null
@@ -278,13 +278,13 @@ object NotificacoesApp {
             pm.getInstalledApplications(0)
                 .map { info ->
                     Triple(info.packageName,
-                        texto(runCatching { pm.getApplicationLabel(info) }.getOrDefault(info.packageName), 120),
+                        text(runCatching { pm.getApplicationLabel(info) }.getOrDefault(info.packageName), 120),
                         runCatching { pm.getLaunchIntentForPackage(info.packageName) != null }.getOrDefault(false))
                 }
                 .sortedBy { it.second.lowercase(java.util.Locale.ROOT) }
                 .take(900)
-                .forEach { (pacote, nome, lancavel) ->
-                    json.put(JSONObject().put("pacote", pacote).put("nome", nome).put("lancavel", lancavel))
+                .forEach { (pacote, nameText, lancavel) ->
+                    json.put(JSONObject().put("pacote", pacote).put("nameText", nameText).put("lancavel", lancavel))
                 }
             json.toString()
         }.getOrDefault("[]")
@@ -300,7 +300,7 @@ object NotificacoesApp {
      */
     private val icones = java.util.LinkedHashMap<String, String>()
 
-    fun icone(c: Context, pacote: String): String {
+    fun icon(c: Context, pacote: String): String {
         if (!pacote.matches(Regex("[A-Za-z0-9._+-]{1,200}"))) return ""
         synchronized(icones) { icones[pacote]?.let { return it } }
         val url = runCatching {
@@ -333,8 +333,8 @@ object NotificacoesApp {
      * cru, e nao o LeitorFluxos: um perfil ainda invalido tambem precisa do aviso.
      */
     fun usadaEmAlgumPerfil(c: Context): Boolean = runCatching {
-        val arquivo = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
-        val marca = if (arquivo.isFile) arquivo.lastModified() else -1L
+        val file = java.io.File(java.io.File(c.filesDir, "tarefas"), "fluxos.json")
+        val marca = if (file.isFile) file.lastModified() else -1L
         val anterior = cacheUsada
         if (anterior != null && anterior.first == marca) anterior.second
         else {
@@ -344,14 +344,14 @@ object NotificacoesApp {
         }
     }.getOrDefault(false)
 
-    private fun temAvisoDeApp(raiz: JSONObject): Boolean {
-        val fluxos = raiz.optJSONArray("fluxos") ?: return false
+    private fun temAvisoDeApp(root: JSONObject): Boolean {
+        val fluxos = root.optJSONArray("fluxos") ?: return false
         for (i in 0 until fluxos.length()) {
             val f = fluxos.optJSONObject(i) ?: continue
             if (f.optString("tipoGatilho") == "NOTIFICACAO") return true
             val gs = f.optJSONArray("gatilhos") ?: continue
             for (j in 0 until gs.length()) {
-                if (gs.optJSONObject(j)?.optString("tipo") == "NOTIFICACAO") return true
+                if (gs.optJSONObject(j)?.optString("type") == "NOTIFICACAO") return true
             }
         }
         return false

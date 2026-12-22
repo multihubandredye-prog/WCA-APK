@@ -10,9 +10,9 @@ import java.util.Locale;
 public final class RegistroEvento {
     private static final int MAX_DEPTH = 40;
     private RegistroEvento() {}
-    public static JSONObject preparar(String texto) throws Exception {
-        if (texto == null || texto.length() > 2_000_000) throw new IllegalArgumentException("Corpo ausente ou maior que o limite");
-        Object parsed = new JSONTokener(texto).nextValue();
+    public static JSONObject preparar(String text) throws Exception {
+        if (text == null || text.length() > 2_000_000) throw new IllegalArgumentException("Corpo ausente ou maior que o limite");
+        Object parsed = new JSONTokener(text).nextValue();
         if (parsed instanceof String) parsed = new JSONTokener(((String) parsed).trim()).nextValue();
         if (!(parsed instanceof JSONObject)) throw new IllegalArgumentException("Corpo não é um objeto JSON");
         JSONObject safe = (JSONObject) limpar(parsed, 0);
@@ -22,7 +22,7 @@ public final class RegistroEvento {
         String local = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
                 .format(new java.util.Date());
         return new JSONObject().put("recebido_no_apk", System.currentTimeMillis())
-                .put("recebido_local", local).put("dados", safe);
+                .put("recebido_local", local).put("payload", safe);
     }
     /**
      * O evento serve para o aplicativo?
@@ -37,12 +37,12 @@ public final class RegistroEvento {
      */
     public static boolean util(JSONObject event) {
         if (event == null) return false;
-        JSONObject body = event.optJSONObject("dados") == null ? null : event.optJSONObject("dados").optJSONObject("body");
+        JSONObject body = event.optJSONObject("payload") == null ? null : event.optJSONObject("payload").optJSONObject("body");
         if (body == null) return false;
         JSONObject payload = body.optJSONObject("Payload");
         if (payload == null) return false;
-        String tipo = payload.optString("Type", "").trim();
-        if (!"Unknown".equalsIgnoreCase(tipo)) return true;
+        String type = payload.optString("Type", "").trim();
+        if (!"Unknown".equalsIgnoreCase(type)) return true;
         // Unica excecao: aviso de mensagem apagada.
         return "message.revoked".equals(body.optString("Event", ""));
     }
@@ -64,9 +64,9 @@ public final class RegistroEvento {
      */
     public static String chaveRepetida(JSONObject event) {
         if (event == null) return null;
-        JSONObject dados = event.optJSONObject("dados");
-        if (dados == null) return null;
-        JSONObject body = dados.optJSONObject("body");
+        JSONObject datas = event.optJSONObject("payload");
+        if (datas == null) return null;
+        JSONObject body = datas.optJSONObject("body");
         if (body == null) return null;
         String evento = body.optString("Event", "").trim();
         JSONObject payload = body.optJSONObject("Payload");

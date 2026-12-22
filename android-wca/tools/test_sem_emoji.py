@@ -27,7 +27,7 @@ class SemEmojiTest(unittest.TestCase):
 
     def test_editor_usa_biblioteca_svg(self):
         s = (ROOT / 'assets/tarefas-editor.html').read_text(encoding='utf8')
-        for chave in ('CAMINHOS_ICONE=', 'function icone(', 'createElementNS', 'chevron()', 'setaSelecao()'):
+        for chave in ('ICON_PATHS=', 'function icon(', 'createElementNS', 'chevron()', 'setaSelection()'):
             self.assertIn(chave, s)
 
     def test_pesquisa_por_prefixo_de_palavra(self):
@@ -36,7 +36,7 @@ class SemEmojiTest(unittest.TestCase):
         self.assertIn('p.startsWith(q)', s)
 
     def test_telas_usam_svg_em_vez_de_simbolos(self):
-        cx = (ROOT / 'assets/caixa-postal.html').read_text(encoding='utf8')
+        cx = (ROOT / 'assets/box-postal.html').read_text(encoding='utf8')
         self.assertIn('SVG_TOCAR', cx)
         self.assertIn('testAudioLabel', cx)
         rc = (ROOT / 'assets/receiver-eventos.html').read_text(encoding='utf8')
@@ -49,5 +49,5 @@ class SemEmojiTest(unittest.TestCase):
 
     def test_botoes_adicionar_com_cores_distintas(self):
         s = (ROOT / 'assets/tarefas-editor.html').read_text(encoding='utf8')
-        for chave in ('btn-gatilho', 'btn-tarefa', 'btn-regra', '.add-response{border-color'):
+        for chave in ('btn-trigger', 'btn-task', 'btn-rule', '.add-response{border-color'):
             self.assertIn(chave, s)

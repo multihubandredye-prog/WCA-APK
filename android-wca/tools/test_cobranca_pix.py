@@ -160,8 +160,8 @@ class TelaCobrancaTest(unittest.TestCase):
         # 17/12, quarta rodada: na reabertura o arquivo de dispositivos ainda
         # podia nao responder e o aplicar descartava o pedido em silencio.
         home = (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8')
-        self.assertIn('private fun aplicar(data: JSONObject, tentativas: Int = 4)', home)
-        self.assertIn('handler.postDelayed({ if (!fechado) aplicar(data, tentativas - 1) }, 900)', home)
+        self.assertIn('private fun apply(data: JSONObject, tentativas: Int = 4)', home)
+        self.assertIn('handler.postDelayed({ if (!fechado) apply(data, tentativas - 1) }, 900)', home)
         self.assertIn('if (phone.isNotBlank() && numero.isNotBlank() && phone != numero) return@post', home)
 
     def test_pedido_atendido_verifica_assinatura_so(self):
@@ -191,7 +191,7 @@ class TelaCobrancaTest(unittest.TestCase):
 
     def test_pedido_analisado_so_apos_envio(self):
         # 17/12: "O pedido sera analisado..." so' aparece depois que o pedido existe
-        # (nasce escondido e o consulta() mostra junto do pedido pendente).
+        # (nasce escondido e o query() mostra junto do pedido pendente).
         aviso = 'O pedido será analisado pelo desenvolvedor antes da ativação.'
         self.assertIn(aviso, self.html)
         self.assertIn('id="pedidoNota" style="display:none"', self.html)
@@ -207,7 +207,7 @@ class TelaCobrancaTest(unittest.TestCase):
         home = (JAVA / 'PedidoPremiumHome.kt').read_text(encoding='utf-8')
         self.assertIn('PAGAR COM PIX COPIA E COLA', home)
         # A chave manual desce para depois dos botoes.
-        self.assertLess(home.index('view.addView(botoes'), home.index('view.addView(cartaoPix.view'))
+        self.assertLess(home.index('view.addView(buttons'), home.index('view.addView(cartaoPix.view'))
 
     def test_geracao_e_polling(self):
         self.assertIn('PremiumForm.gerarCobranca(', self.html)

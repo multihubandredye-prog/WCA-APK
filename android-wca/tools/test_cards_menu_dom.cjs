@@ -522,7 +522,7 @@ const novoCard = (w) => {
 }
 // 18) o voltar do APARELHO sobe um degrau da rota por vez -- ele nao pode fechar o editor
 // (relato de 11/12, 13:16: "entro no submenu, clico no botao voltar e ele volta direto para
-// o inicio"). Antes o voltarEditor() so' conhecia o editor inteiro.
+// o inicio"). Antes o backEditor() so' conhecia o editor inteiro.
 {
   const { w } = montar();
   w.eval('fecharCatalogo()');          // o perfil novo abre com o catalog de gatilhos na frente
@@ -532,7 +532,7 @@ const novoCard = (w) => {
   assert(w.document.querySelector('.regra-topo'), 'o terceiro nivel nao abriu a tela da regra');
   assert.equal(w.eval('rotaRegras.length'), 3, 'degraus na rota: ' + w.eval('rotaRegras.length'));
   for (const esperado of [2, 1, 0]) {
-    assert.equal(w.eval('voltarEditor()'), true, 'o voltar do aparelho devolveu false no meio da rota');
+    assert.equal(w.eval('backEditor()'), true, 'o voltar do aparelho devolveu false no meio da rota');
     assert.equal(w.eval('rotaRegras.length'), esperado, 'o voltar do aparelho nao subiu exatamente um degrau');
   }
   assert(!w.document.querySelector('.regra-topo'), 'a rota toda para cima deveria devolver a lista de regras');
@@ -707,12 +707,12 @@ const novoCard = (w) => {
   assert(w.document.querySelector('.tela-menu'), 'a tela do menu nao abriu');
   assert.equal(w.eval('rotaRegras.length'), antes, 'abrir a tela mexeu na rota de cards');
   assert(w.document.querySelector('.tela-menu .submenu-panel'), 'a tela nao mostrou as opcoes do card');
-  assert.equal(w.eval('voltarEditor()'), true, 'o voltar devolveu false com a tela do menu aberta');
+  assert.equal(w.eval('backEditor()'), true, 'o voltar devolveu false com a tela do menu aberta');
   assert(w.document.querySelector('.tela-menu'), 'o primeiro voltar fechou a camada inteira, tinha de subir um degrau');
   assert(w.document.querySelector('.tela-menu .rules-corpo'), 'o voltar nao devolveu a lista de regras');
   assert(!w.document.querySelector('.tela-menu .submenu-panel'), 'o voltar subiu mas deixou o painel na tela');
   assert.equal(rota(), 0, 'o primeiro voltar pulou degraus da rota: ' + rota());
-  assert.equal(w.eval('voltarEditor()'), true, 'o segundo voltar devolveu false');
+  assert.equal(w.eval('backEditor()'), true, 'o segundo voltar devolveu false');
   assert(!w.document.querySelector('.tela-menu'), 'o segundo voltar nao fechou a tela do menu');
   assert(!w.document.getElementById('app').hasAttribute('aria-hidden'), 'o editor continuou escondido depois de fechar');
   assert(!!w.document.querySelector('.rules-gate'), 'fechar a tela nao devolveu o perfil');
@@ -884,7 +884,7 @@ const botoesDaCaixa = (w) => [...w.document.querySelectorAll('.remove-overlay .e
   const cp = radio(w, 'Incluir mensagens enviadas por mim');
   cp.click();
   assert(caixa(w), 'a caixa nao abriu');
-  assert.equal(w.eval('voltarEditor()'), true, 'o voltar nao assumiu a caixa');
+  assert.equal(w.eval('backEditor()'), true, 'o voltar nao assumiu a caixa');
   assert(!caixa(w), 'o voltar deixou a caixa na tela');
   assert(!w.eval('atual.incluirProprias'), 'o voltar confirmou no lugar do usuario');
   // tocar fora da moldura tambem cancela

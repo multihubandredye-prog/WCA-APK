@@ -43,11 +43,11 @@ class BotaoMenu(context: Context) : TextView(context) {
         background = null
         isClickable = true; isFocusable = true
     }
-    private val linhas = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f * density; strokeCap = Paint.Cap.ROUND }
+    private val rows = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2.4f * density; strokeCap = Paint.Cap.ROUND }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        linhas.color = if (isPressed) 0xff102116.toInt() else 0xffb5fb2a.toInt()
-        for (i in 0..2) { val y = height * (0.32f + 0.18f * i); canvas.drawLine(width * 0.28f, y, width * 0.72f, y, linhas) }
+        rows.color = if (isPressed) 0xff102116.toInt() else 0xffb5fb2a.toInt()
+        for (i in 0..2) { val y = height * (0.32f + 0.18f * i); canvas.drawLine(width * 0.28f, y, width * 0.72f, y, rows) }
     }
     override fun drawableStateChanged() { super.drawableStateChanged(); invalidate() }
     private fun updateFrames() {

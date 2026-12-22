@@ -35,19 +35,19 @@ class CitacaoComIdTest(unittest.TestCase):
     def test_tarefa_texto_guarda_o_id_da_citacao(self):
         self.assertIn('public final String idCitar;', self.tarefa)
         # sem ID a regra antiga continua; com ID o destino pode ser escolhido
-        self.assertIn('if (citarMensagem && this.idCitar.isEmpty() && destino != Destino.CONVERSA_DO_EVENTO)',
+        self.assertIn('if (citarMensagem && this.idCitar.isEmpty() && target != Destino.CONVERSA_DO_EVENTO)',
                       self.tarefa)
         self.assertIn('!this.idCitar.matches("[0-9A-Za-z._-]{3,200}")', self.tarefa)
 
     def test_motor_usa_o_id_informado_e_senao_o_do_gatilho(self):
-        ramo = self.gerenciador[self.gerenciador.index('acao.tarefaTexto?.citarMensagem==true ->'):]
-        ramo = ramo[:ramo.index('else -> acao')]
-        self.assertIn('val idManual = acao.tarefaTexto!!.idCitar', ramo)
+        ramo = self.gerenciador[self.gerenciador.index('action.taskText?.citarMensagem==true ->'):]
+        ramo = ramo[:ramo.index('else -> action')]
+        self.assertIn('val idManual = action.taskText!!.idCitar', ramo)
         self.assertIn('val id = if (idManual.isNotBlank()) idManual else e.id', ramo)
         # a exigencia da conversa do evento so' vale para a citacao automatica
-        self.assertIn('if (idManual.isBlank()) require(destinos.size==1', ramo)
+        self.assertIn('if (idManual.isBlank()) require(target.size==1', ramo)
         self.assertIn('require(id.matches(Regex("[0-9A-Za-z._-]{3,200}")))', ramo)
-        self.assertIn('body.put("reply_message_id",acao.respostaId)',
+        self.assertIn('body.put("reply_message_id",action.respostaId)',
                       (JAVA / 'DespachanteFluxos.kt').read_text(encoding='utf-8'))
 
     def test_leitor_repassa_o_id_e_recusa_valor_de_outro_tipo(self):
@@ -62,10 +62,10 @@ class CitacaoComIdTest(unittest.TestCase):
         self.assertIn("['GATILHO',tr('A recebida no gatilho')]", self.editor)
         self.assertIn("['MANUAL',tr('Um ID de mensagem informado')]", self.editor)
         # voltar para o automatico apagou o ID na hora: nao sobra ID escondido
-        self.assertIn("v=>{t.fonteCitar=v;if(v!=='MANUAL')t.idMensagemCitar=''", self.editor)
+        self.assertIn("v=>{t.sourceCitar=v;if(v!=='MANUAL')t.idMensagemCitar=''", self.editor)
         # e ao salvar o campo nem vai para o JSON
         self.assertIn('function normalizarCitacao(f)', self.editor)
-        self.assertIn('normalizarCitacao(atual)', self.editor)
+        self.assertIn('normalizarCitacao(currentFlow)', self.editor)
 
 
 class FreioDeRepeticaoTest(unittest.TestCase):
@@ -101,12 +101,12 @@ class FreioDeRepeticaoTest(unittest.TestCase):
         self.assertIn('require(!(unidadeRep=="HORA" && valorRep is Int && valorRep>168))', self.armazenamento)
 
     def test_linha_do_tempo_so_existe_com_a_caixa_marca(self):
-        self.assertIn("if(f.repetirGatilho){const linhaIntervalo=el('div',undefined,'repeat-end')", self.editor)
+        self.assertIn("if(f.repetirGatilho){const rowIntervalo=el('div',undefined,'repeat-end')", self.editor)
         self.assertIn("tr('Repetir o gatilho a cada')", self.editor)
         self.assertIn("[['MIN',tr('Minutos')],['HORA',tr('Horas')]]", self.editor)
         # desmarcar a caixa limpa os dois campos
         self.assertIn("if(!cr.checked){delete f.repetirGatilhoValor;delete f.repetirGatilhoUnidade}", self.editor)
-        self.assertIn("if(!atual.repetirGatilho||!Number.isInteger(atual.repetirGatilhoValor)", self.editor)
+        self.assertIn("if(!currentFlow.repetirGatilho||!Number.isInteger(currentFlow.repetirGatilhoValor)", self.editor)
 
     def test_faixa_de_valores_no_editor(self):
         bloco = self.editor[self.editor.index("if(f.repetirGatilho&&f.repetirGatilhoValor!==undefined"):]

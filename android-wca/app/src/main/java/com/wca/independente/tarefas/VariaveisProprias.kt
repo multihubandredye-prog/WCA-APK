@@ -84,11 +84,11 @@ fun normalizar(bruto: String?): String {
      * e deixa o valor do aviso ganhar, entao colisão não rouba nada.
      */
     @JvmStatic
-fun motivo(nome: String, existentes: List<String>): String? {
-        if (nome.isEmpty()) return "A variável precisa de um nome."
-        if (!MOLDE.matches(nome)) return "O nome precisa começar com letra e ter só letra minúscula, número ou traço embaixo."
-        if (ESPECIAIS.contains(nome)) return "Esse nome já mostra a data e a hora do aviso."
-        if (existentes.contains(nome)) return "Você já criou uma variável com esse nome."
+fun motivo(nameText: String, existentes: List<String>): String? {
+        if (nameText.isEmpty()) return "A variável precisa de um nome."
+        if (!MOLDE.matches(nameText)) return "O nome precisa começar com letra e ter só letra minúscula, número ou traço embaixo."
+        if (ESPECIAIS.contains(nameText)) return "Esse nome já mostra a data e a hora do aviso."
+        if (existentes.contains(nameText)) return "Você já criou uma variável com esse nome."
         return null
     }
 
@@ -96,27 +96,27 @@ fun motivo(nome: String, existentes: List<String>): String? {
     @JvmStatic
 fun analisar(bruto: String?): List<Pair<String, String>> {
         if (bruto == null || bruto.isBlank()) return emptyList()
-        val raiz = try { JSONObject(bruto) } catch (invalido: Exception) { return emptyList() }
-        val lista = raiz.optJSONArray("variaveis") ?: return emptyList()
-        val ordem = ArrayList<String>()
-        val valores = HashMap<String, String>()
-        for (i in 0 until minOf(lista.length(), MAX)) {
-            val item = lista.optJSONObject(i) ?: continue
-            val nome = normalizar(item.optString("nome", ""))
-            if (nome.isEmpty() || !MOLDE.matches(nome) || ESPECIAIS.contains(nome)) continue
-            val texto = item.optString("valor", "").take(VALOR_MAX)
-            if (!valores.containsKey(nome)) ordem.add(nome)
-            valores[nome] = texto
+        val root = try { JSONObject(bruto) } catch (invalido: Exception) { return emptyList() }
+        val list = root.optJSONArray("variaveis") ?: return emptyList()
+        val order = ArrayList<String>()
+        val values = HashMap<String, String>()
+        for (i in 0 until minOf(list.length(), MAX)) {
+            val item = list.optJSONObject(i) ?: continue
+            val nameText = normalizar(item.optString("nameText", ""))
+            if (nameText.isEmpty() || !MOLDE.matches(nameText) || ESPECIAIS.contains(nameText)) continue
+            val text = item.optString("valor", "").take(VALOR_MAX)
+            if (!values.containsKey(nameText)) order.add(nameText)
+            values[nameText] = text
         }
-        return ordem.map { it to valores[it].orEmpty() }
+        return order.map { it to values[it].orEmpty() }
     }
 
     /** O documento canônico que vai para o arquivo e para a tela: sempre a mesma ordem. */
     @JvmStatic
 fun serializar(pares: List<Pair<String, String>>): String {
-        val lista = JSONArray()
-        pares.take(MAX).forEach { lista.put(JSONObject().put("nome", it.first).put("valor", it.second)) }
-        return JSONObject().put("variaveis", lista).toString()
+        val list = JSONArray()
+        pares.take(MAX).forEach { list.put(JSONObject().put("nameText", it.first).put("valor", it.second)) }
+        return JSONObject().put("variaveis", list).toString()
     }
 
     /** Null quando sobra espaço na lista. */
@@ -131,13 +131,13 @@ fun cabeNova(pares: List<Pair<String, String>>): Boolean = pares.size < MAX
      * null daqui de propósito: a passada do evento é quem troca, e o aviso ganha.
      */
     @JvmStatic
-fun fonte(pares: List<Pair<String, String>>, evento: VariaveisEvento.Fonte?): VariaveisEvento.Fonte? {
+fun source(pares: List<Pair<String, String>>, evento: VariaveisEvento.Fonte?): VariaveisEvento.Fonte? {
         if (pares.isEmpty()) return null
         val mapa = pares.toMap()
-        return VariaveisEvento.Fonte { chave ->
-            val bruto = mapa[chave]
-            if (bruto == null || VariaveisEvento.conhecida(chave, evento)) null
-            else resolver(bruto, mapa, evento, mutableSetOf(chave), 1)
+        return VariaveisEvento.Fonte { key ->
+            val bruto = mapa[key]
+            if (bruto == null || VariaveisEvento.conhecida(key, evento)) null
+            else resolver(bruto, mapa, evento, mutableSetOf(key), 1)
         }
     }
 
@@ -147,25 +147,25 @@ fun fonte(pares: List<Pair<String, String>>, evento: VariaveisEvento.Fonte?): Va
      * O que não é nome criado fica escrito como está -- é a passada do evento que troca
      * "{name}", e aqui não se conhece o aviso.
      */
-    private fun resolver(texto: String, mapa: Map<String, String>, evento: VariaveisEvento.Fonte?,
+    private fun resolver(text: String, mapa: Map<String, String>, evento: VariaveisEvento.Fonte?,
                          emAndamento: MutableSet<String>, profundidade: Int): String {
-        val saida = StringBuilder(texto.length + 16)
+        val saida = StringBuilder(text.length + 16)
         var i = 0
-        while (i < texto.length) {
-            val c = texto[i]
+        while (i < text.length) {
+            val c = text[i]
             if (c != '{') { saida.append(c); i++; continue }
-            val fim = texto.indexOf('}', i + 1)
+            val fim = text.indexOf('}', i + 1)
             if (fim < 0 || fim - i - 1 > NOME_MAX) { saida.append(c); i++; continue }
-            val nome = texto.substring(i + 1, fim)
-            val valor = mapa[nome]
+            val nameText = text.substring(i + 1, fim)
+            val valor = mapa[nameText]
             // A condição fica escrita aqui, numa só frase: jogada num val Boolean intermediario o
             // compilador nao deduz que `valor` nao e' nulo e o build cai (foi o que o CI pegou em
             // 1.1.95 -- localmente o kotlinc de arquivo unico nao chega a reclamar).
-            if (valor == null || !MOLDE_DO_MOTOR.matches(nome) || emAndamento.contains(nome) ||
-                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(nome, evento)) {
-                saida.append(texto, i, fim + 1); i = fim + 1; continue
+            if (valor == null || !MOLDE_DO_MOTOR.matches(nameText) || emAndamento.contains(nameText) ||
+                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(nameText, evento)) {
+                saida.append(text, i, fim + 1); i = fim + 1; continue
             }
-            saida.append(resolver(valor, mapa, evento, HashSet(emAndamento.apply { add(nome) }), profundidade + 1))
+            saida.append(resolver(valor, mapa, evento, HashSet(emAndamento.apply { add(nameText) }), profundidade + 1))
             i = fim + 1
         }
         return saida.toString()

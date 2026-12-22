@@ -19,7 +19,7 @@ import android.widget.TextView
 /** Acesso à renovação com o mesmo destaque dourado do cartão Premium da Central. */
 class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(context) {
     private val legenda = TextView(context).apply { Responsivo.tamanho(this, 11f); setTextColor(0xffa9c6b8.toInt()); includeFontPadding=false }
-    private val titulo = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); Responsivo.tamanho(this, 14f); setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
+    private val title = TextView(context).apply { text=IdiomaWca.t(context,"Renovar Premium"); Responsivo.tamanho(this, 14f); setTypeface(null,android.graphics.Typeface.BOLD); setTextColor(0xffffd752.toInt()) }
     private val textoLegenda = IdiomaWca.t(context,"Renovar assinatura e manter acesso")
     private val dourado = 0xffffd752.toInt()
     private val laranja = 0xffffa726.toInt()
@@ -33,13 +33,13 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
      * restantes vive no topo do cartao e nas notificacoes de renovacao (pedido de
      * 21/12 — nada de repetir a mesma informacao dentro do botao).
      */
-    fun modoTeste(ativo: Boolean) {
-        if (teste == ativo) return
-        teste = ativo
-        titulo.setTextColor(if (ativo) laranja else dourado)
+    fun modoTeste(active: Boolean) {
+        if (teste == active) return
+        teste = active
+        title.setTextColor(if (active) laranja else dourado)
         background = GradientDrawable().apply {
             cornerRadius = dp(14).toFloat()
-            setColor(if (ativo) 0xff2a2117.toInt() else 0xff242319.toInt())
+            setColor(if (active) 0xff2a2117.toInt() else 0xff242319.toInt())
         }
     }
     private val d = resources.displayMetrics.density
@@ -62,23 +62,23 @@ class BotaoRenovacaoPremium(context: Context, abrir: () -> Unit) : FrameLayout(c
         isClickable=true; isFocusable=true
         contentDescription=IdiomaWca.t(context, "Renovar Premium")
         setOnClickListener { abrir() }
-        val linha=LinearLayout(context).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(12),dp(10),dp(12),dp(10)) }
-        val icone=Coroa(context).apply {
+        val row=LinearLayout(context).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(dp(12),dp(10),dp(12),dp(10)) }
+        val icon=Coroa(context).apply {
             background=GradientDrawable().apply { cornerRadius=dp(10).toFloat(); setColor(0xff342d17.toInt()); setStroke(dp(1).coerceAtLeast(1),0xff92732b.toInt()) }
         }
-        linha.addView(icone,LinearLayout.LayoutParams(dp(42),dp(42)))
+        row.addView(icon,LinearLayout.LayoutParams(dp(42),dp(42)))
         val textos=LinearLayout(context).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),0,dp(6),0) }
         legenda.text = textoLegenda
-        textos.addView(titulo)
+        textos.addView(title)
         textos.addView(legenda)
-        linha.addView(textos,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
-        linha.addView(TextView(context).apply { text="›"; Responsivo.tamanho(this, 25f); gravity=Gravity.CENTER; setTextColor(0xffafd971.toInt()); importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO })
-        addView(linha,LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(textos,LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f))
+        row.addView(TextView(context).apply { text="›"; Responsivo.tamanho(this, 25f); gravity=Gravity.CENTER; setTextColor(0xffafd971.toInt()); importantForAccessibility=View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+        addView(row,LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     private fun atualizarAnimacao() {
-        val ativo=isAttachedToWindow && isShown && windowVisibility==View.VISIBLE && IdiomaWca.animacoes(context)
-        if (ativo && !animando) { animando=true; Choreographer.getInstance().postFrameCallback(quadro) }
-        else if (!ativo && animando) { animando=false; Choreographer.getInstance().removeFrameCallback(quadro) }
+        val active=isAttachedToWindow && isShown && windowVisibility==View.VISIBLE && IdiomaWca.animacoes(context)
+        if (active && !animando) { animando=true; Choreographer.getInstance().postFrameCallback(quadro) }
+        else if (!active && animando) { animando=false; Choreographer.getInstance().removeFrameCallback(quadro) }
     }
     override fun onAttachedToWindow() { super.onAttachedToWindow(); atualizarAnimacao() }
     override fun onVisibilityChanged(changedView: View, visibility: Int) { super.onVisibilityChanged(changedView,visibility); atualizarAnimacao() }

@@ -66,7 +66,7 @@ class PermissoesTest(unittest.TestCase):
         self.assertIn('fun usadaEmAlgumPerfil(c: Context)', notif)
         self.assertIn('"NOTIFICACAO"', notif)
         self.assertIn('lancavel', notif)
-        self.assertIn('fun icone(c: Context, pacote: String)', notif)
+        self.assertIn('fun icon(c: Context, pacote: String)', notif)
         # nenhuma dependencia do androidx neste modulo: o acesso e lido no ajuste seguro
         # (a build 1.1.112 caiu justamente chamando NotificationManagerCompat)
         self.assertNotIn('import androidx', notif)          # nada de androidx neste modulo

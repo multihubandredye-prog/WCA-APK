@@ -34,7 +34,7 @@ RESTGO = (RAIZ / 'api/cmd/rest.go').read_text(encoding='utf-8')
 SYS = (RAIZ / 'api/pkg/sysmetrics/sysmetrics.go').read_text(encoding='utf-8')
 
 
-def corpo(texto, assinatura):
+def body(texto, assinatura):
     """Corpo de uma função do MainActivity (do cabeçalho até a próxima função)."""
     i = texto.index(assinatura)
     resto = texto[i:]
@@ -48,28 +48,28 @@ class RotuloVivo(unittest.TestCase):
         self.assertIn('rotuloVersoes = versaoCabecalho', MAIN)
 
     def test_reescrita_protegida(self):
-        f = corpo(MAIN, 'private fun atualizarRotuloDasVersoes()')
+        f = body(MAIN, 'private fun atualizarRotuloDasVersoes()')
         self.assertIn('if (!::rotuloVersoes.isInitialized) return', f)  # a tela pode não ter sido montada
         self.assertIn('runCatching { rotuloVersoes.text = rotuloDasVersoes() }', f)
 
     def test_toda_saida_de_preparacao_reescreve_o_rotulo(self):
         # atualizarInstalacao é o ponto comum de instalar / atualizar / reinstalar
-        f = corpo(MAIN, 'private fun atualizarInstalacao(pronto: Boolean)')
+        f = body(MAIN, 'private fun atualizarInstalacao(pronto: Boolean)')
         self.assertLess(f.index('atualizarRotuloDasVersoes()'), f.index('status.visibility'),
                         'o rótulo tem de ser o primeiro gesto: os passos seguintes podem lançar')
 
     def test_reinicio_do_menu_reescreve_o_rotulo(self):
-        self.assertIn('atualizarRotuloDasVersoes()', corpo(MAIN, 'private fun confirmarReinicio()'))
+        self.assertIn('atualizarRotuloDasVersoes()', body(MAIN, 'private fun confirmarReinicio()'))
 
     def test_iniciar_api_reescreve_o_rotulo(self):
-        self.assertIn('atualizarRotuloDasVersoes()', corpo(MAIN, 'private fun iniciarApi()'))
+        self.assertIn('atualizarRotuloDasVersoes()', body(MAIN, 'private fun iniciarApi()'))
 
 
 class ProvaVemDoBinario(unittest.TestCase):
     def test_consulta_a_rota_de_metricas(self):
         self.assertIn('fun versaoEmExecucao(context: Context): String', APIL)
         self.assertIn('fun tempoEmExecucao(context: Context): Long', APIL)
-        m = corpo(APIL, 'private fun metricas(context: Context)')
+        m = body(APIL, 'private fun metricas(context: Context)')
         self.assertIn('requisicao(context, "GET", "/app/metrics")', m)
         self.assertIn('.optJSONObject("results")', m)
         self.assertIn('= runCatching {', m)
@@ -86,7 +86,7 @@ class ProvaVemDoBinario(unittest.TestCase):
         self.assertIn('json:"uptime_seconds"', SYS)
 
     def test_confirmacao_antes_de_anunciar_sucesso(self):
-        f = corpo(MAIN, 'private fun confirmarVersaoEmExecucao()')
+        f = body(MAIN, 'private fun confirmarVersaoEmExecucao()')
         self.assertIn('val rodando = runCatching { ApiLocal.versaoEmExecucao(applicationContext) }.getOrDefault("")', f)
         self.assertIn('val preparada = runCatching { Atualizacoes.versaoDaApi(applicationContext) }.getOrDefault("")', f)
         self.assertIn('rodando.isBlank() -> t(SEM_PROVA) to false', f)   # sem prova, nenhuma afirmação
@@ -111,7 +111,7 @@ class FluxosAvisam(unittest.TestCase):
         self.assertEqual(MAIN.count('+ "\\n\\n" + prova.first'), 2)
 
     def test_processo_velho_nao_passa_por_reinicio(self):
-        f = corpo(MAIN, 'private fun confirmarReinicio()')
+        f = body(MAIN, 'private fun confirmarReinicio()')
         self.assertIn('noAr > 120 ->', f)       # mesma versão, processo antigo: diz a verdade
         self.assertIn('setTitle(TITLE_NAOTROCOU)', f)
         self.assertIn('val prova = if (message.startsWith("API ONLINE")) confirmarVersaoEmExecucao() else null', f)
@@ -149,7 +149,7 @@ class FrasesTraduzidas(unittest.TestCase):
 
 class IdsNegativos(unittest.TestCase):
     def test_preferencia_de_id_negativo_e_respeitada(self):
-        f = corpo(PREP, 'fun pastaPreparada(context: Context): File?')
+        f = body(PREP, 'fun pastaPreparada(context: Context): File?')
         self.assertIn('if (preferred != 0L)', f)
         self.assertNotIn('if (preferred > 0)', f, 'o caminho direto grava id negativo e ele seria ignorado')
 

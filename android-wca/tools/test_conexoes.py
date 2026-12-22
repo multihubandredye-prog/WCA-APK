@@ -41,7 +41,7 @@ class ConexoesTest(unittest.TestCase):
     def test_license_is_local_and_photo_is_private(self):
         s=(BASE/'java/com/wca/independente/Premium.kt').read_text()
         l=(BASE/'java/com/wca/independente/LicencaLocal.kt').read_text()
-        for v in ('atualizarAutomatico()', 'ACTION_OPEN_DOCUMENT', 'android.util.AtomicFile(custom)', 'LicencaLocal.atual(activity)'):
+        for v in ('atualizarAutomatico()', 'ACTION_OPEN_DOCUMENT', 'android.util.AtomicFile(custom)', 'LicencaLocal.current(activity)'):
             self.assertIn(v, s)
         # A licenca e local ao aplicativo; nao depende mais de arquivo externo.
         for v in ('MODO', 'plusDays(7)', 'check(!file(context).exists())', 'filesDir'):
@@ -56,7 +56,7 @@ class ConexoesTest(unittest.TestCase):
         # WHATSAPP:" (voltava a cada 8 s e a cada mudanca de estado) foi
         # removido -- o indicador animado do cartao da home fala por si.
         self.assertNotIn('mostrarAvisoOnline', s)
-        self.assertIn('resumoInstalacao.atualizar', s)
+        self.assertIn('resumoInstalacao.update', s)
         self.assertNotIn('Esta etapa baixa os arquivos da última release', s)
         self.assertNotIn('Pasta selecionada:', s)
     def test_premium_photo_actions_and_centering(self):
@@ -98,7 +98,7 @@ class ConexoesTest(unittest.TestCase):
         a=(BASE/'java/com/wca/independente/ApiLocal.kt').read_text()
         m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         self.assertIn('getBoolean("armazenamento_externo", false)', p)
-        self.assertIn('File(Preparacao.raiz(context), "wca-runtime")', a)
+        self.assertIn('File(Preparacao.root(context), "wca-runtime")', a)
         self.assertNotIn('INSTALAR EM ANDROID/DATA', m)
         self.assertIn('VOLTAR À PASTA INTERNA', m)
         self.assertIn('não serão movidas nem apagadas', m)
@@ -111,7 +111,7 @@ class ConexoesTest(unittest.TestCase):
         self.assertIn('Remover todos', c)
         self.assertIn('CRIAR DISPOSITIVO', c)
         self.assertNotIn('ID: $id', c)
-        self.assertIn('confirmarRemocao(id)', c)
+        self.assertIn('confirmRemocao(id)', c)
         self.assertIn('wca_pausado', m)
         self.assertIn('wca_pausado', service)
         cfg=(BASE/'java/com/wca/independente/ConfiguracoesApi.kt').read_text()
@@ -138,7 +138,7 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v, c)
         # dois (ou mais) WhatsApps instalados aparecem pelo nome, não por texto fixo
         # nomes vêm de whatsappsInstalados() e sobem em Maiúsculas na hora de montar o HTML
-        for v in ('com.whatsapp.w4b', 'nome.uppercase()', 'options.mapIndexed'):
+        for v in ('com.whatsapp.w4b', 'nameText.uppercase()', 'options.mapIndexed'):
             self.assertIn(v, c)
 
     def test_download_usa_cartao_de_progresso(self):
@@ -218,8 +218,8 @@ class ConexoesTest(unittest.TestCase):
         # ("informacoes por completo"); a linha resumo foi embora.
         self.assertNotIn('resumoDoAparelho', info)
         self.assertIn('detalhes.visibility = if (aberto) VISIBLE else GONE', info)
-        self.assertIn('fun alternar()', info)
-        self.assertIn('setOnClickListener { alternar() }', info)
+        self.assertIn('fun toggle()', info)
+        self.assertIn('setOnClickListener { toggle() }', info)
         review=(BASE/'java/com/wca/independente/Avaliacoes.kt').read_text()
         html=(BASE/'assets/avaliacoes.html').read_text()
         for v in ('overlay.addView(infoAparelho', 'Avaliacoes(this, worker).abrir()'):
@@ -259,7 +259,7 @@ class ConexoesTest(unittest.TestCase):
         self.assertNotIn('text = "VER CONEXÕES"', src)
         # 17/12: as linhas "API WCA"/"CONEXAO PRINCIPAL" viraram o diagrama
         # animado API <-> WhatsApp (status-conexao.html), com os estados REAIS.
-        for token in ('GradientDrawable', 'onDetachedFromWindow', 'WebViewEscala.dialogo(web)',
+        for token in ('GradientDrawable', 'onDetachedFromWindow', 'WebViewEscala.dialog(web)',
                       'state.equals("CONECTADO", true)', 'api.equals("Reiniciando", true)'):
             self.assertIn(token, card)
         html = (BASE / 'assets/status-conexao.html').read_text()
@@ -269,13 +269,13 @@ class ConexoesTest(unittest.TestCase):
         # HTML apenas espaca a apresentacao dos pontos REAIS da trilha).
         self.assertNotIn('setInterval', html)
         self.assertIn('apiOnlineReported && listaVerificada', src)
-        self.assertIn('resumoInstalacao.atualizar(api, state, phone', src)
+        self.assertIn('resumoInstalacao.update(api, state, phone', src)
 
     def test_refresh_and_real_restart_progress(self):
         c=(BASE/'java/com/wca/independente/Conexoes.kt').read_text()
         m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         p=(BASE/'java/com/wca/independente/ProgressoReinicio.kt').read_text()
-        for v in ('atualizacaoPendente = true', 'if (refreshAfter || atualizacaoPendente)', 'job(refreshAfter = true)', 'listaStatus', 'ApiLocal.listaDispositivos(json)', 'pairingGeneration++; atualizar(true)'):
+        for v in ('atualizacaoPendente = true', 'if (refreshAfter || atualizacaoPendente)', 'job(refreshAfter = true)', 'listaStatus', 'ApiLocal.listaDispositivos(json)', 'pairingGeneration++; update(true)'):
             self.assertIn(v,c)
         # 17/12 18:50, pedido do usuario: o reinicio nao abre mais o popup
         # "Preparando reinicio..." -- ele corre na tela inicial e o progresso
@@ -301,9 +301,9 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v,m)
         for v in ('mostrarAvatarSalvo', 'AvatarCache.ler', 'photo.drawable == null', 'RegistroDispositivos.principalNaApi', 'avatarEmAndamento'):
             self.assertIn(v,p)
-        for v in ('AvatarCache.salvar', 'AvatarCache.ler', 'removerConfirmados', 'confirmados.add(d)'):
+        for v in ('AvatarCache.save', 'AvatarCache.ler', 'removerConfirmados', 'confirmados.add(d)'):
             self.assertIn(v,c)
-        for v in ('principalNaApi', 'if (principal.isNotBlank())', 'removerConfirmados', 'it.optString("id") !in idsVivos', 'keep.firstOrNull'):
+        for v in ('principalNaApi', 'if (main.isNotBlank())', 'removerConfirmados', 'it.optString("id") !in idsVivos', 'keep.firstOrNull'):
             self.assertIn(v,r)
         self.assertIn('context.filesDir',a)
     def test_qr_is_local_and_has_strict_path(self):
