@@ -99,6 +99,8 @@ class MainActivity : Activity() {
     private lateinit var rotuloVersoes: TextView
     private lateinit var startApi: Button
     private lateinit var permissionSection: LinearLayout
+    private lateinit var telaPermissoes: LayoutEspacado
+    private var telaPermissoesAtiva: ((Boolean) -> Unit)? = null
     /** 21/12: instalacao do zero guiada POR ETAPA ("mostrar uma por uma"). Os
      *  atalhos sao COLETADOS e a secao desenha um passo por vez. */
     private val etapasPendentes = ArrayList<Triple<String, String, () -> Unit>>()
@@ -791,6 +793,29 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             panel.addView(this)
         }
+        // 22/12 (pedido): tela SO' de permissoes enquanto faltar qualquer
+        // permissao base -- "como geralmente os aplicativos fazem". Nela ve-se
+        // apenas o passo atual ("Etapa X/Y" + botao); INSTALAR API, Telas,
+        // Resumo de hoje e o cartao do Premium ficam escondidos ate conceder
+        // tudo, e a tela some sozinha quando as permissoes chegam (a rotina de
+        // permissoes roda de novo ao voltar das configuracoes do Android).
+        telaPermissoes = LayoutEspacado(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setPadding(0, (26 * resources.displayMetrics.density).toInt(), 0, 0)
+        }
+        conteudo.addView(telaPermissoes, 0)
+        telaPermissoesAtiva = { ativa ->
+            val alvo = if (ativa) telaPermissoes else panel
+            if (permissionSection.parent !== alvo) {
+                (permissionSection.parent as? ViewGroup)?.removeView(permissionSection)
+                alvo.addView(permissionSection)
+            }
+            telaPermissoes.visibility = if (ativa) View.VISIBLE else View.GONE
+            premiumPanel.visibility = if (ativa) View.GONE else View.VISIBLE
+            card.visibility = if (ativa) View.GONE else View.VISIBLE
+            abaixoDoCartao.visibility = if (ativa) View.GONE else View.VISIBLE
+        }
         runCatching { ControleLicenca.agendar(applicationContext) }
         Notificacoes.preparar(this)
         Notificacoes.manager(this).cancel(1001) // Remove aviso pontual de versões anteriores.
@@ -1425,6 +1450,7 @@ class MainActivity : Activity() {
                     ui {
                         install.isEnabled = true; startApi.isEnabled = true
                         status.text = if (ok) "Pasta interna selecionada. Reabra o aplicativo; nenhum arquivo foi apagado." else "Não foi possível alterar a pasta. Nenhum arquivo foi apagado."
+                        status.visibility = View.VISIBLE
                         apiStatus.text = IdiomaWca.t(this@MainActivity, "API parada.")
                     }
                 }
@@ -1513,8 +1539,13 @@ class MainActivity : Activity() {
         // 1.1.149: "Arquivos locais verificados" ficava fixa na tela sem servir
         // para nada -- a checagem agora aparece como ponto verde/vermelho na
         // trilha do diagrama. O aviso de FALTA dos arquivos continua (e e' novidade).
-        status.text = if (pronto) "" else IdiomaWca.t(this, "Arquivos locais não encontrados — toque em INSTALAR API.")
-        status.visibility = if (apiOnlineReported || pronto) View.GONE else View.VISIBLE
+        // 22/12 (pedido): "Arquivos locais nao encontrados -- toque em INSTALAR
+        // API." saiu da tela ("essa informacao aqui nao e necessaria"): o botao
+        // INSTALAR API ja' diz o que fazer, e a checagem vira o ponto verde/
+        // vermelho na trilha do diagrama. Erros transientes continuam usando a
+        // linha (ali embaixo ela volta a aparecer).
+        status.text = ""
+        status.visibility = View.GONE
         // 21/12 noite: sem os arquivos nao ha' processo do que falar -- o estado da
         // API ("API OFFLINE — ainda não iniciada...") so' aparece com os arquivos la'.
         if (!pronto) apiStatus.visibility = View.GONE
@@ -2020,7 +2051,7 @@ class MainActivity : Activity() {
     private fun openSettings(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure {
             runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
-                .onFailure { status.text = IdiomaWca.t(this@MainActivity, "Não foi possível abrir as configurações do Android.") }
+                .onFailure { status.text = IdiomaWca.t(this@MainActivity, "Não foi possível abrir as configurações do Android."); status.visibility = View.VISIBLE }
         }
     }
     private fun atualizarPermissoes() {
@@ -2059,7 +2090,10 @@ class MainActivity : Activity() {
         // "Instalar apps desconhecidos". Fica junto das outras, desde a primeira abertura.
         val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)
         if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing &&
-            !localizacaoMissing && !agendaMissing && !ouvinteFaltando && !instalacaoFaltando && !flashSemSobreposicao) return
+            !localizacaoMissing && !agendaMissing && !ouvinteFaltando && !instalacaoFaltando && !flashSemSobreposicao) {
+            telaPermissoesAtiva?.invoke(false)
+            return
+        }
         // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
         // a caixa postal reproduzir um audio escolhido pelo usuario.
         if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
@@ -2143,6 +2177,16 @@ class MainActivity : Activity() {
         // Primeira abertura: a permissao ja e pedida sozinha, como a de localizacao.
         // Antes o aviso so aparecia na tela inicial e, dentro de ENVIOS, nada acontecia.
         pedirAgendaInicial()
+        // 22/12 (pedido): a tela so' de permissoes cobre as pendencias BASE (as de
+        // toda instalacao do zero). As pendencias DE PERFIL (localizacao, agenda,
+        // notificacao de app, janela do Flash por perfil) NAO trancam a tela:
+        // continuam como etapa do cartao de instalacao, como sempre -- senao um
+        // perfil que pede localizacao deixaria o app preso sem saida para o
+        // usuario editar o proprio perfil.
+        val flashPrimeiraVez = !com.wca.independente.flash.JanelaFlash.disponivel(this) && !flashJaPedida
+        val gatePendente = storageMissing || missingInternet || instalacaoFaltando ||
+            notificationsMissing || batteryRestricted || flashPrimeiraVez
+        telaPermissoesAtiva?.invoke(gatePendente)
     }
     /** 21/12: fechar um dialogo ("AGORA NAO") ou voltar das configuracoes do
      *  Android re-le as permissoes -- sem isso o proximo passo da instalacao

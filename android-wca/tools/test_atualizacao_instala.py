@@ -159,16 +159,17 @@ class VerificacaoLocalRapidaTest(unittest.TestCase):
         self.prep = (BASE / 'java/com/wca/independente/Preparacao.kt').read_text()
         self.main = (BASE / 'java/com/wca/independente/MainActivity.kt').read_text()
 
-    def test_veredito_escrito_em_vez_de_sumir(self):
+    def test_mensagem_de_falta_saiu_da_tela(self):
         f = self.main.split('private fun atualizarInstalacao(')[1].split('private fun ')[0]
         # 16/12: o veredito fica escrito (nada de sumir sem resposta). 17/12: a
-        # linha de sucesso ficava FIXA na tela e caiu fora -- a checagem agora
-        # aparece como ponto verde/vermelho na trilha do diagrama; a FALTA dos
-        # arquivos continua escrita aqui (e e' novidade na tela).
-        self.assertIn('if (pronto) "" else IdiomaWca.t(this, "%s")' % self.V2, f)
+        # linha de sucesso ficava FIXA na tela e caiu fora -- a checagem aparece
+        # como ponto verde/vermelho na trilha do diagrama. 22/12 (pedido): a
+        # FALTA tambem saiu da tela ("essa informacao nao e necessaria") -- o
+        # botao INSTALAR API ja' diz o que fazer.
+        self.assertNotIn(self.V2, f, 'a mensagem de falta saiu da tela (pedido 22/12)')
         self.assertIn('arquivosPronto = pronto', f)
-        self.assertIn('status.visibility = if (apiOnlineReported || pronto) View.GONE else View.VISIBLE', f)
-        self.assertNotIn('status.visibility = View.GONE\n', f, 'a linha nao pode sumir sem veredito')
+        self.assertIn('status.text = ""', f)
+        self.assertIn('status.visibility = View.GONE', f)
         self.assertNotIn(self.V1, f, 'a linha de sucesso nao volta a ficar fixa na tela')
 
     def test_estado_do_processo_sai_antes_da_verificacao_dos_arquivos(self):
