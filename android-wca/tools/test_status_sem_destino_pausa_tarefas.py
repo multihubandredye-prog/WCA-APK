@@ -167,8 +167,9 @@ class VoltarEmCamadas(unittest.TestCase):
 
     def test_js_fecha_de_dentro_para_fora(self):
         trecho = EXTRA[EXTRA.index("window.avulsoVoltar=function()"):]
-        trecho = trecho[:1200]
-        ordem = [trecho.index(c) for c in (".task-picker-overlay", ".salvos-overlay", "details.task-panel[open]")]
+        trecho = trecho[:1600]
+        # 22/12: a tela da funcao virou camada entre os overlays e o painel aberto.
+        ordem = [trecho.index(c) for c in (".task-picker-overlay", ".salvos-overlay", "funcaoTelaAberta", "details.task-panel[open]")]
         self.assertEqual(ordem, sorted(ordem), "o seletor de tarefas tem que fechar antes da tarefa aberta")
         self.assertIn("fecharSeletorTarefa", trecho)
 

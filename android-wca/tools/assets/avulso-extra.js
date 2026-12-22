@@ -1768,6 +1768,9 @@ window.avulsoVoltar=function(){
     const no=document.querySelector(seletorCamada);
     if(no){fecharJanela(no);return true}
   }
+  // 22/12 (pedido): a tela da funcao e' camada propria -- antes o voltar a ignorava
+  // e fechava o ENVIOS inteiro; agora ela fecha primeiro e volta para a tarefa.
+  if(typeof funcaoTelaAberta!=='undefined'&&funcaoTelaAberta){fecharTelaFuncao();return true}
   const aberto=document.querySelector('details.task-panel[open]');
   if(aberto){
     // Mesmo caminho do toque no cabecalho: recolhe e tira de tarefasAbertas,
@@ -1791,10 +1794,11 @@ window.avulsoTemCamada=function(){
     // o voltar seguinte nao pode fechar o app no meio da animacao.
     if(document.querySelector('.picker-card'))return true;
     if(typeof galeria!=='undefined'&&galeria)return true;
+    if(typeof funcaoTelaAberta!=='undefined'&&funcaoTelaAberta)return true;
   }catch(e){}
   return !!document.querySelector('.avatar-overlay,.task-picker-overlay,.galeria-overlay,.salvos-overlay,.catalog-overlay,'+
     '.progresso-overlay,.select-overlay,.exit-overlay,.map-overlay,.image-view-overlay,.remove-overlay,'+
-    '.picker-card,details.task-panel[open]');
+    '.picker-card,.funcao-tela,details.task-panel[open]');
 };
 /** O painel antigo marcava um dos cabecalhos como atalho de teclado (bug do editor). */
 function limparAtalhoDoSeletor(){
