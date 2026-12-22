@@ -906,7 +906,7 @@ class MainActivity : Activity() {
                 val pausado = getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)
                 if (pronto && !pausado && !api.startsWith("API ONLINE")) iniciarApi()
                 else if (pronto && !pausado) { runCatching { ServicoApi.iniciar(this) }; getSharedPreferences("api_local", MODE_PRIVATE).edit().putBoolean("wca_ligado", true).apply() }
-                if (pausado) apiStatus.text = IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
+                if (pausado && arquivosPronto == true) apiStatus.text = IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
             }
         }
         timer.postDelayed(poll, 5000)
@@ -917,7 +917,7 @@ class MainActivity : Activity() {
         VereditoInicio.api?.let { msg ->
             val online = msg.startsWith("API ONLINE")
             apiStatus.text = if (online) "" else IdiomaWca.t(this, msg)
-            apiStatus.visibility = if (online) View.GONE else View.VISIBLE
+            apiStatus.visibility = if (online || arquivosPronto != true) View.GONE else View.VISIBLE
         }
     }
     /**
@@ -1453,7 +1453,7 @@ class MainActivity : Activity() {
         // Assim o usuario ve que algo esta acontecendo, em vez de um campo que nao responde.
         val preparando = !temSessaoSalva && (conexoesEmAndamento() || !apiOnlineReported || !listaVerificada)
         primeiroCampo.visibility = if (primeiraListaVazia && !preparando) View.VISIBLE else View.GONE
-        primeiroStatus.visibility = if (!temSessaoSalva && (preparando || primeiraListaFalhou || (primeiraListaVazia && !available))) View.VISIBLE else View.GONE
+        primeiroStatus.visibility = if (arquivosPronto != true) View.GONE else if (!temSessaoSalva && (preparando || primeiraListaFalhou || (primeiraListaVazia && !available))) View.VISIBLE else View.GONE
         if (preparando) {
             primeiroStatus.text = IdiomaWca.t(this@MainActivity, "Aguarde: conexão em andamento…")
         } else if (!conexoesEmAndamento()) primeiroStatus.text = when {
@@ -1515,6 +1515,9 @@ class MainActivity : Activity() {
         // trilha do diagrama. O aviso de FALTA dos arquivos continua (e e' novidade).
         status.text = if (pronto) "" else IdiomaWca.t(this, "Arquivos locais não encontrados — toque em INSTALAR API.")
         status.visibility = if (apiOnlineReported || pronto) View.GONE else View.VISIBLE
+        // 21/12 noite: sem os arquivos nao ha' processo do que falar -- o estado da
+        // API ("API OFFLINE — ainda não iniciada...") so' aparece com os arquivos la'.
+        if (!pronto) apiStatus.visibility = View.GONE
         install.visibility = if (pronto) View.GONE else View.VISIBLE
         if (::startApi.isInitialized) startApi.visibility = if (pronto && !apiOnlineReported) View.VISIBLE else View.GONE
         atualizarResumo()
@@ -1934,7 +1937,7 @@ class MainActivity : Activity() {
         val online = message.startsWith("API ONLINE")
         apiStatus.text = if (getSharedPreferences("api_local", MODE_PRIVATE).getBoolean("wca_pausado", false)) IdiomaWca.t(this@MainActivity, "WCA desabilitado.")
             else if (online) "" else IdiomaWca.t(this@MainActivity, message)
-        apiStatus.visibility = if (online) View.GONE else View.VISIBLE
+        apiStatus.visibility = if (online || arquivosPronto != true) View.GONE else View.VISIBLE
         val justOnline = online && !apiOnlineReported
         val justOffline = !online && apiOnlineReported
         apiOnlineReported = online

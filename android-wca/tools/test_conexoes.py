@@ -194,7 +194,7 @@ class ConexoesTest(unittest.TestCase):
         m=(BASE/'java/com/wca/independente/MainActivity.kt').read_text()
         p=(BASE/'java/com/wca/independente/Premium.kt').read_text()
         logo=(BASE/'java/com/wca/independente/LogoWhatsAnimado.kt').read_text()
-        for v in ('NÚMERO DO TELEFONE', '5581XXXXXXXX', 'primeiroCampo.visibility', 'LogoWhatsAnimado(this)', 'if (online) View.GONE else View.VISIBLE'):
+        for v in ('NÚMERO DO TELEFONE', '5581XXXXXXXX', 'primeiroCampo.visibility', 'LogoWhatsAnimado(this)', 'if (online || arquivosPronto != true) View.GONE else View.VISIBLE'):
             self.assertIn(v,m)
         for v in ('prazoEmDias(hoje, it.expiracao)', 'VENCE HOJE', '1 dia restante', 'dias restantes', 'ultimaDataExibida'):
             self.assertIn(v,p)

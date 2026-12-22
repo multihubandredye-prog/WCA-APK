@@ -35,7 +35,10 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     private val panel = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL; parent.addView(this) }
     private val list = LayoutEspacado(activity).apply { orientation = LinearLayout.VERTICAL }
     private val status = text("", 14f).apply { visibility = View.GONE }
+    // 21/12 noite: sem os arquivos locais (API ainda nao instalada) nao ha' o que
+    // consultar -- nenhum texto de "aguardando/consultando" e' mostrado.
     private val listaStatus = text(IdiomaWca.t(activity, "Aguardando consulta à API."), 14f)
+        .apply { visibility = if (VereditoInicio.pronto == true) View.VISIBLE else View.GONE }
     private val title = text("Gerenciar Dispositivos", 16f, 0xff1aa3c2.toInt())
     private fun dp(v: Int) = (v * density).toInt()
     private fun surface(color: Int, stroke: Int, radius: Int = 12) = android.graphics.drawable.GradientDrawable().apply {
@@ -55,7 +58,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     fun ocupado(): Boolean = busy
     fun exibirIndisponivel(motivo: String?) {
         list.removeAllViews(); currentDevices = emptyList()
-        listaStatus.visibility = View.VISIBLE
+        listaStatus.visibility = if (VereditoInicio.pronto == true) View.VISIBLE else View.GONE
         listaStatus.text = motivo ?: IdiomaWca.t(activity, "API indisponível. As conexões serão atualizadas quando voltar a ficar online.")
     }
     init {
@@ -91,7 +94,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
     }
     fun atualizar(silencioso: Boolean = false) {
         if (busy) { atualizacaoPendente = true; return }
-        if (!silencioso) { listaStatus.visibility = View.VISIBLE; listaStatus.text = IdiomaWca.t(activity, "Consultando conexões…") }
+        if (!silencioso && VereditoInicio.pronto == true) { listaStatus.visibility = View.VISIBLE; listaStatus.text = IdiomaWca.t(activity, "Consultando conexões…") }
         job {
           try {
             val json = ApiLocal.requisicao(activity.applicationContext, "GET", "/devices")
@@ -103,7 +106,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 currentDevices = data.map { JSONObject(it.toString()) }
                 aoAtualizar(devices)
                 listaStatus.text = if (!saved) "Não foi possível atualizar o arquivo local de conexões; os dados anteriores foram preservados." else if (data.isEmpty()) "Nenhuma conexão cadastrada nesta API." else ""
-                listaStatus.visibility = if (listaStatus.text.isBlank()) View.GONE else View.VISIBLE
+                listaStatus.visibility = if (VereditoInicio.pronto != true || listaStatus.text.isBlank()) View.GONE else View.VISIBLE
                 val telefonePrincipal = RegistroDispositivos.telefonePrincipal(activity.applicationContext)
                 data.forEach { device ->
                     val id = device.optString("id")
@@ -172,7 +175,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 }
             }
           } catch (e: Exception) {
-            ui { listaStatus.visibility = View.VISIBLE; listaStatus.text = IdiomaWca.t(activity, "Não foi possível atualizar as conexões:") + " " + (e.message ?: IdiomaWca.t(activity, "erro")) + ". " + IdiomaWca.t(activity, "Tente novamente.") }
+            ui { listaStatus.visibility = if (VereditoInicio.pronto == true) View.VISIBLE else View.GONE; listaStatus.text = IdiomaWca.t(activity, "Não foi possível atualizar as conexões:") + " " + (e.message ?: IdiomaWca.t(activity, "erro")) + ". " + IdiomaWca.t(activity, "Tente novamente.") }
           }
         }
     }
@@ -535,15 +538,14 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
         val all = id == null
         val snapshot = currentDevices.filter { all || it.optString("id") == id }.map { JSONObject(it.toString()) }
         if (snapshot.isEmpty()) { status.text = IdiomaWca.t(activity, "Nenhuma conexão para remover. Atualize a lista."); return }
-        val warning = if (all) IdiomaWca.t(activity, "Isso pode desconectar") + " ${snapshot.size} " + IdiomaWca.t(activity, "sessões e apagar seus dados locais. A operação pode ser parcial. Confira os dispositivos antes de continuar.")
-            else IdiomaWca.t(activity, "Dispositivo:") + " $id\n\n" + IdiomaWca.t(activity, "Uma conexão ativa será desconectada e seus dados locais podem ser apagados. Uma sessão offline pode continuar salva no WhatsApp e reaparecer.")
-        DialogoWca.Builder(activity).setTitle(if (all) "Remover todas as conexões?" else "Remover este dispositivo?")
-            .setMessage(warning).setNegativeButton("CANCELAR", null)
-            .setPositiveButton(if (all) "REVISAR REMOÇÃO" else "REVISAR") { _, _ ->
-                DialogoWca.Builder(activity).setTitle("Confirmação final")
-                    .setMessage(if (all) "Confirma a remoção de todas as conexões desta API?" else "Confirma a remoção do dispositivo selecionado?")
-                    .setNegativeButton("NÃO", null).setPositiveButton("REMOVER") { _, _ -> executarRemocao(snapshot, all) }.show()
-            }.show()
+        // 21/12 noite (pedido, com print): a primeira tela de aviso ("Remover este
+        // dispositivo?", com o texto da sessao offline) era uma SEGUNDA confirmacao
+        // desnecessaria -- DUAS telas para remover um dispositivo. Agora vai direto
+        // para a confirmacao final, a que realmente elimina. As verificacoes de
+        // seguranca (lista mudou, estado mudou) continuam dentro do [executarRemocao].
+        DialogoWca.Builder(activity).setTitle("Confirmação final")
+            .setMessage(if (all) "Confirma a remoção de todas as conexões desta API?" else "Confirma a remoção do dispositivo selecionado?")
+            .setNegativeButton("NÃO", null).setPositiveButton("REMOVER") { _, _ -> executarRemocao(snapshot, all) }.show()
     }
     private fun executarRemocao(snapshot: List<JSONObject>, all: Boolean) {
         status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Verificando dispositivos antes da remoção…")
