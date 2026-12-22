@@ -1297,7 +1297,7 @@ function midiasRecebidas(lista,msg){
   if(msg)aviso(msg);
   desenharAvulso();
 }
-function voltarEditor(){return false}
+function voltarEditor(){if(funcaoTelaAberta){fecharTelaFuncao();return true}return false}
 function salvar(){}
 /**
  * A aba desenha de novo depois de qualquer mudanca. Resultado e progresso pertencem
