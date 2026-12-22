@@ -83,7 +83,7 @@ PATCHES = [
         # O <summary> nativo tambem alterna o <details>. Como o handler ja abre/fecha,
         # o toque mudava duas vezes e a tarefa "nao abria" (ou abria e fechava na hora).
         "toque no cabecalho abre de verdade e recolhe as outras",
-        "resumo.addEventListener('click',ev=>{ev.preventDefault();if(painel.open){fecharPainel(painel);return}painel.open=true;tarefasAbertas.add(a);animarPainel(painel,true)});",
+        "resumo.addEventListener('click',ev=>{ev.preventDefault();if(a.tipo==='TEXTO'&&!window.abaAvulsa){abrirTelaFuncao(a);return}if(painel.open){fecharPainel(painel);return}painel.open=true;tarefasAbertas.add(a);animarPainel(painel,true)});",
         "resumo.addEventListener('click',ev=>{ev.preventDefault();"
         "const jaAberto=painel.open;"
         "if(jaAberto){fecharPainel(painel);tarefasAbertas.delete(a);return}"
