@@ -1862,7 +1862,7 @@ let tarefasAbertas=new WeakSet();const blocosAbertos=new WeakSet(),gatilhosExpan
 // para o perfil. As funcoes entram em FUNCAO_TELA DUAS EM DUAS (pedido),
 // com o usuario confirmando entre os lotes; as demais abrem inline por
 // enquanto. Na aba ENVIOS nada muda.
-const FUNCAO_TELA=new Set(['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','ENQUETE']);
+const FUNCAO_TELA=new Set(['TEXTO','IMAGEM','VIDEO','AUDIO','DOCUMENTO','BOTOES_INTERATIVOS','LISTA_INTERATIVA','PIX_CARD','MENCAO_FANTASMA','CARROSSEL','FLASH','LINK','LOCALIZACAO','APAGAR','APAGAR_STATUS','APAGAR_STATUS_ID','STATUS_TEXTO','STATUS_IMAGEM','STATUS_VIDEO','RESPONDER_STATUS','ENQUETE','CHAMADA','ENCERRAR_CHAMADA','OBTER_AVATAR','PERFIL_NOME']);
 let funcaoTelaAberta=null,funcaoTelaY=0;
 function abrirTelaFuncao(a){if(!a||funcaoTelaAberta===a)return;if(funcaoTelaAberta===null)funcaoTelaY=window.scrollY||0;funcaoTelaAberta=a;tarefasAbertas.add(a);render();try{window.scrollTo(0,0)}catch(_){}}
 function fecharTelaFuncao(){const a=funcaoTelaAberta;if(a===null)return;funcaoTelaAberta=null;tarefasAbertas.delete(a);render();try{window.scrollTo(0,funcaoTelaY||0)}catch(_){}}
