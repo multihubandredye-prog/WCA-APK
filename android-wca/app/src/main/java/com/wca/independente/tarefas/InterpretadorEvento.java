@@ -202,7 +202,7 @@ public final class InterpretadorEvento {
         // Botao: o ID e o texto exibido chegam em InteractiveReply. O evento leva
         // os dois no campo de texto, separados por quebra de linha, para o gatilho
         // casar por qualquer um deles (o que o cliente devolver).
-        String body=p.optString("Body", ""), botaoSelecionado="";
+        String bodyText=p.optString("Body", ""), botaoSelecionado="";
         // Resposta de carrossel nunca vira BOTAO: o gatilho de cartao tem numero,
         // e tratar o clique como botao comum acionaria os perfis errados.
         if (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) {
@@ -243,7 +243,7 @@ public final class InterpretadorEvento {
         boolean proprio = t == MotorFluxo.TipoEvento.APAGADA ? false : p.optBoolean("IsFromMe");
         return Optional.of(new MotorFluxo.Evento(account, chat, autor, id,
             group ? MotorFluxo.Origem.GRUPO : MotorFluxo.Origem.INDIVIDUAL, t, proprio,
-            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : body, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido,
+            (t==MotorFluxo.TipoEvento.BOTAO || t==MotorFluxo.TipoEvento.CARROSSEL) ? botaoSelecionado : bodyText, votos, original, instante, extensao, confiavel, latitude, longitude, apagada, statusRespondido,
             enquetePergunta, pollTitle, pollOptions));
     }
 }
