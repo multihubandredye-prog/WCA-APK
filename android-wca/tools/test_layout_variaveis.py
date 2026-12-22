@@ -54,7 +54,7 @@ def regra_vencedora(seletor: str, propriedade: str) -> str:
 def funcao(nome: str) -> str:
     """Corpo de `function nome(...)` em tarefas-editor.html, fechado por chaves."""
     m = re.search(r"\bfunction\s+" + re.escape(nome) + r"\s*\([^)]*\)\s*\{", FUNCJS)
-    assert m, f"funcao {nameText} nao existe no editor"
+    assert m, f"funcao {name} nao existe no editor"
     i, saldo = m.end() - 1, 0
     while i < len(FUNCJS):
         c = FUNCJS[i]
@@ -412,7 +412,7 @@ class CartoesCompactosTest(unittest.TestCase):
                 self.assertIn(propriedade, corpo, f"{seletor} corta sem {propriedade}")
         self.assertIn("usoTxt.title=String(p.valor", funcao("openVariablesWindow"),
                       "o texto cortado em reticencias nao tem o inteiro atras do toque longo")
-        self.assertIn("b.title='{'+p.nameText", funcao("openVariablesWindow"),
+        self.assertIn("b.title='{'+p.name", funcao("openVariablesWindow"),
                       "o nome cortado perdeu a chave no toque longo")
 
     def test_o_botao_de_abrir_e_grande_o_suficiente(self):

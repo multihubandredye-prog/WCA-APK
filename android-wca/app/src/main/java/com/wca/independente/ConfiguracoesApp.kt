@@ -61,7 +61,7 @@ object ConfiguracoesApp {
     }
 
     /** Uma opção de um campo de seleção: identificador, nome e as cores do desenho. */
-    private data class Opcao(val id: String, val nameText: String, val cores: List<Int> = emptyList())
+    private data class Opcao(val id: String, val name: String, val cores: List<Int> = emptyList())
 
     /**
      * Folha de opções de um campo de seleção, no desenho do aplicativo.
@@ -98,7 +98,7 @@ object ConfiguracoesApp {
                     setPadding(dp(11), dp(9), dp(11), dp(9))
                     background = shape(p.interno, if (marked) p.acento else p.borda)
                     isClickable = true; isFocusable = true
-                    contentDescription = option.nameText + (if (marked) ", " + t("Selecionado") else "")
+                    contentDescription = option.name + (if (marked) ", " + t("Selecionado") else "")
                     setOnClickListener { dialog.dismiss(); onChoose(option.id) }
                 }
                 if (option.cores.isNotEmpty()) {
@@ -110,13 +110,13 @@ object ConfiguracoesApp {
                     item.addView(swatches, LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(7) })
                 }
-                val nameText = TextView(ctx).apply {
-                    text = (if (marked) "✓  " else "") + option.nameText
+                val name = TextView(ctx).apply {
+                    text = (if (marked) "✓  " else "") + option.name
                     Responsivo.tamanho(this, 13f); maxLines = 1
                     setTypeface(null, if (marked) Typeface.BOLD else Typeface.NORMAL)
                     setTextColor(if (marked) p.acento else p.text)
                 }
-                item.addView(nameText, LinearLayout.LayoutParams(
+                item.addView(name, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 row.addView(item, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { setMargins(0, 0, dp(6), dp(6)) })
@@ -309,11 +309,11 @@ object ConfiguracoesApp {
         box.addView(View(ctx), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2)))
         val temaAtual = TemaWca.paletas.firstOrNull { it.id == TemaWca.selecionado(activity) } ?: TemaWca.paletas.first()
         box.addView(campoSelecao(
-            "Tema", t(temaAtual.nameText),
+            "Tema", t(temaAtual.name),
             listOf(temaAtual.bg, temaAtual.superficie, temaAtual.acento)
         ) {
             seletor(activity, t("Tema"), TemaWca.paletas.map { tema ->
-                Opcao(tema.id, t(tema.nameText), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
+                Opcao(tema.id, t(tema.name), listOf(tema.bg, tema.superficie, tema.interno, tema.acento))
             }, TemaWca.selecionado(activity), 2) { id ->
                 if (TemaWca.selecionado(activity) != id) {
                     TemaWca.define(activity, id); visualAlterado = true; dialog.dismiss()
@@ -329,7 +329,7 @@ object ConfiguracoesApp {
         box.addView(campoSelecao(
             "Idioma", idiomas.firstOrNull { it.first == idiomaAtual }?.second ?: t("Idioma do aparelho"), null
         ) {
-            seletor(activity, t("Idioma"), idiomas.map { (id, nameText) -> Opcao(id, nameText) }, idiomaAtual, 1) { id ->
+            seletor(activity, t("Idioma"), idiomas.map { (id, name) -> Opcao(id, name) }, idiomaAtual, 1) { id ->
                 if (IdiomaWca.selecionado(activity) != id) {
                     IdiomaWca.define(activity, id); visualAlterado = true; dialog.dismiss()
                 }

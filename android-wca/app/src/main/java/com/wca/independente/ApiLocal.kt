@@ -533,8 +533,8 @@ object ApiLocal {
         it == '\"' || it == '\\' || it == '$' || it.code < 32 || it.code == 127
     }
     /** Altera somente APP_OS após confirmar que a API não tem dispositivo cadastrado. */
-    fun configurarNomePrimeiraSessao(context: Context, nameText: String, report: (String) -> Unit): String = synchronized(lock) {
-        val escolhido = nameText.trim().ifEmpty { NOME_SESSAO_PADRAO }
+    fun configurarNomePrimeiraSessao(context: Context, name: String, report: (String) -> Unit): String = synchronized(lock) {
+        val escolhido = name.trim().ifEmpty { NOME_SESSAO_PADRAO }
         require(nomeSessaoValido(escolhido)) { "Nome inválido. Evite aspas, barras, cifrão e quebras de linha." }
         check(!RegistroDispositivos.temRegistros(context)) { "Já existe uma conexão salva. Nenhum nome foi alterado." }
         val anteriores = listaDispositivos(requisicao(context, "GET", "/devices"))

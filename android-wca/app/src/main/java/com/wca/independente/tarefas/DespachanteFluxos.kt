@@ -358,9 +358,9 @@ object DespachanteFluxos {
                 if (local.isNotBlank()) saida.put("local_url", local).put("local_id", id)
                 // save_to_download da 031: guarda a foto em Download/avatar-<numero>.jpg.
                 if (action.options.contains("SALVAR")) {
-                    val nameText = if (local.isBlank()) "" else ArquivosConsulta.salvarEmDownload(
+                    val name = if (local.isBlank()) "" else ArquivosConsulta.salvarEmDownload(
                         c, label, ArquivosConsulta.bytes(c, id) ?: ByteArray(0))
-                    saida.put("file", nameText)
+                    saida.put("file", name)
                 }
                 saidas.put(saida)
                 }.onFailure { ultimoErro = "$target: ${textoErro(it)}" }
@@ -515,13 +515,13 @@ object DespachanteFluxos {
      * se ele nao vier, a promocao e abortada (ninguem sabe em qual grupo mexer).
      */
     private fun criarGrupo(c: Context, dispositivo: String, action: MotorFluxo.Acao, aoMudar: (String) -> Unit): String {
-        val nameText=action.content.trim()
+        val name=action.content.trim()
         val participantes=action.target.distinct()
-        require(nameText.isNotEmpty()) { "Informe o nome do grupo." }
+        require(name.isNotEmpty()) { "Informe o nome do grupo." }
         require(participantes.isNotEmpty()) { "Escolha ao menos um participante." }
         // Quem entra: numero com DDD/DDI. A API espera o JID, entao o mesmo tratamento
         // que o envio usa (@s.whatsapp.net) e aplicado aqui.
-        val body=JSONObject().put("title",nameText).put("participants",
+        val body=JSONObject().put("title",name).put("participants",
             JSONArray().also { arr -> participantes.forEach { arr.put(jidDeParticipante(it)) } })
         val resposta=ApiLocal.requisicao(c,"POST","/group",dispositivo,body.toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não criou o grupo." } }
@@ -548,7 +548,7 @@ object DespachanteFluxos {
         // reabre as mesmas posicoes com o progresso dos administradores.
         aoMudar("contato|1/$total|$group|ok")
         participantes.forEachIndexed { position, jid -> aoMudar("contato|${position + 2}/$total|$jid|ok") }
-        val saida=JSONObject().put("group",group).put("nameText",nameText).put("participantes",participantes.size)
+        val saida=JSONObject().put("group",group).put("name",name).put("participantes",participantes.size)
             .put("admins",admins)
         if (warning.isNotEmpty()) saida.put("warning",warning)
         return saida.toString()
@@ -648,17 +648,17 @@ object DespachanteFluxos {
     }
 
     /** Nome do grupo: POST /group/name com o nome novo em conteudo. */
-    private fun alterarNome(c: Context, dispositivo: String, group: String, nameText: String,
+    private fun alterarNome(c: Context, dispositivo: String, group: String, name: String,
                             aoMudar: (String) -> Unit): String {
         require(group.endsWith("@g.us")) { "Escolha o grupo." }
-        val new=nameText.trim()
+        val new=name.trim()
         require(new.isNotEmpty() && new.length<=100) { "Informe o novo nome do grupo." }
         aoMudar("contato|1/1|$group|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/group/name",dispositivo,
             JSONObject().put("group_id",group).put("name",new).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do grupo." } }
         aoMudar("contato|1/1|$group|ok")
-        return JSONObject().put("group",group).put("nameText",new).toString()
+        return JSONObject().put("group",group).put("name",new).toString()
     }
 
     /**
@@ -746,15 +746,15 @@ object DespachanteFluxos {
      * O numero vem do proprio dispositivo da tarefa -- e' a conta conectada, nao um
      * destinatario. Mesmo contrato da tarefa do Tasker: {"push_name": "..."}.
      */
-    private fun alterarNomeDoPerfil(c: Context, dispositivo: String, nameText: String,
+    private fun alterarNomeDoPerfil(c: Context, dispositivo: String, name: String,
                                     aoMudar: (String) -> Unit): String {
-        require(nameText.isNotBlank() && nameText.length <= 139) { "Informe o novo nome do perfil." }
+        require(name.isNotBlank() && name.length <= 139) { "Informe o novo nome do perfil." }
         aoMudar("contato|1/1|perfil|processando")
         val resposta=ApiLocal.requisicao(c,"POST","/user/pushname",dispositivo,
-            JSONObject().put("push_name",nameText).toString())
+            JSONObject().put("push_name",name).toString())
         require(resposta.optString("code")=="SUCCESS") { resposta.optString("message").ifBlank { "A API não alterou o nome do perfil." } }
         aoMudar("contato|1/1|perfil|ok")
-        return JSONObject().put("perfil",nameText).toString()
+        return JSONObject().put("perfil",name).toString()
     }
 
     /**

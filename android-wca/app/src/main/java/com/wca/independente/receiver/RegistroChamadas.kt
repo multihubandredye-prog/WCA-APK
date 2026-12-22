@@ -92,7 +92,7 @@ object RegistroChamadas {
             if (de.isEmpty()) return
             val campos = JSONObject()
                 .put("num", de)
-                .put("nameText", runCatching { AgendaContatos.nameText(c, de) }.getOrDefault(""))
+                .put("name", runCatching { AgendaContatos.name(c, de) }.getOrDefault(""))
                 .put("type", p.optString("CallType").trim().lowercase())
                 .put("ini", instante)
                 .put("account", account)
@@ -110,7 +110,7 @@ object RegistroChamadas {
             if (!active && !existe) return
             val campos = JSONObject()
                 .put("num", de)
-                .put("nameText", if (de.isNotEmpty()) runCatching { AgendaContatos.nameText(c, de) }.getOrDefault("") else "")
+                .put("name", if (de.isNotEmpty()) runCatching { AgendaContatos.name(c, de) }.getOrDefault("") else "")
                 .put("fim", instante)
                 .put("motivo", p.optString("ShutdownCauser").trim().take(60))
                 .put("account", account)
@@ -143,7 +143,7 @@ object RegistroChamadas {
             val empty = current == null || (current is String && current.isEmpty())
             when {
                 k == "active" || k == "auto" -> row.put(k, current == true || v == true)
-                k == "nameText" -> if (empty) row.put(k, v)
+                k == "name" || k == "nameText" -> if (empty) row.put("name", v)
                 else -> row.put(k, v)
             }
         }

@@ -45,7 +45,7 @@ object MarcaTema {
 
 /** Paletas locais. Identificadores e valores de dados nunca são alterados pelo tema. */
 object TemaWca {
-    data class Paleta(val id:String, val nameText:String, val bg:Int, val superficie:Int, val interno:Int, val text:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
+    data class Paleta(val id:String, val name:String, val bg:Int, val superficie:Int, val interno:Int, val text:Int, val secundario:Int, val borda:Int, val acento:Int, val textoAcento:Int, val claro:Boolean=false)
     private fun cor(s:String)=Color.parseColor(s)
     val paletas = listOf(
         Paleta("padrao","Padrão",cor("#030508"),cor("#0a1822"),cor("#102831"),cor("#e3f1ef"),cor("#a8bdc1"),cor("#285464"),cor("#b5fb2a"),cor("#102516")),

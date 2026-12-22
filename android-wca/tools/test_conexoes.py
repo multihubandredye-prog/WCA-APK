@@ -138,7 +138,7 @@ class ConexoesTest(unittest.TestCase):
             self.assertIn(v, c)
         # dois (ou mais) WhatsApps instalados aparecem pelo nome, não por texto fixo
         # nomes vêm de whatsappsInstalados() e sobem em Maiúsculas na hora de montar o HTML
-        for v in ('com.whatsapp.w4b', 'nameText.uppercase()', 'options.mapIndexed'):
+        for v in ('com.whatsapp.w4b', 'name.uppercase()', 'options.mapIndexed'):
             self.assertIn(v, c)
 
     def test_download_usa_cartao_de_progresso(self):

@@ -787,12 +787,12 @@ class ReservaDaAgendaTest(unittest.TestCase):
         self.assertIn('val bruta = if (variaveisDoEvento == null) null else VariaveisEvento.Fonte', self.ger)
         self.assertIn('val source = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->', self.ger,
                       'a fonte do envio voltou a ser crua: {name} some na chamada')
-        self.assertIn('AgendaContatos.nameText(c, numero)', self.ger,
+        self.assertIn('AgendaContatos.name(c, numero)', self.ger,
                       'sem runCatching a agenda sem permissao derrubaria o envio')
-        self.assertIn('runCatching { AgendaContatos.nameText(c, numero) }.getOrDefault("")', self.ger)
+        self.assertIn('runCatching { AgendaContatos.name(c, numero) }.getOrDefault("")', self.ger)
 
     def test_a_agenda_nao_varre_a_lista_inteira(self):
-        i = self.agenda.index('fun nameText(c: Context, numero: String): String')
+        i = self.agenda.index('fun name(c: Context, numero: String): String')
         corpo = self.agenda[i:self.agenda.index('\n    /**', i + 10)]
         # o caminho que a referencia do Android documenta para identificador de chamada
         self.assertIn('ContactsContract.PhoneLookup.CONTENT_FILTER_URI', corpo,

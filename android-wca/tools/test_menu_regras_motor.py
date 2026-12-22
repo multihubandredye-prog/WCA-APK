@@ -28,8 +28,8 @@ class MotorTemGrupo(unittest.TestCase):
         self.assertIn('public Opcao(String resposta, String target, String descricao, String regra)', MOTOR)
 
     def test_etapa_carrega_o_nome_do_card(self):
-        self.assertIn('public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String nameText)', MOTOR)
-        self.assertIn('this.nameText = Objects.requireNonNull(nameText).trim();', MOTOR)
+        self.assertIn('public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String name)', MOTOR)
+        self.assertIn('this.name = Objects.requireNonNull(name).trim();', MOTOR)
 
     def test_unicidade_e_por_menu_nao_por_card(self):
         self.assertIn('vistos.add(o.regra + "\\u0000" + normalizar(o.resposta))', MOTOR)
@@ -37,12 +37,12 @@ class MotorTemGrupo(unittest.TestCase):
 
     def test_grupos_e_textos_estao_no_motor(self):
         for trecho in ('public List<List<Opcao>> groups()', 'public List<String> textosMenu()',
-                       'public static List<String> textosMenu(String nameText, List<List<Opcao>> groups)'):
+                       'public static List<String> textosMenu(String name, List<List<Opcao>> groups)'):
             self.assertIn(trecho, MOTOR, trecho)
 
     def test_decisao_leva_nome_e_grupos(self):
-        self.assertIn('nameText=e.nameText; groups=e.groups();', MOTOR)
-        self.assertIn('public List<String> textosMenu() { return Etapa.textosMenu(nameText, groups); }', MOTOR)
+        self.assertIn('name=e.name; groups=e.groups();', MOTOR)
+        self.assertIn('public List<String> textosMenu() { return Etapa.textosMenu(name, groups); }', MOTOR)
 
 
 class CaminhoKotlin(unittest.TestCase):
@@ -50,14 +50,14 @@ class CaminhoKotlin(unittest.TestCase):
         self.assertIn('MotorFluxo.Opcao(o.getString("resposta"),o.getString("target"),o.optString("descricao",""),o.optString("regra",""))', LEITOR)
 
     def test_leitor_passa_o_nome_do_card(self):
-        self.assertIn('MotorFluxo.Etapa(e.getString("id"),actions,options,e.optBoolean("showMenu",false),posicaoExpandida,e.optString("nameText",""))', LEITOR)
+        self.assertIn('MotorFluxo.Etapa(e.getString("id"),actions,options,e.optBoolean("showMenu",false),posicaoExpandida,e.optString("name",""))', LEITOR)
 
     def test_validacao_do_savamento_conhece_os_grupos(self):
         # sem `regra` aqui, "1" em dois menus seria barrado na hora de salvar
         trecho = ARMAZENA[ARMAZENA.index('options.add(MotorFluxo.Opcao(text(o,"resposta",200)'):]
         trecho = trecho[:trecho.index('\n')]
         self.assertIn('o.optString("regra","")', trecho, trecho)
-        self.assertIn('etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("nameText")) text(e,"nameText",40,false) else ""))', ARMAZENA)
+        self.assertIn('etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("name")) text(e,"name",40,false) else ""))', ARMAZENA)
 
     def test_envio_manda_um_menu_por_grupo(self):
         bloco = GERENCIA[GERENCIA.index('fun enviarMenu()'):]

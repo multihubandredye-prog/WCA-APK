@@ -138,11 +138,11 @@ class AbaNaoPedeDestinatario(unittest.TestCase):
 
     def test_progresso_mostra_o_contato_e_reusa_o_mesmo_bloco(self):
         extra = (RAIZ / "tools/assets/avulso-extra.js").read_text(encoding="utf-8")
-        self.assertIn("function queryProgresso(task,nameText,state)", extra)
+        self.assertIn("function queryProgresso(task,name,state)", extra)
         # dataset e texto: comparar numero com texto criava um bloco por atualizacao
         self.assertIn("String(x.dataset.key)===String(key)", extra)
         agenda = (RAIZ / "app/src/main/java/com/wca/independente/tarefas/AgendaContatos.kt").read_text(encoding="utf-8")
-        self.assertIn('aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|processando")', agenda)
+        self.assertIn('aoMudar("contato|${indice + 1}/${list.size}|${contato.name}|processando")', agenda)
         self.assertIn('"sem_foto"', agenda)
 
     def test_consulta_pode_ficar_em_tarefas_salvas(self):

@@ -81,7 +81,7 @@ object PremiumOnline {
         if (status == "premium" && expiration.isBefore(LocalDate.now())) return null
         if (status == "expired" && !expiration.isBefore(LocalDate.now())) return null
         if (RegistroDispositivos.telefonePrincipal(context) != phone) return null
-        val state = runCatching { LicencaLocal.salvarVerificada(context, data.optString("nameText"), expiration) }.getOrNull()
+        val state = runCatching { LicencaLocal.salvarVerificada(context, data.optString("name", data.optString("nameText", data.optString("nome", ""))), expiration) }.getOrNull()
             ?: return null
         if (status == "premium") runCatching { ControleLicenca.limparCancelamento(context, phone) }
         runCatching { LembreteLicenca.aoRenovar(context.applicationContext) }
@@ -136,7 +136,7 @@ object PremiumOnline {
             check(status != "expired" || expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
             check(status != "premium" || !expiration.isBefore(LocalDate.now())) { "O estado e a data da assinatura são inconsistentes." }
             progresso("Atualizando estado da assinatura…")
-            val state = LicencaLocal.salvarVerificada(context, data.optString("nameText"), expiration)
+            val state = LicencaLocal.salvarVerificada(context, data.optString("name", data.optString("nameText", data.optString("nome", ""))), expiration)
             if (status == "premium") ControleLicenca.limparCancelamento(context, phone)
             val date = state.expiracao.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu"))
             return Resultado("${if (state.expired) "ASSINATURA EXPIRADA" else "PREMIUM ATIVO"}\n${state.name}\nVálido até $date", state, confirmado = true)
@@ -263,13 +263,13 @@ object PremiumOnline {
      * e QR. O pagamento ativa a assinatura sozinho -- o webhook do provedor (ou a
      * própria consulta de situação) chama o servidor, que faz a ativação.
      */
-    fun createAsaasCharge(context: Context, telefoneEsperado: String, nameText: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
+    fun createAsaasCharge(context: Context, telefoneEsperado: String, name: String, cpf: String, plan: String, amount: String, requestId: String): JSONObject {
         val phone = RegistroDispositivos.telefonePrincipal(context)
         require(phone.length in 10..15 && phone == telefoneEsperado) { "O número principal mudou." }
-        require(nameText.trim().length >= 2) { "Informe seu nome." }
+        require(name.trim().length >= 2) { "Informe seu nome." }
         val cpfDigitos = cpf.filter { it.isDigit() }
         require(cpfDigitos.length == 11 || cpfDigitos.length == 14) { "Informe o CPF ou CNPJ do pagador." }
-        val body = JSONObject().put("phone", phone).put("name", nameText.trim()).put("cpfCnpj", cpfDigitos)
+        val body = JSONObject().put("phone", phone).put("name", name.trim()).put("cpfCnpj", cpfDigitos)
             .put("plan", plan).put("amount", amount).put("requestId", requestId)
         return call("/api/premium/asaas-cobranca", body)
     }

@@ -231,7 +231,7 @@ object GerenciadorFluxos {
             // Aviso de chamada nao traz nome (so' o numero). Sem a agenda como reserva,
             // "{name}" sairia vazio na ligacao -- o que o usuario testou em 10/12, 14:04.
             val source = VariaveisEvento.comNomeDaAgenda(bruta) { numero ->
-                runCatching { AgendaContatos.nameText(c, numero) }.getOrDefault("")
+                runCatching { AgendaContatos.name(c, numero) }.getOrDefault("")
             }
             // 1.1.95: a variavel que a pessoa criou, com o texto dela, guardada no aparelho. E'
             // lida UMA vez antes do laco de tarefas (o mesmo cuidado do recibo de envio) e vem

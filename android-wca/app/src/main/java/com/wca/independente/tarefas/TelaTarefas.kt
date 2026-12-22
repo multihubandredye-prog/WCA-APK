@@ -92,7 +92,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
         val arr = doc.optJSONArray("fluxos") ?: org.json.JSONArray()
         for (i in 0 until arr.length()) {
             val f = arr.getJSONObject(i)
-            if (f.optString("id") == apenasId) return TransferenciaFluxos.defaultName(false, f.optString("nameText"), apenasId)
+            if (f.optString("id") == apenasId) return TransferenciaFluxos.defaultName(false, f.optString("name"), apenasId)
         }
         return TransferenciaFluxos.defaultName(false, "", apenasId)
     }
@@ -105,9 +105,9 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
             }
             worker.execute {
                 if (encerrada) return@execute
-                val nameText = if (choice.isNotBlank()) choice.removeSuffix(".json") else defaultNamePara(apenasId)
+                val name = if (choice.isNotBlank()) choice.removeSuffix(".json") else defaultNamePara(apenasId)
                 val direto = runCatching {
-                    val done = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, nameText, apenasId)
+                    val done = TransferenciaFluxos.exportarParaDownloads(activity.applicationContext, name, apenasId)
                     if (done != null) {
                         compartilhar(listOf(done.file) + done.mediaFiles)
                         "Perfil exportado para Downloads."
@@ -117,7 +117,7 @@ class TelaTarefas(private val activity: Activity, parent: ViewGroup, private val
                 main.post {
                     if (encerrada || activity.isFinishing || activity.isDestroyed) return@post
                     val pedir = pedirExportacao ?: { _, cb -> cb(null) }
-                    pedir("$nameText.json") { target ->
+                    pedir("$name.json") { target ->
                         if (target == null) { js("transferenciaResultado(${JSONObject.quote(IdiomaWca.t(activity, "Exportação cancelada."))})"); return@pedir }
                         worker.execute {
                             val r = runCatching { TransferenciaFluxos.exportarPara(activity.applicationContext, target, apenasId) }

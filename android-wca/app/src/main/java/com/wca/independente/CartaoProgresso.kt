@@ -64,14 +64,14 @@ class CartaoProgresso(context: Context) : LinearLayout(context) {
         addView(detail)
 
         val etapas = LinearLayout(context).apply { orientation = HORIZONTAL; setPadding(0, dp(14), 0, 0) }
-        names.forEach { nameText ->
+        names.forEach { name ->
             val coluna = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
             val ponto = View(context).apply {
                 background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(0xff244553.toInt()) }
             }
             coluna.addView(ponto, LayoutParams(dp(8), dp(8)))
             val label = TextView(context).apply {
-                text = IdiomaWca.t(context, nameText.uppercase()); Responsivo.tamanho(this, 9.5f); letterSpacing = .05f
+                text = IdiomaWca.t(context, name.uppercase()); Responsivo.tamanho(this, 9.5f); letterSpacing = .05f
                 setTextColor(0xff5f7f88.toInt()); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0)
             }
             coluna.addView(label)

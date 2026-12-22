@@ -143,9 +143,9 @@ object Preparacao {
         if (tags.isEmpty()) return null
         for (tag in tags.take(10)) {
             val sufixos = runCatching { lerSomas(text("$BAIXAR/$tag/" + SOMAS)) }.getOrNull() ?: continue
-            val achados = filenames.mapNotNull { nameText ->
-                val sha = sufixos[nameText] ?: return@mapNotNull null
-                Asset(nameText, "$BAIXAR/$tag/$nameText", 0L, sha)
+            val achados = filenames.mapNotNull { name ->
+                val sha = sufixos[name] ?: return@mapNotNull null
+                Asset(name, "$BAIXAR/$tag/$name", 0L, sha)
             }
             // Vale a release com os DOIS binários; a do aplicativo traz só o APK no
             // mesmo arquivo e continua descartada, como em [procurar].
@@ -165,9 +165,9 @@ object Preparacao {
         content.lineSequence().mapNotNull { row ->
             val parts = row.trim().split(Regex("\\s+"), limit = 2)
             if (parts.size != 2) return@mapNotNull null
-            val (sha, nameText) = parts
+            val (sha, name) = parts
             if (!sha.matches(Regex("^[0-9a-f]{64}$"))) return@mapNotNull null
-            nameText.trim() to sha.lowercase(Locale.ROOT)
+            name.trim() to sha.lowercase(Locale.ROOT)
         }.toMap()
 
     /** Baixa um endereço de github.com como texto, com o mesmo teto de [listar]. */
@@ -351,19 +351,19 @@ object Preparacao {
     }.getOrDefault(false)
     /** Usa o núcleo adaptado preparado ou baixa uma cópia separada, sem substituir o pacote anterior. */
     fun nucleoIndependente(context: Context, prepared: File, progress: (String) -> Unit): File = synchronized(lock) {
-        val nameText = "whatsapp-wca-aarch64.bin"
-        val preparedBin = File(prepared, nameText)
+        val name = "whatsapp-wca-aarch64.bin"
+        val preparedBin = File(prepared, name)
         if (binarioIndependenteValido(preparedBin)) return@synchronized preparedBin
         // Fora da pasta preparada: usa o binario da MESMA release do pacote (com o
         // SHA-256 do manifest), para nao misturar versoes de API.
         val esperado = runCatching {
             val manifest = JSONObject(File(prepared, "manifest.json").readText())
-            val asset = manifest.getJSONObject("assets").getJSONObject(nameText)
-            Asset(nameText, asset.optString("url"), asset.getLong("size"), asset.getString("sha256"))
+            val asset = manifest.getJSONObject("assets").getJSONObject(name)
+            Asset(name, asset.optString("url"), asset.getLong("size"), asset.getString("sha256"))
         }.getOrNull()
         val parent = File(context.filesDir, "wca-core-independente")
         check(parent.isDirectory || parent.mkdirs()) { "Não foi possível preparar a pasta do núcleo." }
-        val installed = File(parent, nameText)
+        val installed = File(parent, name)
         if (binarioIndependenteValido(installed, esperado)) return@synchronized installed
         progress("Baixando núcleo da API…")
         val dir = File(parent, ".download-${System.nanoTime()}")

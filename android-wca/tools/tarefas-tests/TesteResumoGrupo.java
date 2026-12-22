@@ -97,7 +97,7 @@ public class TesteResumoGrupo {
         check(MotorFluxo.pareceResumo(true, "Grupo", "+99 mais"), "o contador estourado");
         check(MotorFluxo.pareceResumo(true, "Grupo", "Conteúdo oculto"), "resumo com o content escondido");
         check(!MotorFluxo.pareceResumo(true, "Grupo", ""),
-              "sem texto, um titulo que nao e' contagem nao vira resumo (o nameText do chat fica de pe)");
+              "sem texto, um titulo que nao e' contagem nao vira resumo (o name do chat fica de pe)");
         check(!MotorFluxo.pareceResumo(true, "Divulgação 02", "…"),
               "so' reticencia nao prova nada: o seguro e' deixar o aviso passar");
         check(!MotorFluxo.pareceResumo(false, "Grupo", "7 novas mensagens"),

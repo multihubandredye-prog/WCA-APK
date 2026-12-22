@@ -232,7 +232,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
             finally { if (done != null) ui { done(success) } }
         }
     }
-    fun iniciarPrimeiraConexao(phone: String, nameText: String, podeIniciar: () -> Boolean, progresso: (String) -> Unit) {
+    fun iniciarPrimeiraConexao(phone: String, name: String, podeIniciar: () -> Boolean, progresso: (String) -> Unit) {
         if (busy || phone.length !in 12..13 || !podeIniciar()) return
         progresso("Verificando conexões existentes…")
         job(refreshAfter = true) {
@@ -243,7 +243,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 val arr = ApiLocal.listaDispositivos(prior)
                 check(arr.length() == 0) { "Já existe um dispositivo. Use a aba Conexões." }
                 check(podeIniciar()) { "As permissões ou o estado da API mudaram." }
-                ApiLocal.configurarNomePrimeiraSessao(activity.applicationContext, nameText) { step -> ui { progresso(step) } }
+                ApiLocal.configurarNomePrimeiraSessao(activity.applicationContext, name) { step -> ui { progresso(step) } }
                 check(podeIniciar()) { "As permissões ou o estado da API mudaram." }
                 check(!RegistroDispositivos.temRegistros(activity.applicationContext)) { "Já existe uma conexão salva. Use a aba Conexões." }
                 check(ApiLocal.listaDispositivos(ApiLocal.requisicao(activity.applicationContext, "GET", "/devices")).length() == 0) { "Já existe um dispositivo. Use a aba Conexões." }
@@ -321,7 +321,7 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
         )
         return names.filter { (pkg, _) ->
             runCatching { activity.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
-        }.map { (pkg, nameText) -> nameText to pkg }
+        }.map { (pkg, name) -> name to pkg }
     }
 
     private fun mostrarCodigo(id: String, initial: String, automatico: Boolean = false) {
@@ -513,8 +513,8 @@ class Conexoes(private val activity: Activity, parent: LinearLayout, private val
                 }
             }
             WebViewEscala.dialog(web)
-            val buttons = options.mapIndexed { i, (nameText, _) ->
-                "<a href=\"wca-select://choice/$i\">" + nameText.uppercase() + "</a>"
+            val buttons = options.mapIndexed { i, (name, _) ->
+                "<a href=\"wca-select://choice/$i\">" + name.uppercase() + "</a>"
             }.joinToString("")
             val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{font-size:2.222222rem}

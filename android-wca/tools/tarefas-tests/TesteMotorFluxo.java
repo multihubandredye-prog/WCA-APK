@@ -215,7 +215,7 @@ public class TesteMotorFluxo {
   Acao lidaResolvida=new Acao(TipoAcao.MARCAR_LIDA,"ABCDEF123456",List.of(),null,"",null,0,null,null,marcarLida.target);
   ok("ABCDEF123456".equals(lidaResolvida.content) && lidaResolvida.target.size()==1);
   ok(new Acao(TipoAcao.GRUPO_TOPICO,"",List.of(),null,"",null,0,null,null,List.of("120363413254799783@g.us")).content.isEmpty());
-  ok("Novo nameText".equals(new Acao(TipoAcao.PERFIL_NOME,"Novo nameText",List.of()).content));
+  ok("Novo name".equals(new Acao(TipoAcao.PERFIL_NOME,"Novo name",List.of()).content));
   rejeitado=false;try {new Acao(TipoAcao.PERFIL_NOME,"",List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   rejeitado=false;try {new Acao(TipoAcao.MARCAR_LIDA,"",List.of(),null,"",null,0,null,null,List.of());}catch(IllegalArgumentException ex){rejeitado=true;}ok(rejeitado);
   // ===== Cards do menu de atendimento: cada regra do card vira um menu (10/12, 20:30) =====
@@ -235,7 +235,7 @@ public class TesteMotorFluxo {
   // um grupo so': titulo sem numeracao
   Etapa grupoUnico=new Etapa("unico",List.of(),List.of(new Opcao("1","a","","g1"),new Opcao("2","b","","g1")),true,0,"IMÃ DE GELADEIRA");
   if(!grupoUnico.textosMenu().get(0).equals("*IMÃ DE GELADEIRA*\n1\n2")) throw new AssertionError("grupo unico: "+grupoUnico.textosMenu().get(0));
-  // perfil antigo (sem nameText, sem regra) tem de sair exatamente como sempre saiu
+  // perfil antigo (sem name, sem regra) tem de sair exatamente como sempre saiu
   Etapa antigo=new Etapa("antigo",List.of(),List.of(new Opcao("1","a","Primeiro"),new Opcao("2","b")),true,0);
   ok(antigo.groups().size()==1 && antigo.textosMenu().size()==1);
   if(!antigo.textosMenu().get(0).equals("1 — Primeiro\n2")) throw new AssertionError("perfil antigo mudou: "+antigo.textosMenu().get(0));
@@ -254,7 +254,7 @@ public class TesteMotorFluxo {
     List.of(doisGrupos,new Etapa("ramo-a",List.of(fala),List.of()),new Etapa("ramo-b",List.of(fala),List.of()),
             new Etapa("ramo-c",List.of(fala),List.of()),new Etapa("ramo-d",List.of(fala),List.of())));
   MotorFluxo.Decisao entrada=MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"pp"),null,null).get();
-  ok("MENU DE SERVIÇOS".equals(entrada.nameText));
+  ok("MENU DE SERVIÇOS".equals(entrada.name));
   ok(entrada.textosMenu().size()==2);
   // "2" so' existe no menu 1 -> ramo do menu 1; "3" so' existe no menu 2 -> ramo do menu 2
   ok("ramo-b".equals(MotorFluxo.avaliar(cardDoisMenus,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"2"),"card",null).get().step));
@@ -285,7 +285,7 @@ public class TesteMotorFluxo {
     throw new AssertionError("menu inicial: "+abrindo.textosMenu().get(0));
   MotorFluxo.Decisao noFeijao=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"3"),"menu",null).get();
   ok("feijao".equals(noFeijao.step));
-  ok("FEIJÃO".equals(noFeijao.nameText));
+  ok("FEIJÃO".equals(noFeijao.name));
   if(!noFeijao.textosMenu().get(0).equals("*FEIJÃO*\n1 — feijão com arroz\n2 — feijão com vinagrete"))
     throw new AssertionError("submenu dentro da opcao 3: "+noFeijao.textosMenu().get(0));
   MotorFluxo.Decisao noVinagrete=MotorFluxo.avaliar(restaurante,ev("conta",Origem.INDIVIDUAL,TipoEvento.TEXTO,false,"2"),"feijao",null).get();

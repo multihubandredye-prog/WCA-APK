@@ -884,7 +884,7 @@ public final class MotorFluxo {
     public static final class Etapa {
         public final String id;
         /** Nome que a pessoa da' ao card ("MENU DE SERVICO"); e' o titulo do menu enviado. */
-        public final String nameText;
+        public final String name;
         public final List<Acao> actions;
         public final List<Opcao> options;
         public final boolean showMenu;
@@ -895,14 +895,14 @@ public final class MotorFluxo {
             this(id, actions, options, showMenu, posicaoMenu, "");
         }
         /** Ordem do menu: 0 = antes das tarefas, acoes.size() = depois delas. */
-        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String nameText) {
+        public Etapa(String id, List<Acao> actions, List<Opcao> options, boolean showMenu, int posicaoMenu, String name) {
             if (posicaoMenu<0 || posicaoMenu>actions.size()) throw new IllegalArgumentException("Ordem de menu inválida");
             this.posicaoMenu=posicaoMenu;
             this.id = Objects.requireNonNull(id); this.showMenu=showMenu;
             if (id.trim().isEmpty()) throw new IllegalArgumentException("Etapa sem ID");
             this.actions = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(actions)));
             this.options = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(options)));
-            this.nameText = Objects.requireNonNull(nameText).trim();
+            this.name = Objects.requireNonNull(name).trim();
             // A resposta unica e' DENTRO do grupo: cada grupo e' um menu, entao "1" no menu 1 e
             // "1" no menu 2 sao coisas diferentes. No card inteiro era isso que impedia duas
             // regras de terem a mesma opcao -- e empurrava tudo para uma lista so'.
@@ -918,18 +918,18 @@ public final class MotorFluxo {
             return Collections.unmodifiableList(saida);
         }
         /** As mensagens de menu que este card manda: uma por grupo, com o nome na frente. */
-        public List<String> textosMenu() { return textosMenu(nameText, groups()); }
+        public List<String> textosMenu() { return textosMenu(name, groups()); }
         /**
          * O texto de cada menu. Sem nome de card e com um grupo so' sai exatamente a lista de
          * sempre (cada linha "resposta — descricao"), para nenhum perfil antigo
          * mudar de resposta.
          */
-        public static List<String> textosMenu(String nameText, List<List<Opcao>> groups) {
+        public static List<String> textosMenu(String name, List<List<Opcao>> groups) {
             List<String> saida = new ArrayList<>();
             boolean varios = groups.size() > 1;
             for (int i = 0; i < groups.size(); i++) {
                 StringBuilder b = new StringBuilder();
-                String title = nameText.trim();
+                String title = name.trim();
                 if (!title.isEmpty()) b.append('*').append(title).append(varios ? " · " + (i + 1) + "*" : "*").append('\n');
                 List<Opcao> g = groups.get(i);
                 for (int k = 0; k < g.size(); k++) {
@@ -1101,11 +1101,11 @@ public final class MotorFluxo {
         public final List<Opcao> options;
         public final boolean encerrado, showMenu;
         public final int posicaoMenu;
-        public final String nameText;
+        public final String name;
         private final List<List<Opcao>> groups;
-        private Decisao(Etapa e) { step=e.id; actions=e.actions; options=e.options; encerrado=e.options.isEmpty(); showMenu=e.showMenu; posicaoMenu=e.posicaoMenu; nameText=e.nameText; groups=e.groups(); }
+        private Decisao(Etapa e) { step=e.id; actions=e.actions; options=e.options; encerrado=e.options.isEmpty(); showMenu=e.showMenu; posicaoMenu=e.posicaoMenu; name=e.name; groups=e.groups(); }
         /** Uma mensagem por grupo de resposta do card (10/12, 20:30). */
-        public List<String> textosMenu() { return Etapa.textosMenu(nameText, groups); }
+        public List<String> textosMenu() { return Etapa.textosMenu(name, groups); }
     }
     private static String normalizar(String s) { return s.trim().toLowerCase(Locale.ROOT); }
     private static boolean compara(String entrada, String target, Comparacao mode) {

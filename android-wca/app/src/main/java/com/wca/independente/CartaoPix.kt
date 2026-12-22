@@ -22,7 +22,7 @@ import android.widget.TextView
  */
 class CartaoPix(private val activity: Activity) {
     private val d = activity.resources.displayMetrics.density
-    private val nameText = TextView(activity).apply {
+    private val name = TextView(activity).apply {
         Responsivo.tamanho(this, 13f); setTypeface(null, Typeface.BOLD); setTextColor(0xffe8f0e6.toInt())
     }
     private val row = TextView(activity).apply {
@@ -62,7 +62,7 @@ class CartaoPix(private val activity: Activity) {
         textos.addView(TextView(activity).apply {
             text = IdiomaWca.t(activity, "Ou pague com a chave Pix"); Responsivo.tamanho(this, 10f); setTextColor(0xffe9d35e.toInt())
         })
-        textos.addView(nameText)
+        textos.addView(name)
         textos.addView(row)
         topEdge.addView(textos, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(topEdge, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -102,12 +102,12 @@ class CartaoPix(private val activity: Activity) {
         if (data == null) {
             warning.text = IdiomaWca.t(activity, "Não foi possível obter a chave Pix agora. Fale com o suporte.")
             warning.visibility = View.VISIBLE
-            nameText.visibility = View.GONE; row.visibility = View.GONE; button.visibility = View.GONE; note.visibility = View.GONE
+            name.visibility = View.GONE; row.visibility = View.GONE; button.visibility = View.GONE; note.visibility = View.GONE
             return
         }
         warning.visibility = View.GONE
-        nameText.visibility = View.VISIBLE; row.visibility = View.VISIBLE; button.visibility = View.VISIBLE; note.visibility = View.VISIBLE
-        nameText.text = data.titular.ifBlank { "Andredye Oliveira Melo" }
+        name.visibility = View.VISIBLE; row.visibility = View.VISIBLE; button.visibility = View.VISIBLE; note.visibility = View.VISIBLE
+        name.text = data.titular.ifBlank { "Andredye Oliveira Melo" }
         row.text = if (data.type == "telefone" || data.type.isBlank())
             IdiomaWca.t(activity, "Celular") + ": " + ChavePix.formatar(data)
         else ChavePix.formatar(data)

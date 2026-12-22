@@ -54,13 +54,13 @@ object TransferenciaFluxos {
      * ingles + nome do perfil + id. Reexportar o MESMO perfil gera o mesmo nome,
      * e o mesmo nome substitui o arquivo existente.
      */
-    fun defaultName(tudo: Boolean, nameText: String = "", id: String = ""): String {
+    fun defaultName(tudo: Boolean, name: String = "", id: String = ""): String {
         if (tudo) {
             val hoje = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             return "wca-profiles-$hoje"
         }
         val semAcento = StringBuilder()
-        for (ch in java.text.Normalizer.normalize(nameText, java.text.Normalizer.Form.NFD)) {
+        for (ch in java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD)) {
             if (Character.getType(ch) != Character.NON_SPACING_MARK.toInt()) semAcento.append(ch)
         }
         val slug = semAcento.toString().lowercase(java.util.Locale.ROOT)
@@ -92,15 +92,15 @@ object TransferenciaFluxos {
      * Uris para compartilhar. Em Android 8/9 o MediaStore de Downloads nao existe:
      * devolve nulo e quem chama recorre ao seletor de arquivos.
      */
-    fun exportarParaDownloads(c: Context, nameText: String, apenasId: String? = null): Exportado? {
+    fun exportarParaDownloads(c: Context, name: String, apenasId: String? = null): Exportado? {
         if (android.os.Build.VERSION.SDK_INT < 29) return null
-        return runCatching { exportarMediaStore(c, nameText, apenasId) }.getOrNull()
+        return runCatching { exportarMediaStore(c, name, apenasId) }.getOrNull()
     }
 
-    private fun exportarMediaStore(c: Context, nameText: String, apenasId: String?): Exportado {
+    private fun exportarMediaStore(c: Context, name: String, apenasId: String?): Exportado {
         val json = content(c, apenasId)
         val path = Environment.DIRECTORY_DOWNLOADS + "/" + PASTA_DOWNLOADS
-        val file = openDestination(c, "$nameText.json", path, "application/json")
+        val file = openDestination(c, "$name.json", path, "application/json")
         val bem = runCatching {
             c.contentResolver.openOutputStream(file, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
         }.isSuccess
@@ -120,11 +120,11 @@ object TransferenciaFluxos {
      * Mesmo caminho + mesmo nome = SUBSTITUI o arquivo existente (reexportar o
      * perfil editado nao cria um arquivo novo).
      */
-    private fun openDestination(c: Context, nameText: String, path: String, mime: String): Uri {
+    private fun openDestination(c: Context, name: String, path: String, mime: String): Uri {
         val cr = c.contentResolver
         val sel = MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?"
         runCatching {
-            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$path%", nameText), null)?.use { cur ->
+            cr.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.MediaColumns._ID), sel, arrayOf("$path%", name), null)?.use { cur ->
                 if (cur.moveToFirst()) {
                     val id = cur.getLong(0)
                     return Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, id.toString())
@@ -132,7 +132,7 @@ object TransferenciaFluxos {
             }
         }
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, nameText)
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
             put(MediaStore.MediaColumns.RELATIVE_PATH, path)
         }
@@ -188,7 +188,7 @@ object TransferenciaFluxos {
         val names = HashSet<String>()
         for (i in 0 until fluxos.length()) {
             val f = fluxos.getJSONObject(i)
-            ids += f.optString("id"); names += normalizarNome(f.optString("nameText"))
+            ids += f.optString("id"); names += normalizarNome(f.optString("name"))
         }
         var novos = 0; var pulados = 0
         for (i in 0 until list.length()) {
@@ -203,17 +203,17 @@ object TransferenciaFluxos {
                     target.parentFile?.mkdirs(); target.writeBytes(bytes)
                 }
             }
-            var nameText = f.optString("nameText").ifBlank { "Perfil" }
-            if (normalizarNome(nameText) in names) {
-                val root = nameText; var n = 1
+            var name = f.optString("name").ifBlank { "Perfil" }
+            if (normalizarNome(name) in names) {
+                val root = name; var n = 1
                 while (true) {
-                    nameText = if (n == 1) "$root (importado)" else "$root (importado $n)"
-                    if (normalizarNome(nameText) !in names) break
+                    name = if (n == 1) "$root (importado)" else "$root (importado $n)"
+                    if (normalizarNome(name) !in names) break
                     n++
                 }
-                f.put("nameText", nameText)
+                f.put("name", name)
             }
-            names += normalizarNome(nameText); ids += id
+            names += normalizarNome(name); ids += id
             fluxos.put(f); novos++
         }
         if (novos > 0) {

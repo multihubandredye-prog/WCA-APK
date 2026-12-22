@@ -26,9 +26,9 @@ def grupos_do_java():
         grafias = set(re.findall(r'"([a-z_]+)"', aliases)) | {canonica}
         saida.setdefault(canonica, set()).update(grafias)
     corpo = texto[texto.index('private static String procurar('):]
-    corpo = corpo[:corpo.index('String direta = source.valor(nameText)')]
+    corpo = corpo[:corpo.index('String direta = source.valor(name)')]
     for linha in corpo.splitlines():
-        grafias = re.findall(r'nameText\.equals\("([a-z_]+)"\)', linha)
+        grafias = re.findall(r'name\.equals\("([a-z_]+)"\)', linha)
         if len(grafias) >= 2:
             saida.setdefault(grafias[0], set()).update(grafias)
     return saida

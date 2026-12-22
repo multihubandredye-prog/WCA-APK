@@ -96,11 +96,11 @@ object ArquivosConsulta {
      * tela dizer onde ficou) ou "" quando falhou. Usa MediaStore no Android 10+.
      */
     fun salvarEmDownload(c: Context, numero: String, bytes: ByteArray): String {
-        val nameText = "avatar-" + numero.replace(Regex("[^0-9]"), "").ifBlank { "wca" } + ".jpg"
+        val name = "avatar-" + numero.replace(Regex("[^0-9]"), "").ifBlank { "wca" } + ".jpg"
         return runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 val values = android.content.ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nameText)
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                     put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
                     put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
@@ -112,16 +112,16 @@ object ArquivosConsulta {
             } else {
                 val pasta = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
                 if (!pasta.isDirectory && !pasta.mkdirs()) return ""
-                File(pasta, nameText).writeBytes(bytes)
+                File(pasta, name).writeBytes(bytes)
             }
-            nameText
+            name
         }.getOrDefault("")
     }
 
-    private fun type(nameText: String): String = when {
-        nameText.endsWith(".png") -> "image/png"
-        nameText.endsWith(".webp") -> "image/webp"
-        nameText.endsWith(".gif") -> "image/gif"
+    private fun type(name: String): String = when {
+        name.endsWith(".png") -> "image/png"
+        name.endsWith(".webp") -> "image/webp"
+        name.endsWith(".gif") -> "image/gif"
         else -> "image/jpeg"
     }
 
@@ -129,12 +129,12 @@ object ArquivosConsulta {
     fun responder(c: Context, requisicao: WebResourceRequest?): WebResourceResponse? {
         val uri = requisicao?.url ?: return null
         if (uri.host != HOST) return null
-        val nameText = uri.lastPathSegment?.takeIf { it.matches(Regex("[a-f0-9]{8,64}\\.[a-z]{3,4}")) } ?: return null
-        val file = File(pasta(c), nameText)
+        val name = uri.lastPathSegment?.takeIf { it.matches(Regex("[a-f0-9]{8,64}\\.[a-z]{3,4}")) } ?: return null
+        val file = File(pasta(c), name)
         if (!file.isFile) return WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", emptyMap(),
             java.io.ByteArrayInputStream(ByteArray(0)))
         return runCatching {
-            WebResourceResponse(type(nameText), null, 200, "OK",
+            WebResourceResponse(type(name), null, 200, "OK",
                 mapOf("Cache-Control" to "no-store", "Access-Control-Allow-Origin" to "*"),
                 file.inputStream())
         }.getOrNull()

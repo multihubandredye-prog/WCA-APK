@@ -741,12 +741,12 @@ class MainActivity : Activity() {
             text = IdiomaWca.t(this@MainActivity, "INSTALAR AGORA"); visibility = View.GONE; setOnClickListener {
                 val phone = primeiroNumero.text.toString().filter { it.isDigit() }
                 if (podeInstalarPrimeira() && phone.length in 12..13) {
-                    val nameText = primeiroNome.text.toString().trim()
-                    if (!ApiLocal.nomeSessaoValido(nameText)) {
+                    val name = primeiroNome.text.toString().trim()
+                    if (!ApiLocal.nomeSessaoValido(name)) {
                         erroNomeSessao.visibility = View.VISIBLE; return@setOnClickListener
                     }
                     primeiroBotao.isEnabled = false
-                    conexoes.iniciarPrimeiraConexao(phone, nameText, { podeInstalarPrimeira() }) { text -> primeiroStatus.visibility = View.VISIBLE; primeiroStatus.text = text }
+                    conexoes.iniciarPrimeiraConexao(phone, name, { podeInstalarPrimeira() }) { text -> primeiroStatus.visibility = View.VISIBLE; primeiroStatus.text = text }
                 }
             }; panel.addView(this)
         }
@@ -2567,7 +2567,7 @@ class MainActivity : Activity() {
         val body=FrameLayout(this);root.addView(body,LinearLayout.LayoutParams(-1,0,1f))
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
             choose={ type,callback -> escolherMidiaTarefa(type,callback) },localizacao={ action,cb -> tratarLocalizacao(action,cb) },openProfile={ id -> abrirEditorPerfil(id) },
-            pedirExportacao={ nameText,cb -> escolherDestinoExportacao(nameText,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
+            pedirExportacao={ name,cb -> escolherDestinoExportacao(name,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
         telaTarefas=tela
         fechar.setOnClickListener { dialog.dismiss() }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
@@ -2594,7 +2594,7 @@ class MainActivity : Activity() {
         val tela=com.wca.independente.tarefas.TelaTarefas(this,body,worker,
             choose={ type,callback -> escolherMidiaTarefa(type,callback) },localizacao={ action,cb -> tratarLocalizacao(action,cb) },editorId=id,
             closeEditor={ _ -> dialog.dismiss() },
-            pedirExportacao={ nameText,cb -> escolherDestinoExportacao(nameText,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
+            pedirExportacao={ name,cb -> escolherDestinoExportacao(name,cb) },pedirImportacao={ cb -> escolherArquivoImportacao(cb) })
         fechar.setOnClickListener { tela.back { dialog.dismiss() } }
         val moldura=BordaDialogo(this);moldura.addView(root,FrameLayout.LayoutParams(-1,-1));dialog.setContentView(moldura)
         dialog.setOnDismissListener { tela.encerrar();if(telaEditor===tela)telaEditor=null;if(dialogoEditorPerfil===dialog)dialogoEditorPerfil=null;telaTarefas?.update() }
@@ -2654,10 +2654,10 @@ class MainActivity : Activity() {
 
     /** UM pedido por vez, igual às mídias: o segundo cai vazio antes de abrir o seletor. */
     private var transferenciaCallback: ((Uri?) -> Unit)? = null
-    fun escolherDestinoExportacao(nameText: String, callback: (Uri?) -> Unit) {
+    fun escolherDestinoExportacao(name: String, callback: (Uri?) -> Unit) {
         if (transferenciaCallback != null) { callback(null); return }
         transferenciaCallback = callback
-        try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, nameText), EXPORTAR_PERFIS_REQUEST) }
+        try { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE, name), EXPORTAR_PERFIS_REQUEST) }
         catch (_: Exception) { transferenciaCallback = null; callback(null) }
     }
     fun escolherArquivoImportacao(callback: (Uri?) -> Unit) {

@@ -30,8 +30,8 @@ object SomCliques {
         prefs(context).edit().putBoolean("clique", on).apply()
     }
     fun somEscolhido(context: Context): String = prefs(context).getString("som", PADRAO) ?: PADRAO
-    fun definirSom(context: Context, nameText: String) {
-        prefs(context).edit().putString("som", nameText).apply()
+    fun definirSom(context: Context, name: String) {
+        prefs(context).edit().putString("som", name).apply()
         carregadoDe = ""
     }
 
@@ -45,8 +45,8 @@ object SomCliques {
     }
 
     private fun load(context: Context, tocarAgora: Boolean) {
-        val nameText = somEscolhido(context)
-        val f = MidiasWca.file(context, "audio/" + nameText) ?: return
+        val name = somEscolhido(context)
+        val f = MidiasWca.file(context, "audio/" + name) ?: return
         synchronized(this) {
             if (pool == null) {
                 pool = SoundPool.Builder().setMaxStreams(2)

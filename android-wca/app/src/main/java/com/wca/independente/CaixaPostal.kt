@@ -50,13 +50,13 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
     private fun listaAudiosJson(): JSONArray {
         val arr = JSONArray()
         val padrao = MidiasWca.file(activity, "audio/voicemail.ogg")
-        if (padrao != null) arr.put(JSONObject().put("nameText", padrao.name).put("path", padrao.absolutePath).put("padrao", true))
+        if (padrao != null) arr.put(JSONObject().put("name", padrao.name).put("path", padrao.absolutePath).put("padrao", true))
         val biblioteca = File(activity.filesDir, "audio-call/biblioteca")
-        val arquivos = (biblioteca.listFiles() ?: emptyArray()).filter { it.isFile && !it.name.endsWith(".nameText") }.sortedBy { it.lastModified() }
+        val arquivos = (biblioteca.listFiles() ?: emptyArray()).filter { it.isFile && !it.name.endsWith(".name") }.sortedBy { it.lastModified() }
         for (f in arquivos) {
-            val n = File(biblioteca, f.name + ".nameText")
-            val nameText = runCatching { if (n.isFile) n.readText().trim().take(120) else "" }.getOrDefault("").ifBlank { f.name }
-            arr.put(JSONObject().put("nameText", nameText).put("path", f.absolutePath).put("padrao", false))
+            val n = File(biblioteca, f.name + ".name")
+            val name = runCatching { if (n.isFile) n.readText().trim().take(120) else "" }.getOrDefault("").ifBlank { f.name }
+            arr.put(JSONObject().put("name", name).put("path", f.absolutePath).put("padrao", false))
         }
         return arr
     }
@@ -77,7 +77,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             val g = groups[key]
             if (g == null) {
                 val quando = x.optLong("fim").takeIf { it > 0 } ?: x.optLong("ini")
-                groups[key] = JSONObject().put("num", num).put("nameText", x.optString("nameText"))
+                groups[key] = JSONObject().put("num", num).put("name", x.optString("name", x.optString("nameText", x.optString("nome", ""))))
                     .put("type", type).put("data", fmt.format(java.util.Date(quando)))
                     .put("qtd", 1)
             } else {
@@ -118,7 +118,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 val type = meta?.optString("call_type", "") ?: ""
                 RegistroChamadas.upsertLinha(c, idBruto.removePrefix("call:"), JSONObject()
                     .put("num", de)
-                    .put("nameText", runCatching { com.wca.independente.tarefas.AgendaContatos.nameText(c, de) }.getOrDefault(""))
+                    .put("name", runCatching { com.wca.independente.tarefas.AgendaContatos.name(c, de) }.getOrDefault(""))
                     .put("ini", quando)
                     .put("account", device.filter { it.isDigit() })
                     .put("type", type)
@@ -139,7 +139,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         )
         return names.filter { (pkg, _) ->
             runCatching { activity.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
-        }.map { (pkg, nameText) -> nameText to pkg }
+        }.map { (pkg, name) -> name to pkg }
     }
 
     fun abrir() {
@@ -257,7 +257,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                         require(total>0) { "O áudio está vazio." }
                                     }
                                 }
-                                val nameText = runCatching {
+                                val name = runCatching {
                                     activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
                                         if (c.moveToFirst()) c.getString(0) ?: "" else ""
                                     } ?: ""
@@ -266,15 +266,15 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                 // rapida pelo seletor). O caminho retornado e' o da biblioteca
                                 // — nada de arquivo temporario que some entre sessoes.
                                 val biblioteca = File(dir, "biblioteca"); check(biblioteca.isDirectory || biblioteca.mkdirs())
-                                val ext = nameText.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }.take(6)
+                                val ext = name.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }.take(6)
                                 val target = File(biblioteca, "a" + System.currentTimeMillis() + if (ext.isEmpty()) "" else "." + ext)
                                 check(tmp.renameTo(target) || run { tmp.copyTo(target, overwrite = true); tmp.delete(); true }) { "Não foi possível guardar o áudio." }
-                                File(biblioteca, target.name + ".nameText").writeText(nameText)
-                                target.absolutePath to nameText
+                                File(biblioteca, target.name + ".name").writeText(name)
+                                target.absolutePath to name
                             } catch(e: Exception) { tmp.delete(); throw e }
                         }
-                        ui { if (dialog.isShowing) result.onSuccess { (path, nameText) ->
-                            entregar("audioSelecionado(${JSONObject.quote(path)},${JSONObject.quote(nameText)})", null)
+                        ui { if (dialog.isShowing) result.onSuccess { (path, name) ->
+                            entregar("audioSelecionado(${JSONObject.quote(path)},${JSONObject.quote(name)})", null)
                             val l = listaAudiosJson()
                             entregar("atualizarAudios($l)", null)
                         }.onFailure { entregar("audioState(false,${JSONObject.quote(it.message ?: "Erro ao selecionar áudio.")})", null) } }
@@ -290,7 +290,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         check(f.path.startsWith(biblioteca.path + File.separator)) { "Só áudios da lista podem ser excluídos." }
                         check(f.isFile) { "Áudio não encontrado." }
                         f.delete()
-                        File(biblioteca, f.name + ".nameText").delete()
+                        File(biblioteca, f.name + ".name").delete()
                         listaAudiosJson()
                     }
                     ui { if (dialog.isShowing) result.onSuccess { l ->
@@ -320,7 +320,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         // (o alvo salvo e' sempre auto-call.mp3); sem sidecar, o nome do
                         // proprio arquivo.
                         val nomeSalvo = runCatching {
-                            val n = File(activity.filesDir, "audio-call/auto-call.nameText")
+                            val n = File(activity.filesDir, "audio-call/auto-call.name")
                             if (audioSalvo.endsWith("auto-call.mp3") && n.isFile) n.readText().trim().take(120) else ""
                         }.getOrDefault("").ifBlank { audioSalvo.substringAfterLast('/') }
                         // 1.1.186: a previa toca o ORIGINAL escolhido (auto-call.orig).
@@ -339,14 +339,14 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         // a entrada com o nome salvo e' a ativa.
                         val list = listaAudiosJson()
                         val daBiblioteca = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
-                            .firstOrNull { !it.optBoolean("padrao") && it.optString("nameText") == nomeSalvo }
+                            .firstOrNull { !it.optBoolean("padrao") && it.optString("name", it.optString("nameText", it.optString("nome", ""))) == nomeSalvo }
                         val audioTela = when {
                             daBiblioteca != null -> daBiblioteca.optString("path")
                             origBom -> orig.absolutePath
                             padrao != null && nomeSalvo == padrao.name -> padrao.absolutePath
                             else -> audioSalvo
                         }
-                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("nameText",nomeSalvo)
+                        JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("name",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",list)
                     }
                     ui { if(dialog.isShowing) r.onSuccess { entregar("estadoInicial($it)",null) }.onFailure { entregar("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
@@ -393,8 +393,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                                 // 1.1.180: o nome do arquivo escolhido fica ao lado do alvo,
                                 // para a caixa postal mostrar o nome de verdade (o arquivo
                                 // salvo e' sempre auto-call.mp3).
-                                val nomeUsuario = data.optString("nameText").trim().take(120)
-                                val alvoNome=android.util.AtomicFile(File(dir,"auto-call.nameText")); val outNome=alvoNome.startWrite()
+                                val nomeUsuario = data.optString("name", data.optString("nameText", data.optString("nome", ""))).trim().take(120)
+                                val alvoNome=android.util.AtomicFile(File(dir,"auto-call.name")); val outNome=alvoNome.startWrite()
                                 try { outNome.write(nomeUsuario.toByteArray(Charsets.UTF_8)); alvoNome.finishWrite(outNome) } catch(e:Exception) { alvoNome.failWrite(outNome) }
                                 // 1.1.186: a PREVIA toca o arquivo original. O convertido
                                 // (auto-call.mp3) e' so' para tocar dentro da chamada — em
@@ -541,7 +541,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     target.size == 1 -> ligarEm(n, target[0].second)
                     else -> {
                         val arr = JSONArray()
-                        target.forEach { (nameText, pacote) -> arr.put(JSONObject().put("nameText", nameText).put("pacote", pacote)) }
+                        target.forEach { (name, pacote) -> arr.put(JSONObject().put("name", name).put("pacote", pacote)) }
                         entregar("escolherLigar(${JSONObject.quote(n)},$arr)", null)
                     }
                 }

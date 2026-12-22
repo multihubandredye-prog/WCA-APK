@@ -283,8 +283,8 @@ object NotificacoesApp {
                 }
                 .sortedBy { it.second.lowercase(java.util.Locale.ROOT) }
                 .take(900)
-                .forEach { (pacote, nameText, lancavel) ->
-                    json.put(JSONObject().put("pacote", pacote).put("nameText", nameText).put("lancavel", lancavel))
+                .forEach { (pacote, name, lancavel) ->
+                    json.put(JSONObject().put("pacote", pacote).put("name", name).put("lancavel", lancavel))
                 }
             json.toString()
         }.getOrDefault("[]")

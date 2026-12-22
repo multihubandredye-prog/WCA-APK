@@ -232,7 +232,7 @@ class ToquesDeClique(unittest.TestCase):
     def test_o_som_padrao_e_o_escolhido(self):
         self.assertIn('PADRAO = "button-ui.mp3"', self.som)
         self.assertIn('fun somEscolhido(context: Context): String', self.som)
-        self.assertIn('fun definirSom(context: Context, nameText: String)', self.som)
+        self.assertIn('fun definirSom(context: Context, name: String)', self.som)
         self.assertIn('SoundPool', self.som)
 
     def test_o_som_so_toca_em_elemento_clicavel(self):
@@ -284,7 +284,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('call.terminate', registro, 'so o fim e registrado')
         self.assertIn('chamadas.json', registro)
         self.assertIn('WHATSAPP_AUTO_ANSWER_CALL', registro, 'so registra com a caixa postal ativa')
-        self.assertIn('AgendaContatos.nameText', registro, 'o nome vem da agenda')
+        self.assertIn('AgendaContatos.name', registro, 'o nome vem da agenda')
         self.assertIn('fun listar(', registro)
         self.assertIn('upsertLinha', registro, 'oferta e fim gravam na mesma linha, em qualquer ordem')
         self.assertIn('sortedByDescending', registro, 'a lista sai ordenada pela hora REAL da chamada')
@@ -337,7 +337,7 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
     def test_o_nome_do_audio_escolhido_e_o_do_arquivo(self):
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('OpenableColumns.DISPLAY_NAME', postal, 'o nome vem do seletor de arquivos')
-        self.assertIn('auto-call.nameText', postal, 'o nome do usuario sobrevive ao salvar')
+        self.assertIn('auto-call.name', postal, 'o nome do usuario sobrevive ao salvar')
         html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('audioSelecionado(path,nome)', html)
         self.assertIn('nome:audioNome', html, 'o nome vai junto no salvamento')

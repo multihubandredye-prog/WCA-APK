@@ -150,8 +150,8 @@ object ArmazenamentoFluxos {
         "horaFimAgendamento" to "scheduleEndTime", "horasInatividade" to "inactivityHours",
         "imagem" to "image", "intervaloFaixaMin" to "rangeIntervalMin",
         "intervaloTarefasSegundos" to "tasksIntervalSeconds", "legendaComum" to "commonCaption",
-        "midiaBotoes" to "mediaButtons", "midias" to "medias", "modo" to "mode",
-        "modoRamo" to "branchMode", "mostrarMenu" to "showMenu", "nome" to "nameText",
+        "midiaBotoes" to "mediaButtons", "midias" to "medias", "modo" to "mode", "nameText" to "name",
+        "modoRamo" to "branchMode", "mostrarMenu" to "showMenu", "nome" to "name",
         "notificacaoCampo" to "notificationField", "notificacaoSemGrupo" to "notificationNoGroup",
         "nova" to "new", "novo" to "new", "opcoes" to "options", "pixTipoChave" to "pixKeyType",
         "posicao" to "position", "principal" to "main", "rodapeBotoes" to "footerButtons",
@@ -200,8 +200,8 @@ object ArmazenamentoFluxos {
     private fun paresNomesRepetidos(json:String): Set<Pair<String,String>> {
         val arr=migrarSchema(JSONObject(json)).getJSONArray("fluxos");val names=HashMap<String,MutableList<String>>()
         for(i in 0 until arr.length()) {
-            val f=arr.getJSONObject(i);val nameText=normalizarNome(f.getString("nameText"))
-            names.getOrPut(nameText) { mutableListOf() }.add(f.getString("id"))
+            val f=arr.getJSONObject(i);val name=normalizarNome(f.getString("name"))
+            names.getOrPut(name) { mutableListOf() }.add(f.getString("id"))
         }
         val pares=mutableSetOf<Pair<String,String>>()
         for(ids in names.values) { ids.sort();for(a in ids.indices)for(b in a+1 until ids.size)pares.add(ids[a] to ids[b]) }
@@ -228,7 +228,7 @@ object ArmazenamentoFluxos {
         for (i in 0 until fluxos.length()) {
             val f = fluxos.getJSONObject(i)
             val id = text(f, "id", 80); require(ids.add(id)) { "Identificador repetido." }
-            text(f, "nameText", 120); val account = text(f, "account", 150); text(f, "dispositivo", 150)
+            text(f, "name", 120); val account = text(f, "account", 150); text(f, "dispositivo", 150)
             require(f.opt("active") is Boolean) { "Estado inválido." }
             require(!f.has("horarioAtivo") || f.opt("horarioAtivo") is Boolean) { "O horário ativo precisa ser sim ou não." }
             if (f.optBoolean("horarioAtivo",false)) {
@@ -777,7 +777,7 @@ object ArmazenamentoFluxos {
                 val enquete=actions.firstOrNull { it.type == MotorFluxo.TipoAcao.ENQUETE }
                 if (enquete != null && options.isNotEmpty()) require(options.all { o -> enquete.options.any { it.trim().equals(o.resposta.trim(),true) } }) { "As respostas da etapa devem corresponder às opções da enquete." }
                 require(!e.has("showMenu") || e.opt("showMenu") is Boolean) { "Opção de menu inválida." }
-                etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("nameText")) text(e,"nameText",40,false) else ""))
+                etapas.add(MotorFluxo.Etapa(text(e,"id",80),actions,options,e.optBoolean("showMenu",false),actions.size,if (e.has("name")) text(e,"name",40,false) else ""))
             }
             require(!f.has("service") || f.opt("service") is Boolean) { "O atendimento precisa ser sim ou não." }
             if(f.has("service") && !f.getBoolean("service")) require(etapas.size==1 && etapas[0].options.isEmpty()) { "Atendimento desativado não pode conter opções ou etapas adicionais." }

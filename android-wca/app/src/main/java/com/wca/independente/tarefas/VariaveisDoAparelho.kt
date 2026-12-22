@@ -47,12 +47,12 @@ object VariaveisDoAparelho {
         val vistos = ArrayList<String>()
         for (i in 0 until list.length()) {
             val item = list.optJSONObject(i) ?: continue
-            val nameText = item.optString("nameText", "")
-            val treta = VariaveisProprias.motivo(nameText, vistos)
+            val name = item.optString("name", item.optString("nameText", item.optString("nome", "")))
+            val treta = VariaveisProprias.motivo(name, vistos)
             if (treta != null) return treta
             if (item.optString("valor", "").length > VariaveisProprias.VALOR_MAX)
                 return "O texto da variável é longo demais."
-            vistos.add(nameText)
+            vistos.add(name)
         }
         val canonicos = VariaveisProprias.analisar(bruto)
         val pronto = VariaveisProprias.serializar(canonicos)

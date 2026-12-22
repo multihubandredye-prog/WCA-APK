@@ -40,7 +40,7 @@ class BibliotecaDeAudios(unittest.TestCase):
     def test_o_escolhido_fica_guardado_na_biblioteca(self):
         self.assertIn('"audio-call/biblioteca"', self.kt)
         self.assertIn('listaAudiosJson', self.kt)
-        self.assertIn('.writeText(nameText)', self.kt, 'o nome real fica ao lado do arquivo')
+        self.assertIn('.writeText(name)', self.kt, 'o nome real fica ao lado do arquivo')
         self.assertIn('fun excluirAudio(path: String)', self.kt)
         self.assertIn('Só áudios da lista podem ser excluídos.', self.kt)
 

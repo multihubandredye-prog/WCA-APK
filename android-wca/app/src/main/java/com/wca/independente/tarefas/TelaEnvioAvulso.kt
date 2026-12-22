@@ -392,12 +392,12 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                         val d=if (target.length()==0) null else target.getJSONObject(i)
                         val target=if (d==null) empty
                                      else ExecucaoTarefas.Destinatario(d.getString("jid"), d.optString("label",""))
-                        val nameText=(if(target.label.isBlank()) target.jid else target.label) as String
+                        val name=(if(target.label.isBlank()) target.jid else target.label) as String
                         for ((indice, action) in actions.withIndex()) {
                             if (encerrada) break
                             val key = "$indice|$i"
                             // Diz ao painel qual tarefa e de que tipo esta indo.
-                            jsProgresso("sendProgresso($i,$porDestino,${JSONObject.quote(nameText)},${indice + 1},${actions.size},${JSONObject.quote(action.type.name)})")
+                            jsProgresso("sendProgresso($i,$porDestino,${JSONObject.quote(name)},${indice + 1},${actions.size},${JSONObject.quote(action.type.name)})")
                             // Uma tarefa com galeria envia TODAS as midias dela.
                             if (indice>0 && pausaTarefas>0) {
                                 jsProgresso("sendFase($i,${JSONObject.quote("pausa")},${indice + 1},${JSONObject.quote(key)})")
@@ -406,19 +406,19 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
                             runCatching { ExecutorAvulso.enviarMidias(activity.applicationContext, account, dispositivo, target, action, intervalo,
                                 { fase -> jsProgresso("sendFase($i,${JSONObject.quote(fase)},${indice + 1},${JSONObject.quote(key)})") },
                                 { pos, quantos ->
-                                    jsProgresso("sendOperation(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},$pos,$quantos,${JSONObject.quote(action.type.name)})")
+                                    jsProgresso("sendOperation(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(name)},$pos,$quantos,${JSONObject.quote(action.type.name)})")
                                 }) }
                                 .onSuccess {
                                     enviados++
                                     // Uma linha por midia: fecha todas as operacoes desta tarefa.
                                     repeat(action.tokensMidia().size.coerceAtLeast(1)) {
-                                        jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},1,true,${JSONObject.quote("")})")
+                                        jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(name)},1,true,${JSONObject.quote("")})")
                                     }
                                 }
                                 .onFailure {
                                     val motivo=erro(it)
-                                    falhas.put(JSONObject().put("label","Tarefa ${indice + 1} · $nameText").put("erro",motivo))
-                                    jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(nameText)},1,false,${JSONObject.quote(motivo)})")
+                                    falhas.put(JSONObject().put("label","Tarefa ${indice + 1} · $name").put("erro",motivo))
+                                    jsProgresso("sendOperationFim(${JSONObject.quote(key)},${indice + 1},${JSONObject.quote(name)},1,false,${JSONObject.quote(motivo)})")
                                 }
                         }
                     }

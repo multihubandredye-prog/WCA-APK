@@ -137,7 +137,7 @@ def nomes_do_java():
     """Os nomes que o procurar() do Java responde sem olhar o aviso."""
     corpo = JAVA.read_text(encoding='utf-8')
     dentro = corpo[corpo.index('private static String procurar('):corpo.index('private static String formatado(')]
-    return sorted(set(re.findall(r'nameText\.equals\("([a-z_]+)"\)', dentro)))
+    return sorted(set(re.findall(r'name\.equals\("([a-z_]+)"\)', dentro)))
 
 
 class TabelasDeNome(unittest.TestCase):
@@ -161,13 +161,13 @@ class TabelasDeNome(unittest.TestCase):
 
     def test_o_editor_recusa_pelo_nome_normalizado(self):
         ed = EDITOR.read_text(encoding='utf-8')
-        self.assertIn('if(reservadoEvent(nameText))return tr(', ed)
+        self.assertIn('if(reservadoEvent(name))return tr(', ed)
         for tabela in ('SPECIAL_VARIABLES', 'CROSS_VARIABLES', 'EVENT_VARIABLES', 'ALIAS_GROUP_VARIABLES'):
             self.assertIn(tabela, ed, 'reservadoDeEvento nao consulta ' + tabela)
 
     def test_o_molde_de_nome_e_o_mesdo_dos_dos_lados(self):
         kt = re.search(r'MOLDE = Regex\("\[a-z\]\[a-z0-9_\]\{1,(\d+)\}"\)', KOTLIN.read_text(encoding='utf-8'))
-        js = re.search(r"if\(!/\^\[a-z\]\[a-z0-9_\]\{1,(\d+)\}\$/.test\(nameText\)\)", EDITOR.read_text(encoding='utf-8'))
+        js = re.search(r"if\(!/\^\[a-z\]\[a-z0-9_\]\{1,(\d+)\}\$/.test\(name\)\)", EDITOR.read_text(encoding='utf-8'))
         self.assertTrue(kt and js, 'sumiu o molde de nome em um dos lados')
         self.assertEqual(kt.group(1), js.group(1))
         self.assertEqual('40', re.search(r'NOME_MAX = (\d+)', KOTLIN.read_text(encoding='utf-8')).group(1))
@@ -238,8 +238,8 @@ class FiosDoApp(unittest.TestCase):
     def test_a_janela_nao_e_a_mesma_em_duas_paginas(self):
         # classe CSS e literal de tr(); marcador de teste se escreve `dataset.x=...` no codigo --
         # o atributo nunca aparece escrito no HTML (mesma armadilha da guarda de class= em 1.1.93).
-        for alvo in ('var-tabs', 'var-row', 'var-criar', 'MINHAS VARIÁVEIS', "dataset.varField='nameText'",
-                     'dataset.varName=p.nameText', 'varPanel'):
+        for alvo in ('var-tabs', 'var-row', 'var-criar', 'MINHAS VARIÁVEIS', "dataset.varField='name'",
+                     'dataset.varName=p.name', 'varPanel'):
             self.assertIn(alvo, self.avulsa, 'a janela da aba ENVIOS nao e a mesma do editor')
 
     def test_um_so_caminho_insere_no_campo(self):

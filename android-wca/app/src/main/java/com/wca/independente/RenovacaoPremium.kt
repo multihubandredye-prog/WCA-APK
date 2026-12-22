@@ -37,11 +37,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
     }
     fun abrir() {
         val local = runCatching { LicencaLocal.current(activity.applicationContext) }.getOrNull()
-        val nameText = local?.takeIf { it.type == "premium" }?.name?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
+        val name = local?.takeIf { it.type == "premium" }?.name?.takeUnless { it.isBlank() || it.equals("Premium", true) || it.equals("Teste", true) }.orEmpty()
         val pixInicial = ChavePix.json(ChavePix.paraExibirAgora(activity.applicationContext))
         val prefsPagamento = activity.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
         val lembrado = prefsPagamento.getBoolean("lembrar_cpf", false)
-        val initial = JSONObject().put("name", nameText).put("renew", local?.type == "premium" || local?.expired == true).put("pix", pixInicial)
+        val initial = JSONObject().put("name", name).put("renew", local?.type == "premium" || local?.expired == true).put("pix", pixInicial)
             .put("cpf", if (lembrado) prefsPagamento.getString("cpf", "").orEmpty() else "")
             .put("lembrar", lembrado)
         val encoded = Base64.encodeToString(initial.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -69,7 +69,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     val inconclusivo = pending == null && data.optString("status").equals("teste", true) && !data.has("registered")
                     if (inconclusivo && pedidoAtual != null) error("Resposta inconclusiva; pedido anterior preservado.")
                     pedidoAtual = pending
-                    val serverName = data.optString("nameText").ifBlank { data.optString("name") }.trim().take(100)
+                    val serverName = data.optString("name", data.optString("nameText")).ifBlank { data.optString("nome") }.trim().take(100)
                         .takeUnless { it.equals("Teste", true) || it.equals("Premium", true) || it == "null" }.orEmpty()
                     // A Central não exige registered. Seu servidor só inclui pendingRequests
                     // quando há pendências; o status teste isolado também pode ser fallback de erro.
@@ -116,11 +116,11 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
             @JavascriptInterface fun acelerar(canal: String, nomeDigitado: String) {
                 val pedido = pedidoAtual ?: return
                 if (canal != "whatsapp" && canal != "telegram") return
-                val nameText = nomeDigitado.trim().take(100).ifBlank { pedido.optString("name").take(100) }.ifBlank { "Não informado" }
+                val name = nomeDigitado.trim().take(100).ifBlank { pedido.optString("name").take(100) }.ifBlank { "Não informado" }
                 val plano = pedido.optString("requestedPlan").ifBlank { pedido.optString("plan") }.ifBlank { "Não informado" }.take(60)
                 val valor = pedido.optString("requestedAmount").ifBlank { pedido.optString("amount") }.ifBlank { "Não informado" }.take(40)
                 val data = pedido.optString("lastRequestAtBR").ifBlank { "Não informado" }.take(60)
-                val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $nameText\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
+                val mensagem = "*WATS-CONNECT-API*\n\nSolicito a aceleração do meu pedido Premium.\n\nNome: $name\nPlano: $plano\nTelefone: $phone\nValor: $valor\nPedido enviado em: $data"
                 val target = if (canal == "whatsapp") "https://wa.me/5581997573129?text=" else "https://t.me/Andredye?text="
                 main.post {
                     if (dialog.isShowing && !activity.isDestroyed) {
@@ -159,8 +159,8 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                         }.show()
                 }
             }
-            @JavascriptInterface fun enviar(nameText: String, index: Int, edit: Boolean) {
-                val name = nameText.trim()
+            @JavascriptInterface fun enviar(name: String, index: Int, edit: Boolean) {
+                val name = name.trim()
                 val anterior = pedidoAtual
                 if (name.length !in 2..100 || index !in planos.indices || name.any { it.code < 32 } || (!edit && !podeEnviar) || (edit && anterior == null) || !enviando.compareAndSet(false, true)) return
                 worker.execute {
@@ -219,7 +219,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     }
                 }
             }
-            @JavascriptInterface fun gerarCobranca(nameText: String, cpf: String, lembrar: Boolean) {
+            @JavascriptInterface fun gerarCobranca(name: String, cpf: String, lembrar: Boolean) {
                 val pedido = pedidoAtual ?: return
                 // O CPF só fica no aparelho quando a caixinha fica marcada; desmarcada,
                 // o que estava salvo é apagado na hora.
@@ -229,7 +229,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
                     if (lembrar) p.putString("cpf", cpf.trim().take(18)) else p.remove("cpf")
                     p.apply()
                 }
-                val name = nameText.trim().take(100)
+                val name = name.trim().take(100)
                 val plan = pedido.optString("plan").ifBlank { pedido.optString("requestedPlan") }.take(50)
                 val amount = pedido.optString("amount").ifBlank { pedido.optString("requestedAmount") }.take(40)
                 val requestId = pedido.optString("requestId").take(64)

@@ -34,7 +34,7 @@ public final class VariaveisEvento {
 
     /** Nome salvo no telefone para um numero; vazio quando a agenda nao conhece. */
     public interface Agenda {
-        String nameText(String numero);
+        String name(String numero);
     }
 
     private static final String[] CHAVES_DE_NOME = {"sender_name", "contact_display_name", "push_name"};
@@ -62,7 +62,7 @@ public final class VariaveisEvento {
             if (!eNome) return valor;
             String numero = numeroDeQuemEnviou(base);
             if (numero == null || numero.length() == 0) return valor;
-            String saved = agenda.nameText(numero);
+            String saved = agenda.name(numero);
             return saved == null ? valor : saved;
         };
     }
@@ -137,9 +137,9 @@ public final class VariaveisEvento {
             int fim = text.indexOf('}', i + 1);
             // Sem fechamento, ou nome com espaco/caractere estranho: deixa o texto estar.
             if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
-            String nameText = text.substring(i + 1, fim);
-            if (nameText.isEmpty() || !nameText.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
-            String achada = procurar(nameText.toLowerCase(java.util.Locale.ROOT), source);
+            String name = text.substring(i + 1, fim);
+            if (name.isEmpty() || !name.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
+            String achada = procurar(name.toLowerCase(java.util.Locale.ROOT), source);
             if (achada == null) { out.append(text, i, fim + 1); i = fim + 1; continue; }
             out.append(achada);
             i = fim + 1;
@@ -167,9 +167,9 @@ public final class VariaveisEvento {
             if (c != '{') { out.append(c); i++; continue; }
             int fim = text.indexOf('}', i + 1);
             if (fim < 0 || fim - i - 1 > 40) { out.append(c); i++; continue; }
-            String nameText = text.substring(i + 1, fim);
-            if (nameText.isEmpty() || !nameText.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
-            String achada = source.valor(nameText.toLowerCase(java.util.Locale.ROOT));
+            String name = text.substring(i + 1, fim);
+            if (name.isEmpty() || !name.matches("[a-z0-9_]+")) { out.append(c); i++; continue; }
+            String achada = source.valor(name.toLowerCase(java.util.Locale.ROOT));
             if (achada == null) { out.append(text, i, fim + 1); i = fim + 1; continue; }
             out.append(achada);
             i = fim + 1;
@@ -186,9 +186,9 @@ public final class VariaveisEvento {
      * mesmo nome. Sem evento (tarefa avulsa, tarefa de horario) nada e' conhecido, entao a
      * variavel propria responde tudo o que a pessoa criou.
      */
-    public static boolean conhecida(String nameText, Fonte source) {
-        if (source == null || nameText == null) return false;
-        String molde = "{" + nameText + "}";
+    public static boolean conhecida(String name, Fonte source) {
+        if (source == null || name == null) return false;
+        String molde = "{" + name + "}";
         if (!temVariavel(molde)) return false;
         return !molde.equals(apply(molde, source));
     }
@@ -201,31 +201,31 @@ public final class VariaveisEvento {
     }
 
     /** Null = chave desconhecida (o texto fica intacto); "" = existe mas veio vazia. */
-    private static String procurar(String nameText, Fonte source) {
-        if (nameText.equals("caption") || nameText.equals("legenda")) {
+    private static String procurar(String name, Fonte source) {
+        if (name.equals("caption") || name.equals("legenda")) {
             for (String key : LEGENDAS) {
                 String v = source.valor(key);
                 if (v != null && !v.isEmpty()) return v;
             }
             return "";
         }
-        if (nameText.equals("time") || nameText.equals("hora")) return formatado(source, "HH:mm:ss");
-        if (nameText.equals("date") || nameText.equals("data")) return formatado(source, "dd/MM/yyyy");
-        if (nameText.equals("datetime") || nameText.equals("data_hora") || nameText.equals("data_e_hora")) return formatado(source, "dd/MM/yyyy HH:mm:ss");
+        if (name.equals("time") || name.equals("hora")) return formatado(source, "HH:mm:ss");
+        if (name.equals("date") || name.equals("data")) return formatado(source, "dd/MM/yyyy");
+        if (name.equals("datetime") || name.equals("data_hora") || name.equals("data_e_hora")) return formatado(source, "dd/MM/yyyy HH:mm:ss");
         // "semana" e "week_day" virao aqui (10/12, 18:2x): a pessoa escreve o dia da semana
         // como ve na tela ("Dia da semana"), nao como o codigo do webhook.
-        if (nameText.equals("weekday") || nameText.equals("week_day") || nameText.equals("dia_semana") || nameText.equals("dia_da_semana") || nameText.equals("semana")) return formatado(source, "EEEE");
-        if (nameText.equals("year") || nameText.equals("ano")) return formatado(source, "yyyy");
-        if (nameText.equals("month") || nameText.equals("mes")) return formatado(source, "MM");
-        if (nameText.equals("day") || nameText.equals("dia")) return formatado(source, "dd");
-        if (nameText.equals("timestamp") || nameText.equals("carimbo")) {
+        if (name.equals("weekday") || name.equals("week_day") || name.equals("dia_semana") || name.equals("dia_da_semana") || name.equals("semana")) return formatado(source, "EEEE");
+        if (name.equals("year") || name.equals("ano")) return formatado(source, "yyyy");
+        if (name.equals("month") || name.equals("mes")) return formatado(source, "MM");
+        if (name.equals("day") || name.equals("dia")) return formatado(source, "dd");
+        if (name.equals("timestamp") || name.equals("carimbo")) {
             long ms = carimbo(source);
             return ms > 0 ? String.valueOf(ms) : "";
         }
-        String direta = source.valor(nameText);
+        String direta = source.valor(name);
         if (direta != null) return direta;
-        String alias = apelido(nameText);
-        return alias.equals(nameText) ? null : source.valor(alias);
+        String alias = apelido(name);
+        return alias.equals(name) ? null : source.valor(alias);
     }
 
     private static String formatado(Fonte source, String padrao) {

@@ -6,7 +6,7 @@ window.standaloneTab=true;
 const Standalone={contas:[],account:null,dispositivo:'',target:[],escolhidos:[],catalogo:{contacts:[],groups:[]},
   carregandoCat:false,pedidosCat:{},fase:'',progresso:null,resultado:null,accountsState:'carregando',tentativas:0,marcados:[],timerContas:null};
 // Um "perfil" temporario em memoria: o editor inteiro funciona sobre ele, nada e salvo.
-currentFlow={id:'avulso',nameText:'Tarefa avulsa',account:'',dispositivo:'',active:true,origem:'INDIVIDUAL',tipoGatilho:'QUALQUER',
+currentFlow={id:'avulso',name:'Tarefa avulsa',account:'',dispositivo:'',active:true,origem:'INDIVIDUAL',tipoGatilho:'QUALQUER',
   gatilhos:[{type:'QUALQUER',text:'',comparison:'IGUAL',formatos:[]}],operadorGatilhos:'OR',etapas:[{id:'unica',actions:[],options:[]}],inicio:'unica'};
 doc={versao:1,fluxos:[currentFlow]};
 // O #status herdado do editor fica oculto nesta aba (visibility:hidden), entao
@@ -33,7 +33,7 @@ function normalizaTarget(v){
 function targetLabel(jid){
   const editor=[...(catalogos[Standalone.dispositivo+':contacts']||[]),...(catalogos[Standalone.dispositivo+':groups']||[])];
   const achado=[...editor,...(Standalone.catalogo.contacts||[]),...(Standalone.catalogo.groups||[])].find(x=>x.jid===jid);
-  return achado&&achado.nameText?achado.nameText:'';
+  return achado&&achado.name?achado.name:'';
 }
 function readBox(){
   const bruto=$('target-box').value;
@@ -258,9 +258,9 @@ function renderAccountStandalone(box){
     row.setAttribute('aria-checked',String(marcada));
     const avatar=el('span',undefined,'account-avatar');
     if(c.avatar&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(c.avatar)){const img=el('img');img.src=c.avatar;img.alt='';avatar.append(img)}
-    else avatar.textContent=(c.nameText||'?').slice(0,1).toUpperCase();
+    else avatar.textContent=(c.name||'?').slice(0,1).toUpperCase();
     const info=el('span',undefined,'account-info');
-    info.append(el('strong',c.nameText||c.account),el('small',conectando?tr('Conectando…'):c.account));
+    info.append(el('strong',c.name||c.account),el('small',conectando?tr('Conectando…'):c.account));
     const marca=el('span',undefined,'account-check');
     if(!conectando)marca.append(icon(marcada?'confirmar':'desmarcar'));
     row.append(avatar,info,marca);
@@ -418,7 +418,7 @@ function savedSend(json){
 function sendSignature(item){
   const account=(item.account||'')+'|'+(item.dispositivo||'');
   const target=(item.target||[]).map(function(d){return d&&d.jid?d.jid:String(d||'')}).sort();
-  return account+'|'+target.join(',')+'|'+(item.intervalSeconds||0)+'|'+(item.tasksIntervalSeconds||0)+'|'+(item.nameText||'').trim();
+  return account+'|'+target.join(',')+'|'+(item.intervalSeconds||0)+'|'+(item.tasksIntervalSeconds||0)+'|'+(item.name||'').trim();
 }
 
 /**
@@ -488,7 +488,7 @@ function renderSaved(no,background){
     const actions=Array.isArray(item.actions)?item.actions:[];
     const target=Array.isArray(item.target)?item.target:[];
     const quando=item.quando?new Date(item.quando):null;
-    devolver.append(el('strong',(item.nameText||'').trim()||(actions.length+' tarefa(s) · '+target.length+' destinatário(s)')));
+    devolver.append(el('strong',(item.name||'').trim()||(actions.length+' tarefa(s) · '+target.length+' destinatário(s)')));
     devolver.append(el('small',tr(quando?quando.toLocaleDateString()+' '+quando.toLocaleTimeString().slice(0,5):'Envio salvo')));
     const abrir=button(tr('USAR'),()=>{loadSend(item);closeWindow(background)});
     const deleteBtn=button(tr('APAGAR'),()=>{if(window.AvulsoBridge&&window.AvulsoBridge.deleteSend)window.AvulsoBridge.deleteSend(item.id)},'danger');
@@ -599,7 +599,7 @@ function sendAll(){
   }
   // Todo envio fica guardado: o botao TAREFAS SALVAS recarrega tudo pronto.
   if(window.AvulsoBridge&&window.AvulsoBridge.saveSend){
-    try{window.AvulsoBridge.saveSend(JSON.stringify({...body,nameText:Standalone.sendName||''}))}catch(e){}
+    try{window.AvulsoBridge.saveSend(JSON.stringify({...body,name:Standalone.sendName||''}))}catch(e){}
   }
   window.AvulsoBridge.enviar(JSON.stringify(body));
 }
@@ -794,10 +794,10 @@ function sendFase(i,fase,task,key){
  * o Android mandou. Antes a janela ficava em "Enviando..." e nao andava.
  * formato: indice|total|nome|estado  (estado: processando|ok|sem_foto|pulou|falhou)
  */
-function queryProgresso(task,nameText,state){
+function queryProgresso(task,name,state){
   // O Android manda "pos/total · alvo" (ex.: "2/3 · 55819..."). O total vem do proprio
   // Android, entao o percentual nasce certo em vez de crescer so com o que ja chegou.
-  let position=0,total=0,target=String(nameText||'');
+  let position=0,total=0,target=String(name||'');
   const parts=/^(\d+)\/(\d+) · (.*)$/.exec(target);
   if(parts){position=Number(parts[1]);total=Number(parts[2]);target=parts[3]}
   // queryProgresso so roda nas consultas: o resumo do painel e "Consultando…", nunca
@@ -1018,7 +1018,7 @@ function summaryQuery(type,bruto){
   /* ---- grupos ---- */
   if(type==='CRIAR_GRUPO'){
     const admins=Array.isArray(datas.admins)?datas.admins.length:0;
-    return {title:title,detail:(datas.nameText?datas.nameText+' · ':'')+String(datas.group||''),
+    return {title:title,detail:(datas.name?datas.name+' · ':'')+String(datas.group||''),
       texto:tr('Participantes: ')+(datas.participantes??0)+' · '+tr('administradores: ')+admins,
       aviso:String(datas.aviso||''),group:String(datas.group||'')};
   }
@@ -1029,7 +1029,7 @@ function summaryQuery(type,bruto){
       grupo:String(datas.grupo||'')};
   }
   if(type==='GRUPO_IMAGEM')return {title:title,text:datas.photo?tr('Foto do grupo alterada'):tr('Foto do grupo removida'),detail:String(datas.group||''),group:String(datas.group||'')};
-  if(type==='GRUPO_NOME')return {title:title,text:tr('Nome do grupo alterado'),detail:(datas.nameText?datas.nameText+' · ':'')+String(datas.group||'')};
+  if(type==='GRUPO_NOME')return {title:title,text:tr('Nome do grupo alterado'),detail:(datas.name?datas.name+' · ':'')+String(datas.group||'')};
   if(type==='GRUPO_ANUNCIO')return {title:title,text:datas.announce?tr('Modo anúncio ativado'):tr('Modo anúncio desativado'),detail:String(datas.group||'')};
   if(type==='GRUPO_RESTRICAO')return {title:title,text:datas.locked?tr('Só administradores podem editar as informações do grupo.'):tr('Todos os participantes podem editar as informações do grupo.'),detail:String(datas.group||'')};
   if(type==='GRUPO_TOPICO'){
@@ -1144,14 +1144,14 @@ function sendQuery(json,falhas,tipoUnico){
 function savePhotoQuery(av){
   const bridge=window.AvulsoBridge;
   if(bridge&&bridge.saveAvatar&&av.id){
-    let nameText='';try{nameText=bridge.saveAvatar(av.numero||'',av.id||'',av.remota||'')||''}catch(e){nameText=''}
-    if(nameText){
-      av.file=nameText;
+    let name='';try{name=bridge.saveAvatar(av.numero||'',av.id||'',av.remota||'')||''}catch(e){name=''}
+    if(name){
+      av.file=name;
       // O botao da tela cheia passa a oferecer baixar de novo.
       document.querySelectorAll('.image-view-overlay button, .avatar-dialog button').forEach(function(b){
         if(/'SALVAR EM DOWNLOAD'/.test(b.textContent))b.textContent=tr('BAIXAR DE NOVO');
       });
-      toast(tr('Foto salva em Download: ')+nameText,'ok');
+      toast(tr('Foto salva em Download: ')+name,'ok');
       return true
     }
     toast(tr('Não foi possível salvar a foto em Download.'),'erro');
@@ -1289,10 +1289,10 @@ function mediaRecebidas(list,msg){
     // enviar. Vai direto em `conteudo`, sem lista nem legenda.
     if(a&&a.type==='CHAMADA'){if(items.length)a.content=String(items[0]);pending=null;if(msg)warning(msg);renderStandalone();return}
     const key=a.type==='IMAGEM'?'taskImage':a.type==='VIDEO'?'taskVideo':a.type==='AUDIO'?'taskAudio':'taskDocument';
-    const nameText=a.type==='IMAGEM'?'imagens':a.type==='VIDEO'?'videos':a.type==='AUDIO'?'audios':'documentos';
+    const name=a.type==='IMAGEM'?'imagens':a.type==='VIDEO'?'videos':a.type==='AUDIO'?'audios':'documentos';
     a[key]=a[key]||{legenda:'',visualizacaoUnica:false,comprimir:false};
-    a[key][nameText]=(a[key][nameText]||[]).concat(items.map(id=>({token:id,legenda:''})));
-    if(items.length)a.content=a[key][nameText][0].token;
+    a[key][name]=(a[key][name]||[]).concat(items.map(id=>({token:id,legenda:''})));
+    if(items.length)a.content=a[key][name][0].token;
     pending=null}
   if(msg)warning(msg);
   renderStandalone();
@@ -1471,10 +1471,10 @@ if(a.type==='GRUPO_IMAGEM'||a.type==='GRUPO_NOME'||a.type==='GRUPO_ANUNCIO'||a.t
     a.target.forEach(function(jid){
       const row=el('div',undefined,'participante-row');
       const info=el('span',undefined,'participante-info');
-      const nameText=(typeof targetLabel==='function'&&targetLabel(jid))||'';
-      info.append(el('strong',nameText||jid),el('small',jid));
+      const name=(typeof targetLabel==='function'&&targetLabel(jid))||'';
+      info.append(el('strong',name||jid),el('small',jid));
       const rem=button('×',()=>{a.target=a.target.filter(x=>x!==jid);if(a.type!=='GRUPO_SAIR')a.group=a.target[0]||'';pintar()},'danger participante-remove');
-      rem.setAttribute('aria-label',tr('Remover grupo')+' '+(nameText||jid));
+      rem.setAttribute('aria-label',tr('Remover grupo')+' '+(name||jid));
       row.append(info,rem);list.append(row);
     });
   };
@@ -1498,8 +1498,8 @@ if(a.type==='GRUPO_IMAGEM'||a.type==='GRUPO_NOME'||a.type==='GRUPO_ANUNCIO'||a.t
     if(a.target.length){
       const currentFlow=el('div',undefined,'group-photo-row');
       const text=el('div',undefined,'group-photo-text');
-      const nameText=(typeof targetLabel==='function'&&targetLabel(a.target[0]))||a.target[0];
-      text.append(el('strong',tr('Foto atual do grupo')),el('small',nameText,undefined));
+      const name=(typeof targetLabel==='function'&&targetLabel(a.target[0]))||a.target[0];
+      text.append(el('strong',tr('Foto atual do grupo')),el('small',name,undefined));
       currentFlow.append(quadroPhotoGroup(a.target[0]),text);
       box.append(currentFlow);
       pedirPhotoGroup(a.target[0]);
@@ -1687,9 +1687,9 @@ function taskSummary(a){
     const md=a.taskImage||a.taskVideo||a.taskAudio||a.taskDocument||{};
     const key=a.type==='IMAGEM'?'imagens':a.type==='VIDEO'?'videos':a.type==='AUDIO'?'audios':'documentos';
     const n=Array.isArray(md[key])&&md[key].length?md[key].length:(a.content?1:0);
-    const nameText=a.type==='IMAGEM'?(n>1?'imagens':'image'):a.type==='VIDEO'?(n>1?'vídeos':'vídeo'):
+    const name=a.type==='IMAGEM'?(n>1?'imagens':'image'):a.type==='VIDEO'?(n>1?'vídeos':'vídeo'):
       a.type==='AUDIO'?(n>1?'áudios':'áudio'):(n>1?'arquivos':'file');
-    return n?(n+' '+tr(nameText)):tr('Nenhuma mídia');
+    return n?(n+' '+tr(name)):tr('Nenhuma mídia');
   }
   if(a.type==='STATUS_TEXTO'||a.type==='RESPONDER_STATUS')return (a.content||'').slice(0,60);
   if(a.type==='STATUS_IMAGEM'||a.type==='STATUS_VIDEO'){
@@ -1723,8 +1723,8 @@ function taskSummary(a){
     return (a.content?tr('Trocar a foto'):tr('Remover a foto'))+' · '+target;}
   if(a.type==='GRUPO_NOME'){
     // Enquanto o nome nao e digitado, o resumo mostra so o grupo escolhido.
-    const nameText=String(a.content||'').trim(), group=a.target&&a.target.length?(targetLabel(a.target[0])||a.target[0]):'';
-    return [nameText||tr('Sem nome'),group].filter(Boolean).join(' · ');}
+    const name=String(a.content||'').trim(), group=a.target&&a.target.length?(targetLabel(a.target[0])||a.target[0]):'';
+    return [name||tr('Sem nome'),group].filter(Boolean).join(' · ');}
   if(a.type==='GRUPO_ANUNCIO')return (a.content==='0'?tr('Desativar'):tr('Ativar'))+' · '+(targetLabel((a.target||[])[0])||tr('Escolha o grupo'));
   if(a.type==='GRUPO_SAIR'){
     const n=(a.target||[]).length;

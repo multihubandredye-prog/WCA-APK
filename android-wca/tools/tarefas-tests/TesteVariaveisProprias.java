@@ -64,33 +64,33 @@ public final class TesteVariaveisProprias {
     }
 
     public static void main(String[] args) {
-        // 1. o nameText digitado vira nameText que o motor lê.
-        checa("nameText com espaco e maiuscula", VariaveisProprias.normalizar("Text Message Show"), "text_message_show");
-        checa("nameText com acento e pontuacao", VariaveisProprias.normalizar("  Preço Extra!! "), "preco_extra");
-        checa("nameText com traco de mais", VariaveisProprias.normalizar("pedido#42"), "pedido_42");
+        // 1. o name digitado vira name que o motor lê.
+        checa("name com espaco e maiuscula", VariaveisProprias.normalizar("Text Message Show"), "text_message_show");
+        checa("name com acento e pontuacao", VariaveisProprias.normalizar("  Preço Extra!! "), "preco_extra");
+        checa("name com traco de mais", VariaveisProprias.normalizar("pedido#42"), "pedido_42");
         StringBuilder longo = new StringBuilder();
         for (int i = 0; i < 90; i++) longo.append('a');
-        checa("nameText e cortado no teto do motor", VariaveisProprias.normalizar(longo.toString()).length(), 40);
+        checa("name e cortado no teto do motor", VariaveisProprias.normalizar(longo.toString()).length(), 40);
 
-        // 2. por que um nameText não serve.
-        checa("nameText vazio", VariaveisProprias.motivo("", List.of()), "A variável precisa de um nameText.");
-        checa("nameText comeca com numero", VariaveisProprias.motivo("2pedido", List.of()),
-            "O nameText precisa começar com letra e ter só letra minúscula, número ou traço embaixo.");
-        checa("nameText com uma letra so", VariaveisProprias.motivo("a", List.of()),
-            "O nameText precisa começar com letra e ter só letra minúscula, número ou traço embaixo.");
-        checa("nameText de data do aviso", VariaveisProprias.motivo("time", List.of()), "Esse nameText já mostra a data e a hora do aviso.");
-        checa("nameText repetido", VariaveisProprias.motivo("minha", List.of("minha")),
-            "Você já criou uma variável com esse nameText.");
-        checa("nameText bom e aceito", VariaveisProprias.motivo("text_message_show", List.of()) == null, true);
+        // 2. por que um name não serve.
+        checa("name vazio", VariaveisProprias.motivo("", List.of()), "A variável precisa de um name.");
+        checa("name comeca com numero", VariaveisProprias.motivo("2pedido", List.of()),
+            "O name precisa começar com letra e ter só letra minúscula, número ou traço embaixo.");
+        checa("name com uma letra so", VariaveisProprias.motivo("a", List.of()),
+            "O name precisa começar com letra e ter só letra minúscula, número ou traço embaixo.");
+        checa("name de data do aviso", VariaveisProprias.motivo("time", List.of()), "Esse name já mostra a data e a hora do aviso.");
+        checa("name repetido", VariaveisProprias.motivo("minha", List.of("minha")),
+            "Você já criou uma variável com esse name.");
+        checa("name bom e aceito", VariaveisProprias.motivo("text_message_show", List.of()) == null, true);
 
         // 3. o documento que vai para o arquivo: sempre a forma canônica.
         String bruto = "{\"variaveis\":["
-            + "{\"nameText\":\"Text Message Show\",\"valor\":\"Obrigado, {name}!\"},"
-            + "{\"nameText\":\"text_message_show\",\"valor\":\"Obrigado de novo!\"},"
-            + "{\"nameText\":\"time\",\"valor\":\"roubar a hora\"},"
-            + "{\"nameText\":\"\",\"valor\":\"sem nameText\"}]}";
+            + "{\"name\":\"Text Message Show\",\"valor\":\"Obrigado, {name}!\"},"
+            + "{\"name\":\"text_message_show\",\"valor\":\"Obrigado de novo!\"},"
+            + "{\"name\":\"time\",\"valor\":\"roubar a hora\"},"
+            + "{\"name\":\"\",\"valor\":\"sem name\"}]}";
         List<kotlin.Pair<String, String>> lidas = VariaveisProprias.analisar(bruto);
-        checa("analisar deixa um par por nameText", lidas.size() + " " + lidas.get(0).getFirst(), "1 text_message_show");
+        checa("analisar deixa um par por name", lidas.size() + " " + lidas.get(0).getFirst(), "1 text_message_show");
         checa("analisar fica com o ultimo texto", lidas.get(0).getSecond(), "Obrigado de novo!");
         checa("serializar devolve o mesmo documento", VariaveisProprias.analisar(VariaveisProprias.serializar(lidas)).size(), 1);
         checa("documento vazio nao quebra", VariaveisProprias.analisar("").size() + VariaveisProprias.analisar(null).size()
@@ -122,7 +122,7 @@ public final class TesteVariaveisProprias {
                 VariaveisProprias.fonte(pares("text_message_show", "Andre recebeu: {message_text}"), f)), f),
             "Oi Andre recebeu: oi, tudo bem?");
 
-        // 7. colisão: nameText que o aviso traz é do aviso, não da variável criada.
+        // 7. colisão: name que o aviso traz é do aviso, não da variável criada.
         List<kotlin.Pair<String, String>> colidindo = pares("sender_name", "ROUBADO");
         checa("com evento o valor do aviso ganha",
             VariaveisEvento.aplicarFixas("{sender_name}", VariaveisProprias.fonte(colidindo, f)), "{sender_name}");
@@ -138,10 +138,10 @@ public final class TesteVariaveisProprias {
         checa("escada para no teto de profundidade", aplicar("{a}", escada, null), "{f}");
         checa("escada curta abre ate o fim", aplicar("{a}", pares("a", "{b}", "b", "{c}", "c", "pronto"), null), "pronto");
 
-        // 9. o molde do nameText é o mesmo do motor: {Nome} com maiúscula não é variável de ninguém.
-        checa("maiuscula nao e trocada", aplicar("{Nome}", pares("nameText", "x"), null), "{Nome}");
-        checa("chave sem fechamento fica", aplicar("{nameText", pares("nameText", "x"), null), "{nameText");
-        checa("texto sem chave nao e reescrito", aplicar("nada aqui", pares("nameText", "x"), null), "nada aqui");
+        // 9. o molde do name é o mesmo do motor: {Nome} com maiúscula não é variável de ninguém.
+        checa("maiuscula nao e trocada", aplicar("{Nome}", pares("name", "x"), null), "{Nome}");
+        checa("chave sem fechamento fica", aplicar("{name", pares("name", "x"), null), "{name");
+        checa("texto sem chave nao e reescrito", aplicar("nada aqui", pares("name", "x"), null), "nada aqui");
         checa("sem fonte nada muda", VariaveisEvento.aplicarFixas("{a}", null), "{a}");
 
         // 10. os outros campos da tarefa entram na mesma passada: pergunta, opcoes, legenda.

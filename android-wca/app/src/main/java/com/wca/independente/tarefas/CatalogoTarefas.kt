@@ -16,9 +16,9 @@ object CatalogoTarefas {
             // A tela avulsa considera "pronta" a conta com estado CONECTADO; qualquer outra coisa
             // vira CONECTANDO, para o botao de enviar saber que ainda nao pode disparar.
             if (state.equals("logged_in",true) && account.matches(Regex("[0-9]{5,20}")))
-                saida.put(JSONObject().put("account",account).put("dispositivo",id).put("nameText",d.optString("display_name").ifBlank { account }).put("state","CONECTADO"))
+                saida.put(JSONObject().put("account",account).put("dispositivo",id).put("name",d.optString("display_name").ifBlank { account }).put("state","CONECTADO"))
             else if (state.equals("connected",true) || state.equals("connecting",true))
-                saida.put(JSONObject().put("account",account).put("dispositivo",id).put("nameText",d.optString("display_name").ifBlank { id }).put("state","CONECTANDO"))
+                saida.put(JSONObject().put("account",account).put("dispositivo",id).put("name",d.optString("display_name").ifBlank { id }).put("state","CONECTANDO"))
         }
         return saida
     }
@@ -35,11 +35,11 @@ object CatalogoTarefas {
             val bruto=if(type=="groups") o.optString("JID","") else o.optString("jid","")
             val jid=runCatching { FiltroOrigens.normalizar(bruto) }.getOrNull() ?: continue
             if((type=="groups") != jid.endsWith("@g.us") || !vistos.add(jid))continue
-            val nameText=(if(type=="groups") o.optString("Name","") else o.optString("name","")).trim().take(200)
-            items.add(jid to nameText)
+            val name=(if(type=="groups") o.optString("Name","") else o.optString("name","")).trim().take(200)
+            items.add(jid to name)
         }
         items.sortWith(compareBy<Pair<String,String>>({it.second.isEmpty()}, {it.second.lowercase(java.util.Locale.ROOT)}, {it.first}))
-        val saida=JSONArray();for ((jid,nameText) in items)saida.put(JSONObject().put("jid",jid).put("nameText",nameText))
+        val saida=JSONArray();for ((jid,name) in items)saida.put(JSONObject().put("jid",jid).put("name",name))
         return saida
     }
 }

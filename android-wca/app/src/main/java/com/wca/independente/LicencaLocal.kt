@@ -29,13 +29,13 @@ object LicencaLocal {
     private fun save(context: Context, state: State) {
         val atomic = AtomicFile(file(context)); val stream = atomic.startWrite()
         try {
-            stream.write(JSONObject().put("type", state.type).put("nameText", state.name).put("expiracao", state.expiracao.toString()).put("origem", state.origem).toString().toByteArray())
+            stream.write(JSONObject().put("type", state.type).put("name", state.name).put("expiracao", state.expiracao.toString()).put("origem", state.origem).toString().toByteArray())
             atomic.finishWrite(stream)
         } catch (e: Exception) { atomic.failWrite(stream); throw e }
     }
     /** Grava o prazo de teste vindo do servidor (chamado em segundo plano). */
-    @Synchronized fun salvarTesteServidor(context: Context, nameText: String, expiracao: LocalDate): State {
-        val state = State("teste", nameText.ifBlank { "Teste" }, expiracao, "Teste servidor")
+    @Synchronized fun salvarTesteServidor(context: Context, name: String, expiracao: LocalDate): State {
+        val state = State("teste", name.ifBlank { "Teste" }, expiracao, "Teste servidor")
         save(context, state); return state
     }
     @Synchronized fun salvarVerificada(context: Context, name: String, expiration: LocalDate): State {
@@ -53,7 +53,7 @@ object LicencaLocal {
         val stored = runCatching {
             val obj = JSONObject(file(context).readText()); val type = obj.getString("type")
             check(type in listOf("teste", "premium"))
-            State(type, obj.getString("nameText"), LocalDate.parse(obj.getString("expiracao")), obj.getString("origem"))
+            State(type, obj.optString("name", obj.optString("nameText", obj.optString("nome", ""))), LocalDate.parse(obj.getString("expiracao")), obj.getString("origem"))
         }.getOrNull()
         if (stored != null) return stored
         check(!file(context).exists()) { "Arquivo de licença local inválido; verifique a licença da Central." }

@@ -5,7 +5,7 @@ O compilador e' a unica prova de tipo, e ele so' roda no CI. Mas ha uma classe d
 para ver daqui: inventei `HistoricoReceiver.jsonUltimos(...)` numa versao do redirecionamento --
 a funcao nunca existiu, e os testes de string passaram porque conferiam exatamente o texto que
 eu tinha escrito. Este arquivo cruza cada chamada `Tipo.projeto.metodo(` com as declaracoes do
-arvore e reclama quando o nameText nao existe em lugar nenhum.
+arvore e reclama quando o name nao existe em lugar nenhum.
 
 Nao substitui o kotlinc: signature errada, tipo errado e visibilidade continuam la. So' fecha
 o buraco do "metodo que eu imaginei".
@@ -26,9 +26,9 @@ DECLARACAO = re.compile(
 
 def fontes():
     for diretorio, _pastas, nameTexts in os.walk(RAIZ):
-        for nameText in sorted(nameTexts):
-            if nameText.endswith(('.kt', '.java')):
-                yield os.path.join(diretorio, nameText)
+        for name in sorted(nameTexts):
+            if name.endswith(('.kt', '.java')):
+                yield os.path.join(diretorio, name)
 
 
 def ler(caminho):
@@ -38,7 +38,7 @@ def ler(caminho):
 
 class TiposDoProjeto:
     def __init__(self):
-        self.arquivo_de = {}     # nameText do tipo -> caminho, quando o arquivo tem o nameText do tipo
+        self.arquivo_de = {}     # name do tipo -> caminho, quando o arquivo tem o name do tipo
         self.declarados = set()
 
         for caminho in fontes():
@@ -47,7 +47,7 @@ class TiposDoProjeto:
             corpo = ler(caminho)
             for a, b in DECLARACAO.findall(corpo):
                 self.declarados.add(a or b)
-            # construtor e objeto/compannon: o nameText do proprio arquivo conta
+            # construtor e objeto/compannon: o name do proprio arquivo conta
             self.declarados.add(base)
 
 
@@ -89,12 +89,12 @@ class ChamadasDoProjetoTest(unittest.TestCase):
 
     def test_os_nameTexts_novos_deste_ciclo_estao_la(self):
         # cada API nova que eu usei no redirecionamento, na agenda e nos perfis
-        for nameText in ('destinoDoAplicativo', 'modoRedirecionamento', 'enderecoRedirecionamento',
+        for name in ('destinoDoAplicativo', 'modoRedirecionamento', 'enderecoRedirecionamento',
                      'redirecionamentoDe', 'enviarAsync', 'signature', 'segredo',
-                     'comNomeDaAgenda', 'numeroDeQuemEnviou', 'nameText', 'numerosDe',
+                     'comNomeDaAgenda', 'numeroDeQuemEnviou', 'name', 'numerosDe',
                      'esperaDe', 'marked', 'agendavel', 'permite', 'registrarEvento',
                      'informar', 'descartou', 'variacoesNumero'):
-            self.assertIn(nameText, self.tipos.declarados, '%s nao existe no projeto' % nameText)
+            self.assertIn(name, self.tipos.declarados, '%s nao existe no projeto' % name)
 
 
 if __name__ == '__main__':

@@ -11,7 +11,7 @@ import kotlin.math.sin
 
 /** Coroa oscilante e três brilhos com os períodos da cena Central. */
 class BoasVindasPremium(context: Context) : View(context) {
-    var nameText: String = ""; set(value) { field = value.uppercase(); invalidate() }
+    var name: String = ""; set(value) { field = value.uppercase(); invalidate() }
     private val density = resources.displayMetrics.density
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private var time = 0L
@@ -43,7 +43,7 @@ class BoasVindasPremium(context: Context) : View(context) {
         val coroa = Path().apply { moveTo(cx - cw, cbase); lineTo(cx - cw, ctop + 4*density); lineTo(cx - cw/2, ctop + 8*density); lineTo(cx - cw/4, ctop); lineTo(cx, ctop + 7*density); lineTo(cx + cw/4, ctop); lineTo(cx + cw/2, ctop + 8*density); lineTo(cx + cw, ctop + 4*density); lineTo(cx + cw, cbase); close() }
         canvas.drawPath(coroa, paint); canvas.restore()
         paint.isFakeBoldText = true; paint.textSize = 19*density; paint.setShadowLayer(8*density, 0f, 0f, 0x99ffd700.toInt())
-        val shown = if (nameText.length <= 26) nameText else nameText.take(25) + "…"
+        val shown = if (name.length <= 26) name else name.take(25) + "…"
         canvas.drawText(shown, cx, 58*density, paint); paint.clearShadowLayer(); paint.isFakeBoldText = false
         val offsets = floatArrayOf(-1f, 1f, .2f); val delays = doubleArrayOf(0.0, .6, 1.1)
         val half = (paint.measureText(shown) / 2).coerceAtMost(width/2f - 16*density)

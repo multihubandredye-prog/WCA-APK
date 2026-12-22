@@ -76,7 +76,7 @@ object AgendaContatos {
     }
 
 
-    private class Contato(val id: Long, val nameText: String, val numbers: List<String>)
+    private class Contato(val id: Long, val name: String, val numbers: List<String>)
 
     /** Todas as variacoes que o numero pode ter no WhatsApp (com e sem o nono digito). */
     internal fun variacoesNumero(bruto: String): List<String> {
@@ -119,7 +119,7 @@ object AgendaContatos {
     @Volatile private var ultimoNome: Pair<String, String>? = null
     @Volatile private var ultimoNomeEm = 0L
 
-    fun nameText(c: Context, numero: String): String {
+    fun name(c: Context, numero: String): String {
         val bruto = numero.trim()
         if (bruto.isEmpty()) return ""
         val now = android.os.SystemClock.elapsedRealtime()
@@ -170,8 +170,8 @@ object AgendaContatos {
             while (cr.moveToNext() && saida.size < LIMITE_CONTATOS) {
                 if (cr.getInt(2) <= 0) continue
                 val id = cr.getLong(0)
-                val nameText = cr.getString(1) ?: ""
-                saida.add(Contato(id, nameText, numerosDe(c.contentResolver, id)))
+                val name = cr.getString(1) ?: ""
+                saida.add(Contato(id, name, numerosDe(c.contentResolver, id)))
             }
         }
         return saida
@@ -243,10 +243,10 @@ object AgendaContatos {
         for ((indice, contato) in list.withIndex()) {
             // O nome vai junto para a tela mostrar QUEM esta sendo processado, com a
             // posicao. Antes so saia "Enviando..." e a janela parecia travada.
-            aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|processando")
+            aoMudar("contato|${indice + 1}/${list.size}|${contato.name}|processando")
             if (somenteSemFoto && jaTemFoto(resolver, contato.id)) {
                 pulados++
-                aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|pulou")
+                aoMudar("contato|${indice + 1}/${list.size}|${contato.name}|pulou")
                 continue
             }
             var gravou = false
@@ -258,7 +258,7 @@ object AgendaContatos {
             }
             if (gravou) atualizados++
             else semFoto++
-            aoMudar("contato|${indice + 1}/${list.size}|${contato.nameText}|${if (gravou) "ok" else "sem_foto"}")
+            aoMudar("contato|${indice + 1}/${list.size}|${contato.name}|${if (gravou) "ok" else "sem_foto"}")
         }
         return JSONObject()
             .put("status", "success")
@@ -295,11 +295,11 @@ object AgendaContatos {
      * Devolve o caminho gravado ou vazio quando nao foi possivel.
      */
     fun salvarEmDownload(c: Context, numero: String, bytes: ByteArray): String {
-        val nameText = "avatar-" + numero.replace(Regex("[^0-9]"), "") + ".jpg"
+        val name = "avatar-" + numero.replace(Regex("[^0-9]"), "") + ".jpg"
         return runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 val values = ContentValues().apply {
-                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nameText)
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
                     put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                     put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
                         android.os.Environment.DIRECTORY_DOWNLOADS)
@@ -312,7 +312,7 @@ object AgendaContatos {
                 val pasta = android.os.Environment.getExternalStoragePublicDirectory(
                     android.os.Environment.DIRECTORY_DOWNLOADS)
                 if (!pasta.isDirectory && !pasta.mkdirs()) return ""
-                val file = java.io.File(pasta, nameText)
+                val file = java.io.File(pasta, name)
                 file.writeBytes(bytes)
                 file.absolutePath
             }

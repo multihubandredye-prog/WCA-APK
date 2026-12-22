@@ -68,8 +68,8 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
         if (i < 0) return frase
         val inicio = frase.substring(0, i)
         val resto = frase.substring(i + 3)
-        val nameText = resto.substringBefore('\n').trim()
-        if (nameText.isEmpty() || !inicio.contains(nameText, true)) return frase
+        val name = resto.substringBefore('\n').trim()
+        if (name.isEmpty() || !inicio.contains(name, true)) return frase
         return if (resto.contains('\n')) inicio + "\n" + resto.substringAfter('\n') else inicio
     }
     private val label = TextView(activity).apply { gravity = Gravity.CENTER; Responsivo.tamanho(this, 17f)

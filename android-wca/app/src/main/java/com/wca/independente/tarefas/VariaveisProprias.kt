@@ -84,11 +84,11 @@ fun normalizar(bruto: String?): String {
      * e deixa o valor do aviso ganhar, entao colisão não rouba nada.
      */
     @JvmStatic
-fun motivo(nameText: String, existentes: List<String>): String? {
-        if (nameText.isEmpty()) return "A variável precisa de um nome."
-        if (!MOLDE.matches(nameText)) return "O nome precisa começar com letra e ter só letra minúscula, número ou traço embaixo."
-        if (ESPECIAIS.contains(nameText)) return "Esse nome já mostra a data e a hora do aviso."
-        if (existentes.contains(nameText)) return "Você já criou uma variável com esse nome."
+fun motivo(name: String, existentes: List<String>): String? {
+        if (name.isEmpty()) return "A variável precisa de um nome."
+        if (!MOLDE.matches(name)) return "O nome precisa começar com letra e ter só letra minúscula, número ou traço embaixo."
+        if (ESPECIAIS.contains(name)) return "Esse nome já mostra a data e a hora do aviso."
+        if (existentes.contains(name)) return "Você já criou uma variável com esse nome."
         return null
     }
 
@@ -102,11 +102,11 @@ fun analisar(bruto: String?): List<Pair<String, String>> {
         val values = HashMap<String, String>()
         for (i in 0 until minOf(list.length(), MAX)) {
             val item = list.optJSONObject(i) ?: continue
-            val nameText = normalizar(item.optString("nameText", ""))
-            if (nameText.isEmpty() || !MOLDE.matches(nameText) || ESPECIAIS.contains(nameText)) continue
+            val name = normalizar(item.optString("name", item.optString("nameText", item.optString("nome", ""))))
+            if (name.isEmpty() || !MOLDE.matches(name) || ESPECIAIS.contains(name)) continue
             val text = item.optString("valor", "").take(VALOR_MAX)
-            if (!values.containsKey(nameText)) order.add(nameText)
-            values[nameText] = text
+            if (!values.containsKey(name)) order.add(name)
+            values[name] = text
         }
         return order.map { it to values[it].orEmpty() }
     }
@@ -115,7 +115,7 @@ fun analisar(bruto: String?): List<Pair<String, String>> {
     @JvmStatic
 fun serializar(pares: List<Pair<String, String>>): String {
         val list = JSONArray()
-        pares.take(MAX).forEach { list.put(JSONObject().put("nameText", it.first).put("valor", it.second)) }
+        pares.take(MAX).forEach { list.put(JSONObject().put("name", it.first).put("valor", it.second)) }
         return JSONObject().put("variaveis", list).toString()
     }
 
@@ -156,16 +156,16 @@ fun source(pares: List<Pair<String, String>>, evento: VariaveisEvento.Fonte?): V
             if (c != '{') { saida.append(c); i++; continue }
             val fim = text.indexOf('}', i + 1)
             if (fim < 0 || fim - i - 1 > NOME_MAX) { saida.append(c); i++; continue }
-            val nameText = text.substring(i + 1, fim)
-            val valor = mapa[nameText]
+            val name = text.substring(i + 1, fim)
+            val valor = mapa[name]
             // A condição fica escrita aqui, numa só frase: jogada num val Boolean intermediario o
             // compilador nao deduz que `valor` nao e' nulo e o build cai (foi o que o CI pegou em
             // 1.1.95 -- localmente o kotlinc de arquivo unico nao chega a reclamar).
-            if (valor == null || !MOLDE_DO_MOTOR.matches(nameText) || emAndamento.contains(nameText) ||
-                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(nameText, evento)) {
+            if (valor == null || !MOLDE_DO_MOTOR.matches(name) || emAndamento.contains(name) ||
+                profundidade > PROFUNDIDADE || VariaveisEvento.conhecida(name, evento)) {
                 saida.append(text, i, fim + 1); i = fim + 1; continue
             }
-            saida.append(resolver(valor, mapa, evento, HashSet(emAndamento.apply { add(nameText) }), profundidade + 1))
+            saida.append(resolver(valor, mapa, evento, HashSet(emAndamento.apply { add(name) }), profundidade + 1))
             i = fim + 1
         }
         return saida.toString()
