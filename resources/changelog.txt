@@ -1,3 +1,9 @@
+[23/12/2026]
+➪ A tela de permissões virou o passo a passo do seu modelo: cadeia de bolinhas no topo (verde quando feita, brilho na atual, tracejada quando pulada) e um cartão por permissão com ícone, etiqueta "Necessária"/"Opcional", título e uma explicação breve do que cada permissão faz.
+➪ Cada permissão ganhou a sua explicação no cartão: "Permite receber o aviso quando a API responder", "Nada é instalado sem você confirmar", "Mostra o Flash de teste por cima da tela, com o WCA fechado", e as demais, no mesmo texto do seu modelo.
+➪ Depois de conceder, o passo mostra "Permissão concedida" e o botão vira "CONTINUAR"; sem conceder, aparece o aviso "Permissão não concedida. Toque em Permitir para tentar de novo."
+➪ O botão "AGORA NÃO" pula a etapa — aparece sempre nas opcionais (Acesso a arquivos e Ajustar bateria) e nas necessárias depois de uma negação, para a tela nunca prender ninguém.
+➪ O fim do passo a passo mostra "Tudo pronto" ou "Pronto para usar", com "N de M permissões concedidas." e a lista do que ficou Concedida ou Ignorada, antes de liberar o aplicativo.
 [22/12/2026]
 ➪ As regras do perfil aparecem na hora: tocar em + ADICIONAR REGRAS deixava a tela parada e a regra nova só aparecia depois de sair e voltar para a lista.
 ➪ O aviso "Configurações salvas e API reiniciada" não termina mais com "Teste ligando de outro número".

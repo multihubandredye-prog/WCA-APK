@@ -2012,6 +2012,281 @@ class MainActivity : Activity() {
         else -> R.drawable.wca_perm_engrenagem
     }
 
+    // --- 23/12 (mockup do usuario): passo a passo das permissoes com explicacao. ---
+    private var etapaConcedida: String? = null
+    private var etapaTentou: String? = null
+    private var etapaMostrada: String? = null
+    private var gateVisitado = false
+    private var gateGuiadoFechado = false
+
+    /** Titulo curto de cada permissao no painel (o label continua sendo o do botao). */
+    private fun tituloPermissao(label: String): String = when (label) {
+        "PERMITIR ACESSO A ARQUIVOS" -> "Acesso a arquivos"
+        "PERMITIR INSTALAR ATUALIZAÇÕES" -> "Atualizações do WCA"
+        "PERMITIR JANELA SOBRE OUTROS APPS" -> "Janela sobre outros apps"
+        "ATIVAR NOTIFICAÇÕES" -> "Ativar notificações"
+        "AJUSTAR BATERIA" -> "Ajustar bateria"
+        "CONFIGURAR INTERNET" -> "Configurar internet"
+        "ATIVAR LOCALIZAÇÃO" -> "Ativar localização"
+        "PERMITIR ACESSO AOS CONTATOS" -> "Acesso aos contatos"
+        "PERMITIR ACESSO ÀS NOTIFICAÇÕES" -> "Acesso às notificações"
+        else -> label
+    }
+
+    /** Opcional = o usuario pode pular ("AGORA NAO") e usar o app mesmo sem ela. */
+    private fun permissaoOpcional(label: String): Boolean =
+        label == "PERMITIR ACESSO A ARQUIVOS" || label == "AJUSTAR BATERIA"
+
+    /** Cadeia de bolinhas do mockup: ordem fixa; a internet so' aparece quando falta. */
+    private fun cadeiaPermissoes(internetFaltando: Boolean): List<String> {
+        val base = arrayListOf(
+            "ATIVAR NOTIFICAÇÕES",
+            "PERMITIR INSTALAR ATUALIZAÇÕES",
+            "PERMITIR JANELA SOBRE OUTROS APPS",
+            "PERMITIR ACESSO A ARQUIVOS",
+            "AJUSTAR BATERIA"
+        )
+        if (internetFaltando) base.add("CONFIGURAR INTERNET")
+        return base
+    }
+
+    /** Bolinha da cadeia: verde com ✓ = concedida; brilho = atual; tracejada = pulada. */
+    private fun bolinhaPermissao(estado: String, numero: Int): TextView {
+        val density = resources.displayMetrics.density
+        val tam = (30 * density).toInt()
+        return TextView(this).apply {
+            text = if (estado == "ok") "✓" else numero.toString()
+            gravity = android.view.Gravity.CENTER
+            setTextColor(
+                if (estado == "ok") 0xffffffff.toInt()
+                else if (estado == "atual") 0xffb5fb2a.toInt()
+                else 0xff54695f.toInt()
+            )
+            Responsivo.tamanho(this, 11f)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                when (estado) {
+                    "ok" -> {
+                        setColor(0xff2f8f5b.toInt())
+                        setStroke(maxOf((1 * density).toInt(), 1), 0xff2f8f5b.toInt())
+                    }
+                    "atual" -> {
+                        setColor(0xff123326.toInt())
+                        setStroke(maxOf((2 * density).toInt(), 2), 0xffb5fb2a.toInt())
+                    }
+                    "pulada" -> {
+                        setColor(0x00000000)
+                        setStroke(maxOf((2 * density).toInt(), 2), 0xff3a5449.toInt(), 3 * density, 2 * density)
+                    }
+                    else -> {
+                        setColor(0x00000000)
+                        setStroke(maxOf((1 * density).toInt(), 1), 0xff23483b.toInt())
+                    }
+                }
+            }
+            layoutParams = LinearLayout.LayoutParams(tam, tam)
+        }
+    }
+
+    /** Tela de permissoes no desenho do mockup: cadeia, painel com explicacao de cada
+     *  permissao e resumo final. O passo atual e' o primeiro que falta e nao foi
+     *  pulado; conceder vira "✓ Permissão concedida" + "CONTINUAR". */
+    private fun desenharFluxoPermissoes(internetFaltando: Boolean) {
+        val density = resources.displayMetrics.density
+        permissionSection.removeAllViews()
+        val cadeia = cadeiaPermissoes(internetFaltando)
+        val labels = etapasPendentes.map { it.first }
+        // O usuario pode ter concedido o passo mostrado enquanto o Android estava
+        // na frente: ao voltar, o passo sai da fila e vira "✓ Permissão concedida".
+        val mostrada = etapaMostrada
+        if (mostrada != null && mostrada !in labels && etapaConcedida == null) {
+            etapaConcedida = mostrada
+            etapaTentou = null
+        }
+        val concedida = etapaConcedida
+        val atual = if (concedida != null) null
+        else cadeia.firstOrNull { it in labels && it !in etapasAdiadas }
+        val painelLabel = concedida ?: atual
+        etapaMostrada = painelLabel
+        if (painelLabel == null) {
+            desenharResumoPermissoes(cadeia, labels)
+            return
+        }
+        val indice = cadeia.indexOf(painelLabel) + 1
+        permissionSection.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "Permissão") + " $indice de ${cadeia.size}"
+            Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (6 * density).toInt(); bottomMargin = (10 * density).toInt()
+        })
+        val cadeiaView = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        cadeia.forEachIndexed { i, l ->
+            if (i > 0) cadeiaView.addView(View(this).apply {
+                background = GradientDrawable().apply { setColor(0xff23483b.toInt()) }
+            }, LinearLayout.LayoutParams(0, maxOf((2 * density).toInt(), 2), 1f))
+            val estado = when {
+                l == painelLabel -> if (concedida != null) "ok" else "atual"
+                l !in labels -> "ok"
+                l in etapasAdiadas -> "pulada"
+                else -> "pendente"
+            }
+            cadeiaView.addView(bolinhaPermissao(estado, i + 1))
+        }
+        permissionSection.addView(cadeiaView, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val passo = etapasPendentes.firstOrNull { it.first == painelLabel }
+        val descricao = passo?.second ?: ""
+        val acao = passo?.third
+        val opcional = permissaoOpcional(painelLabel)
+        val cartao = CartaoAnimado(this)
+        val cab = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val selo = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = 22 * density; setColor(0xff123a44.toInt())
+            }
+        }
+        selo.addView(android.widget.ImageView(this).apply {
+            setImageResource(iconePermissao(painelLabel))
+            setColorFilter(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
+        }, FrameLayout.LayoutParams((36 * density).toInt(), (36 * density).toInt(), android.view.Gravity.CENTER))
+        cab.addView(selo, LinearLayout.LayoutParams((72 * density).toInt(), (72 * density).toInt()))
+        val bloco = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((12 * density).toInt(), 0, 0, 0)
+        }
+        bloco.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, if (opcional) "Opcional" else "Necessária")
+            Responsivo.tamanho(this, 10f)
+            setTextColor(if (opcional) 0xffb5fb2a.toInt() else 0xffff8b8b.toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = 9 * density
+                setColor(if (opcional) 0x22b5fb2a else 0x22ff8b8b)
+                setStroke(maxOf((1 * density).toInt(), 1), (if (opcional) 0x99b5fb2a else 0x99ff8b8b).toInt())
+            }
+            setPadding((8 * density).toInt(), (2 * density).toInt(), (8 * density).toInt(), (2 * density).toInt())
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        bloco.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, tituloPermissao(painelLabel))
+            Responsivo.tamanho(this, 16f)
+            setTextColor(0xffffffff.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (6 * density).toInt()
+        })
+        bloco.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, descricao)
+            Responsivo.tamanho(this, 12f)
+            setTextColor(0xffcfe0d8.toInt())
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (4 * density).toInt()
+        })
+        if (concedida != null) {
+            bloco.addView(TextView(this).apply {
+                text = "✓ " + IdiomaWca.t(this@MainActivity, "Permissão concedida")
+                Responsivo.tamanho(this, 12f)
+                setTextColor(0xff7ee2a8.toInt())
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (6 * density).toInt()
+            })
+        } else if (etapaTentou == painelLabel) {
+            bloco.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, "Permissão não concedida. Toque em Permitir para tentar de novo.")
+                Responsivo.tamanho(this, 12f)
+                setTextColor(0xffff8b8b.toInt())
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (6 * density).toInt()
+            })
+        }
+        cab.addView(bloco, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        cartao.addView(cab, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        if (concedida != null) {
+            cartao.addView(permissionButton("CONTINUAR") {
+                etapaConcedida = null; etapaTentou = null; etapaMostrada = null
+                atualizarPermissoes()
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (12 * density).toInt()
+            })
+        } else {
+            cartao.addView(permissionButton("PERMITIR") {
+                etapaTentou = painelLabel
+                acao?.invoke()
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (12 * density).toInt()
+            })
+            // "AGORA NAO": nas opcionais sempre; nas necessarias, depois de uma
+            // negacao -- o app nunca pode prender o usuario em um passo.
+            if (opcional || etapaTentou == painelLabel) {
+                cartao.addView(TextView(this).apply {
+                    text = IdiomaWca.t(this@MainActivity, "AGORA NÃO")
+                    isAllCaps = true
+                    Responsivo.tamanho(this, 12f)
+                    setTextColor(0xff9bb5a8.toInt())
+                    gravity = android.view.Gravity.CENTER
+                    setPadding(0, (10 * density).toInt(), 0, (6 * density).toInt())
+                    setOnClickListener {
+                        etapasAdiadas.add(painelLabel)
+                        etapaTentou = null; etapaMostrada = null
+                        atualizarPermissoes()
+                    }
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+        }
+        permissionSection.addView(cartao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** Fim do fluxo guiado: "Tudo pronto"/"Pronto para usar" + "N de M permissoes
+     *  concedidas." + a lista Concedida/Ignorada, como no mockup. */
+    private fun desenharResumoPermissoes(cadeia: List<String>, labels: List<String>) {
+        val density = resources.displayMetrics.density
+        val concedidas = cadeia.count { it !in labels }
+        val cartao = CartaoAnimado(this)
+        cartao.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, "Configuração concluída")
+            Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
+        })
+        cartao.addView(TextView(this).apply {
+            text = IdiomaWca.t(this@MainActivity, if (concedidas == cadeia.size) "Tudo pronto" else "Pronto para usar")
+            Responsivo.tamanho(this, 19f)
+            setTextColor(0xffffffff.toInt())
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (6 * density).toInt()
+        })
+        cartao.addView(TextView(this).apply {
+            text = "$concedidas de ${cadeia.size} " + IdiomaWca.t(this@MainActivity, "permissões concedidas.")
+            Responsivo.tamanho(this, 12f); setTextColor(0xffcfe0d8.toInt())
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (4 * density).toInt(); bottomMargin = (8 * density).toInt()
+        })
+        cadeia.forEach { l ->
+            val ok = l !in labels
+            val linha = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            linha.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, tituloPermissao(l))
+                Responsivo.tamanho(this, 12f); setTextColor(0xffcfe0d8.toInt())
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            linha.addView(TextView(this).apply {
+                text = IdiomaWca.t(this@MainActivity, if (ok) "Concedida" else "Ignorada")
+                Responsivo.tamanho(this, 11f)
+                setTextColor(if (ok) 0xff7ee2a8.toInt() else 0xff6b8278.toInt())
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            cartao.addView(linha, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (3 * density).toInt()
+            })
+        }
+        cartao.addView(permissionButton("COMEÇAR A USAR") {
+            gateGuiadoFechado = true
+            etapaConcedida = null; etapaTentou = null; etapaMostrada = null
+            atualizarPermissoes()
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = (12 * density).toInt()
+        })
+        permissionSection.addView(cartao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
     /**
      * Botao de acao das permissoes.
      *
@@ -2108,12 +2383,16 @@ class MainActivity : Activity() {
         val instalacaoFaltando = !InstaladorAtualizacao.podeInstalar(this)
         if (!missingInternet && !notificationsMissing && !batteryRestricted && !storageMissing &&
             !localizacaoMissing && !agendaMissing && !ouvinteFaltando && !instalacaoFaltando && !flashSemSobreposicao) {
-            telaPermissoesAtiva?.invoke(false)
-            return
+            // Tudo concedido: se o fluxo guiado estava aberto, o resumo final
+            // ("Tudo pronto") aparece antes de liberar a tela; senao apenas fecha.
+            if (!gateVisitado || gateGuiadoFechado) {
+                telaPermissoesAtiva?.invoke(false)
+                return
+            }
         }
         // O acesso a arquivos NAO tem mais relacao com a licenca: serve apenas para
         // a caixa postal reproduzir um audio escolhido pelo usuario.
-        if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um audio que voce escolher. A licenca nao depende disso.") {
+        if (storageMissing) shortcut("PERMITIR ACESSO A ARQUIVOS", "Usado apenas pela caixa postal, para reproduzir um áudio que você escolher. A licença não depende disso.") {
             DialogoWca.Builder(this).setTitle("Acesso a arquivos")
                 .setMessage("O Android vai abrir uma tela pedindo acesso a todos os arquivos. É mais do que o WCA precisa, e o sistema não oferece uma opção mais restrita. Esse acesso serve apenas para a caixa postal tocar um áudio que você mesmo escolher. A licença não depende dessa permissão e nada é enviado para fora.")
                 .setNegativeButton("AGORA NÃO", null).setPositiveButton("CONTINUAR") { _, _ ->
@@ -2125,7 +2404,7 @@ class MainActivity : Activity() {
         if (missingInternet) shortcut("CONFIGURAR INTERNET", "Acesso à internet não está disponível para o aplicativo.") {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
-        if (instalacaoFaltando) shortcut("PERMITIR INSTALAR ATUALIZAÇÕES", "Necessário para o WCA download e instalar as próprias atualizações. O Android chama essa tela de “instalar apps desconhecidos”; nada é instalado sem você confirmar.") {
+        if (instalacaoFaltando) shortcut("PERMITIR INSTALAR ATUALIZAÇÕES", "Necessário para baixar e instalar as próprias atualizações. Nada é instalado sem você confirmar.") {
             InstaladorAtualizacao.abrirPermissao(this)
         }
         if (notificationsMissing) shortcut("ATIVAR NOTIFICAÇÕES", "Permite receber o aviso quando a API responder.") {
@@ -2137,13 +2416,13 @@ class MainActivity : Activity() {
                 openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
         }
-        if (flashSemSobreposicao) shortcut("PERMITIR JANELA SOBRE OUTROS APPS", "Com o WCA fechado, o Flash de teste aparece por cima de qualquer aplicativo, com contagem regressiva. Sem esta permissão ele só aparece na barra de notificações.") {
+        if (flashSemSobreposicao) shortcut("PERMITIR JANELA SOBRE OUTROS APPS", "Mostra o Flash de teste por cima da tela, com o WCA fechado. Sem isso, ele aparece só nas notificações.") {
             getPreferences(MODE_PRIVATE).edit().putBoolean("sobreposicao_pedida", true).apply()
             runCatching {
                 openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
         }
-        if (batteryRestricted) shortcut("AJUSTAR BATERIA", "Pode ajudar a reduzir interrupções. O Android ainda pode encerrar o processo; esta opção pode aumentar o consumo de bateria.") {
+        if (batteryRestricted) shortcut("AJUSTAR BATERIA", "Pode ajudar a reduzir interrupções, mas o Android ainda pode encerrar o processo. O consumo de bateria pode aumentar.") {
             openSettings(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }
         if (localizacaoMissing) shortcut("ATIVAR LOCALIZAÇÃO", "Um perfil envia a localização atual; o Android precisa da permissão e da localização do aparelho ligadas.") {
@@ -2177,66 +2456,24 @@ class MainActivity : Activity() {
         // perfil que pede localizacao deixaria o app preso sem saida para o
         // usuario editar o proprio perfil.
         val flashPrimeiraVez = !com.wca.independente.flash.JanelaFlash.disponivel(this) && !flashJaPedida
-        val gatePendente = storageMissing || missingInternet || instalacaoFaltando ||
-            notificationsMissing || batteryRestricted || flashPrimeiraVez
-        var escolhido = etapasPendentes.firstOrNull { it.first !in etapasAdiadas }
-        if (escolhido == null && etapasPendentes.isNotEmpty()) {
-            etapasAdiadas.clear()
-            escolhido = etapasPendentes.first()
-        }
-        if (escolhido != null) {
-            val density = resources.displayMetrics.density
-            val (labelEtapa, _, acaoEtapa) = escolhido
-            val passoAtual = totalEtapas - etapasPendentes.size + 1
-            // 22/12 (pedido): "uma tela maior, intuitiva... um quadrado... nao so
-            // um simples botao". Na tela de permissoes o passo vira CARTAO (borda
-            // luminosa do app): etiqueta do passo, selo com o icone da permissao,
-            // botao de acao e barra de progresso. Dentro do cartao de instalacao
-            // (pendencias de perfil, fora do gate) o passo continua simples, sem
-            // titulo nem texto de explicacao (pedido de 21/12).
-            if (gatePendente) {
-                val cartao = CartaoAnimado(this)
-                cartao.addView(TextView(this).apply {
-                    text = IdiomaWca.t(this@MainActivity, "Etapa") + " $passoAtual/$totalEtapas"
-                    Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
-                })
-                val selo = FrameLayout(this).apply {
-                    background = GradientDrawable().apply {
-                        cornerRadius = 32 * density; setColor(0xff123a44.toInt())
-                    }
-                }
-                selo.addView(android.widget.ImageView(this).apply {
-                    setImageResource(iconePermissao(labelEtapa))
-                    setColorFilter(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
-                }, FrameLayout.LayoutParams((32 * density).toInt(), (32 * density).toInt(), android.view.Gravity.CENTER))
-                cartao.addView(selo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (64 * density).toInt()).apply {
-                    topMargin = (14 * density).toInt(); bottomMargin = (14 * density).toInt()
-                })
-                cartao.addView(permissionButton(labelEtapa) {
-                    etapasAdiadas.add(labelEtapa)
-                    acaoEtapa()
-                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                // Barra de progresso: o preenchimento acompanha o passo ("5/6").
-                val bar = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    background = GradientDrawable().apply { cornerRadius = 3 * density; setColor(0xff1d3a44.toInt()) }
-                }
-                val frac = (if (totalEtapas > 0) passoAtual.toFloat() / totalEtapas else 0f).coerceIn(0f, 1f)
-                bar.addView(View(this).apply {
-                    background = GradientDrawable().apply {
-                        cornerRadius = 3 * density
-                        setColor(TemaWca.acento(this@MainActivity, 0xffb5fb2a.toInt()))
-                    }
-                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, frac))
-                bar.addView(View(this), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f - frac))
-                cartao.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (6 * density).toInt()).apply {
-                    topMargin = (14 * density).toInt()
-                })
-                permissionSection.addView(cartao, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            } else {
-                // 21/12 noite (pedido: economizar espaco): sem o titulo "PERMISSÕES
-                // NECESSÁRIAS" e sem o texto de explicacao de cada permissao -- o
-                // passo atual mostra so' o "Etapa X/Y" e o botao.
+        val gatePendente = (storageMissing || missingInternet || instalacaoFaltando ||
+            notificationsMissing || batteryRestricted || flashPrimeiraVez) && !gateGuiadoFechado
+        if (gatePendente) {
+            gateVisitado = true
+            desenharFluxoPermissoes(missingInternet)
+        } else {
+            var escolhido = etapasPendentes.firstOrNull { it.first !in etapasAdiadas }
+            if (escolhido == null && etapasPendentes.isNotEmpty()) {
+                etapasAdiadas.clear()
+                escolhido = etapasPendentes.first()
+            }
+            if (escolhido != null) {
+                val density = resources.displayMetrics.density
+                val (labelEtapa, _, acaoEtapa) = escolhido
+                val passoAtual = totalEtapas - etapasPendentes.size + 1
+                // 22/12: fora do gate (pendencias de perfil / depois do resumo) o
+                // passo continua simples, sem titulo nem texto de explicacao
+                // (pedido de 21/12).
                 if (totalEtapas > 1) permissionSection.addView(TextView(this).apply {
                     text = IdiomaWca.t(this@MainActivity, "Etapa") + " $passoAtual/$totalEtapas"
                     Responsivo.tamanho(this, 11f); setTextColor(0xffa8bdc1.toInt())
