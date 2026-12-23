@@ -424,7 +424,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                             // de 21/12): "deveria ir para tela inicial para ver a
                             // reinicializacao mesmo".
                             ui { if (dialog.isShowing) dialog.dismiss() }
-                            val status=reiniciar { update -> ui { progresso?.step(update) } }; check(status.startsWith("API ONLINE")) { status }; "Configurações salvas e API reiniciada. Teste ligando de outro número."
+                            val status=reiniciar { update -> ui { progresso?.step(update) } }; check(status.startsWith("API ONLINE")) { status }; "Configurações salvas e API reiniciada."
                         }
                         else "Configurações salvas. Reinicie a API para aplicar."
                     }

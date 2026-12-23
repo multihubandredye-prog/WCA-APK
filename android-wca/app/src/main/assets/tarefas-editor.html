@@ -380,12 +380,12 @@ function helpAvatarSelection(box,a){
     marca.textContent=n?n+' '+tr(n===1?'contato ou grupo escolhido':'contatos ou grupos escolhidos'):'';
     marca.hidden=!n;
   };
-  const button=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
+  const btn=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
     // Aba ENVIOS: usa o seletor da propria aba (o `seletor` e a `render()` do editor
     // dependem de estado que a aba nao mantem -- o clique nao abria nada). Sem a aba,
     // o editor de perfis continua usando o seletor dele.
     const target=v=>{a.selectedAvatars=v;a.target=v.slice();
-      button.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
+      btn.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
     if(typeof openSelectorTarget==='function'&&typeof Standalone!=='undefined'&&Standalone&&Standalone.dispositivo){
       // O seletor da aba escolhe a ponte pelo `destino`: marcar `true` forcaria a
       // AvulsoBridge. O 2o argumento (a devolutiva) e o que o torna "da tarefa".
@@ -394,8 +394,8 @@ function helpAvatarSelection(box,a){
     }
     openSelector(a.selectedAvatars||[],['contacts','groups'],100,target);
   });
-  box.append(button,marca);
-  if((a.selectedAvatars||[]).length)button.textContent=tr('ALTERAR SELEÇÃO');
+  box.append(btn,marca);
+  if((a.selectedAvatars||[]).length)btn.textContent=tr('ALTERAR SELEÇÃO');
   pintar();
 }
 /**
@@ -518,14 +518,14 @@ function helpParticipant(box,a,isCreate){
       }
       const admin=a.admins.includes(jid);
       // O botao mostra o estado ATUAL; tocar alterna. "ADM" em destaque, "NÃO ADM" discreto.
-      const button=button(admin?tr('ADM'):tr('NÃO ADM'),()=>{
+      const btn=button(admin?tr('ADM'):tr('NÃO ADM'),()=>{
         if(a.admins.includes(jid))a.admins=a.admins.filter(x=>x!==jid);
         else a.admins=[...a.admins,jid];
         a._admSujo=true;pintar();updateOptionParticipant(a,isCreate);
       },admin?'adm ativo':'adm');
-      button.setAttribute('aria-pressed',String(admin));
-      button.setAttribute('aria-label',tr(admin?'Tirar de administrador':'Tornar administrador')+' '+(name||jid));
-      row.append(info,button,rem);list.append(row);
+      btn.setAttribute('aria-pressed',String(admin));
+      btn.setAttribute('aria-label',tr(admin?'Tirar de administrador':'Tornar administrador')+' '+(name||jid));
+      row.append(info,btn,rem);list.append(row);
     });
   };
   const choose=button(tr('ESCOLHER PARTICIPANTES'),()=>{
@@ -1989,13 +1989,13 @@ function buildPanelTask(f,e,a,n){const panel=el('details',undefined,'task-panel'
         marca.textContent=target.length?parts.join(' · '):tr('Nenhum contato ou grupo escolhido.');
         marca.hidden=false
       };
-      const button=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
-        const target=v=>{a.target=v.slice();a.selectedAvatars=v.slice();button.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
+      const btn=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
+        const target=v=>{a.target=v.slice();a.selectedAvatars=v.slice();btn.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
         if(typeof openSelectorTarget==='function'&&typeof Standalone!=='undefined'&&Standalone&&Standalone.dispositivo){openSelectorTarget((a.target||[]).slice(),target);return}
         openSelector((a.target||[]).slice(),['contacts','groups'],100,target);
       });
-      if((a.target||[]).length)button.textContent=tr('ALTERAR SELEÇÃO');
-      box.append(button,marca);pintar();
+      if((a.target||[]).length)btn.textContent=tr('ALTERAR SELEÇÃO');
+      box.append(btn,marca);pintar();
     }
     if(a.type==='FIXAR_CONVERSA'||a.type==='MENSAGEM_TEMPORARIA'){
       // 047/048: mesmo desenho do marcar como lida -- contatos/grupos escolhidos na
@@ -2028,13 +2028,13 @@ function buildPanelTask(f,e,a,n){const panel=el('details',undefined,'task-panel'
         marca.textContent=target.length?parts.join(' · '):tr('Nenhum contato ou grupo escolhido.');
         marca.hidden=false
       };
-      const button=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
-        const target=v=>{a.target=v.slice();button.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
+      const btn=button(tr('ESCOLHER CONTATOS E GRUPOS'),()=>{
+        const target=v=>{a.target=v.slice();btn.textContent=v.length?tr('ALTERAR SELEÇÃO'):tr('ESCOLHER CONTATOS E GRUPOS');pintar()};
         if(typeof openSelectorTarget==='function'&&typeof Standalone!=='undefined'&&Standalone&&Standalone.dispositivo){openSelectorTarget((a.target||[]).slice(),target);return}
         openSelector((a.target||[]).slice(),['contacts','groups'],100,target);
       });
-      if((a.target||[]).length)button.textContent=tr('ALTERAR SELEÇÃO');
-      box.append(button,marca);pintar();
+      if((a.target||[]).length)btn.textContent=tr('ALTERAR SELEÇÃO');
+      box.append(btn,marca);pintar();
     }
 
     if(a.type==='GERENCIAR_PERFIL'){
@@ -3176,7 +3176,7 @@ select(base,tr('Conversas'),f.origem,[['AMBOS',tr('Individuais e grupos')],['IND
 // campo vai no proprio card. Antes existia um card da opcao e outro da regra: dois titulos
 // para uma coisa so', e a pilha parecia um card criado por cima do outro.
 function linkRule(f,step){if(!step||!step.internal)return null;for(const p of f.steps){const os=p.options||[];for(let n=0;n<os.length;n++)if(os[n].target===step.id)return{option:os[n],pai:p,indice:n}}return null}
-function ruleRoute(){const id=ruleRoute[ruleRoute.length-1];return id?(currentFlow.steps.find(x=>x.id===id)||null):null}
+function currentRule(){const id=ruleRoute[ruleRoute.length-1];return id?(currentFlow.steps.find(x=>x.id===id)||null):null}
 function openRule(id){if(!id||ruleRoute[ruleRoute.length-1]===id)return;const target=currentFlow&&currentFlow.steps.find(x=>x.id===id);if(!target)return;// a tela da regra se abre SEMPRE aberta: quem tocou no card quer editar, nao descobrir
 // um card fechado (e' assim no AutoResponder do GIF de 11/12, 08:34).
 openBlocks.add(target);ruleRoute.push(id);render();try{window.scrollTo(0,0)}catch(erro){}}
@@ -3343,7 +3343,7 @@ if(usingService){const nameField=input(c,tr('Nome do card'),e.name||'',v=>{e.nam
  // dentro da tela de uma regra elas saem da frente.
  const accountTop=document.getElementById('area-contas');if(accountTop)accountTop.hidden=!!(naList&&ruleRoute.length);
  if(naList&&!ruleRoute.length)renderListRule(root,f,visible);
- else if(naList){const target=ruleRoute();root.append(ruleTop(f,target));renderStep(target,visible.indexOf(target),root,0,linkRule(f,target))}
+ else if(naList){const target=currentRule();root.append(ruleTop(f,target));renderStep(target,visible.indexOf(target),root,0,linkRule(f,target))}
  else visible.forEach((e,i)=>renderStep(e,i,root,0));
  // a tela de uma regra comeca no topo: tudo o que vem antes dela na pagina -- o seletor de
  // contas, os avisos e o formulario do perfil -- sai da frente (print de 11/12, 09:24 ainda

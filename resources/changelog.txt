@@ -1,4 +1,7 @@
 [22/12/2026]
+➪ As regras do perfil aparecem na hora: tocar em + ADICIONAR REGRAS deixava a tela parada e a regra nova só aparecia depois de sair e voltar para a lista.
+➪ O aviso "Configurações salvas e API reiniciada" não termina mais com "Teste ligando de outro número".
+➪ Os botões ESCOLHER CONTATOS E GRUPOS e ADM de administrador voltaram a aparecer nas listas de destino e de participantes.
 ➪ A Caixa postal voltou a carregar as regras de cada WhatsApp: a tela ficava parada em "Carregando regras…" para sempre. Voltaram a funcionar também os botões SELECIONAR ÁUDIO e CONVERSAR e o SALVAR — tudo por causa de nomes de funções que não batiam mais entre a tela e o aplicativo.
 ➪ A lista de Áudios salvos da Caixa postal mostra de novo o nome de cada áudio — o padrão aparecia como "undefined — Padrão" — e ganhou o botão ADICIONAR ÁUDIO, que abre o seletor de arquivos para escolher um novo recado.
 ➪ RECEBIMENTOS WCA: a lista dos avisos recebidos volta a aparecer — a tela ficava em "Carregando…" para sempre, mesmo com o cabeçalho mostrando quantos havia.
