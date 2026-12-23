@@ -202,7 +202,7 @@ class PaletaDeCoresTest(unittest.TestCase):
         # Pedido: uma paleta global (roda de cores), nao 14 amostras fixas.
         # O editor abre a MESMA roda das Configuracoes pela ponte do Android.
         self.assertIn('chooseColor', self.html)
-        self.assertIn('cor-sample', self.html)
+        self.assertIn('color-sample', self.html)
         self.assertIn('pendingColor', self.html)
 
     def test_rodape_nao_some(self):

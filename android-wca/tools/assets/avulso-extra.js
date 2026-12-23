@@ -232,7 +232,7 @@ function permissionAgendaReply(ok){
   });
   if(ok)toast(tr('Acesso aos contatos liberado.'),'ok');
 }
-function cartaoStandalone(){return el('div',undefined,'card avulso-entra')}
+function cartaoStandalone(){return el('div',undefined,'card standalone-enter')}
 function renderAccountStandalone(box){
   const card=cartaoStandalone();
   card.append(el('h2',tr('Conta que envia')));
@@ -399,7 +399,7 @@ function openSaved(){
   renderSaved(list,background);
   if(window.AvulsoBridge&&window.AvulsoBridge.listSends)window.AvulsoBridge.listSends();
 }
-function savedSend(json){
+function sendsList(json){
   let list=[];try{list=JSON.parse(json||'[]')}catch(e){}
   Standalone.salvos=Array.isArray(list)?list:[];
   const no=document.querySelector('.saved-list');
@@ -511,7 +511,7 @@ function loadSend(item){
     warning(tr('Envio carregado. Ajuste o que quiser e envie de novo.'),'ok');
   }catch(e){warning(e.message)}
 }
-function savedSend(id){
+function sendSaved(id){
   if(!id)return;
   Standalone.lastSaved=id;
   toast(tr('Envio salvo em TAREFAS SALVAS.'),'ok');

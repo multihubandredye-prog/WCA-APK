@@ -294,28 +294,28 @@ class TelaEnvioAvulso(private val activity: Activity, parent: ViewGroup, private
             }
             worker.execute {
                 runCatching { ArmazenamentoEnvios.save(activity.applicationContext, body) }
-                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onSuccess { js("sendSaved(${JSONObject.quote(it)})") }
                     .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
         @JavascriptInterface fun listSends() {
             worker.execute {
                 runCatching { ArmazenamentoEnvios.listar(activity.applicationContext) }
-                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onSuccess { js("sendsList(${JSONObject.quote(it)})") }
                     .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
         @JavascriptInterface fun clearSends() {
             worker.execute {
                 runCatching { ArmazenamentoEnvios.limpar(activity.applicationContext) }
-                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onSuccess { js("sendsList(${JSONObject.quote(it)})") }
                     .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }
         @JavascriptInterface fun deleteSend(id: String) {
             worker.execute {
                 runCatching { ArmazenamentoEnvios.delete(activity.applicationContext, id) }
-                    .onSuccess { js("savedSend(${JSONObject.quote(it)})") }
+                    .onSuccess { js("sendsList(${JSONObject.quote(it)})") }
                     .onFailure { js("warning(${JSONObject.quote(erro(it))})") }
             }
         }

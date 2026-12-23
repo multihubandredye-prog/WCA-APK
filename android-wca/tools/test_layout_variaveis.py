@@ -381,7 +381,7 @@ class CartoesCompactosTest(unittest.TestCase):
                          "a pilha velha de linhas inteiras voltou para o estilo")
 
     def regra_exata(self, seletor):
-        """A regra cujo seletor e' exatamente este -- 'regra()' tambem casa '.x .y .var-actions'."""
+        """A regra cujo seletor e' exatamente este -- 'regra()' tambem casa '.x .y .var-action'."""
         achadas = []
         for prelude, corpo in re.findall(r"([^{}]*)\{([^{}]*)\}", CSS):
             ultimo = prelude.strip().splitlines()[-1].strip() if prelude.strip() else ""
@@ -391,9 +391,9 @@ class CartoesCompactosTest(unittest.TestCase):
         return achadas[-1]
 
     def test_um_cartao_aberto_por_vezes(self):
-        self.assertIn("display:none", self.regra_exata(".var-actions"),
+        self.assertIn("display:none", self.regra_exata(".var-action"),
                       "EDITAR e REMOVER nasceram a vista de novo, em todo cartao")
-        abertas = regras(".var-row[data-var-aberta='1'] .var-actions")
+        abertas = regras(".var-row[data-var-aberta='1'] .var-action")
         self.assertTrue(abertas and any("display:flex" in c for c in abertas),
                         "abrir o cartao nao mostra os botoes")
         janela = funcao("openVariablesWindow")
@@ -508,7 +508,7 @@ class CartoesCompactosTest(unittest.TestCase):
         conhecidos = {h for h, n in contador.items() if n >= 3}
         self.assertGreater(len(conhecidos), 10, "a leitura da paleta falhou")
         for seletor in (".var-my", ".var-row", ".var-row[data-var-aberta='1']", ".var-top",
-                        ".var-gestor", ".var-actions", ".var-new", ".var-uso", ".var-total",
+                        ".var-gestor", ".var-action", ".var-new", ".var-uso", ".var-total",
                         ".var-buttons", ".var-row .var-item", ".var-row .var-item strong"):
             achadas = regras(seletor)
             self.assertTrue(achadas, f"sumiu a regra de estilo {seletor}")
