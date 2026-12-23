@@ -403,13 +403,13 @@ public final class ExecucaoTarefas {
                                 break;
                             }
                             case "cta_url":
-                                if (!valor.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("O botão de link precisa de um endereço http(s)");
+                                if (!value.matches("(?i)^https?://\\S{3,}$")) throw new IllegalArgumentException("O botão de link precisa de um endereço http(s)");
                                 break;
                             case "cta_call":
-                                if (!valor.matches("[0-9]{5,20}")) throw new IllegalArgumentException("O botão de telefone precisa do número só com dígitos");
+                                if (!value.matches("[0-9]{5,20}")) throw new IllegalArgumentException("O botão de telefone precisa do número só com dígitos");
                                 break;
                             case "copy":
-                                if (valor.isEmpty() || valor.length() > 200) throw new IllegalArgumentException("O botão de copiar precisa do código (até 200 caracteres)");
+                                if (value.isEmpty() || value.length() > 200) throw new IllegalArgumentException("O botão de copiar precisa do código (até 200 caracteres)");
                                 break;
                             default: throw new IllegalArgumentException("Tipo de botão inválido: " + tipoBotao);
                         }
@@ -444,7 +444,7 @@ public final class ExecucaoTarefas {
                         String id = parts.length > 2 ? parts[2].trim() : "";
                         if (title.isEmpty() || title.length() > MAX_TITULO_LINHA)
                             throw new IllegalArgumentException("O título da linha deve ter de 1 a 24 caracteres");
-                        if (descricao.length() > MAX_DESCRICAO_LINHA)
+                        if (description.length() > MAX_DESCRICAO_LINHA)
                             throw new IllegalArgumentException("A descrição da linha vai até 72 caracteres");
                         if (id.isEmpty()) id = title;
                         if (id.length() > 200 || !ids.add(id))
