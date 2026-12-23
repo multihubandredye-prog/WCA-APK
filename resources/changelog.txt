@@ -1,4 +1,6 @@
 [22/12/2026]
+➪ Por dentro, o aplicativo foi reorganizado por inteiro no padrão profissional: nomes de código, campos guardados dos perfis e nomes das funções agora são em inglês, como já acontecia na interface. Nada muda para quem usa: perfis, variáveis, tarefas e ajustes guardados de versões antigas continuam abrindo normalmente, e o que já está salvo é lido do jeito antigo sem nenhum trabalho da sua parte.
+➪ Os perfis ganharam mais estabilidade na leitura: todo formato guardado por versões antigas é reconhecido automaticamente ao abrir, inclusive perfis importados de aparelhos com versões diferentes. Quem tem perfil guardado há muito tempo não precisa refazer nada.
 ➪ Os cartões de função ganharam nome por contexto: em ENVIOS cada cartão é "Função de envio N" e nos perfis é "Função de resposta N", em vez do "Função N" igual para tudo.
 ➪ Voltar dentro da tela de uma função volta para a tarefa, com "Quem vai receber" e as funções, do mesmo jeito que o X da própria tela. Antes o primeiro voltar só recolhia o corpo da função e o seguinte fechava o ENVIOS inteiro, caindo na tela inicial.
 ➪ Os campos de latitude e longitude da função Localização voltaram a ficar um abaixo do outro, cada rótulo com a sua caixa: eles estavam colados e com os rótulos separados das caixas. O mesmo arranjo foi conferido nas outras funções com mais de um campo, como Link.
