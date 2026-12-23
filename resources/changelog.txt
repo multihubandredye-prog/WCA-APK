@@ -1,4 +1,8 @@
 [23/12/2026]
+➪ O RENOVAR PREMIUM volta a responder: a tela ficava presa em "Consultando pedidos pendentes…" e o CONTINUAR nunca liberava, por nomes de funções que não batiam mais entre a tela e o aplicativo.
+➪ A chave Pix do RENOVAR PREMIUM volta a aparecer junto do pedido; a atualização da chave também não chegava à tela pelo mesmo motivo.
+➪ A licença vencida mostra "LICENÇA EXPIRADA · … Venceu em …" de novo: arquivos gravados por versões antigas ou cortados no meio da escrita deixavam a tela em "LICENÇA INDISPONÍVEL" e a data vencida nunca aparecia.
+➪ A leitura da licença aceita os formatos antigos e recupera pelo último estado confirmado no servidor; sem nada aproveitável, a tela manda reativar a assinatura em vez de pedir acesso a arquivos que o app nem usa mais.
 ➪ A tela de permissões virou o passo a passo do seu modelo: cadeia de bolinhas no topo (verde quando feita, brilho na atual, tracejada quando pulada) e um cartão por permissão com ícone, etiqueta "Necessária"/"Opcional", título e uma explicação breve do que cada permissão faz.
 ➪ Cada permissão ganhou a sua explicação no cartão: "Permite receber o aviso quando a API responder", "Nada é instalado sem você confirmar", "Mostra o Flash de teste por cima da tela, com o WCA fechado", e as demais, no mesmo texto do seu modelo.
 ➪ Depois de conceder, o passo mostra "Permissão concedida" e o botão vira "CONTINUAR"; sem conceder, aparece o aviso "Permissão não concedida. Toque em Permitir para tentar de novo."

@@ -168,9 +168,9 @@ class Premium(private val activity: Activity, parent: LinearLayout, private val 
             else -> "$days " + IdiomaWca.t(activity, "dias restantes")
         }
         label.text = semRepetir(when {
-            license == null -> "LICENÇA INDISPONÍVEL · verifique o acesso aos arquivos"
+            license == null -> "LICENÇA INDISPONÍVEL · reative a assinatura"
             ultimoBloqueio?.contains("cancelada", true) == true -> "ASSINATURA CANCELADA · ${license.name}\nRenove para continuar"
-            license.expired -> "ASSINATURA EXPIRADA · ${license.name}\nVenceu em $data"
+            license.expired -> "LICENÇA EXPIRADA · ${license.name}\nVenceu em $data"
             license.type == "premium" -> IdiomaWca.t(activity, "PREMIUM ATIVO")
             else -> "MODO TESTE · ${license.name}"
         })

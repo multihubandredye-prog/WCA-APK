@@ -44,7 +44,9 @@ class ConexoesTest(unittest.TestCase):
         for v in ('atualizarAutomatico()', 'ACTION_OPEN_DOCUMENT', 'android.util.AtomicFile(custom)', 'LicencaLocal.current(activity)'):
             self.assertIn(v, s)
         # A licenca e local ao aplicativo; nao depende mais de arquivo externo.
-        for v in ('MODO', 'plusDays(7)', 'check(!file(context).exists())', 'filesDir'):
+        # (23/12: a guarda "so' cria teste sem arquivo" virou a flag `existe`, que
+        # tambem cobre o .bak do AtomicFile; o teste continua pinando a guarda.)
+        for v in ('MODO', 'plusDays(7)', 'val existe = file(context).exists()', 'filesDir'):
             self.assertIn(v, l)
         self.assertNotIn('.mode-system.log', l)
         self.assertNotIn('wca-api-three-alpha.vercel.app', s)
