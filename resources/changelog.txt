@@ -1,4 +1,6 @@
 [22/12/2026]
+➪ Os ícones voltaram em toda a parte: os símbolos dos gatilhos, as setas dos campos de escolha, os botões de apagar, arrastar e fechar e as guias tinham ficado em branco desde a última atualização, tudo por causa do mesmo nome repetido dentro do aplicativo. Nenhuma função mudou — só as figuras, que agora aparecem de novo.
+➪ A lista de TAREFAS SALVAS voltou a abrir com os envios guardados, e o cartão de envio novo volta a entrar animado na tela: o nome repetido também impedia a lista de chegar à tela.
 ➪ Por dentro, o aplicativo foi reorganizado por inteiro no padrão profissional: nomes de código, campos guardados dos perfis e nomes das funções agora são em inglês, como já acontecia na interface. Nada muda para quem usa: perfis, variáveis, tarefas e ajustes guardados de versões antigas continuam abrindo normalmente, e o que já está salvo é lido do jeito antigo sem nenhum trabalho da sua parte.
 ➪ Os perfis ganharam mais estabilidade na leitura: todo formato guardado por versões antigas é reconhecido automaticamente ao abrir, inclusive perfis importados de aparelhos com versões diferentes. Quem tem perfil guardado há muito tempo não precisa refazer nada.
 ➪ Os cartões de função ganharam nome por contexto: em ENVIOS cada cartão é "Função de envio N" e nos perfis é "Função de resposta N", em vez do "Função N" igual para tudo.
