@@ -2,6 +2,7 @@ package com.wca.independente.receiver
 
 import android.content.Context
 import android.util.AtomicFile
+import com.wca.independente.MensagemRecusa
 import com.wca.independente.Preparacao
 import com.wca.independente.tarefas.AgendaContatos
 import org.json.JSONArray
@@ -100,6 +101,12 @@ object RegistroChamadas {
                 .put("active", active)
             synchronized(lock) {
                 atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
+                // 23/12 (pedido do usuário): chamada recusada -- recusa automatica
+                // de todas ou o video que a caixa postal encerra -- pode responder
+                // com a mensagem escrita na Caixa postal. Em branco, nada e' enviado.
+                if (p.optBoolean("AutoRejected", false) && bruto.isNotEmpty()) {
+                    runCatching { MensagemRecusa.aoRecusarChamada(c, bruto, de, account) }
+                }
             }
             return
         }

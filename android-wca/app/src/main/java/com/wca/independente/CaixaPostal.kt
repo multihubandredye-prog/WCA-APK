@@ -116,15 +116,25 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 if (de.isEmpty() || quando < limite) continue
                 val meta = runCatching { JSONObject(m.optString("call_metadata")) }.getOrNull()
                 val type = meta?.optString("call_type", "") ?: ""
+                val recusada = meta?.optBoolean("auto_rejected") ?: false
                 RegistroChamadas.upsertLinha(c, idBruto.removePrefix("call:"), JSONObject()
                     .put("num", de)
                     .put("name", runCatching { com.wca.independente.tarefas.AgendaContatos.name(c, de) }.getOrDefault(""))
                     .put("ini", quando)
                     .put("account", device.filter { it.isDigit() })
                     .put("type", type)
-                    .put("auto", meta?.optBoolean("auto_rejected") ?: false)
+                    .put("auto", recusada)
                     .put("active", true))
                 n++
+                // 23/12: chamada recusada ha' pouco que o webhook nao trouxe ainda
+                // pode receber a mensagem escrita na Caixa postal. A janela curta (5
+                // minutos) evita responder chamada antiga e a deduplicacao por CallID
+                // dentro de MensagemRecusa impede o envio repetido do mesmo aviso.
+                if (recusada && quando >= System.currentTimeMillis() - 5L * 60_000) {
+                    runCatching {
+                        MensagemRecusa.aoRecusarChamada(c, idBruto.removePrefix("call:"), de, device.filter { it.isDigit() }, device)
+                    }
+                }
             }
         }
         return n
@@ -348,6 +358,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         }
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("name",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",list)
+                            .put("msgRecusa", MensagemRecusa.texto(activity.applicationContext))
                     }
                     ui { if(dialog.isShowing) r.onSuccess { entregar("estadoInicial($it)",null) }.onFailure { entregar("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }
@@ -359,6 +370,9 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     var step = "Nenhuma alteração foi gravada."
                     val result=runCatching {
                         val data=JSONObject(json); val enabled=data.getBoolean("enabled"); val id=data.optString("id")
+                        // 23/12: a mensagem para quem ligou e foi recusado mora no aparelho
+                        // (nao no policy da API) e e' gravada mesmo com a caixa desativada.
+                        if (data.has("msgRecusa")) MensagemRecusa.salvar(activity.applicationContext, data.optString("msgRecusa", ""))
                         val file=File(Preparacao.root(activity.applicationContext),"wca-runtime/.env")
                         check(file.isFile && file.length() in 1..262144) { "Configuração indisponível." }
                         val original=file.readText()
