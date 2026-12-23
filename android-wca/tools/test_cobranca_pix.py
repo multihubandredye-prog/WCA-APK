@@ -175,7 +175,7 @@ class TelaCobrancaTest(unittest.TestCase):
         # Um mesmo pedido nao dispara a verificacao duas vezes.
         self.assertIn('if (!fechado && id != pedidoAtendidoVerificado)', home)
         main = (JAVA / 'MainActivity.kt').read_text(encoding='utf-8')
-        self.assertIn('private fun verificarPremiumAutomatico(pago: Boolean)', main)
+        self.assertIn('private fun autoCheckPremium(pago: Boolean)', main)
         self.assertIn('PremiumOnline.verifyLicense(applicationContext) { }', main)
         self.assertIn('premium.render()', main)
         # Aviso so' quando o historico confirma o pagamento (nao mente).

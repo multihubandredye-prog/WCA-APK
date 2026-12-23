@@ -50,7 +50,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
     // cantinho do cabecalho, 18/12). Quem mostra/oculta e' o MainActivity,
     // respondendo a [aoAlternarRobo] -- e so' com as cinco fases e os dois nos
     // verdes; sem o arquivo, nada aparece.
-    private var paginaPronta = false
+    private var pageReady = false
     /** Liga/desliga o robo do cantinho conforme o veredito REAL da trilha. */
     var aoAlternarRobo: ((Boolean) -> Unit)? = null
     /** O veredito REAL da trilha, na hora que for perguntado (o vigia do robo le). */
@@ -66,7 +66,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
      * posicao padrao dele. Null enquanto a pagina nao mede.
      */
     fun centroDaLinhaNaTela(apos: (IntArray?) -> Unit) {
-        if (!paginaPronta || web.width <= 0 || web.height <= 0) { apos(null); return }
+        if (!pageReady || web.width <= 0 || web.height <= 0) { apos(null); return }
         web.evaluateJavascript(
             "(function(){var l=document.getElementById('ln');if(!l)return '';var r=l.getBoundingClientRect();var c=document.documentElement.clientWidth||0;return (r.left+r.width/2)+','+(r.top+r.height/2)+','+c;})()"
         ) { v ->
@@ -117,7 +117,7 @@ class CartaoEstadoInstalacao(context: Context) : LinearLayout(context) {
         // medido ja' serve direto. O chute inicial so' vale ate o HTML carregar.
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
-                paginaPronta = true; ajustarAltura(); aoRecarregarMidias?.invoke(); aoPaginaPronta?.invoke()
+                pageReady = true; ajustarAltura(); aoRecarregarMidias?.invoke(); aoPaginaPronta?.invoke()
             }
         }
         web.loadUrl("file:///android_asset/status-conexao.html")

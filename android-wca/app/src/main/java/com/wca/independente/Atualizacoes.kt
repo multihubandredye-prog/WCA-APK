@@ -337,7 +337,7 @@ object Atualizacoes {
      * hora (usado pelo botão do menu). Devolve null quando não consultou.
      */
     @Synchronized
-    fun verificar(context: Context, forcar: Boolean = false): Novidades? {
+    fun checkForUpdates(context: Context, forcar: Boolean = false): Novidades? {
         val p = prefs(context)
         val now = System.currentTimeMillis()
         val ultima = p.getLong("ultima_ms", 0L)

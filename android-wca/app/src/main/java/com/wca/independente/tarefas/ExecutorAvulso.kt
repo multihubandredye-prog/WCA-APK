@@ -164,12 +164,12 @@ object ExecutorAvulso {
         val list = (0 until options.length()).map { require(options.opt(it) is String) { "Opção inválida na tarefa." }; options.getString(it) }
         val localizacao = json.optJSONObject("localizacao") ?: JSONObject()
         require(localizacao.opt("current")==null || localizacao.opt("current") is Boolean) { "A localização pode ser atual ou fixa." }
-        val midiasJson = json.optJSONArray("medias") ?: JSONArray()
-        require(midiasJson.length()<=30) { "Muitas mídias." }
-        val mediaFiles = (0 until midiasJson.length()).map { require(midiasJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; midiasJson.getString(it) }
-        val legendasJson = json.optJSONArray("legendas") ?: JSONArray()
-        require(legendasJson.length()<=30) { "Muitas legendas." }
-        val legendas = (0 until legendasJson.length()).map { require(legendasJson.opt(it) is String) { "Legenda inválida na lista da tarefa." }; legendasJson.getString(it) }
+        val mediaJson = json.optJSONArray("medias") ?: JSONArray()
+        require(mediaJson.length()<=30) { "Muitas mídias." }
+        val mediaFiles = (0 until mediaJson.length()).map { require(mediaJson.opt(it) is String) { "Mídia inválida na lista da tarefa." }; mediaJson.getString(it) }
+        val captionsJson = json.optJSONArray("legendas") ?: JSONArray()
+        require(captionsJson.length()<=30) { "Muitas legendas." }
+        val captions = (0 until captionsJson.length()).map { require(captionsJson.opt(it) is String) { "Legenda inválida na lista da tarefa." }; captionsJson.getString(it) }
         // 031: contatos/grupos escolhidos na tela. Cada JID e validado no ExecucaoTarefas.
         val alvosJson = json.optJSONArray("target") ?: JSONArray()
         // Eliminar grupos usa a mesma lista: o limite de 100 vale para os dois.
@@ -179,7 +179,7 @@ object ExecutorAvulso {
             json.optBoolean("visualizacaoUnica",false), json.optBoolean("comprimir",false), json.optBoolean("encaminhada",false),
             inteiro("duracao"), inteiro("digitando"), inteiro("closingMinutes"),
             localizacao.optBoolean("current",false), localizacao.optString("latitude",""), localizacao.optString("longitude",""),
-            text("statusId",200), mediaFiles, legendas, target, text("buttonsImage",500),
+            text("statusId",200), mediaFiles, captions, target, text("buttonsImage",500),
             text("buttonsTitle",60), text("footerButtons",60),
             // Tarefas novas: nome/tipo da chave no cartao Pix, mencoes (telefones ou
             // "@everyone") e os caminhos do carrossel com o rotulo do botao.

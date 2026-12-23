@@ -25,7 +25,7 @@ class CartaoAtualizacaoTest(unittest.TestCase):
         self.assertIn('Atualizacoes.versaoDoApp(', self.main)
         self.assertIn('Atualizacoes.versaoDaApi(', self.main)
         trecho = self.main.split('private fun atualizarCartaoAtualizacao()')[1].split('private fun ')[0]
-        self.assertNotIn('Atualizacoes.verificar(', trecho)
+        self.assertNotIn('Atualizacoes.checkForUpdates(', trecho)
 
     def test_cartao_fica_na_aba_de_instalacao(self):
         self.assertIn('cartaoAtualizacao = CartaoAtualizacao(this)', self.main)

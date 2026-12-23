@@ -36,7 +36,7 @@ class JaInstaladaTest(unittest.TestCase):
         self.assertIn('apiLocal.isBlank()', corpo)
 
     def test_verificar_nao_grava_versao_que_ja_esta_instalada(self):
-        corpo = trecho(self.u, 'fun verificar(context: Context', 'fun notas(')
+        corpo = trecho(self.u, 'fun checkForUpdates(context: Context', 'fun notas(')
         self.assertIn('val appGuardar = appNova?.takeIf', corpo)
         self.assertIn('val apiGuardar = apiNova?.takeIf', corpo)
         self.assertIn('.putString("app", appGuardar ?: "")', corpo)

@@ -96,11 +96,11 @@ class EntregaAPaginaPronta(unittest.TestCase):
 
     def test_as_mensagens_esperam_a_pagina(self):
         self.assertIn('fun entregar(js: String', self.kt)
-        self.assertIn('@JavascriptInterface fun paginaPronta()', self.kt)
+        self.assertIn('@JavascriptInterface fun pageReady()', self.kt)
         self.assertIn('paginaCarregada.get()', self.kt)
-        self.assertIn('try{Postal.paginaPronta()}catch(_){}', self.html)
+        self.assertIn('try{Postal.pageReady()}catch(_){}', self.html)
         self.assertEqual(self.kt.count('web.evaluateJavascript('), 2,
-                         'so o entregar e o paginaPronta falam com a WebView')
+                         'so o entregar e o pageReady falam com a WebView')
 
     def test_o_reinicio_volta_para_a_tela_inicial(self):
         # 21/12: "deveria ir para tela inicial para ver a reinicializacao mesmo".
@@ -123,7 +123,7 @@ class FilaComRedeDeSeguranca(unittest.TestCase):
 
     def test_a_fila_tem_rede_de_seguranca(self):
         self.assertIn('fun liberarFila()', self.kt)
-        self.assertIn('paginaPronta() { ui { liberarFila() } }', self.kt)
+        self.assertIn('pageReady() { ui { liberarFila() } }', self.kt)
         self.assertIn('postDelayed({ liberarFila() }', self.kt,
                       'se a pagina morrer antes de pedir, o fim do carregamento libera a fila')
         self.assertIn('dispositivosRodando', self.kt,

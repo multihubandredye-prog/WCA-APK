@@ -95,7 +95,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
             override fun onPageFinished(view: WebView?, url: String?) {
                 pageReady = true; atualizarConsulta()
-                web.evaluateJavascript("pixDados($pixJson)", null)
+                web.evaluateJavascript("pixData($pixJson)", null)
             }
         }
         web.addJavascriptInterface(object {
@@ -275,7 +275,7 @@ class RenovacaoPremium(private val activity: Activity, private val phone: String
         // atualização assim que o servidor responder.
         ChavePix.buscar(activity.applicationContext) { datas ->
             val j = ChavePix.json(datas)
-            main.post { pixJson = j; if (!activity.isDestroyed && pageReady) web.evaluateJavascript("pixDados($j)", null) }
+            main.post { pixJson = j; if (!activity.isDestroyed && pageReady) web.evaluateJavascript("pixData($j)", null) }
         }
     }
 }

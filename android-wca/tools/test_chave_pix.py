@@ -101,7 +101,7 @@ class CartaoVisualTest(unittest.TestCase):
     def test_dialogo_injeta_e_atualiza_a_chave(self):
         self.assertIn('.put("pix", pixInicial)', self.renov)
         self.assertIn('@JavascriptInterface fun copiarChavePix(key: String)', self.renov)
-        self.assertIn('web.evaluateJavascript("pixDados(', self.renov)
+        self.assertIn('web.evaluateJavascript("pixData(', self.renov)
 
     def test_html_tem_o_card_com_botao_de_copiar(self):
         self.assertIn('id="pixCard"', self.html)

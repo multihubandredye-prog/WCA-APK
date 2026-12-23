@@ -76,7 +76,7 @@ public final class ExecucaoTarefas {
         public final String statusId;
         /** Várias mídias na MESMA tarefa (a galeria da aba avulsa); vazio usa só o conteudo. */
         public final List<String> medias;
-        public final List<String> legendas;
+        public final List<String> captions;
         /**
          * 031 com contatos/grupos escolhidos: cada alvo e um JID (numero, @lid ou
          * grupo). Vazio consulta so o numero digitado em conteudo.
@@ -99,30 +99,30 @@ public final class ExecucaoTarefas {
         public Acao(Tipo type, String content, List<String> options, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int closingMinutes, boolean localizacaoAtual, String latitude, String longitude, String statusId,
-                    List<String> medias, List<String> legendas) {
+                    List<String> medias, List<String> captions) {
             this(type, content, options, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
                  digitandoSegundos, closingMinutes, localizacaoAtual, latitude, longitude, statusId,
-                 medias, legendas, List.of());
+                 medias, captions, List.of());
         }
 
         public Acao(Tipo type, String content, List<String> options, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int closingMinutes, boolean localizacaoAtual, String latitude, String longitude, String statusId,
-                    List<String> medias, List<String> legendas, List<String> target) {
+                    List<String> medias, List<String> captions, List<String> target) {
             this(type, content, options, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
                  digitandoSegundos, closingMinutes, localizacaoAtual, latitude, longitude, statusId,
-                 medias, legendas, target, "", "", "");
+                 medias, captions, target, "", "", "");
         }
 
         /** Completo + cabecalho dos botoes interativos (imagem, titulo e rodape). */
         public Acao(Tipo type, String content, List<String> options, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int closingMinutes, boolean localizacaoAtual, String latitude, String longitude, String statusId,
-                    List<String> medias, List<String> legendas, List<String> target,
+                    List<String> medias, List<String> captions, List<String> target,
                     String buttonsImage, String buttonsTitle, String footerButtons) {
             this(type, content, options, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
                  digitandoSegundos, closingMinutes, localizacaoAtual, latitude, longitude, statusId,
-                 medias, legendas, target, buttonsImage, buttonsTitle, footerButtons,
+                 medias, captions, target, buttonsImage, buttonsTitle, footerButtons,
                  "", "", List.of(), "", "", List.of());
         }
 
@@ -130,13 +130,13 @@ public final class ExecucaoTarefas {
         public Acao(Tipo type, String content, List<String> options, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int closingMinutes, boolean localizacaoAtual, String latitude, String longitude, String statusId,
-                    List<String> medias, List<String> legendas, List<String> target,
+                    List<String> medias, List<String> captions, List<String> target,
                     String buttonsImage, String buttonsTitle, String footerButtons,
                     String pixTitular, String pixKeyType, List<String> mencoes,
                     String carrosselImagens, String carouselButton, List<String> carrosselTitulos) {
             this(type, content, options, legenda, visualizacaoUnica, comprimir, encaminhada, duracaoSegundos,
                  digitandoSegundos, closingMinutes, localizacaoAtual, latitude, longitude, statusId,
-                 medias, legendas, target, buttonsImage, buttonsTitle, footerButtons,
+                 medias, captions, target, buttonsImage, buttonsTitle, footerButtons,
                  pixTitular, pixKeyType, mencoes, carrosselImagens, carouselButton, carrosselTitulos, 0, "");
         }
 
@@ -144,7 +144,7 @@ public final class ExecucaoTarefas {
         public Acao(Tipo type, String content, List<String> options, String legenda, boolean visualizacaoUnica,
                     boolean comprimir, boolean encaminhada, int duracaoSegundos, int digitandoSegundos,
                     int closingMinutes, boolean localizacaoAtual, String latitude, String longitude, String statusId,
-                    List<String> medias, List<String> legendas, List<String> target,
+                    List<String> medias, List<String> captions, List<String> target,
                     String buttonsImage, String buttonsTitle, String footerButtons,
                     String pixTitular, String pixKeyType, List<String> mencoes,
                     String carrosselImagens, String carouselButton, List<String> carrosselTitulos,
@@ -163,7 +163,7 @@ public final class ExecucaoTarefas {
             this.localizacaoAtual = localizacaoAtual; this.latitude = latitude == null ? "" : latitude; this.longitude = longitude == null ? "" : longitude;
             this.statusId = statusId == null ? "" : statusId;
             this.medias = Collections.unmodifiableList(new ArrayList<>(medias == null ? List.of() : medias));
-            this.legendas = Collections.unmodifiableList(new ArrayList<>(legendas == null ? List.of() : legendas));
+            this.captions = Collections.unmodifiableList(new ArrayList<>(captions == null ? List.of() : captions));
             // Cabecalho da mensagem interativa: botoes, lista e cartao Pix compartilham
             // os mesmos campos (titulo, rodape e imagem de cabecalho). O carrossel tem
             // imagens proprias e por isso NAO entra aqui.
@@ -177,7 +177,7 @@ public final class ExecucaoTarefas {
                 throw new IllegalArgumentException("Título ou rodapé longo demais");
             this.target = Collections.unmodifiableList(new ArrayList<>(target == null ? List.of() : target));
             if (this.medias.size() > 30) throw new IllegalArgumentException("Mídias demais");
-            if (this.legendas.size() > this.medias.size()) throw new IllegalArgumentException("Legendas demais");
+            if (this.captions.size() > this.medias.size()) throw new IllegalArgumentException("Legendas demais");
             for (String m : this.medias) if (m == null || !m.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Mídia inválida");
             // Campos proprios das tarefas novas (ver os getters abaixo).
             this.pixTitular = pixTitular == null ? "" : pixTitular.trim();
@@ -219,8 +219,8 @@ public final class ExecucaoTarefas {
         }
         /** Legenda que acompanha o token na posicao indicada. */
         public String legendaDe(int position) {
-            if (!medias.isEmpty() && position >= 0 && position < legendas.size()) {
-                String l = legendas.get(position);
+            if (!medias.isEmpty() && position >= 0 && position < captions.size()) {
+                String l = captions.get(position);
                 return l == null ? "" : l;
             }
             return position <= 0 ? legenda : "";
@@ -499,7 +499,7 @@ public final class ExecucaoTarefas {
                     if (this.callDuration < 0 || this.callDuration > 600)
                         throw new IllegalArgumentException("A chamada dura de 1 a 600 segundos");
                     // A API nao aceita texto nem legenda na chamada: nada de mensagem.
-                    if (!this.legenda.isEmpty() || !this.medias.isEmpty() || !this.legendas.isEmpty()
+                    if (!this.legenda.isEmpty() || !this.medias.isEmpty() || !this.captions.isEmpty()
                         || !this.options.isEmpty() || !this.target.isEmpty() || !this.statusId.isEmpty()
                         || visualizacaoUnica || comprimir || encaminhada || localizacaoAtual
                         || !this.latitude.isEmpty() || !this.longitude.isEmpty()

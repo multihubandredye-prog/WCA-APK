@@ -489,7 +489,7 @@ class MainActivity : Activity() {
         // titulo do aplicativo, e os dois disputavam a atencao na mesma linha.
         header.addView(BotaoMenu(this).apply { setOnClickListener { abrirMenu() } }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL).apply { setMargins(0, 0, (2*headerDensity).toInt(), 0) })
         card.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        pedidoPremiumHome = PedidoPremiumHome(this, { pago -> verificarPremiumAutomatico(pago) }) { solicitarPremium() }
+        pedidoPremiumHome = PedidoPremiumHome(this, { pago -> autoCheckPremium(pago) }) { solicitarPremium() }
         // Se esta mesma execucao ja consultou o servidor (ciclo de 6 h, VERIFICAR
         // ou o envio de um pedido), o cartao comeca com essa resposta -- sem
         // nenhuma requisicao nova ao abrir o aplicativo.
@@ -1598,7 +1598,7 @@ class MainActivity : Activity() {
         val progress = ProgressoReinicio(this, "VERIFICANDO ATUALIZAÇÕES", "Consultando o repositório…")
         progress.show()
         worker.execute {
-            val frescor = runCatching { Atualizacoes.verificar(applicationContext, forcar) }.getOrNull()
+            val frescor = runCatching { Atualizacoes.checkForUpdates(applicationContext, forcar) }.getOrNull()
             val n = frescor ?: Atualizacoes.novidades(applicationContext)
             // As notas vêm da rede: busca aqui, fora da thread da tela.
             val notas = if (n.temAlgo) runCatching { Atualizacoes.notas(applicationContext, forcar) }.getOrDefault(emptyList()) else emptyList()
@@ -1678,7 +1678,7 @@ class MainActivity : Activity() {
      * Antes esse passo era manual: o cartao sumia (o pedido foi aceito), mas os
      * dias restantes so' mudavam quando o usuario ia ao menu e verificava.
      */
-    private fun verificarPremiumAutomatico(pago: Boolean) {
+    private fun autoCheckPremium(pago: Boolean) {
         worker.execute {
             runCatching { ControleLicenca.registrarTentativa(applicationContext) }
             val resultado = runCatching { PremiumOnline.verifyLicense(applicationContext) { } }

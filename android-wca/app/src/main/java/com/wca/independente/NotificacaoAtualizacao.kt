@@ -94,7 +94,7 @@ object NotificacaoAtualizacao {
         val app = context.applicationContext
         Thread {
             runCatching {
-                val n = Atualizacoes.verificar(app, forcar)
+                val n = Atualizacoes.checkForUpdates(app, forcar)
                 if (n != null) Atualizacoes.avisarSeNovo(app, n)
             }
             agendar(app)

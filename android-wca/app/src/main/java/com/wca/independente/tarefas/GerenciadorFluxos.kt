@@ -103,7 +103,7 @@ object GerenciadorFluxos {
         catch (_: java.util.concurrent.RejectedExecutionException) { informar("FILA_CHEIA") }
     }
     internal interface Transporte {
-        fun verificar(c: Context, config: LeitorFluxos.Config)
+        fun checkAccount(c: Context, config: LeitorFluxos.Config)
         fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, action: MotorFluxo.Acao, conferirConta: Boolean = false): String
         /** Consulta (031/032): le a API e devolve JSON, sem chat. Os transportes de teste
          *  que nunca consultam herdam esta versao. */
@@ -111,7 +111,7 @@ object GerenciadorFluxos {
             error("Consulta não suportada por este transporte.")
     }
     private val real = object : Transporte {
-        override fun verificar(c: Context, config: LeitorFluxos.Config) = DespachanteFluxos.verificarConta(c,config)
+        override fun checkAccount(c: Context, config: LeitorFluxos.Config) = DespachanteFluxos.verificarConta(c,config)
         override fun enviar(c: Context, config: LeitorFluxos.Config, chat: String, action: MotorFluxo.Acao, conferirConta: Boolean) = DespachanteFluxos.enviar(c,config,chat,action,conferirConta)
         override fun consultar(c: Context, dispositivo: String, action: MotorFluxo.Acao, aoMudar: (String) -> Unit) = DespachanteFluxos.consultar(c,dispositivo,action,aoMudar)
     }
@@ -191,7 +191,7 @@ object GerenciadorFluxos {
         var algumEnvio=false             // houve tarefa que chegou a ser tratada?
         var fase="VERIFICACAO"
         try {
-            transporte.verificar(c,config)
+            transporte.checkAccount(c,config)
             var enquete=""
             fun enviarMenu() {
                 if (next.showMenu && next.options.isNotEmpty() && enquete.isEmpty()) {
@@ -535,7 +535,7 @@ object GerenciadorFluxos {
         val falhas=LinkedHashMap<String,String>()
         try {
             check(!c.getSharedPreferences("api_local",Context.MODE_PRIVATE).getBoolean("wca_pausado",false))
-            transporte.verificar(c,cfg)
+            transporte.checkAccount(c,cfg)
             val step=cfg.fluxo.steps[cfg.fluxo.inicio] ?: error("Etapa ausente")
             check(step.options.isEmpty() && step.actions.isNotEmpty())
             // 16/12: FLASH nao e' envio. A agenda filtra por OrdemAgenda.agendavel, que

@@ -190,7 +190,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?) = true
             // Rede de seguranca (21/12): se a pagina morrer antes de chamar
-            // Postal.paginaPronta(), as mensagens nao podem ficar presas pra sempre.
+            // Postal.pageReady(), as mensagens nao podem ficar presas pra sempre.
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 web.postDelayed({ liberarFila() }, 700)
@@ -440,7 +440,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 }
             }
             /** A pagina terminou de montar: libera a fila de mensagens. */
-            @JavascriptInterface fun paginaPronta() { ui { liberarFila() } }
+            @JavascriptInterface fun pageReady() { ui { liberarFila() } }
             /** A lista de áudios sempre fresca: a tela pede ao abrir o seletor. */
             @JavascriptInterface fun audios() { naFila {
                 val l = listaAudiosJson()

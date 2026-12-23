@@ -22,7 +22,7 @@ let audios=0;const pedidos=[];
 const html=fs.readFileSync('android-wca/app/src/main/assets/box-postal.html','utf8');
 const dom=new JSDOM(html,{runScripts:'dangerously',beforeParse(w){w.TextDecoder=globalThis.TextDecoder;w.Postal={
  inicializar(){pedidos.push('inicializar')},dispositivos(){pedidos.push('dispositivos')},chamadas(){},sincronizar(){},load(){},fechar(){},
- chooseAudio(){},testarAudio(){},pararAudio(){},save(){},limparChamadas(){},paginaPronta(){pedidos.push('paginaPronta')},
+ chooseAudio(){},testarAudio(){},pararAudio(){},save(){},limparChamadas(){},pageReady(){pedidos.push('pageReady')},
  audios(){audios++;w.atualizarAudios([{nome:'voicemail.ogg',caminho:'/x/voicemail.ogg',padrao:true}])}}}});
 const w=dom.window,d=w.document,$=id=>d.getElementById(id);
 // 21/12: o init da pagina tem que rodar ATE' O FIM — um erro de digitacao
@@ -30,7 +30,7 @@ const w=dom.window,d=w.document,$=id=>d.getElementById(id);
 // sem salvar, sem fechar. Este teste pega essa CLASSE de bug em runtime.
 assert.ok(pedidos.includes('inicializar'),'INIT DA PAGINA NAO RODOU (estadoInicial nunca pedido): '+pedidos.join(','));
 assert.ok(pedidos.includes('dispositivos'),'INIT DA PAGINA NAO RODOU (contas nunca pedidas): '+pedidos.join(','));
-assert.ok(pedidos.includes('paginaPronta'),'INIT DA PAGINA NAO RODOU (fila nunca liberada): '+pedidos.join(','));
+assert.ok(pedidos.includes('pageReady'),'INIT DA PAGINA NAO RODOU (fila nunca liberada): '+pedidos.join(','));
 $('audio').click();
 $('audio').click();
 assert.ok(audios<=4,'LOOP: abrirListaAudios x atualizarAudios fez '+audios+' pedidos');
@@ -50,7 +50,7 @@ class LoopDaLista(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr[-800:])
         self.assertIn('sem loop:', r.stdout)
-        self.assertIn('paginaPronta', r.stdout, 'o init da pagina precisa chegar ao fim')
+        self.assertIn('pageReady', r.stdout, 'o init da pagina precisa chegar ao fim')
 
 
 if __name__ == '__main__':
