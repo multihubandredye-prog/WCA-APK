@@ -175,7 +175,7 @@ class ConexoesTest(unittest.TestCase):
         html=(BASE/'assets/configuracoes-api.html').read_text()
         for v in ('fields.associateBy', 'Campo não permitido', 'file.readText() == original', 'matches <= 1', 'AtomicFile(file)', 'WHATSAPP_WEBHOOK_EVENTS', 'WHATSAPP_AUTO_ANSWER_CALL', 'WHATSAPP_WEBHOOK_ACK_DELIVERED', 'blockNetworkLoads = true'):
             self.assertIn(v, cfg)
-        for v in ('SALVAR E REINICIAR', 'SALVAR CONFIGURAÇÕES?', 'ConfigBridge.salvar', "f.type==='eventos'"):
+        for v in ('SALVAR E REINICIAR', 'SALVAR CONFIGURAÇÕES?', 'ConfigBridge.save', "f.type==='eventos'"):
             self.assertIn(v, html)
         self.assertNotIn('APP_BASIC_AUTH', cfg)
         self.assertNotIn('DB_URI', cfg)

@@ -1,4 +1,10 @@
 [22/12/2026]
+➪ A Caixa postal voltou a carregar as regras de cada WhatsApp: a tela ficava parada em "Carregando regras…" para sempre. Voltaram a funcionar também os botões SELECIONAR ÁUDIO e CONVERSAR e o SALVAR — tudo por causa de nomes de funções que não batiam mais entre a tela e o aplicativo.
+➪ A lista de Áudios salvos da Caixa postal mostra de novo o nome de cada áudio — o padrão aparecia como "undefined — Padrão" — e ganhou o botão ADICIONAR ÁUDIO, que abre o seletor de arquivos para escolher um novo recado.
+➪ RECEBIMENTOS WCA: a lista dos avisos recebidos volta a aparecer — a tela ficava em "Carregando…" para sempre, mesmo com o cabeçalho mostrando quantos havia.
+➪ A trilha da tela inicial (ARQUIVOS, API, CONEXÕES, WHATSAPP, OK) volta a mostrar as cores reais de cada etapa: os cinco pontos ficavam amarelos mesmo com tudo funcionando.
+➪ EDITAR PERFIL: o botão "+ FUNÇÃO ENVIADA" (antes "+ FUNÇÕES") abre de novo o seletor de tarefas, e salvar o perfil não trava mais na conferência com a mensagem "A conferência parou aqui: o app não conseguiu terminar de ler este perfil".
+➪ Remover conexões não mostra mais a mensagem "Verificando dispositivos antes da remoção…": o aplicativo confere em silêncio e só avisa o resultado.
 ➪ Os ícones voltaram em toda a parte: os símbolos dos gatilhos, as setas dos campos de escolha, os botões de apagar, arrastar e fechar e as guias tinham ficado em branco desde a última atualização, tudo por causa do mesmo nome repetido dentro do aplicativo. Nenhuma função mudou — só as figuras, que agora aparecem de novo.
 ➪ A lista de TAREFAS SALVAS voltou a abrir com os envios guardados, e o cartão de envio novo volta a entrar animado na tela: o nome repetido também impedia a lista de chegar à tela.
 ➪ Por dentro, o aplicativo foi reorganizado por inteiro no padrão profissional: nomes de código, campos guardados dos perfis e nomes das funções agora são em inglês, como já acontecia na interface. Nada muda para quem usa: perfis, variáveis, tarefas e ajustes guardados de versões antigas continuam abrindo normalmente, e o que já está salvo é lido do jeito antigo sem nenhum trabalho da sua parte.

@@ -7,7 +7,7 @@
 <style>
 /* 17/12: estrutura e cores do exemplo enviado pelo usuario; o que muda e' que
    aqui NENHUM cronometro decide estado -- cada no' so' muda quando a
-   confirmacao real chega pela ponte window.WCA.definir(...).
+   confirmacao real chega pela ponte window.WCA.define(...).
    Medidas em rem (raiz clamp) como nas demais telas locais; as linhas
    equivalentes a 1 px de design = 0.192308rem (52 px de no' = 10rem). */
 html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
@@ -127,12 +127,12 @@ window.WCA=function(){
     if(aplicou||pendente())timer=setTimeout(passo,300);
   }
   return {
-    definir:function(o){
+    define:function(o){
       o=o||{};
       if(o.api){mudar($('na'),o.api,ant.api);ant.api=o.api}
       if(o.wa){mudar($('nw'),o.wa,ant.wa);ant.wa=o.wa}
-      if(o.linha){
-        $('ln').dataset.s=o.linha;
+      if(o.row){
+        $('ln').dataset.s=o.row;
       }
       if(o.checando!==undefined)document.body.classList.toggle('checando',!!o.checando);
       if(o.atencao!==undefined)document.body.classList.toggle('atencao',!!o.atencao);
@@ -148,7 +148,7 @@ window.WCA=function(){
     }
   };
 }();
-window.WCA.definir({api:'chk',wa:'chk',linha:'chk',checando:true});
+window.WCA.define({api:'chk',wa:'chk',row:'chk',checando:true});
 </script>
 </body>
 </html>

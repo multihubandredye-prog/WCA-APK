@@ -51,11 +51,11 @@ class BibliotecaDeAudios(unittest.TestCase):
         self.assertIn('id="delOverlay"', self.html)
         self.assertIn('function abrirListaAudios(pede)', self.html)  # pede=false = so re-renderiza (21/12)
         self.assertIn('function atualizarAudios(l)', self.html)
-        self.assertIn('Postal.excluirAudio(x.caminho)', self.html)
+        self.assertIn('Postal.excluirAudio(x.path)', self.html)
         # 20/12 (tarde): a lista abre como um SELECT pequeno -- tocar no audio ja
         # escolhe e fecha; nada de CONCLUIR nem de janela de tela inteira.
         self.assertIn('#audioOverlay .selected{height:auto;width:min(46rem,100%)', self.html, 'janela pequena, tipo select')
-        self.assertIn("definirAudio(x.caminho,x.nome);$('audioOverlay').hidden=true", self.html, 'toque escolhe e fecha')
+        self.assertIn("definirAudio(x.path,x.name);$('audioOverlay').hidden=true", self.html, 'toque escolhe e fecha')
         self.assertNotIn('id="audioDone"', self.html, 'sem CONCLUIR')
         # 21/12: o campo e' um seletor de verdade — sem placeholder de caminho,
         # sem "informe o caminho", com seta de lista.
@@ -66,14 +66,14 @@ class BibliotecaDeAudios(unittest.TestCase):
     def test_o_audio_em_uso_sempre_aparece_na_lista(self):
         # Pedido de 21/12: "nao consigo selecionar o audio ja existente" — o audio
         # em uso entra na lista mesmo fora da biblioteca, e o padrao baixa sozinho.
-        self.assertIn("listaAudios.push({nome:audioNome||nomeDe(audioPath),caminho:audioPath,padrao:false,fixa:true})", self.html)
+        self.assertIn("listaAudios.push({name:audioNome||nomeDe(audioPath),path:audioPath,padrao:false,fixa:true})", self.html)
         self.assertIn('if (padrao == null) naFila {', self.kt)
         self.assertIn('MidiasWca.baixarTudo(activity.applicationContext)', self.kt)
 
     def test_a_lista_vem_no_estado_e_troca_por_toque(self):
         self.assertIn('Array.isArray(x.audios)', self.html)
         self.assertIn('.put("audios",list)', self.kt)
-        self.assertIn('definirAudio(x.caminho,x.nome)', self.html, 'toque no nome troca o audio')
+        self.assertIn('definirAudio(x.path,x.name)', self.html, 'toque no nome troca o audio')
         self.assertIn("trUi('Padrão')", self.html, 'o padrao vem marcado')
 
     def test_o_padrao_nao_e_excluido_e_o_guia_explica(self):

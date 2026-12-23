@@ -161,7 +161,7 @@ class NotaNaTelaTest(unittest.TestCase):
     def test_a_nota_explica_a_recusa_em_vez_de_dizer_so_nenhum_evento(self):
         js = '\n'.join([
             "const tr = (x) => String(x);",
-            'global.window = { ReceiverBridge: { resumo: () => JSON.stringify({'
+            'global.window = { ReceiverBridge: { summary: () => JSON.stringify({'
             'aceitos: 0, descartados: 0, recusados: 12, motivos: {"Histórico indisponível ou excede o limite.": 12},'
             'escutando: true, port: 41233, ajuste: "registros antigos removidos do histórico (json-corrupt)" }) } };',
             funcao_js(HTML, 'notaReceptor'),
@@ -179,7 +179,7 @@ class NotaNaTelaTest(unittest.TestCase):
     def test_a_nota_avisa_quando_a_api_nao_manda(self):
         js = '\n'.join([
             "const tr = (x) => String(x);",
-            'global.window = { ReceiverBridge: { resumo: () => JSON.stringify({'
+            'global.window = { ReceiverBridge: { summary: () => JSON.stringify({'
             'aceitos: 0, descartados: 0, recusados: 0, motivos: {}, escutando: true, port: 40211, ajuste: "" }) } };',
             funcao_js(HTML, 'notaReceptor'),
             "const t = notaReceptor();",

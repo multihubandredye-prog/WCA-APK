@@ -117,8 +117,8 @@ PATCHES = [
     ),
     (
         "gaveta do rodape escondida na aba",
-        "errorField=new WeakMap();organizarEditor();",
-        "errorField=new WeakMap();if(window.standaloneTab){const rod=$('editor-footer');if(rod)rod.hidden=true;}else organizarEditor();",
+        "fieldErrors=new WeakMap();organizarEditor();",
+        "fieldErrors=new WeakMap();if(window.standaloneTab){const rod=$('editor-footer');if(rod)rod.hidden=true;}else organizarEditor();",
     ),
     (
         "render da aba: um bloco, sem perfil nem gatilho",

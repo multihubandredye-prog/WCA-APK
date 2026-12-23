@@ -548,7 +548,7 @@ html{font-size:clamp(5.2px,1.5vw,6.6px)!important}
             .setNegativeButton("NÃO", null).setPositiveButton("REMOVER") { _, _ -> executarRemocao(snapshot, all) }.show()
     }
     private fun executarRemocao(snapshot: List<JSONObject>, all: Boolean) {
-        status.visibility = View.VISIBLE; status.text = IdiomaWca.t(activity, "Verificando dispositivos antes da remoção…")
+        status.visibility = View.VISIBLE; status.text = ""
         job(refreshAfter = true) {
             var removed = 0
             val confirmados = mutableListOf<JSONObject>()

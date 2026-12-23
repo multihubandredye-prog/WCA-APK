@@ -83,8 +83,8 @@ class TelaReceiver(private val activity: Activity, parent: ViewGroup) {
                         // payload aqui custaria abrir ~33 MB de JSON na main thread.
                         onTotalo?.invoke(guardados, HistoricoReceiver.MAX_EVENTOS)
                         onStatus?.invoke(mostrados, guardados)
-                        if (json != last) { last = json; web.evaluateJavascript("show(${JSONObject.quote(json)})",null) }
-                    }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os datas foram preservados.")})",null) }
+                        if (json != last) { last = json; web.evaluateJavascript("mostrar(${JSONObject.quote(json)})",null) }
+                    }.onFailure { web.evaluateJavascript("erro(${JSONObject.quote("Não foi possível ler o histórico. Os dados foram preservados.")})",null) }
                 }
             }
         }

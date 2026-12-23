@@ -296,7 +296,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     ui { if (dialog.isShowing) result.onSuccess { l ->
                         entregar("atualizarAudios($l)", null)
                         entregar("audioState(false,${JSONObject.quote("Áudio excluído.")})", null)
-                    }.onFailure { entregar("audioState(false,${JSONObject.quote(it.message ?: "Erro ao delete o áudio.")})", null) } }
+                    }.onFailure { entregar("audioState(false,${JSONObject.quote(it.message ?: "Erro ao excluir o áudio.")})", null) } }
                 }
             } }
             @JavascriptInterface fun inicializar() {
@@ -471,7 +471,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         dispositivosRodando.set(false)
                         if (!dialog.isShowing) return@ui
                         result.onSuccess { (items, ids) -> idPermitidos.set(ids); entregar("devices($items)",null) }
-                            .onFailure { entregar("error(${JSONObject.quote("Não foi possível load os WhatsApps. Verifique se a API está online.")})",null) }
+                            .onFailure { entregar("error(${JSONObject.quote("Não foi possível carregar os WhatsApps. Verifique se a API está online.")})",null) }
                     }
                 }
             }

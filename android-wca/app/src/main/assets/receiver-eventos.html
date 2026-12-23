@@ -52,7 +52,7 @@ else{clearTimeout(fila);lote.pedindo=false;if(maisEl){maisEl.textContent=tr('Car
 function vigiarRolagem(scroll){if(scroll.wcaRolagem)return;scroll.wcaRolagem=true;scroll.addEventListener('scroll',()=>{
 // 40% da altura visivel antes do fim: o lote chega antes de o dedo parar.
 if(scroll.scrollTop+scroll.clientHeight>=scroll.scrollHeight-scroll.clientHeight*0.4)pedirMais()})}
-function notaReceptor(){if(!window.ReceiverBridge||!window.ReceiverBridge.resumo)return'';let r;try{r=JSON.parse(window.ReceiverBridge.resumo())}catch(e){return''}
+function notaReceptor(){if(!window.ReceiverBridge||!window.ReceiverBridge.summary)return'';let r;try{r=JSON.parse(window.ReceiverBridge.summary())}catch(e){return''}
 const partes=[];if(!r.aceitos&&!r.recusados&&!r.descartados)partes.push(tr('Nenhum aviso chegou da API ao aplicativo.'));
 partes.push((r.escutando?tr('Receptor escutando na porta '):tr('Receptor parado na porta '))+(r.port||'?'));
 if(r.aceitos)partes.push(tr('aceitos')+': '+r.aceitos);if(r.descartados)partes.push(tr('descartados')+': '+r.descartados);

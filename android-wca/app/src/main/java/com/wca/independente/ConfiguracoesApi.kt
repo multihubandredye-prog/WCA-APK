@@ -22,7 +22,7 @@ import java.util.concurrent.ExecutorService
 class ConfiguracoesApi(private val activity: Activity, private val worker: ExecutorService, private val restart: ((String) -> Unit) -> String) {
     private data class Campo(val key: String, val title: String, val group: String, val type: String, val help: String, val options: String = "")
     private val fields = listOf(
-        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "port", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige save e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um warning breve na tela."),
+        Campo("APP_PORT", "Porta da API neste aparelho", "Aplicação", "port", "Porta em que a API escuta neste aparelho. O padrão é 3000; trocar exige salvar e reiniciar. Se estiver ocupada, o aplicativo sobe na seguinte livre e mostra um warning breve na tela."),
         Campo("APP_OS", "Nome do dispositivo conectado", "Aplicação", "text", "Nome exibido pelo WhatsApp para o aparelho conectado."),
         Campo("APP_BODY_LIMIT", "Limite geral das requisições (MB)", "Aplicação", "mb", "Tamanho máximo do corpo das requisições."),
         Campo("WHATSAPP_AUTO_REPLY", "Resposta automática", "Mensagens", "text", "Texto vazio desativa a resposta automática."),
