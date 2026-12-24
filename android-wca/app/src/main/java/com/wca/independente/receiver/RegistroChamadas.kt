@@ -101,11 +101,13 @@ object RegistroChamadas {
                 .put("active", active)
             synchronized(lock) {
                 atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
-                // 23/12 (pedido do usuário): chamada recusada -- recusa automatica
-                // de todas ou o video que a caixa postal encerra -- pode responder
-                // com a mensagem escrita na Caixa postal. Em branco, nada e' enviado.
-                if (p.optBoolean("AutoRejected", false) && bruto.isNotEmpty()) {
-                    runCatching { MensagemRecusa.aoRecusarChamada(c, bruto, de, account) }
+                // 23/12 (pedido do usuário, segunda palavra): com a caixa postal
+                // ATIVADA, quem ligou recebe a mensagem escrita na Caixa postal --
+                // tanto faz se a chamada e' atendida com o recado, recusada ou
+                // encerrada. A recusa pura (recusa automatica de todas) tambem
+                // responde, mesmo com a caixa desativada. Em branco, nada e' enviado.
+                if (bruto.isNotEmpty() && (active || p.optBoolean("AutoRejected", false))) {
+                    runCatching { MensagemRecusa.aoReceberChamada(c, bruto, de, account) }
                 }
             }
             return

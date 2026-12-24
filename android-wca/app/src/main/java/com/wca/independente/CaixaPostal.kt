@@ -126,13 +126,14 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                     .put("auto", recusada)
                     .put("active", true))
                 n++
-                // 23/12: chamada recusada ha' pouco que o webhook nao trouxe ainda
-                // pode receber a mensagem escrita na Caixa postal. A janela curta (5
-                // minutos) evita responder chamada antiga e a deduplicacao por CallID
-                // dentro de MensagemRecusa impede o envio repetido do mesmo aviso.
-                if (recusada && quando >= System.currentTimeMillis() - 5L * 60_000) {
+                // 23/12: chamada recebida ha' pouco que o webhook nao trouxe ainda
+                // tambem recebe a mensagem da Caixa postal (a regra e' a mesma do
+                // webhook: caixa ativada). A janela curta (5 minutos) evita responder
+                // chamada antiga e a deduplicacao por CallID dentro de MensagemRecusa
+                // impede o envio repetido do mesmo aviso.
+                if (quando >= System.currentTimeMillis() - 5L * 60_000) {
                     runCatching {
-                        MensagemRecusa.aoRecusarChamada(c, idBruto.removePrefix("call:"), de, device.filter { it.isDigit() }, device)
+                        MensagemRecusa.aoReceberChamada(c, idBruto.removePrefix("call:"), de, device.filter { it.isDigit() }, device)
                     }
                 }
             }
@@ -212,7 +213,11 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         fun publicarChamadas() {
             naFila {
                 val result = runCatching { montarLista() }
-                ui { if (dialog.isShowing) entregar("chamadas(${result.getOrDefault(JSONArray())})", null) }
+                val recibo = runCatching { MensagemRecusa.ultimoEnvio(activity.applicationContext) }.getOrDefault("")
+                ui { if (dialog.isShowing) {
+                    entregar("chamadas(${result.getOrDefault(JSONArray())})", null)
+                    entregar("statusRecusa(${JSONObject.quote(recibo)})", null)
+                } }
             }
         }
         web.addJavascriptInterface(object {
@@ -359,6 +364,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("name",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",list)
                             .put("msgRecusa", MensagemRecusa.texto(activity.applicationContext))
+                            .put("msgRecusaStatus", MensagemRecusa.ultimoEnvio(activity.applicationContext))
                     }
                     ui { if(dialog.isShowing) r.onSuccess { entregar("estadoInicial($it)",null) }.onFailure { entregar("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }
@@ -516,6 +522,11 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                 }
             }
             @JavascriptInterface fun chamadas() { publicarChamadas() }
+            // 23/12: a mensagem vale assim que digitada ("se preenchido, envia"),
+            // sem depender do SALVAR -- pedido do usuario no teste de 23/12.
+            @JavascriptInterface fun salvarMensagem(texto: String) {
+                runCatching { MensagemRecusa.salvar(activity.applicationContext, texto.take(600)) }
+            }
             @JavascriptInterface fun limparChamadas() {
                 naFila {
                     runCatching { RegistroChamadas.limpar(activity.applicationContext) }
