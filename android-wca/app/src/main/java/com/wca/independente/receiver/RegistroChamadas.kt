@@ -113,6 +113,11 @@ object RegistroChamadas {
             return
         }
         val de = digitos(p.optString("TerminatedBy")).ifBlank { digitos(p.optString("From")) }
+        // 23/12: a chamada terminou -- se a mensagem da Caixa postal estava
+        // esperando este momento ("quando desligar" / "quando a gravação
+        // terminar"), e' agora que ela sai. So' existe espera para chamadas que
+        // chegaram por aqui; chamada que o usuario fez (saida) nunca tem espera.
+        runCatching { MensagemRecusa.aoEncerrarChamada(c, bruto) }
         synchronized(lock) {
             val id = if (bruto.isNotEmpty()) bruto else "f" + instante
             val existe = achar(ler(c), id) != null

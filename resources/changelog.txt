@@ -1,4 +1,6 @@
 [23/12/2026]
+➪ O campo "Mensagem para quem ligou" ganhou as opções de quando enviar: quando quem ligou desligar, quando a gravação terminar de tocar ou assim que ligar — esta última com espera ajustável de 5 a 30 segundos.
+➪ A escolha vale na hora, sem salvar, e cada chamada continua recebendo a mensagem uma única vez.
 ➪ A mensagem para quem ligou passou a valer também para a chamada atendida com o recado: com a caixa postal ativada, quem ligou recebe o texto na hora — não só quando a chamada é recusada.
 ➪ A mensagem vale assim que você digita, sem precisar salvar; e o campo mostra logo abaixo se o último envio deu certo ou o motivo de não ter saído.
 ➪ A Caixa postal ganhou o campo "Mensagem para quem ligou", logo abaixo de Chamadas registradas: se ficar em branco, nada é enviado; se estiver preenchido, o WCA manda esse texto para quem ligou e teve a chamada recusada.

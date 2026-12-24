@@ -365,6 +365,8 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",list)
                             .put("msgRecusa", MensagemRecusa.texto(activity.applicationContext))
                             .put("msgRecusaStatus", MensagemRecusa.ultimoEnvio(activity.applicationContext))
+                            .put("msgRecusaQuando", MensagemRecusa.quando(activity.applicationContext))
+                            .put("msgRecusaEspera", MensagemRecusa.espera(activity.applicationContext))
                     }
                     ui { if(dialog.isShowing) r.onSuccess { entregar("estadoInicial($it)",null) }.onFailure { entregar("error(${JSONObject.quote(it.message ?: "Não foi possível ler a configuração.")})",null) } }
                 }
@@ -526,6 +528,11 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
             // sem depender do SALVAR -- pedido do usuario no teste de 23/12.
             @JavascriptInterface fun salvarMensagem(texto: String) {
                 runCatching { MensagemRecusa.salvar(activity.applicationContext, texto.take(600)) }
+            }
+            // 23/12: quando enviar a mensagem (desligar / gravacao terminar /
+            // assim que ligar com espera de 5 a 30 s) -- vale ao tocar, sem salvar.
+            @JavascriptInterface fun salvarOpcoesRecusa(quando: String, espera: Int) {
+                runCatching { MensagemRecusa.salvarOpcoes(activity.applicationContext, quando, espera) }
             }
             @JavascriptInterface fun limparChamadas() {
                 naFila {
