@@ -213,11 +213,7 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         fun publicarChamadas() {
             naFila {
                 val result = runCatching { montarLista() }
-                val recibo = runCatching { MensagemRecusa.ultimoEnvio(activity.applicationContext) }.getOrDefault("")
-                ui { if (dialog.isShowing) {
-                    entregar("chamadas(${result.getOrDefault(JSONArray())})", null)
-                    entregar("statusRecusa(${JSONObject.quote(recibo)})", null)
-                } }
+                ui { if (dialog.isShowing) entregar("chamadas(${result.getOrDefault(JSONArray())})", null) }
             }
         }
         web.addJavascriptInterface(object {
@@ -364,7 +360,6 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
                         JSONObject().put("enabled",value("WHATSAPP_AUTO_ANSWER_CALL").equals("true",true)).put("audio",audioTela).put("name",nomeSalvo)
                             .put("padrao",padrao?.absolutePath.orEmpty()).put("padraoExiste",padrao != null).put("audios",list)
                             .put("msgRecusa", MensagemRecusa.texto(activity.applicationContext))
-                            .put("msgRecusaStatus", MensagemRecusa.ultimoEnvio(activity.applicationContext))
                             .put("msgRecusaQuando", MensagemRecusa.quando(activity.applicationContext))
                             .put("msgRecusaEspera", MensagemRecusa.espera(activity.applicationContext))
                     }

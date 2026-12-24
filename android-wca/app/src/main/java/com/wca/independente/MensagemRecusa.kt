@@ -128,21 +128,6 @@ object MensagemRecusa {
         }
     }
 
-    /** O recibo da última tentativa, para a tela da Caixa postal mostrar. */
-    fun ultimoEnvio(c: Context): String = runCatching {
-        val bruto = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CHAVE_ULTIMO, "").orEmpty()
-        if (bruto.isEmpty()) return@runCatching ""
-        val r = JSONObject(bruto)
-        val numero = r.optString("numero")
-        val hora = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date(r.optLong("quando")))
-        if (r.optBoolean("ok")) {
-            IdiomaWca.t(c, "Mensagem enviada para") + " " + numero + " · " + hora
-        } else {
-            val motivo = r.optString("erro").ifBlank { IdiomaWca.t(c, "A API não confirmou o envio.") }
-            IdiomaWca.t(c, "Não foi possível enviar a mensagem:") + " " + motivo + " · " + hora
-        }
-    }.getOrDefault("")
-
     private fun jaAvisado(c: Context, callId: String): Boolean = runCatching {
         val avisadas = JSONArray(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CHAVE_AVISADAS, "[]"))
         for (i in 0 until avisadas.length()) if (avisadas.optString(i) == callId) return@runCatching true
