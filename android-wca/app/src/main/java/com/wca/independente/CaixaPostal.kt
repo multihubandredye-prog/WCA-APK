@@ -70,6 +70,14 @@ class CaixaPostal(private val activity: Activity, private val worker: ExecutorSe
         val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.US)
         for (i in 0 until arr.length()) {
             val x = arr.optJSONObject(i) ?: continue
+            // Só o que foi recebido com a caixa postal ativa é histórico válido.
+            // Linhas antigas sem o marcador continuam visíveis.
+            val ativo = when {
+                x.has("active") || x.has("ativo") ->
+                    x.optBoolean("active", false) || x.optBoolean("ativo", false)
+                else -> true
+            }
+            if (!ativo) continue
             val num = x.optString("num")
             if (num.isEmpty()) continue
             val type = x.optString("type").trim().lowercase()

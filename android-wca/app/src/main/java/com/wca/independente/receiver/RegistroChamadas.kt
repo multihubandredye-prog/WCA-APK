@@ -100,7 +100,12 @@ object RegistroChamadas {
                 .put("auto", p.optBoolean("AutoRejected", false))
                 .put("active", active)
             synchronized(lock) {
-                atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
+                // 26/12 (pedido do usuário): com a caixa postal DESATIVADA, a
+                // chamada não entra na lista -- o registro é só das chamadas
+                // recebidas com a caixa ativa. A mensagem de quem ligou segue
+                // valendo (a recusa automática responde mesmo com a caixa
+                // desativada); só o registro é que para.
+                if (active) atualizarOuCriar(c, if (bruto.isNotEmpty()) bruto else "s" + System.nanoTime(), campos)
                 // 23/12 (pedido do usuário, segunda palavra): com a caixa postal
                 // ATIVADA, quem ligou recebe a mensagem escrita na Caixa postal --
                 // tanto faz se a chamada e' atendida com o recado, recusada ou

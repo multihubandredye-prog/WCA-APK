@@ -1,4 +1,5 @@
 [23/12/2026]
+➪ As chamadas só passam a ser registradas na Caixa postal quando a função está ativada; registros feitos com ela desativada não aparecem mais na lista.
 ➪ As opções da mensagem para quem ligou só aparecem com a caixa postal ATIVADA — com ela desativada, o cartão some da tela.
 ➪ O aviso de "Mensagem enviada para…" saiu da tela, e a escolha de quando enviar e da espera virou seletor.
 ➪ O campo "Mensagem para quem ligou" ganhou as opções de quando enviar: quando quem ligou desligar, quando a gravação terminar de tocar ou assim que ligar — esta última com espera ajustável de 5 a 30 segundos.

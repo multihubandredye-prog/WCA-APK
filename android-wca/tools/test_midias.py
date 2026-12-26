@@ -284,6 +284,8 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
         self.assertIn('call.terminate', registro, 'so o fim e registrado')
         self.assertIn('chamadas.json', registro)
         self.assertIn('WHATSAPP_AUTO_ANSWER_CALL', registro, 'so registra com a caixa postal ativa')
+        self.assertIn('if (active) atualizarOuCriar(', registro,
+                      'com a caixa desativada a oferta nao cria chamada na lista')
         self.assertIn('AgendaContatos.name', registro, 'o nome vem da agenda')
         self.assertIn('fun listar(', registro)
         self.assertIn('upsertLinha', registro, 'oferta e fim gravam na mesma linha, em qualquer ordem')
@@ -296,6 +298,10 @@ class ChamadasRegistradasDaCaixaPostal(unittest.TestCase):
                         'o registro escuta ANTES da deduplicacao do historico')
         postal = (JAVA / 'CaixaPostal.kt').read_text(encoding='utf-8')
         self.assertIn('RegistroChamadas.listar(', postal)
+        self.assertIn('if (!ativo) continue', postal,
+                      'registros gravados com a caixa desativada nao aparecem na lista')
+        self.assertIn('x.optBoolean("active", false) || x.optBoolean("ativo", false)', postal,
+                      'o historico antigo com a chave ativo continua visivel')
         self.assertIn('"dd/MM HH:mm"', postal, 'o horario chega pronto para a tela')
         html = (ASSETS / 'box-postal.html').read_text(encoding='utf-8')
         self.assertIn('id="callLog"', html)
